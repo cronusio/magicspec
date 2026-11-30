@@ -1,6 +1,6 @@
 # Project Context
 
-**Generated:** 2026-11-27
+**Generated:** 2026-11-30
 
 ## Active Technologies
 
@@ -46,6 +46,7 @@
 │   ├── migration.md
 │   ├── plan.md
 │   ├── repository-settings.md
+│   ├── resume.md
 │   ├── retrospective.md
 │   ├── rule.md
 │   ├── run.md

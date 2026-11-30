@@ -4,7 +4,7 @@
 <!-- Maximum 100 lines. Agent updates AFTER each completed action. -->
 
 **Workspace:** engine
-**Updated:** 2026-11-30 11:13
+**Updated:** 2026-11-30 11:35
 **Phase:** 88 — Crash Recovery Inside an Invocation, the resume Command and Reserved Forms
 **Status:** Active
 
@@ -12,7 +12,7 @@
 
 - **Task:** T-88C01 the constitution names resume
 - **Spec:** l1-goal-mode.md · l1-command-surface.md · l1-decision-autonomy.md (verified by T-67ST01)
-- **Next Action:** Run /magicspec plan engine "The constitution moved from v2.1.0 to v2.2.0 (C2 names resume): revalidate the plan against it. The owner, 2026-11-27 (translated): this project is where the new layout is checked and tested first, so that users get a finished, polished product — first the last phase, after it the migration, then tests and simulations. Order the migration of this workspace to the 4.0 document set right after Phase 88, ahead of the release and of a consumer project. Assumption: the last phase is Phase 88 and Phase 89 is carried over to the new layout; override by naming Phase 89 as the last one. This overrides the forecast of l2-sdd-document-set-engine §5.6 step 4 (a consumer project first, this workspace last), so that specification needs amending."
+- **Next Action:** Run /magicspec task engine to bring the tasks in line with the plan
 
 ## Progress
 
@@ -25,11 +25,11 @@ Overall: [87/88] ████████ 99%
 
 <!-- Last 3-5 locked decisions. Older entries are dropped (not archived) — see PLAN.md / CHANGELOG.md for phase history. -->
 
+- 2026-11-30 **Decision:** PLAN.md v1.106.0 revalidated against INDEX.md v1.111.4 and RULES.md v2.2.0: Phase 88 stays final 3.x phase (T-88T02 remaining); engine migration and Phase 89 carried into Backlog for 4.0 ahead of 4.0.0 release
 - 2026-11-27 **Decision:** The constitution change ends the run (Sync guard): the plan is revalidated before T-88T02; the owner's migration order travels in the replan directive
 - 2026-11-27 **Decision:** Phase 86 complete: eight harness failures on the Linux and Windows runners came from three engine defects and three harness assumptions, all repaired; harness 543, engine 4.0.0, registry 1.108.0
 - 2026-11-26 **Decision:** Phase 83 complete without a release (the owner: nothing is released until develop is brought to quality). Provides: the two gaps of the move closed, the 4.0 documents, version 4.0.0 unreleased, format check green again, harness 540, registry 1.107.4
 - 2026-11-26 **Decision:** PLAN 1.100.0 on registry 1.107.2: Phase 83 planned in full — the two gaps Phase 85 left (readers of a workspace in flight, the global registry row), the documentation, the 4.0.0 version and the release behind one consent question
-- 2026-11-26 **Decision:** Phase 85 complete. Provides: migrate --to 4 (dry run, apply with resumption, the stop of a move in flight, next/ skipped by 3.x readers, the bodies), harness 536, engine 3.0.229, registry 1.107.2; Phase 83 (documentation and the 4.0.0 release) is next after a plan revalidation
 
 ## Blockers
 
