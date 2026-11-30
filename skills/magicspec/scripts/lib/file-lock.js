@@ -28,6 +28,102 @@ function pause(ms) {
 }
 
 /**
+ * Whether an open failure means another process currently owns the lock.
+ *
+ * @param {NodeJS.ErrnoException} error - Error raised while opening the lock.
+ * @returns {boolean} Whether acquisition may be retried.
+ */
+function isLockContention(error) {
+    return [
+        'EEXIST',
+        'EPERM',
+        'EACCES',
+    ].includes(error.code);
+}
+
+/**
+ * Removes a lock whose modification time exceeds the stale threshold.
+ *
+ * @param {string} lockPath - Lock file to inspect.
+ * @param {number} staleMs - Age after which the lock is stale.
+ * @returns {boolean} Whether the stale lock was removed.
+ */
+function removeStaleLock(lockPath, staleMs) {
+    try {
+        if (Date.now() - fs.statSync(lockPath).mtimeMs > staleMs) {
+            fs.unlinkSync(lockPath);
+            return true;
+        }
+    } catch {
+        /* the lock changed between the calls: retry acquisition immediately */
+    }
+    return false;
+}
+
+/**
+ * Waits before retrying lock acquisition, or throws when its deadline has passed.
+ *
+ * @param {string} lockPath - Lock file being awaited.
+ * @param {number} timeoutMs - Maximum wait duration.
+ * @param {number} deadline - Absolute timeout in milliseconds.
+ * @returns {void}
+ * @throws {Error} When the lock cannot be acquired before the deadline.
+ */
+function waitForLockRetry(lockPath, timeoutMs, deadline) {
+    if (Date.now() > deadline) {
+        throw new Error(
+            `Timed out after ${timeoutMs} ms waiting for ${lockPath}. If no other engine command is running, delete that file.`,
+        );
+    }
+    pause(20 + Math.floor(Math.random() * 30));
+}
+
+/**
+ * Acquires the lock file and writes the current process identity into it.
+ *
+ * @param {string} lockPath - Lock file path.
+ * @param {number} timeoutMs - Maximum wait duration.
+ * @param {number} staleMs - Age after which an existing lock is stale.
+ * @returns {number} Open file descriptor for the acquired lock.
+ * @throws {Error} When the lock cannot be acquired before the deadline.
+ */
+function acquireLock(lockPath, timeoutMs, staleMs) {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+        try {
+            const fd = fs.openSync(lockPath, 'wx');
+            fs.writeSync(fd, `${process.pid} ${new Date().toISOString()}\n`);
+            return fd;
+        } catch (error) {
+            // Windows may report EPERM or EACCES while another process removes the lock.
+            if (!isLockContention(error)) throw error;
+            if (removeStaleLock(lockPath, staleMs)) continue;
+            waitForLockRetry(lockPath, timeoutMs, deadline);
+        }
+    }
+}
+
+/**
+ * Closes the lock descriptor and removes the lock file, ignoring already-released resources.
+ *
+ * @param {number} fd - Open lock descriptor.
+ * @param {string} lockPath - Lock file path.
+ * @returns {void}
+ */
+function releaseLock(fd, lockPath) {
+    try {
+        fs.closeSync(fd);
+    } catch {
+        /* already closed */
+    }
+    try {
+        fs.unlinkSync(lockPath);
+    } catch {
+        /* already gone */
+    }
+}
+
+/**
  * Runs a function while holding an exclusive lock on a path.
  *
  * @template T
@@ -44,53 +140,11 @@ function withFileLock(lockPath, fn, options = {}) {
         recursive: true,
     });
 
-    const deadline = Date.now() + timeoutMs;
-    let fd = null;
-    for (;;) {
-        try {
-            fd = fs.openSync(lockPath, 'wx');
-            fs.writeSync(fd, `${process.pid} ${new Date().toISOString()}\n`);
-            break;
-        } catch (err) {
-            // On Windows a lock that is being removed can answer EPERM or EACCES instead of EEXIST.
-            if (
-                ![
-                    'EEXIST',
-                    'EPERM',
-                    'EACCES',
-                ].includes(err.code)
-            )
-                throw err;
-            try {
-                if (Date.now() - fs.statSync(lockPath).mtimeMs > staleMs) {
-                    fs.unlinkSync(lockPath);
-                    continue;
-                }
-            } catch {
-                /* the holder released it between the two calls: try again at once */
-            }
-            if (Date.now() > deadline) {
-                throw new Error(
-                    `Timed out after ${timeoutMs} ms waiting for ${lockPath}. If no other engine command is running, delete that file.`,
-                );
-            }
-            pause(20 + Math.floor(Math.random() * 30));
-        }
-    }
-
+    const fd = acquireLock(lockPath, timeoutMs, staleMs);
     try {
         return fn();
     } finally {
-        try {
-            fs.closeSync(fd);
-        } catch {
-            /* already closed */
-        }
-        try {
-            fs.unlinkSync(lockPath);
-        } catch {
-            /* already gone */
-        }
+        releaseLock(fd, lockPath);
     }
 }
 

@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated implementation plan (engine)
 - Updated task index (engine)
 - Completed task (engine)
+- Resolved all 57 thresholded Fallow complexity findings and the duplicated 5-line graph-node selector; the final Fallow 3.51.0 run has no dead code, duplicate groups or above-threshold functions.
+- Added regression coverage for inherited option-validator keys and corrected the stale RULES version recorded in TASKS.md.
+- Updated 2 specifications (engine)
 
 ## [4.0.0] - 2026-11-26
 

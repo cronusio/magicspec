@@ -241,6 +241,46 @@ function workingDocsOf(wsDir) {
 }
 
 /**
+ * Builds a size finding for a working document when it exceeds a configured threshold.
+ *
+ * @param {object} doc - A working-document descriptor.
+ * @param {string} wsDir - Active workspace directory.
+ * @param {string} globalDir - State-folder directory.
+ * @param {string} designDir - Workspace path used in the report.
+ * @param {{soft: number, hard: number}} limits - Size limits in kilobytes.
+ * @returns {object|null} The finding, or null when the document is absent or within limits.
+ */
+function documentSizeIssue(doc, wsDir, globalDir, designDir, limits) {
+    if (doc.scope === 'global' && path.resolve(wsDir) === path.resolve(globalDir)) return null;
+    const dir = doc.scope === 'global' ? globalDir : wsDir;
+    const filePath = path.join(dir, doc.name);
+    if (!fs.existsSync(filePath)) return null;
+
+    const bytes = fs.statSync(filePath).size;
+    const kb = bytes / 1024;
+    const tier =
+        limits.hard > 0 && kb > limits.hard
+            ? {
+                  type: 'DOC_DECOMPOSE',
+                  limit: limits.hard,
+              }
+            : limits.soft > 0 && kb > limits.soft
+              ? {
+                    type: 'DOC_BLOAT',
+                    limit: limits.soft,
+                }
+              : null;
+    if (!tier) return null;
+    return {
+        ...tier,
+        file: doc.scope === 'global' ? `${STATE_DIR_NAME}/${doc.name}` : `${designDir}/${doc.name}`,
+        bytes,
+        tokens: Math.round(bytes / 3.5),
+        remedy: doc.remedy,
+    };
+}
+
+/**
  * Records the working documents whose size passes the doc thresholds (kilobytes).
  * A threshold of 0 turns its signal off. A document that does not exist is skipped,
  * and the global folder is not scanned twice when the workspace is the state folder.
@@ -253,35 +293,8 @@ function workingDocsOf(wsDir) {
  */
 function scanDocuments(wsDir, globalDir, designDir, issues, limits) {
     for (const doc of workingDocsOf(wsDir)) {
-        if (doc.scope === 'global' && path.resolve(wsDir) === path.resolve(globalDir)) continue;
-        const dir = doc.scope === 'global' ? globalDir : wsDir;
-        const filePath = path.join(dir, doc.name);
-        if (!fs.existsSync(filePath)) continue;
-
-        const bytes = fs.statSync(filePath).size;
-        const kb = bytes / 1024;
-        const rel =
-            doc.scope === 'global' ? `${STATE_DIR_NAME}/${doc.name}` : `${designDir}/${doc.name}`;
-        const tier =
-            limits.hard > 0 && kb > limits.hard
-                ? {
-                      type: 'DOC_DECOMPOSE',
-                      limit: limits.hard,
-                  }
-                : limits.soft > 0 && kb > limits.soft
-                  ? {
-                        type: 'DOC_BLOAT',
-                        limit: limits.soft,
-                    }
-                  : null;
-        if (!tier) continue;
-        issues.push({
-            ...tier,
-            file: rel,
-            bytes,
-            tokens: Math.round(bytes / 3.5),
-            remedy: doc.remedy,
-        });
+        const issue = documentSizeIssue(doc, wsDir, globalDir, designDir, limits);
+        if (issue) issues.push(issue);
     }
 }
 

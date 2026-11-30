@@ -249,31 +249,41 @@ function extractPyDeps(absPath) {
     const deps = new Set();
     if (PY_PACKAGE_PREFIXES.length === 0) return [];
 
-    for (const m of content.matchAll(PY_IMPORT_RE)) {
-        const mod = m[1];
-        const top = mod.split('.')[0];
-
-        if (PY_STDLIB.has(top)) continue;
+    for (const match of content.matchAll(PY_IMPORT_RE)) {
+        const mod = match[1];
+        if (PY_STDLIB.has(mod.split('.')[0])) continue;
         for (const prefix of PY_PACKAGE_PREFIXES) {
-            if (!mod.startsWith(prefix)) continue;
-            const sub = mod.slice(prefix.length).replace(/^\./, '').replace(/\./g, '/');
-            const base = path.join(rootDir, prefix.replace(/\./g, '/'));
-            const candidates = [
-                path.join(base, sub + '.py'),
-                path.join(base, sub, '__init__.py'),
-            ];
-            for (const c of candidates) {
-                if (fs.existsSync(c) && !shouldSkip(c)) {
-                    deps.add(normalizePath(path.relative(rootDir, c)));
-                    break;
-                }
-            }
+            const dependency = pythonDependencyForPrefix(mod, prefix);
+            if (dependency) deps.add(dependency);
         }
     }
 
     return [
         ...deps,
     ];
+}
+
+/**
+ * Resolves one Python import against one configured package prefix.
+ *
+ * @param {string} mod - Imported module path.
+ * @param {string} prefix - Configured package prefix.
+ * @returns {string|null} Normalized project-relative path, or null when unmatched.
+ */
+function pythonDependencyForPrefix(mod, prefix) {
+    if (!mod.startsWith(prefix)) return null;
+    const sub = mod.slice(prefix.length).replace(/^\./, '').replace(/\./g, '/');
+    const base = path.join(rootDir, prefix.replace(/\./g, '/'));
+    const candidates = [
+        path.join(base, sub + '.py'),
+        path.join(base, sub, '__init__.py'),
+    ];
+    for (const candidate of candidates) {
+        if (fs.existsSync(candidate) && !shouldSkip(candidate)) {
+            return normalizePath(path.relative(rootDir, candidate));
+        }
+    }
+    return null;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -365,44 +375,59 @@ function runLabelPropagation() {
     for (const id of adjacency.keys()) labels.set(id, id);
 
     for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
-        let changed = false;
         const order = [
             ...adjacency.keys(),
         ].sort();
-
-        for (const node of order) {
-            const neighbors = [
-                ...(adjacency.get(node) || []),
-            ];
-            if (neighbors.length === 0) continue;
-
-            // Count label frequencies among neighbors
-            const freq = new Map();
-            for (const nb of neighbors) {
-                const lbl = labels.get(nb) || nb;
-                freq.set(lbl, (freq.get(lbl) || 0) + 1);
-            }
-
-            // Find the most frequent label (tie-break: alphabetical)
-            let best = labels.get(node);
-            let bestCount = 0;
-            for (const [lbl, count] of freq) {
-                if (count > bestCount || (count === bestCount && lbl < best)) {
-                    best = lbl;
-                    bestCount = count;
-                }
-            }
-
-            if (best !== labels.get(node)) {
-                labels.set(node, best);
-                changed = true;
-            }
-        }
-
-        if (!changed) break;
+        if (!propagateLabels(order, labels)) break;
     }
 
     return labels;
+}
+
+/**
+ * Updates labels in the supplied node order for one propagation iteration.
+ *
+ * @param {string[]} order - Sorted node ids.
+ * @param {Map<string, string>} labels - Mutable node labels.
+ * @returns {boolean} True when at least one label changed.
+ */
+function propagateLabels(order, labels) {
+    let changed = false;
+    for (const node of order) {
+        const best = bestNeighborLabel(node, labels);
+        if (best !== labels.get(node)) {
+            labels.set(node, best);
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+/**
+ * Selects the most common neighbor label, breaking ties alphabetically.
+ *
+ * @param {string} node - Node id.
+ * @param {Map<string, string>} labels - Current labels, updated in iteration order.
+ * @returns {string} The current label for an isolated node, otherwise the winning label.
+ */
+function bestNeighborLabel(node, labels) {
+    const neighbors = adjacency.get(node) || [];
+    if (neighbors.size === 0) return labels.get(node);
+    const frequencies = new Map();
+    for (const neighbor of neighbors) {
+        const label = labels.get(neighbor) || neighbor;
+        frequencies.set(label, (frequencies.get(label) || 0) + 1);
+    }
+
+    let best = labels.get(node);
+    let bestCount = 0;
+    for (const [label, count] of frequencies) {
+        if (count > bestCount || (count === bestCount && label < best)) {
+            best = label;
+            bestCount = count;
+        }
+    }
+    return best;
 }
 
 /**
@@ -517,22 +542,7 @@ function loadWorkspaces() {
             wholeProject.push(name);
             continue;
         }
-        const fileSet = new Set();
-        for (const scopeEntry of config.scope) {
-            const abs = path.resolve(rootDir, scopeEntry);
-            const rel = normalizePath(path.relative(rootDir, abs));
-
-            if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) {
-                // Expand directory: add all contained files
-                const allFiles = scanDir(abs);
-                for (const f of allFiles) {
-                    fileSet.add(normalizePath(path.relative(rootDir, f)));
-                }
-            } else {
-                fileSet.add(rel);
-            }
-        }
-        result[name] = fileSet;
+        result[name] = expandWorkspaceScope(config.scope);
     }
 
     return {
@@ -540,6 +550,28 @@ function loadWorkspaces() {
         wholeProject,
         raw,
     };
+}
+
+/**
+ * Expands directory scope entries and retains file or missing-path entries literally.
+ *
+ * @param {string[]} scopeEntries - Workspace scope entries.
+ * @returns {Set<string>} Expanded project-relative files.
+ */
+function expandWorkspaceScope(scopeEntries) {
+    const fileSet = new Set();
+    for (const scopeEntry of scopeEntries) {
+        const abs = path.resolve(rootDir, scopeEntry);
+        const rel = normalizePath(path.relative(rootDir, abs));
+        if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) {
+            fileSet.add(rel);
+            continue;
+        }
+        for (const file of scanDir(abs)) {
+            fileSet.add(normalizePath(path.relative(rootDir, file)));
+        }
+    }
+    return fileSet;
 }
 
 /**
@@ -692,8 +724,8 @@ function printSummary(report) {
         workspaceNames,
         wholeProject,
     } = report;
-    const oversizedAt = (size) => size > (OVERSIZED_THRESHOLD_PCT / 100) * graph.nodes;
-    const oversizedCount = communities.filter((c) => oversizedAt(c.size)).length;
+    const threshold = (OVERSIZED_THRESHOLD_PCT / 100) * graph.nodes;
+    const oversizedCount = communities.filter((community) => community.size > threshold).length;
 
     console.log('');
     console.log('COMMUNITY DETECTION — Workspace Discovery');
@@ -707,15 +739,29 @@ function printSummary(report) {
     );
     console.log('');
 
+    printCommunityRows(communities, alignments, modularity, threshold);
+    printSplitSuggestionRows(suggestions);
+    printWorkspaceAlignments(workspaceNames, wholeProject, communities, alignments);
+}
+
+/**
+ * Prints the community list in report order.
+ *
+ * @param {object[]} communities - Detected communities.
+ * @param {Map<string, object>} alignments - Workspace alignment by community.
+ * @param {Map<string, number>} modularity - Modularity score by community.
+ * @param {number} threshold - Oversized community size threshold.
+ * @returns {void}
+ */
+function printCommunityRows(communities, alignments, modularity, threshold) {
     console.log('COMMUNITIES:');
     console.log('───────────────────────────────────────────────────────────────');
     for (const comm of communities) {
         const align = alignments.get(comm.label);
         const mod = modularity.get(comm.label) || 0;
-        const oversized = oversizedAt(comm.size) ? ' ⚠ OVERSIZED' : '';
+        const oversized = comm.size > threshold ? ' ⚠ OVERSIZED' : '';
         console.log(`  [${comm.label.slice(0, 40).padEnd(40)}]${oversized}`);
         console.log(`    Nodes: ${comm.size}  Cohesion: ${comm.cohesion}  Modularity: ${mod}`);
-        // No workspace declares a boundary → there is nothing to align a community with.
         if (align) console.log(`    Best workspace: ${align.workspace} (Jaccard: ${align.score})`);
         const top5 = comm.members.slice(0, 5);
         console.log(
@@ -723,57 +769,106 @@ function printSummary(report) {
         );
         console.log('');
     }
+}
 
-    if (suggestions.length) {
-        console.log('SPLIT SUGGESTIONS (oversized communities):');
-        console.log('───────────────────────────────────────────────────────────────');
-        for (const s of suggestions) {
-            console.log(`  Community: ${s.community.slice(0, 50)}`);
-            console.log(`  Size: ${s.size} nodes (>${OVERSIZED_THRESHOLD_PCT}% of graph)`);
-            console.log(`  ${s.suggestion}`);
-            for (let i = 0; i < s.sub_clusters.length; i++) {
-                const name = s.suggested_names[i] || `sub-${i + 1}`;
-                const members = s.sub_clusters[i];
-                console.log(`    Sub-workspace "${name}": ${members.length} files`);
-                members.slice(0, 3).forEach((f) => {
-                    console.log(`      - ${f}`);
-                });
-                if (members.length > 3) console.log(`      ... and ${members.length - 3} more`);
-            }
-            console.log('');
-        }
-    } else {
+/**
+ * Prints oversized-community split suggestions, or the empty-state line.
+ *
+ * @param {object[]} suggestions - Split suggestions.
+ * @returns {void}
+ */
+function printSplitSuggestionRows(suggestions) {
+    if (!suggestions.length) {
         console.log('SPLIT SUGGESTIONS: none (all communities within threshold)');
         console.log('');
+        return;
     }
+    console.log('SPLIT SUGGESTIONS (oversized communities):');
+    console.log('───────────────────────────────────────────────────────────────');
+    for (const suggestion of suggestions) printSplitSuggestion(suggestion);
+}
 
-    // Workspace boundary alignment
-    if (workspaceNames.length) {
-        console.log('WORKSPACE BOUNDARY ALIGNMENT:');
-        console.log('───────────────────────────────────────────────────────────────');
-        for (const ws of workspaceNames) {
-            if (wholeProject.includes(ws)) {
-                console.log(
-                    `  ${ws}: no scope — covers the whole project, alignment not applicable`,
-                );
-                continue;
-            }
-            const matching = communities.filter((c) => alignments.get(c.label)?.workspace === ws);
-            const avgScore = matching.length
-                ? Math.round(
-                      (matching.reduce((s, c) => s + (alignments.get(c.label)?.score || 0), 0) /
-                          matching.length) *
-                          1000,
-                  ) / 1000
-                : 0;
-            const drift =
-                avgScore < 0.3 ? ' ⚠ LOW ALIGNMENT' : avgScore >= 0.7 ? ' ✓ WELL ALIGNED' : '';
-            console.log(
-                `  ${ws}: ${matching.length} communities matched, avg Jaccard ${avgScore}${drift}`,
-            );
+/**
+ * Prints one split suggestion and its first three members per sub-cluster.
+ *
+ * @param {object} suggestion - Split suggestion.
+ * @returns {void}
+ */
+function printSplitSuggestion(suggestion) {
+    console.log(`  Community: ${suggestion.community.slice(0, 50)}`);
+    console.log(`  Size: ${suggestion.size} nodes (>${OVERSIZED_THRESHOLD_PCT}% of graph)`);
+    console.log(`  ${suggestion.suggestion}`);
+    for (let i = 0; i < suggestion.sub_clusters.length; i++) {
+        const name = suggestion.suggested_names[i] || `sub-${i + 1}`;
+        const members = suggestion.sub_clusters[i];
+        console.log(`    Sub-workspace "${name}": ${members.length} files`);
+        for (const file of members.slice(0, 3)) {
+            console.log(`      - ${file}`);
         }
-        console.log('');
+        if (members.length > 3) console.log(`      ... and ${members.length - 3} more`);
     }
+    console.log('');
+}
+
+/**
+ * Prints workspace alignment rows when the registry contains workspace names.
+ *
+ * @param {string[]} workspaceNames - Names in registry order.
+ * @param {string[]} wholeProject - Names without a declared scope.
+ * @param {object[]} communities - Detected communities.
+ * @param {Map<string, object>} alignments - Workspace alignment by community.
+ * @returns {void}
+ */
+function printWorkspaceAlignments(workspaceNames, wholeProject, communities, alignments) {
+    if (!workspaceNames.length) return;
+    console.log('WORKSPACE BOUNDARY ALIGNMENT:');
+    console.log('───────────────────────────────────────────────────────────────');
+    for (const ws of workspaceNames) {
+        printWorkspaceAlignment(ws, wholeProject, communities, alignments);
+    }
+    console.log('');
+}
+
+/**
+ * Prints one workspace's alignment summary.
+ *
+ * @param {string} workspace - Workspace name.
+ * @param {string[]} wholeProject - Names without a declared scope.
+ * @param {object[]} communities - Detected communities.
+ * @param {Map<string, object>} alignments - Workspace alignment by community.
+ * @returns {void}
+ */
+function printWorkspaceAlignment(workspace, wholeProject, communities, alignments) {
+    if (wholeProject.includes(workspace)) {
+        console.log(
+            `  ${workspace}: no scope — covers the whole project, alignment not applicable`,
+        );
+        return;
+    }
+    const matching = communities.filter(
+        (community) => alignments.get(community.label)?.workspace === workspace,
+    );
+    const avgScore = averageAlignment(matching, alignments);
+    const drift = avgScore < 0.3 ? ' ⚠ LOW ALIGNMENT' : avgScore >= 0.7 ? ' ✓ WELL ALIGNED' : '';
+    console.log(
+        `  ${workspace}: ${matching.length} communities matched, avg Jaccard ${avgScore}${drift}`,
+    );
+}
+
+/**
+ * Computes the rounded mean Jaccard score for matched communities.
+ *
+ * @param {object[]} communities - Communities matched to one workspace.
+ * @param {Map<string, object>} alignments - Workspace alignment by community.
+ * @returns {number} Mean score rounded to three decimal places, or zero.
+ */
+function averageAlignment(communities, alignments) {
+    if (!communities.length) return 0;
+    const total = communities.reduce(
+        (sum, community) => sum + (alignments.get(community.label)?.score || 0),
+        0,
+    );
+    return Math.round((total / communities.length) * 1000) / 1000;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

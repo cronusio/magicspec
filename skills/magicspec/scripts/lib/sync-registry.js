@@ -126,55 +126,8 @@ function checkWorkspaceRegistry(workspace, report) {
     const header = table ? table.header : [];
     const statusAt = columnOf(header, 'Status') === -1 ? 2 : columnOf(header, 'Status');
     const versionAt = columnOf(header, 'Version');
-    const registered = new Set();
-    for (const line of read.lines) {
-        const hit = SPEC_ROW_RE.exec(line);
-        if (!hit) continue;
-        registered.add(hit[1]);
-        const cells = cellsOf(line).map((c) => c.trim());
-        const status = cells[statusAt];
-        const version = cells[versionAt === -1 ? cells.length - 1 : versionAt];
-        const specPath = path.join(workspace.dir, 'specifications', hit[1]);
-        let text;
-        try {
-            text = fs.readFileSync(specPath, 'utf8');
-        } catch {
-            report.disagreements.push({
-                location: report.shown(specPath),
-                difference: 'registered in the registry but missing from the disk',
-                command: '/magicspec analyze',
-            });
-            continue;
-        }
-        const fileStatus = /^\*\*Status:\*\*\s+(\S+)/m.exec(text)?.[1];
-        const fileVersion = /^\*\*Version:\*\*\s+([0-9.]+)/m.exec(text)?.[1];
-        const drift = [];
-        if (fileStatus !== status)
-            drift.push(`Status ${fileStatus ?? 'missing'} ≠ registry ${status}`);
-        if (fileVersion !== version)
-            drift.push(`Version ${fileVersion ?? 'missing'} ≠ registry ${version}`);
-        if (drift.length > 0) {
-            report.disagreements.push({
-                location: report.shown(specPath),
-                difference: `header ${drift.join(', ')}`,
-                command: '/magicspec spec',
-            });
-        } else {
-            report.inSync += 1;
-        }
-    }
-    const specDir = path.join(workspace.dir, 'specifications');
-    const onDisk = fs.existsSync(specDir)
-        ? fs.readdirSync(specDir).filter((f) => SPEC_DISK_RE.test(f))
-        : [];
-    for (const file of onDisk) {
-        if (registered.has(file)) continue;
-        report.disagreements.push({
-            location: report.shown(path.join(specDir, file)),
-            difference: 'a specification file that no registry row registers',
-            command: '/magicspec analyze',
-        });
-    }
+    const registered = compareWorkspaceSpecRows(read.lines, workspace, statusAt, versionAt, report);
+    reportUnregisteredSpecFiles(workspace, registered, report);
     return registered.size;
 }
 
@@ -319,6 +272,105 @@ function countRow({ lines, at, name, changes }, specsAt, count) {
 }
 
 /**
+ * Reports a workspace specification that is missing from disk.
+ *
+ * @param {string} specPath - Expected specification path.
+ * @param {ReturnType<import('./sync-report').createReport>} report - Sync report to update.
+ * @returns {void}
+ */
+function reportMissingSpecFile(specPath, report) {
+    report.disagreements.push({
+        location: report.shown(specPath),
+        difference: 'registered in the registry but missing from the disk',
+        command: '/magicspec analyze',
+    });
+}
+
+/**
+ * Compares one registered specification's header with its registry row.
+ *
+ * @param {string} file - Specification filename.
+ * @param {string[]} cells - Trimmed registry-row cells.
+ * @param {number} statusAt - Status column index.
+ * @param {number} versionAt - Version column index, or -1 when absent.
+ * @param {{name: string, dir: string}} workspace - Workspace being checked.
+ * @param {ReturnType<import('./sync-report').createReport>} report - Sync report to update.
+ * @returns {void}
+ */
+function compareRegisteredSpecHeader(file, cells, statusAt, versionAt, workspace, report) {
+    const specPath = path.join(workspace.dir, 'specifications', file);
+    let text;
+    try {
+        text = fs.readFileSync(specPath, 'utf8');
+    } catch {
+        reportMissingSpecFile(specPath, report);
+        return;
+    }
+    const status = cells[statusAt];
+    const version = cells[versionAt === -1 ? cells.length - 1 : versionAt];
+    const fileStatus = /^\*\*Status:\*\*\s+(\S+)/m.exec(text)?.[1];
+    const fileVersion = /^\*\*Version:\*\*\s+([0-9.]+)/m.exec(text)?.[1];
+    const drift = [];
+    if (fileStatus !== status) drift.push(`Status ${fileStatus ?? 'missing'} ≠ registry ${status}`);
+    if (fileVersion !== version)
+        drift.push(`Version ${fileVersion ?? 'missing'} ≠ registry ${version}`);
+    if (drift.length > 0) {
+        report.disagreements.push({
+            location: report.shown(specPath),
+            difference: `header ${drift.join(', ')}`,
+            command: '/magicspec spec',
+        });
+    } else {
+        report.inSync += 1;
+    }
+}
+
+/**
+ * Checks all specification rows and returns their registered filenames.
+ *
+ * @param {string[]} lines - Workspace registry lines.
+ * @param {{name: string, dir: string}} workspace - Workspace being checked.
+ * @param {number} statusAt - Status column index.
+ * @param {number} versionAt - Version column index, or -1 when absent.
+ * @param {ReturnType<import('./sync-report').createReport>} report - Sync report to update.
+ * @returns {Set<string>} Registered specification filenames.
+ */
+function compareWorkspaceSpecRows(lines, workspace, statusAt, versionAt, report) {
+    const registered = new Set();
+    for (const line of lines) {
+        const hit = SPEC_ROW_RE.exec(line);
+        if (!hit) continue;
+        registered.add(hit[1]);
+        const cells = cellsOf(line).map((cell) => cell.trim());
+        compareRegisteredSpecHeader(hit[1], cells, statusAt, versionAt, workspace, report);
+    }
+    return registered;
+}
+
+/**
+ * Reports specification files that have no row in their workspace registry.
+ *
+ * @param {{name: string, dir: string}} workspace - Workspace being checked.
+ * @param {Set<string>} registered - Registered specification filenames.
+ * @param {ReturnType<import('./sync-report').createReport>} report - Sync report to update.
+ * @returns {void}
+ */
+function reportUnregisteredSpecFiles(workspace, registered, report) {
+    const specDir = path.join(workspace.dir, 'specifications');
+    const onDisk = fs.existsSync(specDir)
+        ? fs.readdirSync(specDir).filter((file) => SPEC_DISK_RE.test(file))
+        : [];
+    for (const file of onDisk) {
+        if (registered.has(file)) continue;
+        report.disagreements.push({
+            location: report.shown(path.join(specDir, file)),
+            difference: 'a specification file that no registry row registers',
+            command: '/magicspec analyze',
+        });
+    }
+}
+
+/**
  * Applies the computed cells to the global registry's workspace table.
  *
  * @param {{designAbs: string, workspaces: {name: string, dir: string, description?: string}[], scoped: boolean, registeredNames: string[]}} ctx
@@ -331,10 +383,30 @@ function syncGlobalRegistry(ctx, counts, report) {
     if (!read) return;
     const table = workspaceTable(read.lines);
     if (!table) return;
-    const { rowOf, linked } = table;
+    const { rowOf } = table;
     const specsAt = columnOf(table.header, 'Specs');
     const changes = [];
     const added = [];
+    reconcileWorkspaceRows(ctx, counts, read.lines, table, specsAt, changes, added);
+    if (added.length > 0) read.lines.splice(table.bodyTo, 0, ...added);
+    reportStaleWorkspaceRows(ctx, rowOf, indexPath, report);
+    writeIfChanged(report, 'registry', indexPath, read.lines.join(read.eol), changes.join('; '));
+}
+
+/**
+ * Updates registered workspace rows and collects rows missing from the table.
+ *
+ * @param {object} ctx - Registry sync context.
+ * @param {Map<string, number|null>} counts - Specification counts by workspace.
+ * @param {string[]} lines - Global registry lines to update.
+ * @param {object} table - Parsed workspace table.
+ * @param {number} specsAt - Specs column index.
+ * @param {string[]} changes - Human-readable row changes.
+ * @param {string[]} added - New rows to append.
+ * @returns {void}
+ */
+function reconcileWorkspaceRows(ctx, counts, lines, table, specsAt, changes, added) {
+    const { rowOf, linked } = table;
     for (const workspace of ctx.workspaces) {
         const count = counts.get(workspace.name) ?? null;
         const at = rowOf.get(workspace.name);
@@ -344,7 +416,7 @@ function syncGlobalRegistry(ctx, counts, report) {
             continue;
         }
         const row = {
-            lines: read.lines,
+            lines,
             at,
             name: workspace.name,
             changes,
@@ -352,18 +424,26 @@ function syncGlobalRegistry(ctx, counts, report) {
         if (isDocSetWorkspace(workspace.dir, workspace.name)) unlinkRow(row);
         if (specsAt !== -1 && count !== null) countRow(row, specsAt, count);
     }
-    if (added.length > 0) read.lines.splice(table.bodyTo, 0, ...added);
-    if (!ctx.scoped) {
-        for (const [name] of rowOf) {
-            if (ctx.registeredNames.includes(name)) continue;
-            report.stale.push({
-                file: `${report.shown(indexPath)} row '${name}'`,
-                command:
-                    'remove the row by hand — the workspace is not registered in workspace.json',
-            });
-        }
+}
+
+/**
+ * Reports registry rows whose workspace is no longer registered, unless the sync is scoped.
+ *
+ * @param {object} ctx - Registry sync context.
+ * @param {Map<string, number>} rowOf - Existing workspace row locations.
+ * @param {string} indexPath - Global registry path.
+ * @param {ReturnType<import('./sync-report').createReport>} report - Sync report to update.
+ * @returns {void}
+ */
+function reportStaleWorkspaceRows(ctx, rowOf, indexPath, report) {
+    if (ctx.scoped) return;
+    for (const [name] of rowOf) {
+        if (ctx.registeredNames.includes(name)) continue;
+        report.stale.push({
+            file: `${report.shown(indexPath)} row '${name}'`,
+            command: 'remove the row by hand — the workspace is not registered in workspace.json',
+        });
     }
-    writeIfChanged(report, 'registry', indexPath, read.lines.join(read.eol), changes.join('; '));
 }
 
 // ───────────────────────────────────────────────────────────────────────────

@@ -253,24 +253,53 @@ function overLimit(name, value, limit) {
  * @returns {{ok: true, note: Object}|{ok: false, error: string}} The cleaned note, or the first rejection.
  */
 function validateNote(fields) {
-    if (!KINDS.includes(fields.kind)) {
-        return {
-            ok: false,
-            error: `kind must be one of ${KINDS.join(', ')}.`,
-        };
-    }
+    const kindError = validateKind(fields);
+    if (kindError) return invalidNote(kindError);
+    const requiredError = validateRequiredFields(fields);
+    if (requiredError) return invalidNote(requiredError);
+
+    const note = createNote(fields);
+    const limitError = firstNoteLimitError(note);
+    if (limitError) return invalidNote(limitError);
+
+    const metadataError = applyNoteMetadata(fields, note);
+    if (metadataError) return invalidNote(metadataError);
+    return {
+        ok: true,
+        note,
+    };
+}
+
+/**
+ * @param {Object<string, string|undefined>} fields
+ * @returns {string|null}
+ */
+function validateKind(fields) {
+    return KINDS.includes(fields.kind) ? null : `kind must be one of ${KINDS.join(', ')}.`;
+}
+
+/**
+ * @param {Object<string, string|undefined>} fields
+ * @returns {string|null}
+ */
+function validateRequiredFields(fields) {
     for (const required of [
         'summary',
         'tried',
         'happened',
     ]) {
         if (!fields[required] || !String(fields[required]).trim()) {
-            return {
-                ok: false,
-                error: `${required} is required: a note states what was tried and what happened.`,
-            };
+            return `${required} is required: a note states what was tried and what happened.`;
         }
     }
+    return null;
+}
+
+/**
+ * @param {Object<string, string|undefined>} fields
+ * @returns {Object<string, string|undefined>}
+ */
+function createNote(fields) {
     const note = {
         kind: fields.kind,
         summary: String(fields.summary).trim(),
@@ -283,6 +312,14 @@ function validateNote(fields) {
     ]) {
         if (fields[optional]) note[optional] = String(fields[optional]).trim();
     }
+    return note;
+}
+
+/**
+ * @param {Object<string, string|undefined>} note
+ * @returns {string|null}
+ */
+function firstNoteLimitError(note) {
     const limits = [
         overLimit('summary', note.summary, LIMITS.summary),
         overLimit('tried', note.tried, LIMITS.tried),
@@ -290,34 +327,27 @@ function validateNote(fields) {
         overLimit('expected', note.expected, LIMITS.expected),
         overLimit('suggestion', note.suggestion, LIMITS.suggestion),
     ].filter(Boolean);
-    if (limits.length > 0)
-        return {
-            ok: false,
-            error: limits[0],
-        };
+    return limits.length > 0 ? limits[0] : null;
+}
 
+/**
+ * @param {Object<string, string|undefined>} fields
+ * @param {Object<string, string|undefined>} note
+ * @returns {string|null}
+ */
+function applyNoteMetadata(fields, note) {
     if (fields.impact) {
-        if (!IMPACTS.includes(fields.impact))
-            return {
-                ok: false,
-                error: `impact must be one of ${IMPACTS.join(', ')}.`,
-            };
+        if (!IMPACTS.includes(fields.impact)) return `impact must be one of ${IMPACTS.join(', ')}.`;
         note.impact = fields.impact;
     }
     if (fields.workflow) {
         if (!WORKFLOWS.includes(fields.workflow))
-            return {
-                ok: false,
-                error: `workflow must be one of ${WORKFLOWS.join(', ')}.`,
-            };
+            return `workflow must be one of ${WORKFLOWS.join(', ')}.`;
         note.workflow = fields.workflow;
     }
     if (fields.code) {
         if (!CODE_PATTERN.test(fields.code) || fields.code.length > LIMITS.code) {
-            return {
-                ok: false,
-                error: `code must be UPPER_SNAKE_CASE, at most ${LIMITS.code} characters.`,
-            };
+            return `code must be UPPER_SNAKE_CASE, at most ${LIMITS.code} characters.`;
         }
         note.code = fields.code;
     }
@@ -326,16 +356,21 @@ function validateNote(fields) {
         const outside =
             path.isAbsolute(file) || /^[A-Za-z]:/.test(file) || file.split('/').includes('..');
         if (outside || !ENGINE_FILE_PATTERN.test(file) || file.length > LIMITS.engineFile) {
-            return {
-                ok: false,
-                error: `engine-file must be a path inside the skill folder (no absolute path, no '..'), at most ${LIMITS.engineFile} characters.`,
-            };
+            return `engine-file must be a path inside the skill folder (no absolute path, no '..'), at most ${LIMITS.engineFile} characters.`;
         }
         note.engineFile = file;
     }
+    return null;
+}
+
+/**
+ * @param {string} error
+ * @returns {{ok: false, error: string}}
+ */
+function invalidNote(error) {
     return {
-        ok: true,
-        note,
+        ok: false,
+        error,
     };
 }
 

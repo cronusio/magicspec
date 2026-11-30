@@ -49,6 +49,81 @@ const REQUEST_TIMEOUT_MS = 30000;
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
+ * Reads the optional embeddings setting from the workspace configuration.
+ *
+ * @param {string} designAbs - Absolute path of the state folder.
+ * @returns {unknown} The raw setting, or undefined when it is absent or unreadable.
+ */
+function readRawSetting(designAbs) {
+    try {
+        return JSON.parse(fs.readFileSync(path.join(designAbs, 'workspace.json'), 'utf8'))?.memory
+            ?.embeddings;
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * Reports whether a present setting has an invalid top-level shape.
+ *
+ * @param {unknown} raw - Raw embeddings configuration.
+ * @returns {string|null} Validation error, or null when the shape is valid.
+ */
+function settingShapeError(raw) {
+    if (typeof raw !== 'object' || Array.isArray(raw)) {
+        return 'memory.embeddings must be an object with url, model and dimensions';
+    }
+    return null;
+}
+
+/**
+ * Parses and validates the provider URL.
+ *
+ * @param {Record<string, unknown>} raw - Raw embeddings configuration.
+ * @returns {{url: URL|null, error: string|null}} Parsed URL or validation error.
+ */
+function parseProviderUrl(raw) {
+    let url;
+    try {
+        url = new URL(String(raw.url));
+    } catch {
+        return {
+            url: null,
+            error: 'memory.embeddings.url is not a URL',
+        };
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        return {
+            url: null,
+            error: 'memory.embeddings.url must be http or https',
+        };
+    }
+    return {
+        url,
+        error: null,
+    };
+}
+
+/**
+ * Validates the model, vector dimensions, and optional credential variable name.
+ *
+ * @param {Record<string, unknown>} raw - Raw embeddings configuration.
+ * @returns {string|null} Validation error, or null when the fields are valid.
+ */
+function settingFieldError(raw) {
+    if (typeof raw.model !== 'string' || raw.model.trim() === '') {
+        return 'memory.embeddings.model must be a non-empty string';
+    }
+    if (!Number.isInteger(raw.dimensions) || raw.dimensions < 1 || raw.dimensions > 8192) {
+        return 'memory.embeddings.dimensions must be a whole number from 1 to 8192';
+    }
+    if (raw.apiKeyEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(String(raw.apiKeyEnv))) {
+        return 'memory.embeddings.apiKeyEnv must be the name of an environment variable';
+    }
+    return null;
+}
+
+/**
  * Reads the provider setting. Absent or empty means lexical only, silently; a setting that
  * is present but cannot be used is reported, and the index stays lexical.
  *
@@ -56,60 +131,35 @@ const REQUEST_TIMEOUT_MS = 30000;
  * @returns {{setting: {url: string, model: string, dimensions: number, apiKeyEnv?: string}|null, error?: string}}
  */
 function readSetting(designAbs) {
-    let raw;
-    try {
-        raw = JSON.parse(fs.readFileSync(path.join(designAbs, 'workspace.json'), 'utf8'))?.memory
-            ?.embeddings;
-    } catch {
+    const raw = readRawSetting(designAbs);
+    if (raw === undefined || raw === null) {
         return {
             setting: null,
         };
     }
-    if (raw === undefined || raw === null)
+    const shapeError = settingShapeError(raw);
+    if (shapeError) {
         return {
             setting: null,
-        };
-    if (typeof raw !== 'object' || Array.isArray(raw)) {
-        return {
-            setting: null,
-            error: 'memory.embeddings must be an object with url, model and dimensions',
+            error: shapeError,
         };
     }
     if (Object.keys(raw).length === 0)
         return {
             setting: null,
         };
-    let url;
-    try {
-        url = new URL(String(raw.url));
-    } catch {
+    const { url, error: urlError } = parseProviderUrl(raw);
+    if (urlError) {
         return {
             setting: null,
-            error: 'memory.embeddings.url is not a URL',
+            error: urlError,
         };
     }
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    const fieldsError = settingFieldError(raw);
+    if (fieldsError) {
         return {
             setting: null,
-            error: 'memory.embeddings.url must be http or https',
-        };
-    }
-    if (typeof raw.model !== 'string' || raw.model.trim() === '') {
-        return {
-            setting: null,
-            error: 'memory.embeddings.model must be a non-empty string',
-        };
-    }
-    if (!Number.isInteger(raw.dimensions) || raw.dimensions < 1 || raw.dimensions > 8192) {
-        return {
-            setting: null,
-            error: 'memory.embeddings.dimensions must be a whole number from 1 to 8192',
-        };
-    }
-    if (raw.apiKeyEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(String(raw.apiKeyEnv))) {
-        return {
-            setting: null,
-            error: 'memory.embeddings.apiKeyEnv must be the name of an environment variable',
+            error: fieldsError,
         };
     }
     return {

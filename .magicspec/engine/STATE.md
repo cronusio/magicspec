@@ -4,7 +4,7 @@
 <!-- Maximum 100 lines. Agent updates AFTER each completed action. -->
 
 **Workspace:** engine
-**Updated:** 2026-11-27 10:00
+**Updated:** 2026-11-30 11:13
 **Phase:** 88 — Crash Recovery Inside an Invocation, the resume Command and Reserved Forms
 **Status:** Active
 
@@ -12,7 +12,7 @@
 
 - **Task:** T-88C01 the constitution names resume
 - **Spec:** l1-goal-mode.md · l1-command-surface.md · l1-decision-autonomy.md (verified by T-67ST01)
-- **Next Action:** Run /magicspec plan engine to apply the pending replan directive (constitution 2.2.0, the migration order) before T-88T02
+- **Next Action:** Run /magicspec plan engine "The constitution moved from v2.1.0 to v2.2.0 (C2 names resume): revalidate the plan against it. The owner, 2026-11-27 (translated): this project is where the new layout is checked and tested first, so that users get a finished, polished product — first the last phase, after it the migration, then tests and simulations. Order the migration of this workspace to the 4.0 document set right after Phase 88, ahead of the release and of a consumer project. Assumption: the last phase is Phase 88 and Phase 89 is carried over to the new layout; override by naming Phase 89 as the last one. This overrides the forecast of l2-sdd-document-set-engine §5.6 step 4 (a consumer project first, this workspace last), so that specification needs amending."
 
 ## Progress
 

@@ -104,60 +104,161 @@ function buildTree(
     isIgnored = () => false,
 ) {
     if (currentDepth > maxDepth) return '';
-    let result = '';
-    let files;
+    const files = readTreeEntries(dir, currentDepth, ignores, validScopes, isIgnored);
+    return renderTreeEntries(
+        files,
+        dir,
+        prefix,
+        currentDepth,
+        maxDepth,
+        ignores,
+        validScopes,
+        isIgnored,
+    );
+}
+
+/**
+ * Reads and filters the entries of one tree directory.
+ *
+ * @param {string} dir - Directory to scan.
+ * @param {number} currentDepth - Current recursion level.
+ * @param {string[]} ignores - Names and paths excluded from the tree.
+ * @param {string[]|null} validScopes - Allowed top-level paths, or null for all.
+ * @param {function(string): boolean} isIgnored - Gitignore predicate for root-relative paths.
+ * @returns {string[]} Sorted directory entries, or an empty array when the directory cannot be read.
+ */
+function readTreeEntries(dir, currentDepth, ignores, validScopes, isIgnored) {
     try {
-        files = fs
+        const files = fs
             .readdirSync(dir)
-            .filter((f) => {
-                // Landmark roots bypass every hiding mechanism at depth 1 —
-                // including a user project that gitignores its design dir.
-                if (currentDepth === 1 && FORCE_VISIBLE_ROOTS.has(f)) return true;
-                if (isSkippedDir(ignores, f, normalizePath(path.relative('.', path.join(dir, f)))))
-                    return false;
-                return !isIgnored(normalizePath(path.relative('.', path.join(dir, f))));
-            })
+            .filter((file) => isTreeEntryIncluded(dir, file, currentDepth, ignores, isIgnored))
             .sort();
-        // If at root and validScopes is provided, filter allowed top-level directories
-        if (currentDepth === 1 && validScopes && validScopes.length > 0) {
-            // One definition of what a scope entry means (`utils.compilePathSet`): `src`, `src/`
-            // and `src/**` all keep the `src` folder.
-            const scopeSet = compilePathSet(validScopes);
-            files = files.filter((f) => FORCE_VISIBLE_ROOTS.has(f) || scopeSet.mayContain(f));
-        }
+        return filterTreeScopes(files, currentDepth, validScopes);
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * Applies the directory-entry filters before scope filtering.
+ *
+ * @param {string} dir - Directory being scanned.
+ * @param {string} file - Entry name.
+ * @param {number} currentDepth - Current recursion level.
+ * @param {string[]} ignores - Names and paths excluded from the tree.
+ * @param {function(string): boolean} isIgnored - Gitignore predicate for root-relative paths.
+ * @returns {boolean} Whether the entry should be included.
+ */
+function isTreeEntryIncluded(dir, file, currentDepth, ignores, isIgnored) {
+    // Landmark roots bypass every hiding mechanism at depth 1, including gitignore rules.
+    if (currentDepth === 1 && FORCE_VISIBLE_ROOTS.has(file)) return true;
+    const relativePath = normalizePath(path.relative('.', path.join(dir, file)));
+    if (isSkippedDir(ignores, file, relativePath)) return false;
+    return !isIgnored(relativePath);
+}
+
+/**
+ * Applies the workspace scope filter to sorted root entries.
+ *
+ * @param {string[]} files - Sorted directory entries.
+ * @param {number} currentDepth - Current recursion level.
+ * @param {string[]|null} validScopes - Allowed top-level paths, or null for all.
+ * @returns {string[]} Entries allowed by the scope.
+ */
+function filterTreeScopes(files, currentDepth, validScopes) {
+    if (currentDepth !== 1 || !validScopes || validScopes.length === 0) return files;
+    // `src`, `src/` and `src/**` all keep the `src` folder.
+    const scopeSet = compilePathSet(validScopes);
+    return files.filter((file) => FORCE_VISIBLE_ROOTS.has(file) || scopeSet.mayContain(file));
+}
+
+/**
+ * Renders the sorted entries in one directory.
+ *
+ * @param {string[]} files - Sorted entries to render.
+ * @param {string} dir - Directory being rendered.
+ * @param {string} prefix - Current line prefix for indentation.
+ * @param {number} currentDepth - Current recursion level.
+ * @param {number} maxDepth - Maximum recursion level.
+ * @param {string[]} ignores - Names and paths excluded from the tree.
+ * @param {string[]|null} validScopes - Allowed top-level paths, or null for all.
+ * @param {function(string): boolean} isIgnored - Gitignore predicate for root-relative paths.
+ * @returns {string} Markdown-formatted tree entries.
+ */
+function renderTreeEntries(
+    files,
+    dir,
+    prefix,
+    currentDepth,
+    maxDepth,
+    ignores,
+    validScopes,
+    isIgnored,
+) {
+    let result = '';
+    for (let i = 0; i < files.length; i++) {
+        result += renderTreeEntry(
+            files[i],
+            i === files.length - 1,
+            dir,
+            prefix,
+            currentDepth,
+            maxDepth,
+            ignores,
+            validScopes,
+            isIgnored,
+        );
+    }
+    return result;
+}
+
+/**
+ * Renders one directory entry and its children when it is a directory.
+ *
+ * @param {string} file - Entry name.
+ * @param {boolean} isLast - Whether this is the final entry in its directory.
+ * @param {string} dir - Parent directory.
+ * @param {string} prefix - Current line prefix for indentation.
+ * @param {number} currentDepth - Current recursion level.
+ * @param {number} maxDepth - Maximum recursion level.
+ * @param {string[]} ignores - Names and paths excluded from the tree.
+ * @param {string[]|null} validScopes - Allowed top-level paths, or null for all.
+ * @param {function(string): boolean} isIgnored - Gitignore predicate for root-relative paths.
+ * @returns {string} Markdown-formatted entry and descendants.
+ */
+function renderTreeEntry(
+    file,
+    isLast,
+    dir,
+    prefix,
+    currentDepth,
+    maxDepth,
+    ignores,
+    validScopes,
+    isIgnored,
+) {
+    const fullPath = path.join(dir, file);
+    let stat;
+    try {
+        stat = fs.statSync(fullPath);
     } catch {
         return '';
     }
 
-    for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const isLast = i === files.length - 1;
-        const fullPath = path.join(dir, file);
-
-        let stat;
-        try {
-            stat = fs.statSync(fullPath);
-        } catch {
-            continue;
-        }
-
-        const branch = isLast ? '└── ' : '├── ';
-        const name = stat.isDirectory() ? file + '/' : file;
-
-        result += `${prefix}${branch}${name}\n`;
-
-        if (stat.isDirectory()) {
-            const nextPrefix = prefix + (isLast ? '    ' : '│   ');
-            result += buildTree(
-                fullPath,
-                nextPrefix,
-                currentDepth + 1,
-                maxDepth,
-                ignores,
-                validScopes,
-                isIgnored,
-            );
-        }
+    const branch = isLast ? '└── ' : '├── ';
+    const name = stat.isDirectory() ? file + '/' : file;
+    let result = `${prefix}${branch}${name}\n`;
+    if (stat.isDirectory()) {
+        const nextPrefix = prefix + (isLast ? '    ' : '│   ');
+        result += buildTree(
+            fullPath,
+            nextPrefix,
+            currentDepth + 1,
+            maxDepth,
+            ignores,
+            validScopes,
+            isIgnored,
+        );
     }
     return result;
 }

@@ -58,6 +58,115 @@ function changedPages(renderedDir, wikiDir) {
 }
 
 /**
+ * Renders the wiki into the scratch directory.
+ *
+ * @param {string} projectRoot - Project root used as the command working directory.
+ * @param {string} scratch - Temporary output directory.
+ * @param {boolean} dryRun - Whether rendering must avoid persistent cache writes.
+ * @returns {import('child_process').SpawnSyncReturns<string>} Executor result.
+ */
+function renderWiki(projectRoot, scratch, dryRun) {
+    return spawnSync(
+        process.execPath,
+        [
+            EXECUTOR,
+            'export-wiki',
+            '--out',
+            scratch,
+        ],
+        {
+            cwd: projectRoot,
+            // A preview renders with the extraction cache read-only (it honors MAGIC_DRY_RUN).
+            env: dryRun
+                ? {
+                      ...process.env,
+                      MAGIC_DRY_RUN: '1',
+                  }
+                : process.env,
+            encoding: 'utf8',
+            maxBuffer: 64 * 1024 * 1024,
+        },
+    );
+}
+
+/**
+ * Records a wiki-render failure and indicates whether rendering succeeded.
+ *
+ * @param {import('child_process').SpawnSyncReturns<string>} run - Executor result.
+ * @param {ReturnType<import('./sync-report').createReport>} report - Sync report to update.
+ * @returns {boolean} Whether the wiki was rendered successfully.
+ */
+function reportRenderResult(run, report) {
+    if (run.status === 0) return true;
+    report.disagreements.push({
+        location: 'the specification graph',
+        difference: `the wiki could not be rendered (${(run.stderr || '').trim().split('\n')[0] || `exit ${run.status}`})`,
+        command: '/magicspec graph',
+    });
+    return false;
+}
+
+/**
+ * Copies changed wiki pages and refreshes the artifact index after a real sync.
+ *
+ * @param {string[]} changed - Page names whose rendered contents differ.
+ * @param {string} scratch - Temporary rendered wiki directory.
+ * @param {string} wikiDir - Stored wiki directory.
+ * @param {ReturnType<import('./sync-report').createReport>} report - Sync report to update.
+ * @param {string} projectRoot - Project root used as command working directory.
+ * @returns {void}
+ */
+function recordChangedWikiPages(changed, scratch, wikiDir, report, projectRoot) {
+    if (!report.dryRun) {
+        fs.mkdirSync(wikiDir, {
+            recursive: true,
+        });
+        for (const name of changed) {
+            fs.copyFileSync(path.join(scratch, name), path.join(wikiDir, name));
+        }
+    }
+    report.written.push({
+        area: 'graph',
+        file: `${report.shown(wikiDir)}/`,
+        what: `${changed.length} page${changed.length === 1 ? '' : 's'} (${changed.slice(0, 3).join(', ')}${changed.length > 3 ? ', …' : ''}), then the artifact index`,
+    });
+    if (!report.dryRun) {
+        spawnSync(
+            process.execPath,
+            [
+                EXECUTOR,
+                'memory-index',
+            ],
+            {
+                cwd: projectRoot,
+                env: process.env,
+                encoding: 'utf8',
+            },
+        );
+    }
+}
+
+/**
+ * Records stored wiki pages that no longer have a rendered counterpart.
+ *
+ * @param {string} scratch - Temporary rendered wiki directory.
+ * @param {string} wikiDir - Stored wiki directory.
+ * @param {ReturnType<import('./sync-report').createReport>} report - Sync report to update.
+ * @param {string} executor - Executor path used in the suggested command.
+ * @returns {void}
+ */
+function recordStaleWikiPages(scratch, wikiDir, report, executor) {
+    const rendered = new Set(pagesOf(scratch));
+    for (const name of pagesOf(wikiDir)) {
+        if (rendered.has(name)) continue;
+        report.stale.push({
+            file: report.shown(path.join(wikiDir, name)),
+            command: `node ${report.shown(executor)} export-wiki`,
+        });
+    }
+}
+
+/**
  * Runs the `graph` area.
  *
  * @param {{report: ReturnType<import('./sync-report').createReport>, projectRoot: string, designAbs: string}} ctx
@@ -67,74 +176,15 @@ function syncGraph(ctx) {
     const wikiDir = graphPaths(designAbs).wiki;
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'magicspec-sync-wiki-'));
     try {
-        const run = spawnSync(
-            process.execPath,
-            [
-                EXECUTOR,
-                'export-wiki',
-                '--out',
-                scratch,
-            ],
-            {
-                cwd: projectRoot,
-                // A preview renders with the extraction cache read-only (it honors MAGIC_DRY_RUN).
-                env: report.dryRun
-                    ? {
-                          ...process.env,
-                          MAGIC_DRY_RUN: '1',
-                      }
-                    : process.env,
-                encoding: 'utf8',
-                maxBuffer: 64 * 1024 * 1024,
-            },
-        );
-        if (run.status !== 0) {
-            report.disagreements.push({
-                location: 'the specification graph',
-                difference: `the wiki could not be rendered (${(run.stderr || '').trim().split('\n')[0] || `exit ${run.status}`})`,
-                command: '/magicspec graph',
-            });
-            return;
-        }
+        const run = renderWiki(projectRoot, scratch, report.dryRun);
+        if (!reportRenderResult(run, report)) return;
         const changed = changedPages(scratch, wikiDir);
         if (changed.length === 0) {
             report.inSync += 1;
         } else {
-            if (!report.dryRun) {
-                fs.mkdirSync(wikiDir, {
-                    recursive: true,
-                });
-                for (const name of changed)
-                    fs.copyFileSync(path.join(scratch, name), path.join(wikiDir, name));
-            }
-            report.written.push({
-                area: 'graph',
-                file: `${report.shown(wikiDir)}/`,
-                what: `${changed.length} page${changed.length === 1 ? '' : 's'} (${changed.slice(0, 3).join(', ')}${changed.length > 3 ? ', …' : ''}), then the artifact index`,
-            });
-            if (!report.dryRun) {
-                spawnSync(
-                    process.execPath,
-                    [
-                        EXECUTOR,
-                        'memory-index',
-                    ],
-                    {
-                        cwd: projectRoot,
-                        env: process.env,
-                        encoding: 'utf8',
-                    },
-                );
-            }
+            recordChangedWikiPages(changed, scratch, wikiDir, report, projectRoot);
         }
-        const rendered = new Set(pagesOf(scratch));
-        for (const name of pagesOf(wikiDir)) {
-            if (rendered.has(name)) continue;
-            report.stale.push({
-                file: report.shown(path.join(wikiDir, name)),
-                command: `node ${report.shown(EXECUTOR)} export-wiki`,
-            });
-        }
+        recordStaleWikiPages(scratch, wikiDir, report, EXECUTOR);
     } finally {
         fs.rmSync(scratch, {
             recursive: true,

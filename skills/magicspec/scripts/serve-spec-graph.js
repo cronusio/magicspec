@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const { engineRoot, resolveProjectRoot } = require('./utils');
+const { topNodesByDegree } = require('./lib/graph-nodes');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MCP SERVER — SDD Specification Knowledge Graph
@@ -209,22 +210,6 @@ function shortestPath(adjacency, fromId, toId) {
     return null;
 }
 
-/**
- * Returns top-N nodes by degree.
- *
- * @param {Map<string, object>} nodes
- * @param {number} topN
- * @returns {object[]}
- */
-function godNodes(nodes, topN) {
-    return [
-        ...nodes.values(),
-    ]
-        .filter((n) => typeof n.degree === 'number')
-        .sort((a, b) => b.degree - a.degree)
-        .slice(0, topN);
-}
-
 // ═══════════════════════════════════════════════════════════════════════════
 // TOOL REGISTRY
 // ═══════════════════════════════════════════════════════════════════════════
@@ -371,203 +356,173 @@ const TOOLS = [
  * @returns {{content: Array<{type: string, text: string}>, isError?: boolean}}
  */
 function dispatchTool(name, args, graph) {
-    const { nodes, analysis, adjacency } = graph;
-
-    /**
-     * @param {...string} required - Names of string arguments the tool cannot run without.
-     * @returns {{content: Array<{type: string, text: string}>, isError: true}|null} An error result, or null.
-     */
-    const missingArgs = (...required) => {
-        const absent = required.filter((key) => typeof args[key] !== 'string' || args[key] === '');
-        if (absent.length === 0) return null;
-        return {
-            content: [
-                {
-                    type: 'text',
-                    text: `Missing argument${absent.length > 1 ? 's' : ''}: ${absent.map((a) => `'${a}'`).join(', ')} (string${absent.length > 1 ? 's' : ''}); node ids come from query_graph.`,
-                },
-            ],
-            isError: true,
-        };
-    };
-
     try {
-        switch (name) {
-            case 'query_graph': {
-                const results = queryGraph(
-                    nodes,
-                    args.query || '',
-                    args.type || null,
-                    args.limit || 20,
-                );
-                const budget =
-                    Number.isFinite(args.token_budget) && args.token_budget > 0
-                        ? Math.floor(args.token_budget)
-                        : 2000;
-                const charBudget = budget * 4;
-                let text = JSON.stringify(results, null, 2);
-                if (text.length > charBudget) {
-                    text =
-                        text.slice(0, charBudget) +
-                        `\n... (truncated to ~${budget} tokens; tighten \`query\`, lower \`limit\`, or raise \`token_budget\`)`;
-                }
-                return {
-                    content: [
-                        {
-                            type: 'text',
-                            text,
-                        },
-                    ],
-                };
-            }
-
-            case 'get_node': {
-                if (missingArgs('id')) return missingArgs('id');
-                const node = nodes.get(args.id);
-                if (!node)
-                    return {
-                        content: [
-                            {
-                                type: 'text',
-                                text: `Node not found: ${args.id}`,
-                            },
-                        ],
-                        isError: true,
-                    };
-                return {
-                    content: [
-                        {
-                            type: 'text',
-                            text: JSON.stringify(node, null, 2),
-                        },
-                    ],
-                };
-            }
-
-            case 'get_neighbors': {
-                if (missingArgs('id')) return missingArgs('id');
-                const result = getNeighbors(nodes, adjacency, args.id);
-                if (!result)
-                    return {
-                        content: [
-                            {
-                                type: 'text',
-                                text: `Node not found: ${args.id}`,
-                            },
-                        ],
-                        isError: true,
-                    };
-                return {
-                    content: [
-                        {
-                            type: 'text',
-                            text: JSON.stringify(result, null, 2),
-                        },
-                    ],
-                };
-            }
-
-            case 'find_gaps': {
-                const gaps = {
-                    orphaned_files: analysis.orphaned_files || [],
-                    missing_implements: analysis.missing_implements || [],
-                    orphaned_conventions: analysis.convention_coverage?.orphaned || [],
-                    bridge_specs: analysis.bridge_specs || [],
-                };
-                return {
-                    content: [
-                        {
-                            type: 'text',
-                            text: JSON.stringify(gaps, null, 2),
-                        },
-                    ],
-                };
-            }
-
-            case 'shortest_path': {
-                if (missingArgs('from', 'to')) return missingArgs('from', 'to');
-                const pathResult = shortestPath(adjacency, args.from, args.to);
-                if (!pathResult) {
-                    return {
-                        content: [
-                            {
-                                type: 'text',
-                                text: `No path found between ${args.from} and ${args.to}`,
-                            },
-                        ],
-                    };
-                }
-                const steps = pathResult.map((id) => {
-                    const n = nodes.get(id);
-                    return {
-                        id,
-                        label: n ? n.label : id,
-                        type: n ? n.type : 'unknown',
-                    };
-                });
-                return {
-                    content: [
-                        {
-                            type: 'text',
-                            text: JSON.stringify(
-                                {
-                                    length: pathResult.length - 1,
-                                    path: steps,
-                                },
-                                null,
-                                2,
-                            ),
-                        },
-                    ],
-                };
-            }
-
-            case 'get_coverage': {
-                return {
-                    content: [
-                        {
-                            type: 'text',
-                            text: JSON.stringify(analysis.coverage_stats || {}, null, 2),
-                        },
-                    ],
-                };
-            }
-
-            case 'god_nodes': {
-                const top = godNodes(nodes, args.top_n || 10);
-                return {
-                    content: [
-                        {
-                            type: 'text',
-                            text: JSON.stringify(top, null, 2),
-                        },
-                    ],
-                };
-            }
-
-            default:
-                return {
-                    content: [
-                        {
-                            type: 'text',
-                            text: `Unknown tool: ${name}`,
-                        },
-                    ],
-                    isError: true,
-                };
-        }
+        const handler = Object.hasOwn(TOOL_HANDLERS, name) ? TOOL_HANDLERS[name] : null;
+        return handler ? handler(args, graph) : toolError(`Unknown tool: ${name}`);
     } catch (err) {
-        return {
-            content: [
-                {
-                    type: 'text',
-                    text: `Tool error: ${err.message}`,
-                },
-            ],
-            isError: true,
-        };
+        return toolError(`Tool error: ${err.message}`);
     }
 }
+
+/**
+ * @param {string} text
+ * @returns {{content: Array<{type: string, text: string}>}}
+ */
+function toolText(text) {
+    return {
+        content: [
+            {
+                type: 'text',
+                text,
+            },
+        ],
+    };
+}
+
+/**
+ * @param {string} text
+ * @returns {{content: Array<{type: string, text: string}>, isError: true}}
+ */
+function toolError(text) {
+    return {
+        ...toolText(text),
+        isError: true,
+    };
+}
+
+/**
+ * @param {Object} args
+ * @param {...string} required
+ * @returns {{content: Array<{type: string, text: string}>, isError: true}|null}
+ */
+function missingToolArgs(args, ...required) {
+    const absent = required.filter((key) => typeof args[key] !== 'string' || args[key] === '');
+    if (absent.length === 0) return null;
+    return toolError(
+        `Missing argument${absent.length > 1 ? 's' : ''}: ${absent.map((key) => `'${key}'`).join(', ')} (string${absent.length > 1 ? 's' : ''}); node ids come from query_graph.`,
+    );
+}
+
+/**
+ * @param {Object} args
+ * @param {Object} graph
+ * @returns {Object}
+ */
+function queryGraphTool(args, graph) {
+    const results = queryGraph(graph.nodes, args.query || '', args.type || null, args.limit || 20);
+    const budget =
+        Number.isFinite(args.token_budget) && args.token_budget > 0
+            ? Math.floor(args.token_budget)
+            : 2000;
+    const charBudget = budget * 4;
+    let text = JSON.stringify(results, null, 2);
+    if (text.length > charBudget) {
+        text =
+            text.slice(0, charBudget) +
+            `\n... (truncated to ~${budget} tokens; tighten \`query\`, lower \`limit\`, or raise \`token_budget\`)`;
+    }
+    return toolText(text);
+}
+
+/**
+ * @param {Object} args
+ * @param {Object} graph
+ * @returns {Object}
+ */
+function getNodeTool(args, graph) {
+    const missing = missingToolArgs(args, 'id');
+    if (missing) return missing;
+    const node = graph.nodes.get(args.id);
+    return node ? toolText(JSON.stringify(node, null, 2)) : toolError(`Node not found: ${args.id}`);
+}
+
+/**
+ * @param {Object} args
+ * @param {Object} graph
+ * @returns {Object}
+ */
+function getNeighborsTool(args, graph) {
+    const missing = missingToolArgs(args, 'id');
+    if (missing) return missing;
+    const result = getNeighbors(graph.nodes, graph.adjacency, args.id);
+    return result
+        ? toolText(JSON.stringify(result, null, 2))
+        : toolError(`Node not found: ${args.id}`);
+}
+
+/**
+ * @param {Object} _args
+ * @param {Object} graph
+ * @returns {Object}
+ */
+function findGapsTool(_args, graph) {
+    const { analysis } = graph;
+    const gaps = {
+        orphaned_files: analysis.orphaned_files || [],
+        missing_implements: analysis.missing_implements || [],
+        orphaned_conventions: analysis.convention_coverage?.orphaned || [],
+        bridge_specs: analysis.bridge_specs || [],
+    };
+    return toolText(JSON.stringify(gaps, null, 2));
+}
+
+/**
+ * @param {Object} args
+ * @param {Object} graph
+ * @returns {Object}
+ */
+function shortestPathTool(args, graph) {
+    const missing = missingToolArgs(args, 'from', 'to');
+    if (missing) return missing;
+    const pathResult = shortestPath(graph.adjacency, args.from, args.to);
+    if (!pathResult) return toolText(`No path found between ${args.from} and ${args.to}`);
+    const steps = pathResult.map((id) => {
+        const node = graph.nodes.get(id);
+        return {
+            id,
+            label: node ? node.label : id,
+            type: node ? node.type : 'unknown',
+        };
+    });
+    return toolText(
+        JSON.stringify(
+            {
+                length: pathResult.length - 1,
+                path: steps,
+            },
+            null,
+            2,
+        ),
+    );
+}
+
+/**
+ * @param {Object} _args
+ * @param {Object} graph
+ * @returns {Object}
+ */
+function coverageTool(_args, graph) {
+    return toolText(JSON.stringify(graph.analysis.coverage_stats || {}, null, 2));
+}
+
+/**
+ * @param {Object} args
+ * @param {Object} graph
+ * @returns {Object}
+ */
+function godNodesTool(args, graph) {
+    return toolText(JSON.stringify(topNodesByDegree(graph.nodes, args.top_n || 10), null, 2));
+}
+
+const TOOL_HANDLERS = {
+    query_graph: queryGraphTool,
+    get_node: getNodeTool,
+    get_neighbors: getNeighborsTool,
+    find_gaps: findGapsTool,
+    shortest_path: shortestPathTool,
+    get_coverage: coverageTool,
+    god_nodes: godNodesTool,
+};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // JSON-RPC 2.0 STDIO LOOP

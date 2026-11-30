@@ -9,6 +9,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { enginePath } = require('./engine-path');
 const { resolveDesignRoot, walkFiles, BUILD_NOISE_DIRS } = require(enginePath('scripts', 'utils'));
+const { topNodesByDegree } = require(enginePath('scripts', 'lib', 'graph-nodes'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TOKEN BENCHMARK — SDD Graph vs Raw Corpus
@@ -131,11 +132,6 @@ function scanDir(dir, extensions) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Builds the graph by running build-spec-graph --json.
- *
- * @returns {{nodes: Map<string, object>, edges: object[], analysis: object, adjacency: Map<string, string[]>}}
- */
-/**
  * Builds an undirected adjacency list from graph edges: each edge links
  * both endpoints to each other, and only among ids present in `nodeIds`
  * (an edge referencing a pruned/missing node contributes nothing on that
@@ -155,6 +151,12 @@ function buildAdjacency(nodeIds, edges) {
     return adjacency;
 }
 
+/**
+ * Builds the graph by running build-spec-graph --json.
+ *
+ * @returns {{nodes: Map<string, object>, edges: object[], analysis: object, adjacency: Map<string, string[]>}}
+ * @throws {Error} When graph generation or JSON parsing fails.
+ */
 function loadGraph() {
     const executorPath = enginePath('scripts', 'executor.js');
     const stdout = execFileSync(
@@ -228,16 +230,6 @@ function benchSpecLayer() {
 }
 
 /**
- * Strategy 3 — GRAPH QUERY: BFS from a seed node, serialize only reached nodes.
- * Represents "what an agent needs to load to answer a question about node X".
- *
- * @param {Map<string, object>} nodes
- * @param {Map<string, string[]>} adjacency
- * @param {string} seedId - Starting node id.
- * @param {number} depth - BFS depth limit.
- * @returns {{nodes_visited: number, tokens: number, seed: string}}
- */
-/**
  * Expands one BFS layer: every unvisited neighbor of every node in
  * `frontier` is marked visited (mutates `visited`) and becomes part of the
  * next frontier.
@@ -260,6 +252,16 @@ function bfsExpand(frontier, adjacency, visited) {
     return next;
 }
 
+/**
+ * Strategy 3 — GRAPH QUERY: BFS from a seed node, serialize only reached nodes.
+ * Represents "what an agent needs to load to answer a question about node X".
+ *
+ * @param {Map<string, object>} nodes
+ * @param {Map<string, string[]>} adjacency
+ * @param {string} seedId - Starting node id.
+ * @param {number} depth - BFS depth limit.
+ * @returns {{nodes_visited: number, tokens: number, seed: string}}
+ */
 function benchGraphQuery(nodes, adjacency, seedId, depth) {
     const visited = new Set([
         seedId,
@@ -400,6 +402,11 @@ function printReport(report) {
 // MAIN
 // ═══════════════════════════════════════════════════════════════════════════
 
+/**
+ * Runs all token benchmark strategies and prints the selected report format.
+ *
+ * @returns {void}
+ */
 function main() {
     process.stderr.write('[benchmark] Loading graph...\n');
     const graph = loadGraph();
@@ -409,13 +416,7 @@ function main() {
     const specs = benchSpecLayer();
 
     // Use top god-nodes as query seeds (most representative queries)
-    const seeds = [
-        ...graph.nodes.values(),
-    ]
-        .filter((n) => typeof n.degree === 'number')
-        .sort((a, b) => b.degree - a.degree)
-        .slice(0, TOP_SEEDS)
-        .map((n) => n.id);
+    const seeds = topNodesByDegree(graph.nodes, TOP_SEEDS).map((node) => node.id);
 
     process.stderr.write(
         `[benchmark] Running ${seeds.length} graph queries (BFS depth=${BFS_DEPTH})...\n`,

@@ -1,6 +1,6 @@
 # Engine Toolchain: pnpm, TypeScript, Biome and Fallow
 
-**Version:** 1.2.2
+**Version:** 1.2.3
 **Status:** Stable
 **Layer:** implementation
 **Implements:** l1-skill-packaging.md
@@ -78,6 +78,7 @@ Facts checked on 2026-10-29:
 
 - `fallow dead-code` (Fallow 3.42 deprecates the name `check`) with the engine's real entry points declared: `skills/magicspec/scripts/*.js` — the executor and every script the command table names — the maintenance scripts and the harness; the executor starts subcommands by name, which a static analyzer cannot follow, and the skill folder is not ignored.
 - Introduced as advisory (reported, not failing) until its first report is triaged; then failing on new findings. As built the first report was 79 unused exports and 2 duplicate exports; every unused export was used inside its own file, so `ignoreExportsUsedInFile` is on (an export its own file uses is not dead code), and the two backends of the artifact index, which share the names `SCHEMA_VERSION` and `open` by design, are exempt by name. The step gates from there. `[ADDED]` `minimumVersion` in the configuration states that its entry globs match one folder level on purpose, the nested modules being reached by `require`, so the analyzer no longer warns about it.
+- `[ADDED]` A full Fallow 3.51.0 run on 2026-11-30 found 57 complexity threshold findings and one 5-line clone group. The refactor split complex functions into helpers and shares graph-node selection through `lib/graph-nodes.js`. The closing run reported no dead code, duplicate groups or functions above configured thresholds; function-size, hidden-coupling and refactoring metrics remain advisory.
 
 ### 5.5 Continuous Integration and Stages
 
@@ -124,6 +125,7 @@ The `harness` job starts only after `toolchain` has passed, so a formatting, typ
 
 | Version | Date | Author | Description |
 | --- | --- | --- | --- |
+| 1.2.3 | 2026-11-30 | Agent | As built, Stable retained, no requirement changed: §5.4 records the 2026-11-30 Fallow 3.51.0 sweep, the 57 complexity findings and one 5-line clone group resolved, and the clean final gates. |
 | 1.2.2 | 2026-11-26 | Agent | As built, Stable retained, no requirement changed: §5.3 records the second formatting change, after the formatter's `expand` setting had left the format check failing on the committed tree; §5.4 records `minimumVersion` in the Fallow configuration. |
 | 1.2.1 | 2026-11-12 | Agent | As built in Phase 56, Stable retained, no requirement changed: §5.3 records the Biome scope (code only, by `files.includes`) and the size limit that stopped the harness being skipped; §5.4 the command (`dead-code`), the entry points, the triage of the first report and the gate; the type check is the checked set of §5.2 with `strict` and `checkJs` written as `false` (TypeScript 7 turns `strict` on by default) and 27 files in the first set; the two CI jobs are `.github/workflows/test.yml` (Node 24 for the tools, Node 18 and 24 for the harness, the floor entries advisory). The premise of §2 that `tests/engine.js` passes on Node 18 stays **unverified**: the run was refused by the session's permission check, and the floor entries are advisory for that reason. |
 | 1.2.0 | 2026-11-12 | Agent | **TypeScript is a checker, not a source language, and the check is not strict** (§2, §5.2, §5.5, §6, §7), decided on a measurement in the run of Phase 56 and the owner's choice of that option: the type check found 1999 errors under `strict` and 488 without it, almost all annotation (an untyped parameter, a property of a value the JSDoc declares as `object`), with no defect in a sample, and clearing them would edit most of the skill folder, each edit a C14 event. The first version's stage 2 (convert the sources to `.ts` and raise the floor to Node 22.18) is removed: it would break the Node 18 floor and the zero-build skill folder. The type check becomes a growing set of files that carry `// @ts-check` (the compiler's own per-file switch), gating from the first run. Forecasts recorded with their runner-ups and overrides. Amendment Rule: `Stable → RFC`; re-promoted `Stable` after the Post-Update Review (`@role:spec-critic`: the coherence check against the packaging, release-pipeline, automation and artifact-store specifications found no contradiction — none states the strict check or the conversion; `@role:prompt-engineer`: PASS). |

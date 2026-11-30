@@ -302,12 +302,7 @@ function scanProductFiles(root, engineFolder, exclude) {
  */
 function planSweep(root, stateDir, options = {}) {
     const rel = (abs) => normalizePath(path.relative(root, abs));
-    const folder = engineRel();
-    // An engine folder outside the project has no stable project-relative name to write.
-    const engineFolder =
-        folder && !folder.startsWith('..') && !path.isAbsolute(folder) && !/^[A-Za-z]:/.test(folder)
-            ? folder
-            : null;
+    const engineFolder = projectEngineFolder(engineRel());
     const date = new Date().toISOString().slice(0, 10);
 
     const contents = new Map();
@@ -316,18 +311,89 @@ function planSweep(root, stateDir, options = {}) {
     const bumps = new Map();
     const reportOnly = [];
     const unrewritten = [];
-
-    const read = (abs) => {
-        if (!originals.has(abs)) originals.set(abs, fs.readFileSync(abs, 'utf8'));
-        return contents.has(abs) ? contents.get(abs) : originals.get(abs);
-    };
-
+    const read = (abs) => readArtifact(abs, contents, originals);
     const artifacts = fs.existsSync(stateDir) ? collectArtifacts(stateDir) : [];
-    const isSpec = (abs) =>
-        path.basename(path.dirname(abs)) === 'specifications' && abs.endsWith('.md');
+    const isSpec = isSpecification;
 
     // Plain artifacts first, so a registry that is also versioned below is edited on top of them.
-    for (const abs of artifacts.filter((a) => !isSpec(a))) {
+    planPlainArtifacts(
+        artifacts.filter((abs) => !isSpec(abs)),
+        {
+            rel,
+            read,
+            engineFolder,
+            contents,
+            counts,
+            reportOnly,
+        },
+    );
+    planSpecificationArtifacts(artifacts.filter(isSpec), {
+        rel,
+        read,
+        engineFolder,
+        date,
+        contents,
+        counts,
+        bumps,
+        unrewritten,
+    });
+
+    return {
+        edits: collectSweepEdits({
+            rel,
+            contents,
+            originals,
+            counts,
+            bumps,
+        }),
+        reportOnly,
+        unrewritten,
+        product: scanProductFiles(root, engineFolder, new Set(options.exclude || [])),
+    };
+}
+
+/**
+ * @param {string|null} folder - The engine path relative to the current directory.
+ * @returns {string|null} The project-relative engine path, or null when it is outside the project.
+ */
+function projectEngineFolder(folder) {
+    return folder &&
+        !folder.startsWith('..') &&
+        !path.isAbsolute(folder) &&
+        !/^[A-Za-z]:/.test(folder)
+        ? folder
+        : null;
+}
+
+/**
+ * @param {string} abs - Absolute artifact path.
+ * @returns {boolean} True for a Markdown file in a specifications directory.
+ */
+function isSpecification(abs) {
+    return path.basename(path.dirname(abs)) === 'specifications' && abs.endsWith('.md');
+}
+
+/**
+ * @param {string} abs
+ * @param {Map<string, string>} contents
+ * @param {Map<string, string>} originals
+ * @returns {string}
+ */
+function readArtifact(abs, contents, originals) {
+    if (!originals.has(abs)) originals.set(abs, fs.readFileSync(abs, 'utf8'));
+    return contents.has(abs) ? (contents.get(abs) ?? '') : (originals.get(abs) ?? '');
+}
+
+/**
+ * Applies the rewrite plan to artifacts that are not specifications.
+ *
+ * @param {string[]} artifacts
+ * @param {{rel: (abs: string) => string, read: (abs: string) => string, engineFolder: string|null, contents: Map<string, string>, counts: Map<string, number>, reportOnly: string[]}} context
+ * @returns {void}
+ */
+function planPlainArtifacts(artifacts, context) {
+    const { rel, read, engineFolder, contents, counts, reportOnly } = context;
+    for (const abs of artifacts) {
         const text = read(abs);
         if (REPORT_ONLY_FILES.has(path.basename(abs))) {
             if (firstEarlierWord(text)) reportOnly.push(rel(abs));
@@ -338,41 +404,78 @@ function planSweep(root, stateDir, options = {}) {
         contents.set(abs, result.text);
         counts.set(abs, result.count);
     }
+}
 
-    for (const abs of artifacts.filter(isSpec)) {
-        const result = rewriteVocabulary(read(abs), engineFolder);
-        if (result.count === 0) continue;
-        const bumped = bumpSpecification(result.text, date);
-        if (!bumped) {
-            unrewritten.push({
-                rel: rel(abs),
-                reason: 'no version header or no Document History table to extend',
-            });
-            continue;
-        }
-        contents.set(abs, bumped.text);
-        counts.set(abs, result.count);
-        bumps.set(abs, {
-            from: bumped.from,
-            to: bumped.to,
+/**
+ * Applies the rewrite and version bump to specification artifacts and their registry rows.
+ *
+ * @param {string[]} artifacts
+ * @param {{rel: (abs: string) => string, read: (abs: string) => string, engineFolder: string|null, date: string, contents: Map<string, string>, counts: Map<string, number>, bumps: Map<string, {from: string, to: string}>, unrewritten: Array<{rel: string, reason: string}>}} context
+ * @returns {void}
+ */
+function planSpecificationArtifacts(artifacts, context) {
+    for (const abs of artifacts) planSpecificationArtifact(abs, context);
+}
+
+/**
+ * @param {string} abs
+ * @param {{rel: (abs: string) => string, read: (abs: string) => string, engineFolder: string|null, date: string, contents: Map<string, string>, counts: Map<string, number>, bumps: Map<string, {from: string, to: string}>, unrewritten: Array<{rel: string, reason: string}>}} context
+ * @returns {void}
+ */
+function planSpecificationArtifact(abs, context) {
+    const { rel, read, engineFolder, date, contents, counts, bumps, unrewritten } = context;
+    const result = rewriteVocabulary(read(abs), engineFolder);
+    if (result.count === 0) return;
+    const bumped = bumpSpecification(result.text, date);
+    if (!bumped) {
+        unrewritten.push({
+            rel: rel(abs),
+            reason: 'no version header or no Document History table to extend',
         });
-
-        // The registry row of the specification follows its version.
-        const registry = path.join(path.dirname(path.dirname(abs)), 'INDEX.md');
-        if (fs.existsSync(registry)) {
-            const name = path.basename(abs);
-            const lines = read(registry).split('\n');
-            const cell = new RegExp(`\\|\\s*${escapeRe(bumped.from)}\\s*\\|\\s*$`);
-            const at = lines.findIndex((l) => l.includes(`specifications/${name}`) && cell.test(l));
-            if (at >= 0) {
-                lines[at] = lines[at].replace(cell, `| ${bumped.to} |`);
-                contents.set(registry, lines.join('\n'));
-                if (!counts.has(registry)) counts.set(registry, 0);
-            }
-        }
+        return;
     }
+    contents.set(abs, bumped.text);
+    counts.set(abs, result.count);
+    bumps.set(abs, {
+        from: bumped.from,
+        to: bumped.to,
+    });
+    updateSpecificationRegistry(abs, bumped, {
+        read,
+        contents,
+        counts,
+    });
+}
 
-    const edits = [
+/**
+ * @param {string} abs
+ * @param {{from: string, to: string}} bumped
+ * @param {{read: (abs: string) => string, contents: Map<string, string>, counts: Map<string, number>}} context
+ * @returns {void}
+ */
+function updateSpecificationRegistry(abs, bumped, context) {
+    const registry = path.join(path.dirname(path.dirname(abs)), 'INDEX.md');
+    if (!fs.existsSync(registry)) return;
+    const { read, contents, counts } = context;
+    const name = path.basename(abs);
+    const lines = read(registry).split('\n');
+    const cell = new RegExp(`\\|\\s*${escapeRe(bumped.from)}\\s*\\|\\s*$`);
+    const at = lines.findIndex(
+        (line) => line.includes(`specifications/${name}`) && cell.test(line),
+    );
+    if (at < 0) return;
+    lines[at] = lines[at].replace(cell, `| ${bumped.to} |`);
+    contents.set(registry, lines.join('\n'));
+    if (!counts.has(registry)) counts.set(registry, 0);
+}
+
+/**
+ * @param {Object} context
+ * @returns {Array<{rel: string, abs: string, replacements: number, bump: {from: string, to: string}|null, next: string}>}
+ */
+function collectSweepEdits(context) {
+    const { rel, contents, originals, counts, bumps } = context;
+    return [
         ...contents.entries(),
     ]
         .filter(([abs, next]) => next !== originals.get(abs))
@@ -384,13 +487,6 @@ function planSweep(root, stateDir, options = {}) {
             next,
         }))
         .sort((a, b) => a.rel.localeCompare(b.rel));
-
-    return {
-        edits,
-        reportOnly,
-        unrewritten,
-        product: scanProductFiles(root, engineFolder, new Set(options.exclude || [])),
-    };
 }
 
 /**

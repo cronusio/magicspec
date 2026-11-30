@@ -186,45 +186,30 @@ function renderSpecArticle(spec, edges, byId) {
     ];
     lines.push(meta.join(' · '), '');
 
-    // Implements chain
-    if (outgoing.implements?.length) {
-        lines.push('## Implements', '');
-        for (const t of outgoing.implements) {
-            if (!t) continue;
-            lines.push(`- [[${specSlug(t)}|${t.label}]]`);
-        }
-        lines.push('');
-    }
-
-    // Canonical references (covers)
-    if (outgoing.covers?.length) {
-        lines.push('## Canonical References', '');
-        for (const t of outgoing.covers) {
-            if (!t) continue;
-            lines.push(`- \`${t.label}\``);
-        }
-        lines.push('');
-    }
-
-    // Enforced conventions
-    if (outgoing.enforces?.length) {
-        lines.push('## Enforces Conventions', '');
-        for (const t of outgoing.enforces) {
-            if (!t) continue;
-            lines.push(`- ${t.label}`);
-        }
-        lines.push('');
-    }
-
-    // Reverse: specs that implement this one
-    if (incoming.implements?.length) {
-        lines.push('## Implemented By', '');
-        for (const t of incoming.implements) {
-            if (!t) continue;
-            lines.push(`- [[${specSlug(t)}|${t.label}]]`);
-        }
-        lines.push('');
-    }
+    appendTargetSection(
+        lines,
+        '## Implements',
+        outgoing.implements,
+        (target) => `- [[${specSlug(target)}|${target.label}]]`,
+    );
+    appendTargetSection(
+        lines,
+        '## Canonical References',
+        outgoing.covers,
+        (target) => `- \`${target.label}\``,
+    );
+    appendTargetSection(
+        lines,
+        '## Enforces Conventions',
+        outgoing.enforces,
+        (target) => `- ${target.label}`,
+    );
+    appendTargetSection(
+        lines,
+        '## Implemented By',
+        incoming.implements,
+        (target) => `- [[${specSlug(target)}|${target.label}]]`,
+    );
 
     if (spec.workspace) {
         lines.push(
@@ -236,6 +221,83 @@ function renderSpecArticle(spec, edges, byId) {
         lines.push(`> See [[index]] to navigate.`);
     }
     return joinMarkdown(lines);
+}
+
+/**
+ * Appends a target section when its source array is nonempty, skipping unresolved targets.
+ *
+ * @param {string[]} lines - Article lines to extend.
+ * @param {string} heading - Markdown section heading.
+ * @param {object[]} targets - Related graph nodes.
+ * @param {(target: object) => string} renderTarget - Formats one related node.
+ * @returns {void}
+ */
+function appendTargetSection(lines, heading, targets, renderTarget) {
+    if (!targets?.length) return;
+    lines.push(heading, '');
+    for (const target of targets) {
+        if (!target) continue;
+        lines.push(renderTarget(target));
+    }
+    lines.push('');
+}
+
+/**
+ * Groups specifications by their layer while preserving their original order.
+ *
+ * @param {object[]} specs - Workspace specifications.
+ * @returns {Map<number, object[]>} Specifications grouped by layer.
+ */
+function groupSpecsByLayer(specs) {
+    const byLayer = new Map();
+    for (const spec of specs) {
+        const layer = spec.layer || 0;
+        if (!byLayer.has(layer)) byLayer.set(layer, []);
+        byLayer.get(layer).push(spec);
+    }
+    return byLayer;
+}
+
+/**
+ * Appends sorted layer sections and their specifications to a workspace article.
+ *
+ * @param {string[]} lines - Article lines to extend.
+ * @param {Map<number, object[]>} byLayer - Specifications grouped by layer.
+ * @returns {void}
+ */
+function appendWorkspaceLayers(lines, byLayer) {
+    for (const layer of [
+        ...byLayer.keys(),
+    ].sort()) {
+        lines.push(`## Layer ${layer}`, '');
+        for (const spec of byLayer.get(layer).sort((a, b) => a.label.localeCompare(b.label))) {
+            const tags = [];
+            if (spec.status) tags.push(spec.status);
+            if (spec.version) tags.push(`v${spec.version}`);
+            const tagStr = tags.length ? ` _(${tags.join(', ')})_` : '';
+            lines.push(`- [[${specSlug(spec)}|${spec.label}]]${tagStr}`);
+        }
+        lines.push('');
+    }
+}
+
+/**
+ * Appends bridge specifications that include a workspace, when any exist.
+ *
+ * @param {string[]} lines - Article lines to extend.
+ * @param {object} ws - Workspace node.
+ * @param {object[]} bridgeSpecs - Cross-workspace specifications.
+ * @returns {void}
+ */
+function appendBridgeSpecs(lines, ws, bridgeSpecs) {
+    const bridges = bridgeSpecs.filter((bridge) => (bridge.workspaces || []).includes(ws.label));
+    if (!bridges.length) return;
+    lines.push('## Bridge Specs', '');
+    lines.push('_Specs that span multiple workspaces:_', '');
+    for (const bridge of bridges) {
+        lines.push(`- ${bridge.label} → ${bridge.workspaces.join(', ')}`);
+    }
+    lines.push('');
 }
 
 /**
@@ -251,36 +313,8 @@ function renderWorkspaceArticle(ws, specs, bridgeSpecs) {
     lines.push(`# Workspace: ${ws.label}`, '');
     lines.push(`**Specs:** ${specs.length}`, '');
 
-    const byLayer = new Map();
-    for (const s of specs) {
-        const layer = s.layer || 0;
-        if (!byLayer.has(layer)) byLayer.set(layer, []);
-        byLayer.get(layer).push(s);
-    }
-
-    for (const layer of [
-        ...byLayer.keys(),
-    ].sort()) {
-        lines.push(`## Layer ${layer}`, '');
-        for (const s of byLayer.get(layer).sort((a, b) => a.label.localeCompare(b.label))) {
-            const tags = [];
-            if (s.status) tags.push(s.status);
-            if (s.version) tags.push(`v${s.version}`);
-            const tagStr = tags.length ? ` _(${tags.join(', ')})_` : '';
-            lines.push(`- [[${specSlug(s)}|${s.label}]]${tagStr}`);
-        }
-        lines.push('');
-    }
-
-    const bridges = bridgeSpecs.filter((b) => (b.workspaces || []).includes(ws.label));
-    if (bridges.length) {
-        lines.push('## Bridge Specs', '');
-        lines.push('_Specs that span multiple workspaces:_', '');
-        for (const b of bridges) {
-            lines.push(`- ${b.label} → ${b.workspaces.join(', ')}`);
-        }
-        lines.push('');
-    }
+    appendWorkspaceLayers(lines, groupSpecsByLayer(specs));
+    appendBridgeSpecs(lines, ws, bridgeSpecs);
 
     lines.push('> See [[index]] to navigate other workspaces.');
     return joinMarkdown(lines);
@@ -554,6 +588,11 @@ function printExported(workspaces, specs, set) {
 // MAIN
 // ═══════════════════════════════════════════════════════════════════════════
 
+/**
+ * Loads the graph and writes the wiki index and generated article pages.
+ *
+ * @returns {void}
+ */
 function main() {
     const graph = loadGraph();
     const nodes = graph.nodes || [];

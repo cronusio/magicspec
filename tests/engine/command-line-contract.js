@@ -96,6 +96,33 @@ module.exports = () => {
         }
     });
 
+    test('option kind validation rejects inherited object properties', () => {
+        const { validateEntry } = require(path.join(SIM_SCRIPTS, 'lib', 'commands.js'));
+        for (const kind of [
+            'constructor',
+            'toString',
+            '__proto__',
+        ]) {
+            const entry = {
+                options: {
+                    '--flag': {
+                        kind,
+                        help: 'Test option',
+                    },
+                },
+            };
+            assert.deepStrictEqual(
+                validateEntry(entry, [
+                    '--flag',
+                ]),
+                [
+                    `Internal: option '--flag' has an unknown kind '${kind}'.`,
+                ],
+                `kind '${kind}' is not inherited as a validator`,
+            );
+        }
+    });
+
     test('--help on every command prints its help and writes nothing; an unknown option, command or library name is refused first', () => {
         const dir = makeSimConsumer();
         try {

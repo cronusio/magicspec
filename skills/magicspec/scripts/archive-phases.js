@@ -110,37 +110,35 @@ function nothingToArchive(wsDir, quiet) {
 // Main
 // ───────────────────────────────────────────────────────────────────────────
 
-function main() {
-    const opts = parseArgs();
-    if (opts.dryRun) process.env.MAGIC_DRY_RUN = '1';
-
-    const projectRoot = resolveProjectRoot();
-    const designDir = process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME;
-    const wsDir = path.resolve(projectRoot, designDir);
-
-    const stop = nothingToArchive(wsDir, opts.check);
-    if (stop !== null) return stop;
-
-    if (opts.check) {
-        const candidates = findArchiveCandidates(wsDir);
-        if (candidates.length > 0) {
-            console.log(
-                `[Archive] Notice: ${candidates.length} completed phase(s) pending archival: ` +
-                    candidates.map((c) => c.file).join(', '),
-            );
-            console.log(`[Archive] Run /magicspec run or: ${executorHint()} archive-phases`);
-        }
-        return 0;
+/**
+ * Prints the pending archival notice used by the pre-commit check.
+ *
+ * @param {string} wsDir - Workspace directory.
+ * @returns {number} The check mode exit code.
+ */
+function runCheck(wsDir) {
+    const candidates = findArchiveCandidates(wsDir);
+    if (candidates.length > 0) {
+        console.log(
+            `[Archive] Notice: ${candidates.length} completed phase(s) pending archival: ` +
+                candidates.map((c) => c.file).join(', '),
+        );
+        console.log(`[Archive] Run /magicspec run or: ${executorHint()} archive-phases`);
     }
+    return 0;
+}
 
-    const { archived, skipped, unrecognized } = archiveCompletedPhases(wsDir, {
-        dryRun: opts.dryRun,
-    });
-
+/**
+ * Prints the archive operation result in its established order.
+ *
+ * @param {{archived: Array<{file: string, name?: string}>, skipped: string[], unrecognized: string[]}} result
+ * @returns {void}
+ */
+function reportArchiveResult({ archived, skipped, unrecognized }) {
     if (archived.length === 0 && skipped.length === 0) {
         console.log('[Archive] No completed phases to archive.');
         reportUnrecognized(unrecognized);
-        return 0;
+        return;
     }
 
     if (archived.length > 0) {
@@ -158,6 +156,29 @@ function main() {
     }
 
     reportUnrecognized(unrecognized);
+}
+
+/**
+ * Entry point.
+ *
+ * @returns {number} Exit code.
+ */
+function main() {
+    const opts = parseArgs();
+    if (opts.dryRun) process.env.MAGIC_DRY_RUN = '1';
+
+    const projectRoot = resolveProjectRoot();
+    const designDir = process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME;
+    const wsDir = path.resolve(projectRoot, designDir);
+
+    const stop = nothingToArchive(wsDir, opts.check);
+    if (stop !== null) return stop;
+    if (opts.check) return runCheck(wsDir);
+
+    const result = archiveCompletedPhases(wsDir, {
+        dryRun: opts.dryRun,
+    });
+    reportArchiveResult(result);
 
     return 0;
 }

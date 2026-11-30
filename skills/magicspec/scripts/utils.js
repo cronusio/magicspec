@@ -769,80 +769,116 @@ function unregisteredWorkspaceMessage(workspaceDir) {
 }
 
 /**
- * Parses an argv slice under one grammar shared by every engine entry point.
+ * Splits an argument token into its flag name and first equals-sign position.
  *
- * Both `--flag=value` and `--flag value` are accepted for value-taking flags —
- * a divergence here is what let `--workspace docs` silently fall back to the
- * default workspace while `--workspace=docs` worked.
+ * @param {string} token - Argument token to split.
+ * @returns {{equalsAt: number, key: string}} Flag name and equals-sign position, or -1 when absent.
+ */
+function flagParts(token) {
+    const equalsAt = token.indexOf('=');
+    return {
+        equalsAt,
+        key: equalsAt === -1 ? token : token.slice(0, equalsAt),
+    };
+}
+
+/**
+ * Handles one boolean flag token.
  *
- * The parser **fails closed**: a value-taking flag that is present but carries
- * no value is an error, never a silent default. The full remainder after the
- * first `=` is returned verbatim, so a malformed value like `a=b` reaches the
- * caller's validation instead of being truncated to `a`.
+ * @param {string} key - Flag name.
+ * @param {number} equalsAt - Position of `=`, or -1 when absent.
+ * @param {Object<string, boolean>} flags - Parsed boolean flags.
+ * @param {string[]} errors - Parse errors to extend.
+ * @returns {void}
+ */
+function recordBooleanFlag(key, equalsAt, flags, errors) {
+    if (equalsAt !== -1) {
+        errors.push(`'${key}' is a boolean flag and takes no value.`);
+        return;
+    }
+    flags[key] = true;
+}
+
+/**
+ * Parses a value-taking flag and returns the last argument index it consumed.
  *
- * Unrecognized tokens are returned in `rest` untouched, so a proxy (executor)
- * can forward them to a child process without knowing their grammar.
+ * @param {string[]} argv - All argument tokens.
+ * @param {number} index - Current argument index.
+ * @param {string} key - Flag name.
+ * @param {number} equalsAt - Position of `=`, or -1 when absent.
+ * @param {Object<string, string>} values - Parsed flag values.
+ * @param {string[]} errors - Parse errors to extend.
+ * @returns {number} Current index, or the index of a consumed value token.
+ */
+function parseValueFlag(argv, index, key, equalsAt, values, errors) {
+    if (equalsAt !== -1) {
+        const value = argv[index].slice(equalsAt + 1);
+        if (value === '') {
+            errors.push(`'${key}' requires a non-empty value.`);
+            return index;
+        }
+        values[key] = value;
+        return index;
+    }
+
+    const next = argv[index + 1];
+    // A following flag means the value was omitted, not that it is `--x`.
+    if (next === undefined || next.startsWith('--')) {
+        errors.push(`'${key}' requires a value (use ${key}=<value> or ${key} <value>).`);
+        return index;
+    }
+    if (next === '') {
+        errors.push(`'${key}' requires a non-empty value.`);
+        return index + 1;
+    }
+    values[key] = next;
+    return index + 1;
+}
+
+/**
+ * Parses or forwards one argument token and returns the last argument index it consumed.
  *
- * @param {string[]} argv - Argument tokens (already sliced past the script name).
+ * @param {string[]} argv - All argument tokens.
+ * @param {number} index - Current argument index.
+ * @param {Set<string>} valueFlags - Flags that require values.
+ * @param {Set<string>} boolFlags - Flags that take no values.
+ * @param {{values: Object<string, string>, flags: Object<string, boolean>, rest: string[], errors: string[]}} result - Parse result to update.
+ * @returns {number} Current index, or the index of a consumed value token.
+ */
+function parseFlagToken(argv, index, valueFlags, boolFlags, result) {
+    const token = argv[index];
+    const { key, equalsAt } = flagParts(token);
+    if (boolFlags.has(key)) {
+        recordBooleanFlag(key, equalsAt, result.flags, result.errors);
+        return index;
+    }
+    if (!valueFlags.has(key)) {
+        result.rest.push(token);
+        return index;
+    }
+    return parseValueFlag(argv, index, key, equalsAt, result.values, result.errors);
+}
+
+/**
+ * Parses an argv slice under the shared flag grammar.
+ *
+ * @param {string[]} argv - Argument tokens already sliced past the script name.
  * @param {{valueFlags?: string[], boolFlags?: string[]}} [spec] - Flag taxonomy.
  * @returns {{values: Object<string,string>, flags: Object<string,boolean>, rest: string[], errors: string[]}}
  */
 function parseFlags(argv, spec = {}) {
     const valueFlags = new Set(spec.valueFlags || []);
     const boolFlags = new Set(spec.boolFlags || []);
-
-    /** @type {Object<string,string>} */
-    const values = Object.create(null);
-    /** @type {Object<string,boolean>} */
-    const flags = Object.create(null);
-    /** @type {string[]} */
-    const rest = [];
-    /** @type {string[]} */
-    const errors = [];
-
-    for (let i = 0; i < argv.length; i++) {
-        const token = argv[i];
-        const eq = token.indexOf('=');
-        const key = eq === -1 ? token : token.slice(0, eq);
-
-        if (boolFlags.has(key)) {
-            if (eq !== -1) errors.push(`'${key}' is a boolean flag and takes no value.`);
-            else flags[key] = true;
-            continue;
-        }
-
-        if (!valueFlags.has(key)) {
-            rest.push(token);
-            continue;
-        }
-
-        let value;
-        if (eq !== -1) {
-            value = token.slice(eq + 1);
-        } else {
-            const next = argv[i + 1];
-            // A following flag means the value was omitted, not that it is `--x`.
-            if (next === undefined || next.startsWith('--')) {
-                errors.push(`'${key}' requires a value (use ${key}=<value> or ${key} <value>).`);
-                continue;
-            }
-            value = next;
-            i++;
-        }
-
-        if (value === '') {
-            errors.push(`'${key}' requires a non-empty value.`);
-            continue;
-        }
-        values[key] = value;
-    }
-
-    return {
-        values,
-        flags,
-        rest,
-        errors,
+    const result = {
+        values: Object.create(null),
+        flags: Object.create(null),
+        rest: [],
+        errors: [],
     };
+    for (let i = 0; i < argv.length; i++) {
+        i = parseFlagToken(argv, i, valueFlags, boolFlags, result);
+    }
+    return result;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -990,36 +1026,88 @@ function loadGitignore(rootDir = '.') {
 function resolveInsideProject(rootDir, relPath) {
     if (typeof relPath !== 'string' || relPath.trim() === '' || relPath.includes('\0')) return null;
     if (path.isAbsolute(relPath)) return null;
-    const within = (base, target) => {
-        const rel = path.relative(base, target);
-        return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
-    };
     const resolved = path.resolve(rootDir, relPath);
-    if (!within(rootDir, resolved) || resolved === path.resolve(rootDir)) return null;
+    if (!isWithinPath(rootDir, resolved) || resolved === path.resolve(rootDir)) return null;
+    return resolveNearestContainedEntry(rootDir, resolved);
+}
+
+/**
+ * Checks whether a resolved target stays within its base path.
+ *
+ * @param {string} base - Base directory.
+ * @param {string} target - Resolved target path.
+ * @returns {boolean} Whether the target is within the base.
+ */
+function isWithinPath(base, target) {
+    const rel = path.relative(base, target);
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
+/**
+ * Reads a path entry while distinguishing a missing component from other errors.
+ *
+ * @param {string} probe - Path component to inspect.
+ * @returns {{entry: import('fs').Stats|null, error: boolean}} The entry, if present, and whether inspection failed.
+ */
+function readPathEntry(probe) {
+    try {
+        return {
+            entry: fs.lstatSync(probe),
+            error: false,
+        };
+    } catch (error) {
+        if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+            return {
+                entry: null,
+                error: false,
+            };
+        }
+        return {
+            entry: null,
+            error: true,
+        };
+    }
+}
+
+/**
+ * Resolves one existing path component, rejecting links that leave the project.
+ *
+ * @param {string} realRoot - Canonical project root.
+ * @param {string} probe - Existing path component.
+ * @param {string} resolved - Requested absolute path.
+ * @param {import('fs').Stats} entry - Existing directory entry.
+ * @returns {string|null} Requested path when the entry remains inside the project.
+ */
+function resolveContainedEntry(realRoot, probe, resolved, entry) {
+    if (entry.isSymbolicLink()) {
+        let target;
+        try {
+            target = fs.realpathSync.native(probe);
+        } catch {
+            return null;
+        }
+        return isWithinPath(realRoot, target) ? resolved : null;
+    }
+    return isWithinPath(realRoot, realPathOrSelf(probe)) ? resolved : null;
+}
+
+/**
+ * Checks the nearest existing component of a requested project-relative path.
+ *
+ * @param {string} rootDir - Project root.
+ * @param {string} resolved - Requested absolute path.
+ * @returns {string|null} Requested path when it stays inside the canonical project root.
+ */
+function resolveNearestContainedEntry(rootDir, resolved) {
     // The nearest component that exists as an entry, a link counting as one even when its target
     // does not (`existsSync` follows the link and calls a dangling one absent, which let a write
     // through a link to a missing outside file pass for a write in the project).
     const realRoot = realPathOrSelf(rootDir);
     let probe = resolved;
     for (;;) {
-        let entry = null;
-        try {
-            entry = fs.lstatSync(probe);
-        } catch (err) {
-            if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') return null;
-        }
-        if (entry) {
-            if (entry.isSymbolicLink()) {
-                let target;
-                try {
-                    target = fs.realpathSync.native(probe);
-                } catch {
-                    return null; // a dangling link: where a write would land is not known
-                }
-                return within(realRoot, target) ? resolved : null;
-            }
-            return within(realRoot, realPathOrSelf(probe)) ? resolved : null;
-        }
+        const { entry, error } = readPathEntry(probe);
+        if (error) return null;
+        if (entry) return resolveContainedEntry(realRoot, probe, resolved, entry);
         const parent = path.dirname(probe);
         if (parent === probe) return null;
         probe = parent;

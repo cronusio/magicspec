@@ -580,365 +580,347 @@ function updateState(designDir, patch, options = {}) {
 function applyStateUpdate(designDir, patch, options) {
     const statePath = path.join(designDir, 'STATE.md');
     const templatePath = path.join(engineRoot(), 'templates', 'state.md');
-
-    // ───────────────────────────────────────────────────────────────────────
-    // Bootstrap: create STATE.md from template if missing
-    // ───────────────────────────────────────────────────────────────────────
-    if (!fs.existsSync(statePath)) {
-        if (!fs.existsSync(templatePath)) {
-            console.error('[update-state] Template not found, creating minimal STATE.md');
-            diagnostics.record({
-                severity: 'fix',
-                source: 'update-state',
-                code: 'STATE_TEMPLATE_MISSING',
-                message: 'templates/state.md not found; created a minimal STATE.md instead.',
-                locus: statePath,
-            });
-            const minimal = [
-                '# Project State',
-                '',
-                `**Workspace:** unknown`,
-                `**Updated:** ${new Date().toISOString().replace('T', ' ').slice(0, 16)}`,
-                '**Phase:** 0',
-                '**Status:** Active',
-                '',
-                '## Current Position',
-                '',
-                '- **Next Action:** Initialize project',
-                '',
-            ].join('\n');
-            fs.mkdirSync(path.dirname(statePath), {
-                recursive: true,
-            });
-            fs.writeFileSync(statePath, minimal, 'utf8');
-        } else {
-            fs.mkdirSync(path.dirname(statePath), {
-                recursive: true,
-            });
-            fs.writeFileSync(
-                statePath,
-                instantiateStateTemplate(
-                    fs.readFileSync(templatePath, 'utf8'),
-                    workspaceNameOf(designDir),
-                ),
-                'utf8',
-            );
-        }
-    }
+    createStateFileIfMissing(designDir, statePath, templatePath);
 
     let content = fs.readFileSync(statePath, 'utf8');
     const now = new Date().toISOString().replace('T', ' ').slice(0, 16);
-
-    // ───────────────────────────────────────────────────────────────────────
-    // Apply simple field patches (regex-based line replacement)
-    // ───────────────────────────────────────────────────────────────────────
-
-    // Always update timestamp
     patch.updated = now;
-
-    const createdFields = [];
-    for (const [key, { re, prefix }] of Object.entries(FIELD_MAP)) {
-        if (patch[key] !== undefined) {
-            // Match the whole entry, not just its first physical line: a wrapped
-            // value's continuation lines are replaced along with its marker line
-            // (see wholeEntryRe). Every field goes through this one loop; the
-            // `- ` prefix marks the three fields that are Markdown list items.
-            const entryRe = wholeEntryRe(re, prefix.startsWith('- '));
-            const line = `${prefix}${patch[key]}`;
-            if (entryRe.test(content)) {
-                // Function-form replacement: the returned string is spliced in
-                // verbatim. A string-form second argument is re-scanned for the
-                // $-dollar patterns $$, $&, $` and $' (the last three need no
-                // capture group), and patch[key] is not engine-controlled here
-                // -- nextAction embeds a finalize.js-synthesized task title,
-                // task carries the raw title, and titles about shell tooling
-                // routinely contain bash ANSI-C quoting ($'...'). Left as a
-                // string replacement, $' expanded to the entire remainder of
-                // STATE.md: the field was truncated and every section below it
-                // duplicated, a stale ## Progress counter among them. Same
-                // defect class as the ## Progress fence rewrite below.
-                content = content.replace(entryRe, () => line);
-            } else if (key !== 'updated') {
-                // Absent: create the line at its template position rather than
-                // drop the write. `updated` is the exception —
-                // no caller requests it, a fresh stamp is injected into every
-                // call — so it is refreshed where present and left absent where
-                // absent, and a call that patches nothing stays a no-op.
-                content = ensureField(content, key, line, statePath);
-                createdFields.push(prefix.replace(/^- /, '').trim());
-            }
-        }
-    }
-    if (createdFields.length > 0) {
-        const message =
-            `STATE.md lacked the field line(s) ${createdFields.join(', ')}; ` +
-            'created so the requested update could be recorded.';
-        console.warn(`[update-state] ${message}`);
-        diagnostics.record({
-            severity: 'fix',
-            source: 'update-state',
-            code: 'STATE_FIELD_CREATED',
-            message,
-            locus: statePath,
-        });
-    }
-
-    // ───────────────────────────────────────────────────────────────────────
-    // Goal block (GM-3): rendered and checked by `updateState`; here it is only
-    // placed, or removed. No other write touches the section.
-    // ───────────────────────────────────────────────────────────────────────
-    if (patch.goal === null) content = removeGoalSection(content);
-    else if (typeof patch.goal === 'string') content = writeGoalSection(content, patch.goal);
-
-    // ───────────────────────────────────────────────────────────────────────
-    // Prepend Decision (keeps last 5 entries)
-    //
-    // The whole section is engine-owned (unlike ## Progress, which interleaves
-    // hand-authored narrative and must merge, never clobber) — so it is
-    // rebuilt deterministically on every call rather than insertion-point
-    // arithmetic against the existing bytes. The prior approach searched for
-    // the first line not starting with `<` via `/^[^<]/m` to skip past the
-    // blank-line/comment preamble, but a blank line's own line-terminating
-    // `\n` satisfies `[^<]` too (it is "a character other than `<`"), so the
-    // search matched at position 0 on every call, `commentEnd > 0` was always
-    // false, and every entry was inserted directly after the heading — never
-    // advancing past the blank line and `<!-- ... -->` comment at all. A full
-    // rebuild sidesteps the whole class of positional bugs and self-heals any
-    // spacing drift already present, rather than requiring a correctly-shaped
-    // preamble to begin with (markdownlint MD022/MD032/MD012, field report).
-    // ───────────────────────────────────────────────────────────────────────
+    content = applyFieldPatches(content, patch, statePath);
+    content = applyGoalPatch(content, patch);
     if (options.addDecision && patch.decision) {
-        const marker = '## Recent Decisions';
-        // A hand-trimmed file may lack the heading: ensureSection creates the
-        // section instead of letting the write be skipped (section 13).
-        const section = ensureSection(content, marker, statePath);
-        content = section.content;
-        const block = content.slice(section.start, section.end);
-
-        const existingEntries = collectEntries(block, /^- \d{4}-\d{2}-\d{2}/);
-        const newEntry = `- ${now.slice(0, 10)} **Decision:** ${patch.decision}`;
-        const decisionEntries = [
-            newEntry,
-            ...existingEntries,
-        ].slice(0, 5);
-
-        const rebuilt = [
-            marker,
-            '',
-            '<!-- Last 3-5 locked decisions. Older entries are dropped (not archived) ' +
-                '— see PLAN.md / CHANGELOG.md for phase history. -->',
-            '',
-            ...decisionEntries,
-            '',
-        ].join('\n');
-
-        content = content.slice(0, section.start) + rebuilt + content.slice(section.end);
+        content = prependDecision(content, patch.decision, now, statePath);
     }
-
-    // ───────────────────────────────────────────────────────────────────────
-    // Prepend Blocking Constraint (auto-numbered [C-NNN])
-    //
-    // The whole section is engine-owned (the template marks it MANDATORY
-    // reading, not hand-authored narrative), so — like ## Recent Decisions
-    // above — it is rebuilt deterministically on every call rather than
-    // insertion-point arithmetic against the existing bytes. The prior
-    // approach searched for the first line not starting with `<` via
-    // `/^[^<]/m` to skip past the blank-line/comment preamble — the exact
-    // same defect `addDecision` was rewritten away from above: a blank
-    // line's own line-terminating `\n` satisfies `[^<]` too, so the search
-    // matched at position 0 on every call, `contentStart > 0` was always
-    // false, and every constraint was inserted directly after the heading —
-    // never advancing past the blank line and MANDATORY-reading comment at
-    // all. Each new constraint piled up there, pushing the comment (and
-    // every prior constraint) further down instead of joining the list
-    // below it. Unlike decisions, constraints are never pruned — every
-    // entry is kept by design (SC-1.2) — so the
-    // rebuild carries the full existing list, not a capped slice.
-    // ───────────────────────────────────────────────────────────────────────
     if (options.addConstraint && patch.constraint) {
-        const marker = '## Blocking Constraints';
-        // Same as ## Recent Decisions above: an absent section is created, not
-        // skipped — and it is the one whose entries must never be lost.
-        const section = ensureSection(content, marker, statePath);
-        content = section.content;
-        const block = content.slice(section.start, section.end);
-
-        const existingEntries = collectEntries(block, /^- \[C-\d{3}\]/);
-        // Auto-number from entries already inside this block, not a
-        // whole-file scan — a `[C-NNN]` mentioned in passing elsewhere
-        // (e.g. a Recent Decisions note referencing a constraint) must
-        // not inflate the next id.
-        const id = `C-${String(existingEntries.length + 1).padStart(3, '0')}`;
-        const newEntry = `- [${id}] **${patch.constraint.title}**: ${patch.constraint.desc}`;
-        const constraintEntries = [
-            newEntry,
-            ...existingEntries,
-        ];
-
-        const rebuilt = [
-            marker,
-            '',
-            '<!-- Anti-patterns discovered through real failures. MANDATORY reading. -->',
-            '<!-- Agent MUST explicitly acknowledge each constraint before working. -->',
-            '',
-            ...constraintEntries,
-            '',
-        ].join('\n');
-
-        content = content.slice(0, section.start) + rebuilt + content.slice(section.end);
+        content = prependConstraint(content, patch.constraint, statePath);
     }
+    if (options.autoProgress) content = recomputeProgress(designDir, content, statePath);
+    content = enforceStateLineLimit(content, statePath);
 
-    // ───────────────────────────────────────────────────────────────────────
-    // Auto-Progress (SC-2: best-effort recompute from TASKS.md)
-    // ───────────────────────────────────────────────────────────────────────
-    if (options.autoProgress) {
-        try {
-            const progress = computeProgress(designDir, content);
-            if (progress) {
-                const progressRe = /(^## Progress\s*\n+```\r?\n)([\s\S]*?)(\r?\n```)/m;
-                const existing = content.match(progressRe);
-                if (!existing && !locateSection(content, '## Progress')) {
-                    // No section at all: create it holding the counters instead
-                    // of skipping the recompute. Built with plain
-                    // concatenation — the fence carries backticks, and nothing
-                    // here may be a replacement string.
-                    const section = ensureSection(content, '## Progress', statePath);
-                    content =
-                        section.content.slice(0, section.start) +
-                        '## Progress\n\n```\n' +
-                        progress +
-                        '\n```\n' +
-                        section.content.slice(section.end);
-                } else if (!existing) {
-                    // A heading with no fence directly under it is a shape the
-                    // merge-not-clobber rule does not recognise, and the engine
-                    // cannot tell narrative from a counter block it never wrote:
-                    // leave it exactly as it is, but say so.
-                    const message =
-                        'STATE.md has a "## Progress" heading with no counter block under it that ' +
-                        'the recompute recognises; left it untouched.';
-                    console.warn(`[update-state] ${message}`);
-                    diagnostics.record({
-                        severity: 'warning',
-                        source: 'update-state',
-                        code: 'PROGRESS_BLOCK_UNRECOGNISED',
-                        message,
-                        locus: statePath,
-                        remedy: 'Put the counters in a fenced block directly under the heading, or delete the section and let the recompute recreate it.',
-                    });
-                } else {
-                    // Only the two labels `computeProgress()` itself emits are
-                    // engine-owned and recomputed (including their template
-                    // `{filled}/{total}` placeholder form). Any other line inside
-                    // the fence is hand-authored narrative and is preserved below
-                    // the counters — the recompute merges, it never clobbers.
-                    // The label set is closed on purpose: an open class matched
-                    // operator lines that merely share the counter shape, and
-                    // since nothing regenerates those labels, matching them meant
-                    // deleting them. The phase label also has a placeholder form
-                    // (`Phase {N}`) — that is the shape a freshly bootstrapped
-                    // STATE.md carries, and it is engine-owned like the rest.
-                    const counterRe =
-                        /^(?:Overall|Phase (?:\d+|\{[^}]*\})):\s+\[(?:\d+\/\d+|\{[^}]*\}\/\{[^}]*\})\]/;
-                    const preserved = existing[2]
-                        .split(/\r?\n/)
-                        .filter((l) => l.trim() !== '' && !counterRe.test(l));
-                    const body =
-                        preserved.length > 0 ? `${progress}\n${preserved.join('\n')}` : progress;
-                    // Function-form replacement: the returned string is used
-                    // verbatim. A string-form replacement would re-scan the whole
-                    // result for `$1`-`$9`/`` $` ``/`$'`/`$&`, and `body` carries
-                    // unconstrained narrative — a literal `$1` in an operator's
-                    // note would splice a captured fence fragment into the middle
-                    // of the file and unbalance its code fences.
-                    content = content.replace(
-                        progressRe,
-                        (_match, open, _oldBody, close) => `${open}${body}${close}`,
-                    );
-                }
-            }
-        } catch (e) {
-            console.warn(`[update-state] Progress recompute skipped: ${e.message}`);
-            diagnostics.record({
-                severity: 'error',
-                source: 'update-state',
-                code: 'PROGRESS_RECOMPUTE_SKIPPED',
-                message: `Progress recompute skipped: ${e.message}`,
-                locus: statePath,
-            });
-        }
-    }
-
-    // ───────────────────────────────────────────────────────────────────────
-    // Line-count guard (100 lines max) — prune oldest decision
-    //
-    // `## Recent Decisions` is the only section this guard can prune, and it has
-    // a floor of one entry. `## Blocking Constraints` grows monotonically by
-    // design (the template marks it MANDATORY reading, so entries are never
-    // dropped silently), which means the cap can be exceeded with nothing left
-    // to remove. That state is reported distinctly instead of reusing the
-    // routine-prune message: an operator told "pruning" while the file keeps
-    // growing has no signal that the cap stopped holding.
-    // ───────────────────────────────────────────────────────────────────────
-    const lines = content.split('\n');
-    if (lines.length > 100) {
-        let pruned = false;
-        // Located by the same anchored, end-of-file-bounded locator the section
-        // writers use, and the oldest entry removed by its position in the file
-        // — not by looking its text up again, which never matched a CRLF file or
-        // a last entry with no trailing newline while `pruned` was still set,
-        // and never ran at all when the section was the file's last.
-        const section = locateSection(content, '## Recent Decisions');
-        if (section) {
-            const ranges = entryRanges(
-                content.slice(section.start, section.end),
-                /^- \d{4}-\d{2}-\d{2}/,
-            );
-            if (ranges.length > 1) {
-                const oldest = ranges[ranges.length - 1];
-                content =
-                    content.slice(0, section.start + oldest.start) +
-                    content.slice(section.start + oldest.end);
-                pruned = true;
-            }
-        }
-        if (pruned) {
-            console.warn(
-                `[update-state] STATE.md exceeds 100 lines (${lines.length}). Pruned oldest decision.`,
-            );
-            diagnostics.record({
-                severity: 'fix',
-                source: 'update-state',
-                code: 'STATE_DECISION_PRUNED',
-                message: `STATE.md exceeded 100 lines (${lines.length}); pruned the oldest Recent Decisions entry.`,
-                locus: statePath,
-            });
-        } else {
-            console.warn(
-                `[update-state] STATE.md exceeds 100 lines (${lines.length}) and ## Recent Decisions ` +
-                    'is already at its floor — nothing was pruned. ' +
-                    'Review ## Blocking Constraints and archive stale entries.',
-            );
-            diagnostics.record({
-                severity: 'warning',
-                source: 'update-state',
-                code: 'STATE_CAP_EXHAUSTED',
-                message: `STATE.md exceeds 100 lines (${lines.length}); Recent Decisions is at its floor, nothing was pruned.`,
-                locus: statePath,
-                remedy: 'Review ## Blocking Constraints and archive stale entries.',
-            });
-        }
-    }
-
-    // ───────────────────────────────────────────────────────────────────────
-    // Persist
-    // ───────────────────────────────────────────────────────────────────────
     fs.writeFileSync(statePath, content, 'utf8');
     // Project-relative with forward slashes when the file lies inside the working directory.
     const relState = normalizePath(path.relative(process.cwd(), statePath));
     console.log(
         `[update-state] STATE.md updated: ${relState.startsWith('..') ? normalizePath(statePath) : relState}`,
     );
+}
+
+/**
+ * Creates STATE.md from the engine template or the minimal fallback when absent.
+ *
+ * @param {string} designDir
+ * @param {string} statePath
+ * @param {string} templatePath
+ * @returns {void}
+ */
+function createStateFileIfMissing(designDir, statePath, templatePath) {
+    if (fs.existsSync(statePath)) return;
+    if (fs.existsSync(templatePath)) {
+        fs.mkdirSync(path.dirname(statePath), {
+            recursive: true,
+        });
+        fs.writeFileSync(
+            statePath,
+            instantiateStateTemplate(
+                fs.readFileSync(templatePath, 'utf8'),
+                workspaceNameOf(designDir),
+            ),
+            'utf8',
+        );
+        return;
+    }
+    console.error('[update-state] Template not found, creating minimal STATE.md');
+    diagnostics.record({
+        severity: 'fix',
+        source: 'update-state',
+        code: 'STATE_TEMPLATE_MISSING',
+        message: 'templates/state.md not found; created a minimal STATE.md instead.',
+        locus: statePath,
+    });
+    const minimal = [
+        '# Project State',
+        '',
+        `**Workspace:** unknown`,
+        `**Updated:** ${new Date().toISOString().replace('T', ' ').slice(0, 16)}`,
+        '**Phase:** 0',
+        '**Status:** Active',
+        '',
+        '## Current Position',
+        '',
+        '- **Next Action:** Initialize project',
+        '',
+    ].join('\n');
+    fs.mkdirSync(path.dirname(statePath), {
+        recursive: true,
+    });
+    fs.writeFileSync(statePath, minimal, 'utf8');
+}
+
+/**
+ * Applies the scalar fields that have values in a patch.
+ *
+ * @param {string} content
+ * @param {Object} patch
+ * @param {string} statePath
+ * @returns {string}
+ */
+function applyFieldPatches(content, patch, statePath) {
+    const createdFields = [];
+    for (const [key, { re, prefix }] of Object.entries(FIELD_MAP)) {
+        if (patch[key] === undefined) continue;
+        const entryRe = wholeEntryRe(re, prefix.startsWith('- '));
+        const line = `${prefix}${patch[key]}`;
+        if (entryRe.test(content)) {
+            // Function-form replacement keeps user text containing `$'`, `$&` or `$1` verbatim.
+            content = content.replace(entryRe, () => line);
+            continue;
+        }
+        if (key === 'updated') continue;
+        content = ensureField(content, key, line, statePath);
+        createdFields.push(prefix.replace(/^- /, '').trim());
+    }
+    reportCreatedFields(createdFields, statePath);
+    return content;
+}
+
+/**
+ * @param {string[]} fields
+ * @param {string} statePath
+ * @returns {void}
+ */
+function reportCreatedFields(fields, statePath) {
+    if (fields.length === 0) return;
+    const message =
+        `STATE.md lacked the field line(s) ${fields.join(', ')}; ` +
+        'created so the requested update could be recorded.';
+    console.warn(`[update-state] ${message}`);
+    diagnostics.record({
+        severity: 'fix',
+        source: 'update-state',
+        code: 'STATE_FIELD_CREATED',
+        message,
+        locus: statePath,
+    });
+}
+
+/**
+ * @param {string} content
+ * @param {Object} patch
+ * @returns {string}
+ */
+function applyGoalPatch(content, patch) {
+    if (patch.goal === null) return removeGoalSection(content);
+    if (typeof patch.goal === 'string') return writeGoalSection(content, patch.goal);
+    return content;
+}
+
+/**
+ * Prepends a decision entry and keeps the five newest entries.
+ *
+ * @param {string} content
+ * @param {string} decision
+ * @param {string} now
+ * @param {string} statePath
+ * @returns {string}
+ */
+function prependDecision(content, decision, now, statePath) {
+    const marker = '## Recent Decisions';
+    const section = ensureSection(content, marker, statePath);
+    const block = section.content.slice(section.start, section.end);
+    const existingEntries = collectEntries(block, /^- \d{4}-\d{2}-\d{2}/);
+    const decisionEntries = [
+        `- ${now.slice(0, 10)} **Decision:** ${decision}`,
+        ...existingEntries,
+    ].slice(0, 5);
+    const rebuilt = [
+        marker,
+        '',
+        '<!-- Last 3-5 locked decisions. Older entries are dropped (not archived) — see PLAN.md / CHANGELOG.md for phase history. -->',
+        '',
+        ...decisionEntries,
+        '',
+    ].join('\n');
+    return section.content.slice(0, section.start) + rebuilt + section.content.slice(section.end);
+}
+
+/**
+ * Prepends a blocking constraint with the next local identifier.
+ *
+ * @param {string} content
+ * @param {{title: string, desc: string}} constraint
+ * @param {string} statePath
+ * @returns {string}
+ */
+function prependConstraint(content, constraint, statePath) {
+    const marker = '## Blocking Constraints';
+    const section = ensureSection(content, marker, statePath);
+    const block = section.content.slice(section.start, section.end);
+    const existingEntries = collectEntries(block, /^- \[C-\d{3}\]/);
+    const id = `C-${String(existingEntries.length + 1).padStart(3, '0')}`;
+    const constraintEntries = [
+        `- [${id}] **${constraint.title}**: ${constraint.desc}`,
+        ...existingEntries,
+    ];
+    const rebuilt = [
+        marker,
+        '',
+        '<!-- Anti-patterns discovered through real failures. MANDATORY reading. -->',
+        '<!-- Agent MUST explicitly acknowledge each constraint before working. -->',
+        '',
+        ...constraintEntries,
+        '',
+    ].join('\n');
+    return section.content.slice(0, section.start) + rebuilt + section.content.slice(section.end);
+}
+
+/**
+ * Recomputes progress without allowing an unreadable task ledger to block the state update.
+ *
+ * @param {string} designDir
+ * @param {string} content
+ * @param {string} statePath
+ * @returns {string}
+ */
+function recomputeProgress(designDir, content, statePath) {
+    try {
+        const progress = computeProgress(designDir, content);
+        if (!progress) return content;
+        const progressRe = /(^## Progress\s*\n+```\r?\n)([\s\S]*?)(\r?\n```)/m;
+        const existing = content.match(progressRe);
+        if (!existing && !locateSection(content, '## Progress')) {
+            return createProgressSection(content, progress, statePath);
+        }
+        if (!existing) {
+            reportUnrecognizedProgress(statePath);
+            return content;
+        }
+        return mergeProgress(content, progress, progressRe, existing);
+    } catch (error) {
+        console.warn(`[update-state] Progress recompute skipped: ${error.message}`);
+        diagnostics.record({
+            severity: 'error',
+            source: 'update-state',
+            code: 'PROGRESS_RECOMPUTE_SKIPPED',
+            message: `Progress recompute skipped: ${error.message}`,
+            locus: statePath,
+        });
+        return content;
+    }
+}
+
+/**
+ * @param {string} content
+ * @param {string} progress
+ * @param {string} statePath
+ * @returns {string}
+ */
+function createProgressSection(content, progress, statePath) {
+    const section = ensureSection(content, '## Progress', statePath);
+    return (
+        section.content.slice(0, section.start) +
+        `## Progress\n\n\`\`\`\n${progress}\n\`\`\`\n` +
+        section.content.slice(section.end)
+    );
+}
+
+/**
+ * @param {string} statePath
+ * @returns {void}
+ */
+function reportUnrecognizedProgress(statePath) {
+    const message =
+        'STATE.md has a "## Progress" heading with no counter block under it that ' +
+        'the recompute recognises; left it untouched.';
+    console.warn(`[update-state] ${message}`);
+    diagnostics.record({
+        severity: 'warning',
+        source: 'update-state',
+        code: 'PROGRESS_BLOCK_UNRECOGNISED',
+        message,
+        locus: statePath,
+        remedy: 'Put the counters in a fenced block directly under the heading, or delete the section and let the recompute recreate it.',
+    });
+}
+
+/**
+ * @param {string} content
+ * @param {string} progress
+ * @param {RegExp} progressRe
+ * @param {RegExpMatchArray} existing
+ * @returns {string}
+ */
+function mergeProgress(content, progress, progressRe, existing) {
+    const counterRe =
+        /^(?:Overall|Phase (?:\d+|\{[^}]*\})):\s+\[(?:\d+\/\d+|\{[^}]*\}\/\{[^}]*\})\]/;
+    const preserved = existing[2]
+        .split(/\r?\n/)
+        .filter((line) => line.trim() !== '' && !counterRe.test(line));
+    const body = preserved.length > 0 ? `${progress}\n${preserved.join('\n')}` : progress;
+    return content.replace(progressRe, (_match, open, _oldBody, close) => `${open}${body}${close}`);
+}
+
+/**
+ * Prunes the oldest decision when STATE.md exceeds the line cap, or reports when no pruning is safe.
+ *
+ * @param {string} content
+ * @param {string} statePath
+ * @returns {string}
+ */
+function enforceStateLineLimit(content, statePath) {
+    const lines = content.split('\n');
+    if (lines.length <= 100) return content;
+    const section = locateSection(content, '## Recent Decisions');
+    const ranges = section
+        ? entryRanges(content.slice(section.start, section.end), /^- \d{4}-\d{2}-\d{2}/)
+        : [];
+    if (ranges.length > 1) {
+        const oldest = ranges[ranges.length - 1];
+        content =
+            content.slice(0, section.start + oldest.start) +
+            content.slice(section.start + oldest.end);
+        reportPrunedDecision(lines.length, statePath);
+        return content;
+    }
+    reportStateCapExhausted(lines.length, statePath);
+    return content;
+}
+
+/**
+ * @param {number} lineCount
+ * @param {string} statePath
+ * @returns {void}
+ */
+function reportPrunedDecision(lineCount, statePath) {
+    console.warn(
+        `[update-state] STATE.md exceeds 100 lines (${lineCount}). Pruned oldest decision.`,
+    );
+    diagnostics.record({
+        severity: 'fix',
+        source: 'update-state',
+        code: 'STATE_DECISION_PRUNED',
+        message: `STATE.md exceeded 100 lines (${lineCount}); pruned the oldest Recent Decisions entry.`,
+        locus: statePath,
+    });
+}
+
+/**
+ * @param {number} lineCount
+ * @param {string} statePath
+ * @returns {void}
+ */
+function reportStateCapExhausted(lineCount, statePath) {
+    console.warn(
+        `[update-state] STATE.md exceeds 100 lines (${lineCount}) and ## Recent Decisions ` +
+            'is already at its floor — nothing was pruned. ' +
+            'Review ## Blocking Constraints and archive stale entries.',
+    );
+    diagnostics.record({
+        severity: 'warning',
+        source: 'update-state',
+        code: 'STATE_CAP_EXHAUSTED',
+        message: `STATE.md exceeds 100 lines (${lineCount}); Recent Decisions is at its floor, nothing was pruned.`,
+        locus: statePath,
+        remedy: 'Review ## Blocking Constraints and archive stale entries.',
+    });
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -1042,22 +1024,42 @@ function computeProgress(designDir, stateContent) {
  */
 function runCli() {
     const args = process.argv.slice(2);
-    if (args.length === 0) {
-        console.error(
-            'Usage: node update-state.js --workspace=<dir> ' +
-                '[--task=<id>] [--status=<s>] [--phase=<n>] ' +
-                '[--next-action=<text>] [--decision=<text>] ' +
-                '[--constraint-title=<t>] [--constraint-desc=<d>] ' +
-                '[--bootstrap=<true|false>] [--goal-file=<json>|--goal-clear]',
-        );
-        process.exit(1);
-    }
+    if (args.length === 0) printRunCliUsage();
+    const cli = parseRunCliArguments(args);
+    validateRunCliArguments(cli);
+    reportUnknownRunCliArguments(cli.rest);
+    const { parsed, opts } = buildRunCliPatch(cli.values, cli.flags);
+    executeRunCliPatch(cli.values, parsed, opts);
+}
 
+/**
+ * Prints the command usage and exits when no arguments were supplied.
+ *
+ * @returns {void}
+ */
+function printRunCliUsage() {
+    console.error(
+        'Usage: node update-state.js --workspace=<dir> ' +
+            '[--task=<id>] [--status=<s>] [--phase=<n>] ' +
+            '[--next-action=<text>] [--decision=<text>] ' +
+            '[--constraint-title=<t>] [--constraint-desc=<d>] ' +
+            '[--bootstrap=<true|false>] [--goal-file=<json>|--goal-clear]',
+    );
+    process.exit(1);
+}
+
+/**
+ * Parses arguments with the shared value and boolean flag grammar.
+ *
+ * @param {string[]} args
+ * @returns {{values: Object, flags: Object, rest: string[], errors: string[]}}
+ */
+function parseRunCliArguments(args) {
     // One shared grammar (utils.parseFlags): `--flag=value` and `--flag value`
     // are equivalent, and a valueless value-flag is an error. Previously a bare
     // `--workspace` yielded an empty value that fell through to `.magicspec/`,
     // writing STATE.md into the global registry root instead of a workspace.
-    const { values, flags, rest, errors } = parseFlags(args, {
+    return parseFlags(args, {
         valueFlags: [
             '--workspace',
             '--task',
@@ -1075,14 +1077,31 @@ function runCli() {
             '--goal-clear',
         ],
     });
+}
 
-    if (errors.length > 0) {
-        console.error(`[update-state] HALT: ${errors[0]}`);
+/**
+ * Rejects malformed or conflicting goal arguments.
+ *
+ * @param {{values: Object, flags: Object, errors: string[]}} cli
+ * @returns {void}
+ */
+function validateRunCliArguments(cli) {
+    if (cli.errors.length > 0) {
+        console.error(`[update-state] HALT: ${cli.errors[0]}`);
         process.exit(1);
     }
-    if (values['--goal-file'] !== undefined && flags['--goal-clear']) {
+    if (cli.values['--goal-file'] !== undefined && cli.flags['--goal-clear']) {
         refuseGoal('--goal-file and --goal-clear cannot be given together.');
     }
+}
+
+/**
+ * Warns and records each argument ignored by the shared parser.
+ *
+ * @param {string[]} rest
+ * @returns {void}
+ */
+function reportUnknownRunCliArguments(rest) {
     for (const unknown of rest) {
         console.warn(`[update-state] Unknown argument: ${unknown}`);
         diagnostics.record({
@@ -1092,10 +1111,18 @@ function runCli() {
             message: `Unknown argument ignored: ${unknown}`,
         });
     }
+}
 
+/**
+ * Converts parsed CLI values to the state patch and update options.
+ *
+ * @param {Object} values
+ * @param {Object} flags
+ * @returns {{parsed: Object, opts: Object}}
+ */
+function buildRunCliPatch(values, flags) {
     const parsed = {};
     const opts = {};
-
     if (values['--task'] !== undefined) parsed.task = values['--task'];
     if (values['--status'] !== undefined) parsed.status = values['--status'];
     if (values['--phase'] !== undefined) parsed.phase = values['--phase'];
@@ -1118,13 +1145,26 @@ function runCli() {
         opts.addConstraint = true;
     }
     if (flags['--goal-clear']) parsed.goal = null;
+    return {
+        parsed,
+        opts,
+    };
+}
 
+/**
+ * Resolves the workspace and applies the patch with goal errors handled at the CLI boundary.
+ *
+ * @param {Object} values
+ * @param {Object} parsed
+ * @param {Object} opts
+ * @returns {void}
+ */
+function executeRunCliPatch(values, parsed, opts) {
     // `--workspace` here is a design *directory* (may contain separators), not
     // the bare workspace name that executor.js validates. Absent → ambient env.
     // Relative design directories are relative to the project root, wherever the caller stands.
     process.chdir(resolveProjectRoot());
     const workspaceArg = values['--workspace'] || process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME;
-
     const wsDir = registeredWorkspaceDir(workspaceArg);
     const write = isDocSetWorkspace(wsDir) ? updateDocSet : updateState;
     try {

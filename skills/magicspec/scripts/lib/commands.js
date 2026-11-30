@@ -673,76 +673,233 @@ function validateEntry(entry, argv) {
     const options = entry.options || {};
     const positionalMax = (entry.positional || []).length;
     const errors = [];
-    let positionals = 0;
-
-    for (let i = 0; i < argv.length; i++) {
-        const token = argv[i];
-        if (token === '--') {
-            positionals += argv.length - i - 1;
-            break;
-        }
-        if (!token.startsWith('-') || token === '-') {
-            positionals++;
-            continue;
-        }
-        // A command that prints its own help is passed the request, not refused for it.
-        if (entry.ownHelp && (token === '--help' || token === '-h')) continue;
-        const eq = token.indexOf('=');
-        const key = token.startsWith('--') && eq !== -1 ? token.slice(0, eq) : token;
-        const hasEq = token.startsWith('--') && eq !== -1;
-        const spec = Object.hasOwn(options, key) ? options[key] : null;
-        if (!spec) {
-            errors.push(`Unknown option '${key}'.`);
-            continue;
-        }
-        const next = argv[i + 1];
-        const nextIsValue = next !== undefined && !next.startsWith('--');
-        switch (spec.kind) {
-            case 'bool':
-                if (hasEq) errors.push(`'${key}' is a switch and takes no value.`);
-                break;
-            case 'value':
-                if (hasEq) {
-                    if (token.slice(eq + 1) === '')
-                        errors.push(`'${key}' requires a non-empty value.`);
-                } else if (nextIsValue) i++;
-                else
-                    errors.push(
-                        `'${key}' requires a value (use ${key}=<value> or ${key} <value>).`,
-                    );
-                break;
-            case 'eq':
-                if (!hasEq || token.slice(eq + 1) === '') {
-                    errors.push(`'${key}' requires a value, written ${key}=<value>.`);
-                }
-                break;
-            case 'space':
-                if (hasEq)
-                    errors.push(`'${key}' takes its value as a separate argument: ${key} <value>.`);
-                else if (nextIsValue) i++;
-                else errors.push(`'${key}' requires a value: ${key} <value>.`);
-                break;
-            case 'optSpace':
-                if (hasEq)
-                    errors.push(
-                        `'${key}' takes its optional value as a separate argument: ${key} [value].`,
-                    );
-                else if (nextIsValue) i++;
-                break;
-            default:
-                errors.push(`Internal: option '${key}' has an unknown kind '${spec.kind}'.`);
-        }
-    }
-
-    if (positionals > positionalMax) {
-        errors.push(
-            positionalMax === 0
-                ? `Unexpected argument${positionals > 1 ? 's' : ''}: this command takes none.`
-                : `Too many arguments: expected ${positionalMax} (${entry.positional.join(' ')}).`,
-        );
-    }
+    const positionals = countEntryPositionals(entry, argv, options, errors);
+    reportPositionalOverflow(entry, positionals, positionalMax, errors);
     return errors;
 }
+
+/**
+ * Scans arguments and records option errors while counting positional values.
+ *
+ * @param {Object} entry
+ * @param {string[]} argv
+ * @param {Object} options
+ * @param {string[]} errors
+ * @returns {number}
+ */
+function countEntryPositionals(entry, argv, options, errors) {
+    let positionals = 0;
+    for (let index = 0; index < argv.length; index++) {
+        const result = validateArgumentToken(entry, argv, options, errors, index);
+        positionals += result.positionals;
+        if (result.stop) break;
+        if (result.consumedNext) index++;
+    }
+    return positionals;
+}
+
+/**
+ * Validates one argument token and reports its effect on the scan.
+ *
+ * @param {Object} entry
+ * @param {string[]} argv
+ * @param {Object} options
+ * @param {string[]} errors
+ * @param {number} index
+ * @returns {{positionals: number, consumedNext?: boolean, stop?: boolean}}
+ */
+function validateArgumentToken(entry, argv, options, errors, index) {
+    const token = argv[index];
+    if (token === '--')
+        return {
+            positionals: argv.length - index - 1,
+            stop: true,
+        };
+    if (isPositional(token))
+        return {
+            positionals: 1,
+        };
+    // A command that prints its own help is passed the request, not refused for it.
+    if (entry.ownHelp && (token === '--help' || token === '-h'))
+        return {
+            positionals: 0,
+        };
+
+    const { key, hasEq } = optionToken(token);
+    const spec = Object.hasOwn(options, key) ? options[key] : null;
+    if (!spec) {
+        errors.push(`Unknown option '${key}'.`);
+        return {
+            positionals: 0,
+        };
+    }
+    const validation = validateOption(spec, key, token, hasEq, argv[index + 1]);
+    if (validation.error) errors.push(validation.error);
+    return {
+        positionals: 0,
+        consumedNext: validation.consumedNext,
+    };
+}
+
+/**
+ * Records the positional argument count error, if any.
+ *
+ * @param {Object} entry
+ * @param {number} positionals
+ * @param {number} positionalMax
+ * @param {string[]} errors
+ * @returns {void}
+ */
+function reportPositionalOverflow(entry, positionals, positionalMax, errors) {
+    if (positionals <= positionalMax) return;
+    const error =
+        positionalMax === 0
+            ? `Unexpected argument${positionals > 1 ? 's' : ''}: this command takes none.`
+            : `Too many arguments: expected ${positionalMax} (${entry.positional.join(' ')}).`;
+    errors.push(error);
+}
+
+/**
+ * @param {string} token - An argument token.
+ * @returns {boolean} True when the token is positional rather than an option.
+ */
+function isPositional(token) {
+    return !token.startsWith('-') || token === '-';
+}
+
+/**
+ * @param {string} token - An option token.
+ * @returns {{key: string, hasEq: boolean}} Its lookup name and assignment form.
+ */
+function optionToken(token) {
+    const eq = token.indexOf('=');
+    const hasEq = token.startsWith('--') && eq !== -1;
+    return {
+        key: hasEq ? token.slice(0, eq) : token,
+        hasEq,
+    };
+}
+
+/**
+ * Validates one known option and reports whether it consumes the next token.
+ *
+ * @param {{kind: string}} spec - Option metadata.
+ * @param {string} key - Option name.
+ * @param {string} token - Full option token.
+ * @param {boolean} hasEq - Whether the token uses `--name=value` form.
+ * @param {string|undefined} next - The following argv token.
+ * @returns {{error: string|null, consumedNext: boolean}}
+ */
+function validateOption(spec, key, token, hasEq, next) {
+    const validator = Object.hasOwn(OPTION_VALIDATORS, spec.kind)
+        ? OPTION_VALIDATORS[spec.kind]
+        : null;
+    if (!validator)
+        return optionError(`Internal: option '${key}' has an unknown kind '${spec.kind}'.`);
+    return validator({
+        key,
+        token,
+        hasEq,
+        next,
+    });
+}
+
+/**
+ * @param {{key: string, token: string, hasEq: boolean, next: string|undefined}} context
+ * @returns {{error: string|null, consumedNext: boolean}}
+ */
+function validateBooleanOption({ key, hasEq }) {
+    return optionError(hasEq ? `'${key}' is a switch and takes no value.` : null);
+}
+
+/**
+ * @param {{key: string, token: string, hasEq: boolean, next: string|undefined}} context
+ * @returns {{error: string|null, consumedNext: boolean}}
+ */
+function validateValueOption({ key, token, hasEq, next }) {
+    if (hasEq) {
+        return optionError(
+            token.slice(token.indexOf('=') + 1) === ''
+                ? `'${key}' requires a non-empty value.`
+                : null,
+        );
+    }
+    return validateRequiredSpaceValue(
+        next,
+        `'${key}' requires a value (use ${key}=<value> or ${key} <value>).`,
+    );
+}
+
+/**
+ * @param {{key: string, token: string, hasEq: boolean}} context
+ * @returns {{error: string|null, consumedNext: boolean}}
+ */
+function validateEqualsOption({ key, token, hasEq }) {
+    const valueMissing = !hasEq || token.slice(token.indexOf('=') + 1) === '';
+    return optionError(valueMissing ? `'${key}' requires a value, written ${key}=<value>.` : null);
+}
+
+/**
+ * @param {{key: string, hasEq: boolean, next: string|undefined}} context
+ * @returns {{error: string|null, consumedNext: boolean}}
+ */
+function validateSeparateValueOption({ key, hasEq, next }) {
+    if (hasEq) {
+        return optionError(`'${key}' takes its value as a separate argument: ${key} <value>.`);
+    }
+    return validateRequiredSpaceValue(next, `'${key}' requires a value: ${key} <value>.`);
+}
+
+/**
+ * @param {{key: string, hasEq: boolean, next: string|undefined}} context
+ * @returns {{error: string|null, consumedNext: boolean}}
+ */
+function validateOptionalSpaceOption({ key, hasEq, next }) {
+    if (hasEq) {
+        return optionError(
+            `'${key}' takes its optional value as a separate argument: ${key} [value].`,
+        );
+    }
+    return optionError(null, isValueToken(next));
+}
+
+/**
+ * @param {string|undefined} next
+ * @param {string} message
+ * @returns {{error: string|null, consumedNext: boolean}}
+ */
+function validateRequiredSpaceValue(next, message) {
+    if (isValueToken(next)) return optionError(null, true);
+    return optionError(message);
+}
+
+/**
+ * @param {string|undefined} token
+ * @returns {boolean}
+ */
+function isValueToken(token) {
+    return token !== undefined && !token.startsWith('--');
+}
+
+/**
+ * @param {string|null} error
+ * @param {boolean} [consumedNext]
+ * @returns {{error: string|null, consumedNext: boolean}}
+ */
+function optionError(error, consumedNext = false) {
+    return {
+        error,
+        consumedNext,
+    };
+}
+
+const OPTION_VALIDATORS = {
+    bool: validateBooleanOption,
+    value: validateValueOption,
+    eq: validateEqualsOption,
+    space: validateSeparateValueOption,
+    optSpace: validateOptionalSpaceOption,
+};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // HELP TEXT

@@ -117,43 +117,12 @@ function detect(root) {
     const version = oldEngine
         ? fs.readFileSync(path.join(engineDir, '.version'), 'utf8').trim()
         : null;
-
-    let manifest = null;
-    if (oldEngine && exists(path.join(engineDir, '.checksums'))) {
-        try {
-            manifest = JSON.parse(fs.readFileSync(path.join(engineDir, '.checksums'), 'utf8'));
-        } catch {
-            manifest = null;
-        }
-    }
-
-    const wrappers = [];
-    for (const base of WRAPPER_BASES) {
-        for (const folder of COMMAND_FOLDERS) {
-            for (const cmd of OLD_COMMANDS) {
-                const rel = normalizePath(path.join(base, folder, `magic.${cmd}.md`));
-                if (isInside(root, rel)) wrappers.push(rel);
-            }
-        }
-        for (const cmd of OLD_COMMANDS) {
-            const rel = normalizePath(path.join(base, 'skills', `magic-${cmd}`, 'SKILL.md'));
-            if (isInside(root, rel)) wrappers.push(rel);
-        }
-        const rule = normalizePath(path.join(base, 'rules', 'magic.md'));
-        if (isInside(root, rule)) wrappers.push(rule);
-    }
+    const manifest = readOldManifest(engineDir, oldEngine);
 
     const legacyState = path.join(root, LEGACY_STATE_DIR_NAME);
     const oldState =
         exists(path.join(legacyState, 'workspace.json')) ||
         exists(path.join(legacyState, 'INDEX.md'));
-    const hostNames = [
-        ...new Set(
-            Object.entries(HOST_FOLDERS)
-                .filter(([folder]) => exists(path.join(root, folder)))
-                .map(([, name]) => name),
-        ),
-    ];
 
     return {
         version,
@@ -161,14 +130,107 @@ function detect(root) {
         oldState,
         newState: exists(path.join(root, STATE_DIR_NAME)),
         manifest,
-        manifestFiles: manifest
-            ? Object.keys(manifest).filter(
-                  (rel) => isInside(engineDir, rel) && exists(path.join(engineDir, rel)),
-              )
-            : [],
-        wrappers,
-        hostNames,
+        manifestFiles: manifestFiles(engineDir, manifest),
+        wrappers: detectWrappers(root),
+        hostNames: detectHosts(root),
     };
+}
+
+/**
+ * @param {string} engineDir - The old engine folder.
+ * @param {boolean} oldEngine - Whether the old engine version file exists.
+ * @returns {Object<string, string>|null} Parsed manifest, or null when absent or unreadable.
+ */
+function readOldManifest(engineDir, oldEngine) {
+    const file = path.join(engineDir, '.checksums');
+    if (!oldEngine || !exists(file)) return null;
+    try {
+        return JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * @param {string} engineDir
+ * @param {Object<string, string>|null} manifest
+ * @returns {string[]} Existing manifest entries that resolve inside the old engine folder.
+ */
+function manifestFiles(engineDir, manifest) {
+    if (!manifest) return [];
+    return Object.keys(manifest).filter(
+        (rel) => isInside(engineDir, rel) && exists(path.join(engineDir, rel)),
+    );
+}
+
+/**
+ * @param {string} root
+ * @returns {string[]} Project-relative wrappers from the earlier layout.
+ */
+function detectWrappers(root) {
+    return WRAPPER_BASES.flatMap((base) => [
+        ...detectCommandWrappers(root, base),
+        ...detectSkillWrappers(root, base),
+        ...detectRuleWrapper(root, base),
+    ]);
+}
+
+/**
+ * @param {string} root
+ * @param {string} base
+ * @returns {string[]}
+ */
+function detectCommandWrappers(root, base) {
+    const wrappers = [];
+    for (const folder of COMMAND_FOLDERS) {
+        for (const command of OLD_COMMANDS) {
+            const rel = normalizePath(path.join(base, folder, `magic.${command}.md`));
+            if (isInside(root, rel)) wrappers.push(rel);
+        }
+    }
+    return wrappers;
+}
+
+/**
+ * @param {string} root
+ * @param {string} base
+ * @returns {string[]}
+ */
+function detectSkillWrappers(root, base) {
+    const wrappers = [];
+    for (const command of OLD_COMMANDS) {
+        const rel = normalizePath(path.join(base, 'skills', `magic-${command}`, 'SKILL.md'));
+        if (isInside(root, rel)) wrappers.push(rel);
+    }
+    return wrappers;
+}
+
+/**
+ * @param {string} root
+ * @param {string} base
+ * @returns {string[]}
+ */
+function detectRuleWrapper(root, base) {
+    const rel = normalizePath(path.join(base, 'rules', 'magic.md'));
+    return isInside(root, rel)
+        ? [
+              rel,
+          ]
+        : [];
+}
+
+/**
+ * @param {string} root
+ * @returns {string[]} Distinct host names with folders in the project.
+ */
+function detectHosts(root) {
+    return [
+        ...new Set(
+            Object.entries(HOST_FOLDERS)
+                .filter(([folder]) => exists(path.join(root, folder)))
+                .map(([, name]) => name),
+        ),
+    ];
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -358,38 +420,64 @@ function reportSweep(root, removing) {
             plan.edits.map((e) => e.rel),
         );
         sweep.applySweep(plan);
-        console.log(
-            `Rewrote the earlier command and folder names in ${plan.edits.length} SDD artifact(s):`,
-        );
-        for (const edit of plan.edits) {
-            const detail = [
-                edit.replacements > 0 ? `${edit.replacements} replacement(s)` : null,
-                edit.bump ? `${edit.bump.from} -> ${edit.bump.to}` : null,
-            ].filter(Boolean);
-            console.log(`  - ${edit.rel}${detail.length ? ` (${detail.join(', ')})` : ''}`);
-        }
-        console.log(
-            `  (Revert: git restore ${STATE_DIR_NAME}, or copy the files back from ${path.basename(backupDir(root))}/)`,
-        );
+        reportSweepEdits(root, plan.edits);
     }
-    for (const item of plan.unrewritten) {
-        console.log(`Not rewritten: ${item.rel} (${item.reason})`);
+    reportUnrewrittenSweep(plan.unrewritten);
+    reportOnlySweep(plan.reportOnly);
+    reportProductSweep(plan.product);
+}
+
+/**
+ * @param {string} root
+ * @param {Array<{rel: string, replacements: number, bump: {from: string, to: string}|null}>} edits
+ * @returns {void}
+ */
+function reportSweepEdits(root, edits) {
+    console.log(`Rewrote the earlier command and folder names in ${edits.length} SDD artifact(s):`);
+    for (const edit of edits) {
+        const detail = [
+            edit.replacements > 0 ? `${edit.replacements} replacement(s)` : null,
+            edit.bump ? `${edit.bump.from} -> ${edit.bump.to}` : null,
+        ].filter(Boolean);
+        console.log(`  - ${edit.rel}${detail.length ? ` (${detail.join(', ')})` : ''}`);
     }
-    for (const rel of plan.reportOnly) {
+    console.log(
+        `  (Revert: git restore ${STATE_DIR_NAME}, or copy the files back from ${path.basename(backupDir(root))}/)`,
+    );
+}
+
+/**
+ * @param {Array<{rel: string, reason: string}>} items
+ * @returns {void}
+ */
+function reportUnrewrittenSweep(items) {
+    for (const item of items) console.log(`Not rewritten: ${item.rel} (${item.reason})`);
+}
+
+/**
+ * @param {string[]} files
+ * @returns {void}
+ */
+function reportOnlySweep(files) {
+    for (const rel of files) {
         console.log(
             `Not rewritten: ${rel} still uses the earlier names; the constitution changes through /magicspec rule`,
         );
     }
-    if (plan.product.total > 0) {
-        console.log(
-            `${plan.product.total} product file(s) still use the earlier names; they are yours and were not edited:`,
-        );
-        for (const file of plan.product.files) {
-            console.log(`  - ${file.rel}:${file.line} (${file.token})`);
-        }
-        if (plan.product.total > plan.product.files.length) {
-            console.log(`  … and ${plan.product.total - plan.product.files.length} more`);
-        }
+}
+
+/**
+ * @param {{files: Array<{rel: string, line: number, token: string}>, total: number}} product
+ * @returns {void}
+ */
+function reportProductSweep(product) {
+    if (product.total === 0) return;
+    console.log(
+        `${product.total} product file(s) still use the earlier names; they are yours and were not edited:`,
+    );
+    for (const file of product.files) console.log(`  - ${file.rel}:${file.line} (${file.token})`);
+    if (product.total > product.files.length) {
+        console.log(`  … and ${product.total - product.files.length} more`);
     }
 }
 
@@ -485,177 +573,303 @@ function main(argv) {
 
     try {
         step(1);
-        // An empty new state folder is an artefact (a stray mkdir), not state: it counts as absent
-        // and is replaced by the rename. One that holds files is somebody's work: the command
-        // never merges or deletes it and names the one action that unblocks the run.
-        const newEntries = state.newState ? entriesOf(path.join(root, STATE_DIR_NAME)) : [];
-        const newStateIsEmpty = state.newState && newEntries.length === 0;
-        if (state.oldState && state.newState && !newStateIsEmpty) {
-            const shown = newEntries.slice(0, 5).join(', ') + (newEntries.length > 5 ? ', …' : '');
-            console.error(
-                `HALT: Both ${LEGACY_STATE_DIR_NAME}/ and ${STATE_DIR_NAME}/ exist, and ${STATE_DIR_NAME}/ holds ${newEntries.length} entr${newEntries.length === 1 ? 'y' : 'ies'} (${shown}). ` +
-                    `A migration was started and not finished, or ${STATE_DIR_NAME}/ was created by mistake. ` +
-                    `Recommended path: move ${STATE_DIR_NAME}/ aside (for example rename it to ${STATE_DIR_NAME}-aside/), then run \`${executorHint()} migrate --apply\`; ` +
-                    `this command never merges into or deletes a state folder.`,
-            );
-            return 1;
-        }
-        if (state.oldEngine && !/^2\./.test(state.version || '')) {
-            console.error(
-                `HALT: ${OLD_ENGINE_DIR}/.version reads ${state.version || 'nothing'}. This command migrates the 2.x layout only; bring the project to the last 2.x release first, then run it.`,
-            );
-            return 1;
-        }
-        if (!state.oldEngine && !state.oldState && state.wrappers.length === 0) {
-            console.log('Nothing to migrate: no 2.x engine, wrapper or state folder was found.');
-            return 0;
-        }
+        const initial = validateInitialState(root, state);
+        if (initial.exitCode !== null) return initial.exitCode;
 
         step(2);
-        const { removable, modified } = classify(root, state);
-        const wrapperFiles = state.wrappers;
-        // Without a manifest nothing of the engine folder is named, so only the wrappers are listed.
-        const toRemove = [
-            ...removable,
-            ...wrapperFiles,
-        ];
-        const manifestless = state.oldEngine && !state.manifest;
-        const hostList = hostArg ? hosts.parseHosts(hostArg).hosts : state.hostNames;
-
-        // Nothing left to move, rename or remove: the migration is finished, even when the engine
-        // folder is still there because files in it differ from the old manifest and were kept.
-        if (toRemove.length === 0 && !state.oldState) {
-            console.log('Migration complete: nothing is left to move, rename or remove.');
-            if (modified.length > 0) {
-                console.log(
-                    `${modified.length} file(s) of the old engine were kept because they differ from the old manifest (you changed them):`,
-                );
-                for (const rel of modified) console.log(`  - ${rel}`);
-                console.log(
-                    `Review them, then delete ${OLD_ENGINE_DIR}/ yourself; this command never deletes a file you changed.`,
-                );
-            }
-            return 0;
-        }
-
-        // Only a run that migrates sweeps: a project that was never on the earlier layout may
-        // legitimately talk about it in its specifications. Before the rename the earlier state
-        // folder is the one to read.
-        const sweepPlan = sweep.planSweep(
-            root,
-            path.join(root, state.oldState ? LEGACY_STATE_DIR_NAME : STATE_DIR_NAME),
-            {
-                exclude: toRemove,
-            },
-        );
-
-        console.log(
-            apply
-                ? 'Migration plan (applying):'
-                : 'Migration plan (dry run — nothing changes without --apply):',
-        );
-        console.log(
-            `  Layout found: engine ${state.oldEngine ? state.version : 'none'}, state folder ${state.oldState ? LEGACY_STATE_DIR_NAME + '/' : state.newState ? STATE_DIR_NAME + '/ (already renamed)' : 'none'}`,
-        );
-        console.log(
-            `  1. Back up ${toRemove.length} file(s) to ${path.basename(backupDir(root))}/`,
-        );
-        console.log(
-            `  2. Install the projections for: ${hostList.length > 0 ? hostList.join(', ') : '(no host found — run init --host=<name> afterwards)'}, and the pre-commit hook`,
-        );
-        console.log(
-            `  3. ${state.oldState ? `Rename ${LEGACY_STATE_DIR_NAME}/ to ${STATE_DIR_NAME}/${newStateIsEmpty ? ` (the empty ${STATE_DIR_NAME}/ that is there is replaced)` : ''} and rewrite the workspace.json entries that name it` : 'State folder: nothing to rename'}`,
-        );
-        console.log(
-            `  4. Rewrite the earlier command and folder names in ${sweepPlan.edits.length} SDD artifact(s) (listed when applied); product files are only reported`,
-        );
-        console.log(
-            `  5. Remove ${toRemove.length} file(s) of the old engine, last${manifestless ? ' (the manifest is missing: the engine folder is kept)' : ''}`,
-        );
-        for (const rel of toRemove) console.log(`       - ${rel}`);
-        for (const rel of modified)
-            console.log(`     ENGINE_FILE_MODIFIED ${rel} — differs from the old manifest; kept`);
+        const plan = classifyMigration(root, state, hostArg, initial.newStateIsEmpty);
+        if (finishNoopMigration(plan)) return 0;
+        plan.sweepPlan = planVocabularySweep(root, state, plan.toRemove);
+        printMigrationPlan(root, state, plan, apply);
         if (!apply) {
             console.log(
                 `Run \`${executorHint()} migrate --apply\` to execute the plan. It can be re-run after any interruption.`,
             );
             return 0;
         }
-
-        step(3);
-        if (manifestless)
-            console.log(
-                'ENGINE_MANIFEST_MISSING: the old manifest is gone, so no file of the engine folder is removed.',
-            );
-        step(4);
-        const copied = backUp(root, toRemove);
-        console.log(`Backed up ${copied} file(s) to ${path.basename(backupDir(root))}/`);
-
-        step(5);
-        for (const name of hostList) {
-            console.log(`  ${hosts.HOSTS[name].label}`);
-            for (const row of hosts.projectHost(name, root))
-                console.log(`    ${row.action}: ${row.path}`);
-        }
-        if (exists(path.join(root, '.git'))) {
-            const hook = runEngine(root, 'install-hooks');
-            if (!hook.ok)
-                console.warn(
-                    `Note: the pre-commit hook was not installed (${hook.out.trim().split('\n')[0]}).`,
-                );
-        }
-
-        step(6);
-        if (state.oldState) {
-            if (newStateIsEmpty) fs.rmdirSync(path.join(root, STATE_DIR_NAME));
-            fs.renameSync(path.join(root, LEGACY_STATE_DIR_NAME), path.join(root, STATE_DIR_NAME));
-            console.log(`Renamed ${LEGACY_STATE_DIR_NAME}/ to ${STATE_DIR_NAME}/`);
-        }
-        if (rewriteWorkspaceJson(root))
-            console.log('Rewrote the workspace.json entries that named the old folder.');
-
-        step(7);
-        reportSweep(root, toRemove);
-
-        step(8);
-        for (const rel of toRemove) removeFile(root, rel);
-        for (const rel of [
-            '.magic/.checksums',
-            '.magic/.version',
-        ]) {
-            if (!manifestless && modified.length === 0) removeFile(root, rel);
-        }
-        console.log(`Removed ${toRemove.length} file(s) of the old engine.`);
-
-        step(9);
-        const check = runEngine(root, 'check-prerequisites', [
-            '--json',
-        ]);
-        let ok = false;
-        try {
-            ok = JSON.parse(check.out).ok === true;
-        } catch {
-            ok = false;
-        }
-        console.log(
-            ok
-                ? 'Pre-flight: ok.'
-                : 'Pre-flight reported findings: run check-prerequisites to read them.',
-        );
-        console.log('Commands are now typed as /magicspec <command>; /magicspec help lists them.');
-        console.log(
-            `Suggested commit (not executed): git add -A && git commit -m "chore: migrate to the magicspec skill layout"`,
-        );
-        console.log(
-            `Add magicspec-migration-backup-*/ to .gitignore, or delete the backup once you have checked the result.`,
-        );
-        return 0;
+        return applyMigration(root, state, plan, initial.newStateIsEmpty, step);
     } catch (err) {
         console.error(
             `HALT: step ${stepNo} (${STEPS[stepNo - 1]}) failed: ${err.message}. Fix the cause and run the command again; it resumes from the filesystem.`,
         );
         return 1;
     }
+}
+
+/**
+ * Detects layouts that must stop before planning.
+ *
+ * @param {string} root
+ * @param {ReturnType<typeof detect>} state
+ * @returns {{exitCode: number|null, newStateIsEmpty: boolean}}
+ */
+function validateInitialState(root, state) {
+    const newEntries = state.newState ? entriesOf(path.join(root, STATE_DIR_NAME)) : [];
+    const newStateIsEmpty = state.newState && newEntries.length === 0;
+    if (state.oldState && state.newState && !newStateIsEmpty) {
+        reportStateFolderCollision(newEntries);
+        return {
+            exitCode: 1,
+            newStateIsEmpty,
+        };
+    }
+    if (state.oldEngine && !/^2\./.test(state.version || '')) {
+        console.error(
+            `HALT: ${OLD_ENGINE_DIR}/.version reads ${state.version || 'nothing'}. This command migrates the 2.x layout only; bring the project to the last 2.x release first, then run it.`,
+        );
+        return {
+            exitCode: 1,
+            newStateIsEmpty,
+        };
+    }
+    if (!state.oldEngine && !state.oldState && state.wrappers.length === 0) {
+        console.log('Nothing to migrate: no 2.x engine, wrapper or state folder was found.');
+        return {
+            exitCode: 0,
+            newStateIsEmpty,
+        };
+    }
+    return {
+        exitCode: null,
+        newStateIsEmpty,
+    };
+}
+
+/**
+ * @param {string[]} newEntries
+ * @returns {void}
+ */
+function reportStateFolderCollision(newEntries) {
+    const shown = newEntries.slice(0, 5).join(', ') + (newEntries.length > 5 ? ', …' : '');
+    console.error(
+        `HALT: Both ${LEGACY_STATE_DIR_NAME}/ and ${STATE_DIR_NAME}/ exist, and ${STATE_DIR_NAME}/ holds ${newEntries.length} entr${newEntries.length === 1 ? 'y' : 'ies'} (${shown}). ` +
+            `A migration was started and not finished, or ${STATE_DIR_NAME}/ was created by mistake. ` +
+            `Recommended path: move ${STATE_DIR_NAME}/ aside (for example rename it to ${STATE_DIR_NAME}-aside/), then run \`${executorHint()} migrate --apply\`; ` +
+            `this command never merges into or deletes a state folder.`,
+    );
+}
+
+/**
+ * @param {string} root
+ * @param {ReturnType<typeof detect>} state
+ * @param {string|null} hostArg
+ * @param {boolean} newStateIsEmpty
+ * @returns {Object} The classification and migration plan fields.
+ */
+function classifyMigration(root, state, hostArg, newStateIsEmpty) {
+    const { removable, modified } = classify(root, state);
+    const toRemove = [
+        ...removable,
+        ...state.wrappers,
+    ];
+    return {
+        newStateIsEmpty,
+        oldState: state.oldState,
+        modified,
+        toRemove,
+        manifestless: state.oldEngine && !state.manifest,
+        hostList: hostArg ? hosts.parseHosts(hostArg).hosts : state.hostNames,
+    };
+}
+
+/**
+ * @param {Object} plan
+ * @returns {boolean} True when the layout needs no migration work.
+ */
+function finishNoopMigration(plan) {
+    if (plan.toRemove.length !== 0 || plan.oldState) return false;
+    console.log('Migration complete: nothing is left to move, rename or remove.');
+    if (plan.modified.length > 0) {
+        console.log(
+            `${plan.modified.length} file(s) of the old engine were kept because they differ from the old manifest (you changed them):`,
+        );
+        for (const rel of plan.modified) console.log(`  - ${rel}`);
+        console.log(
+            `Review them, then delete ${OLD_ENGINE_DIR}/ yourself; this command never deletes a file you changed.`,
+        );
+    }
+    return true;
+}
+
+/**
+ * @param {string} root
+ * @param {ReturnType<typeof detect>} state
+ * @param {string[]} toRemove
+ * @returns {ReturnType<typeof sweep.planSweep>}
+ */
+function planVocabularySweep(root, state, toRemove) {
+    // Only a run that migrates sweeps; a project that was never on the earlier layout may
+    // legitimately talk about it in its specifications. Before the rename the earlier state
+    // folder is the one to read.
+    return sweep.planSweep(
+        root,
+        path.join(root, state.oldState ? LEGACY_STATE_DIR_NAME : STATE_DIR_NAME),
+        {
+            exclude: toRemove,
+        },
+    );
+}
+
+/**
+ * Prints the plan before any migration write.
+ *
+ * @param {string} root
+ * @param {ReturnType<typeof detect>} state
+ * @param {Object} plan
+ * @param {boolean} apply
+ * @returns {void}
+ */
+function printMigrationPlan(root, state, plan, apply) {
+    const { toRemove, modified, hostList, manifestless, sweepPlan, newStateIsEmpty } = plan;
+    console.log(
+        apply
+            ? 'Migration plan (applying):'
+            : 'Migration plan (dry run — nothing changes without --apply):',
+    );
+    console.log(
+        `  Layout found: engine ${state.oldEngine ? state.version : 'none'}, state folder ${state.oldState ? LEGACY_STATE_DIR_NAME + '/' : state.newState ? STATE_DIR_NAME + '/ (already renamed)' : 'none'}`,
+    );
+    console.log(`  1. Back up ${toRemove.length} file(s) to ${path.basename(backupDir(root))}/`);
+    console.log(
+        `  2. Install the projections for: ${hostList.length > 0 ? hostList.join(', ') : '(no host found — run init --host=<name> afterwards)'}, and the pre-commit hook`,
+    );
+    console.log(
+        `  3. ${state.oldState ? `Rename ${LEGACY_STATE_DIR_NAME}/ to ${STATE_DIR_NAME}/${newStateIsEmpty ? ` (the empty ${STATE_DIR_NAME}/ that is there is replaced)` : ''} and rewrite the workspace.json entries that name it` : 'State folder: nothing to rename'}`,
+    );
+    console.log(
+        `  4. Rewrite the earlier command and folder names in ${sweepPlan.edits.length} SDD artifact(s) (listed when applied); product files are only reported`,
+    );
+    console.log(
+        `  5. Remove ${toRemove.length} file(s) of the old engine, last${manifestless ? ' (the manifest is missing: the engine folder is kept)' : ''}`,
+    );
+    printRemovalPlan(toRemove, modified);
+}
+
+/**
+ * @param {string[]} toRemove
+ * @param {string[]} modified
+ * @returns {void}
+ */
+function printRemovalPlan(toRemove, modified) {
+    for (const rel of toRemove) console.log(`       - ${rel}`);
+    for (const rel of modified) {
+        console.log(`     ENGINE_FILE_MODIFIED ${rel} — differs from the old manifest; kept`);
+    }
+}
+
+/**
+ * Executes the planned migration in the original nine-step order.
+ *
+ * @param {string} root
+ * @param {ReturnType<typeof detect>} state
+ * @param {Object} plan
+ * @param {boolean} newStateIsEmpty
+ * @param {(step: number) => void} setStep
+ * @returns {number}
+ */
+function applyMigration(root, state, plan, newStateIsEmpty, setStep) {
+    setStep(3);
+    if (plan.manifestless) {
+        console.log(
+            'ENGINE_MANIFEST_MISSING: the old manifest is gone, so no file of the engine folder is removed.',
+        );
+    }
+    setStep(4);
+    const copied = backUp(root, plan.toRemove);
+    console.log(`Backed up ${copied} file(s) to ${path.basename(backupDir(root))}/`);
+
+    setStep(5);
+    installMigrationProjections(root, plan.hostList);
+    setStep(6);
+    renameMigrationState(root, state, newStateIsEmpty);
+    setStep(7);
+    reportSweep(root, plan.toRemove);
+    setStep(8);
+    removeLegacyEngine(root, plan);
+    setStep(9);
+    reportMigrationVerification(root);
+    return 0;
+}
+
+/**
+ * @param {string} root
+ * @param {string[]} hostList
+ * @returns {void}
+ */
+function installMigrationProjections(root, hostList) {
+    for (const name of hostList) {
+        console.log(`  ${hosts.HOSTS[name].label}`);
+        for (const row of hosts.projectHost(name, root))
+            console.log(`    ${row.action}: ${row.path}`);
+    }
+    if (!exists(path.join(root, '.git'))) return;
+    const hook = runEngine(root, 'install-hooks');
+    if (!hook.ok) {
+        console.warn(
+            `Note: the pre-commit hook was not installed (${hook.out.trim().split('\n')[0]}).`,
+        );
+    }
+}
+
+/**
+ * @param {string} root
+ * @param {ReturnType<typeof detect>} state
+ * @param {boolean} newStateIsEmpty
+ * @returns {void}
+ */
+function renameMigrationState(root, state, newStateIsEmpty) {
+    if (state.oldState) {
+        if (newStateIsEmpty) fs.rmdirSync(path.join(root, STATE_DIR_NAME));
+        fs.renameSync(path.join(root, LEGACY_STATE_DIR_NAME), path.join(root, STATE_DIR_NAME));
+        console.log(`Renamed ${LEGACY_STATE_DIR_NAME}/ to ${STATE_DIR_NAME}/`);
+    }
+    if (rewriteWorkspaceJson(root)) {
+        console.log('Rewrote the workspace.json entries that named the old folder.');
+    }
+}
+
+/**
+ * @param {string} root
+ * @param {Object} plan
+ * @returns {void}
+ */
+function removeLegacyEngine(root, plan) {
+    for (const rel of plan.toRemove) removeFile(root, rel);
+    for (const rel of [
+        '.magic/.checksums',
+        '.magic/.version',
+    ]) {
+        if (!plan.manifestless && plan.modified.length === 0) removeFile(root, rel);
+    }
+    console.log(`Removed ${plan.toRemove.length} file(s) of the old engine.`);
+}
+
+/**
+ * @param {string} root
+ * @returns {void}
+ */
+function reportMigrationVerification(root) {
+    const check = runEngine(root, 'check-prerequisites', [
+        '--json',
+    ]);
+    let ok = false;
+    try {
+        ok = JSON.parse(check.out).ok === true;
+    } catch {
+        ok = false;
+    }
+    console.log(
+        ok
+            ? 'Pre-flight: ok.'
+            : 'Pre-flight reported findings: run check-prerequisites to read them.',
+    );
+    console.log('Commands are now typed as /magicspec <command>; /magicspec help lists them.');
+    console.log(
+        `Suggested commit (not executed): git add -A && git commit -m "chore: migrate to the magicspec skill layout"`,
+    );
+    console.log(
+        `Add magicspec-migration-backup-*/ to .gitignore, or delete the backup once you have checked the result.`,
+    );
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));

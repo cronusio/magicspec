@@ -28,6 +28,89 @@ const PERSON_WORD = /\b(?:I|we|my|you|your)\b/i;
 const USE_WHEN_SENTENCE = /(?:^|[.!?]\s+)Use when\b/;
 
 /**
+ * Collects indented continuation lines belonging to one top-level scalar.
+ *
+ * @param {string[]} lines - Frontmatter lines.
+ * @param {number} start - Line containing the scalar key.
+ * @returns {string[]} Non-empty continuation lines, trimmed.
+ */
+function continuationOf(lines, start) {
+    const tail = [];
+    for (let i = start + 1; i < lines.length; i++) {
+        if (lines[i].trim() === '') {
+            tail.push('');
+            continue;
+        }
+        if (!/^\s/.test(lines[i])) break;
+        tail.push(lines[i].trim());
+    }
+    return tail.filter(Boolean);
+}
+
+/**
+ * @param {string} head - Scalar text after the key.
+ * @param {string[]} continuation - Indented continuation lines.
+ * @returns {{ present: true, parsed: boolean, value: string }}
+ */
+function parseQuotedScalar(head, continuation) {
+    const text = [
+        head,
+        ...continuation,
+    ].join(' ');
+    const quote = text[0];
+    let value = '';
+    for (let i = 1; i < text.length; i++) {
+        const ch = text[i];
+        if (quote === '"' && ch === '\\') {
+            value += text[i + 1] ?? '';
+            i++;
+            continue;
+        }
+        if (ch !== quote) {
+            value += ch;
+            continue;
+        }
+        if (quote === "'" && text[i + 1] === "'") {
+            value += "'";
+            i++;
+            continue;
+        }
+        const after = text.slice(i + 1).trim();
+        return {
+            present: true,
+            parsed: after === '' || after.startsWith('#'),
+            value,
+        };
+    }
+    return {
+        present: true,
+        parsed: false,
+        value,
+    };
+}
+
+/**
+ * @param {string} head - Scalar text after the key.
+ * @param {string[]} continuation - Indented continuation lines.
+ * @returns {{ present: true, parsed: boolean, value: string }}
+ */
+function parsePlainScalar(head, continuation) {
+    const value = [
+        head,
+        ...continuation,
+    ]
+        .join(' ')
+        .replace(/\s+#.*$/, '')
+        .trim();
+    const unparsable = /:(\s|$)/.test(value) || /^[[{*&!%@`]/.test(value);
+    return {
+        present: true,
+        parsed: !unparsable,
+        value,
+    };
+}
+
+/**
  * Reads one top-level scalar from a frontmatter block as its parsed value, so
  * a quoted or folded multi-line value is measured as its text and not as its
  * first line. This is not a YAML parser: it understands plain, quoted and
@@ -42,25 +125,16 @@ const USE_WHEN_SENTENCE = /(?:^|[.!?]\s+)Use when\b/;
 function readScalar(frontmatterBody, key) {
     const lines = frontmatterBody.split(/\r?\n/);
     const start = lines.findIndex((line) => line.startsWith(`${key}:`));
-    if (start === -1)
+    if (start === -1) {
         return {
             present: false,
             parsed: true,
             value: '',
         };
+    }
 
     const head = lines[start].slice(key.length + 1).trim();
-    const tail = [];
-    for (let i = start + 1; i < lines.length; i++) {
-        if (lines[i].trim() === '') {
-            tail.push('');
-            continue;
-        }
-        if (!/^\s/.test(lines[i])) break;
-        tail.push(lines[i].trim());
-    }
-    const continuation = tail.filter(Boolean);
-
+    const continuation = continuationOf(lines, start);
     if (/^[>|][+-]?\d*[+-]?$/.test(head)) {
         return {
             present: true,
@@ -68,56 +142,108 @@ function readScalar(frontmatterBody, key) {
             value: continuation.join(' '),
         };
     }
-
     if (head.startsWith('"') || head.startsWith("'")) {
-        const text = [
-            head,
-            ...continuation,
-        ].join(' ');
-        const quote = text[0];
-        let value = '';
-        for (let i = 1; i < text.length; i++) {
-            const ch = text[i];
-            if (quote === '"' && ch === '\\') {
-                value += text[i + 1] ?? '';
-                i++;
-                continue;
-            }
-            if (ch === quote) {
-                if (quote === "'" && text[i + 1] === "'") {
-                    value += "'";
-                    i++;
-                    continue;
-                }
-                const after = text.slice(i + 1).trim();
-                return {
-                    present: true,
-                    parsed: after === '' || after.startsWith('#'),
-                    value,
-                };
-            }
-            value += ch;
-        }
-        return {
-            present: true,
-            parsed: false,
-            value,
-        };
+        return parseQuotedScalar(head, continuation);
+    }
+    return parsePlainScalar(head, continuation);
+}
+
+/**
+ * @param {{ name: string, frontmatter: string, synthesized: boolean }} projection
+ * @returns {Array<{ field: string, rule: string }>}
+ */
+function checkName(projection) {
+    const problems = [];
+    const name = readScalar(projection.frontmatter, 'name');
+    if (!name.present || !name.parsed || name.value === '') {
+        return [
+            {
+                field: 'name',
+                rule: name.present && !name.parsed ? 'does not parse' : 'missing or blank',
+            },
+        ];
     }
 
-    const text = [
-        head,
-        ...continuation,
-    ]
-        .join(' ')
-        .replace(/\s+#.*$/, '')
-        .trim();
-    const unparsable = /:(\s|$)/.test(text) || /^[[{*&!%@`]/.test(text);
-    return {
-        present: true,
-        parsed: !unparsable,
-        value: text,
-    };
+    if (name.value.length > NAME_MAX_LENGTH) {
+        problems.push({
+            field: 'name',
+            rule: `${name.value.length.toLocaleString('en-US')} characters, limit ${NAME_MAX_LENGTH}`,
+        });
+    }
+    if (!NAME_GRAMMAR.test(name.value)) {
+        problems.push({
+            field: 'name',
+            rule: 'only lowercase letters, digits and hyphens are allowed',
+        });
+    }
+    if (RESERVED_NAME_WORDS.some((word) => name.value.includes(word))) {
+        problems.push({
+            field: 'name',
+            rule: 'contains a word the target skill format reserves',
+        });
+    }
+    if (name.value !== projection.name) {
+        problems.push({
+            field: 'name',
+            rule: `differs from the workflow file name (expected ${projection.name})`,
+        });
+    }
+    return problems;
+}
+
+/**
+ * @param {{ name: string, frontmatter: string, synthesized: boolean }} projection
+ * @returns {Array<{ field: string, rule: string }>}
+ */
+function checkDescription(projection) {
+    const problems = [];
+    const description = readScalar(projection.frontmatter, 'description');
+    if (!description.present || !description.parsed || description.value === '') {
+        return [
+            {
+                field: 'description',
+                rule:
+                    description.present && !description.parsed
+                        ? 'does not parse'
+                        : 'missing or blank',
+            },
+        ];
+    }
+
+    const text = description.value;
+    if (text.length > DESCRIPTION_MAX_LENGTH) {
+        problems.push({
+            field: 'description',
+            rule: `${text.length.toLocaleString('en-US')} characters, limit ${DESCRIPTION_MAX_LENGTH.toLocaleString('en-US')}`,
+        });
+    }
+    if (/[<>]/.test(text)) {
+        problems.push({
+            field: 'description',
+            rule: 'contains a "<" or ">" character',
+        });
+    }
+    if (projection.synthesized) {
+        problems.push({
+            field: 'description',
+            rule: 'synthesized by the generator: the workflow has no frontmatter block',
+        });
+        return problems;
+    }
+    if (!USE_WHEN_SENTENCE.test(text)) {
+        problems.push({
+            field: 'description',
+            rule: 'no "Use when" sentence',
+        });
+    }
+    const person = text.match(PERSON_WORD);
+    if (person) {
+        problems.push({
+            field: 'description',
+            rule: `first- or second-person word "${person[0]}"`,
+        });
+    }
+    return problems;
 }
 
 /**
@@ -130,62 +256,11 @@ function readScalar(frontmatterBody, key) {
  * @returns {Array<{ field: string, rule: string }>} One entry per violated rule; empty when valid.
  */
 function checkProjection(projection) {
-    const problems = [];
-    const refuse = (field, rule) =>
-        problems.push({
-            field,
-            rule,
-        });
-    const count = (n) => n.toLocaleString('en-US');
-
-    const name = readScalar(projection.frontmatter, 'name');
-    if (!name.present || !name.parsed || name.value === '') {
-        refuse('name', name.present && !name.parsed ? 'does not parse' : 'missing or blank');
-    } else {
-        if (name.value.length > NAME_MAX_LENGTH) {
-            refuse('name', `${count(name.value.length)} characters, limit ${NAME_MAX_LENGTH}`);
-        }
-        if (!NAME_GRAMMAR.test(name.value)) {
-            refuse('name', 'only lowercase letters, digits and hyphens are allowed');
-        }
-        if (RESERVED_NAME_WORDS.some((word) => name.value.includes(word))) {
-            refuse('name', 'contains a word the target skill format reserves');
-        }
-        if (name.value !== projection.name) {
-            refuse('name', `differs from the workflow file name (expected ${projection.name})`);
-        }
-    }
-
-    const description = readScalar(projection.frontmatter, 'description');
-    if (!description.present || !description.parsed || description.value === '') {
-        refuse(
-            'description',
-            description.present && !description.parsed ? 'does not parse' : 'missing or blank',
-        );
-        return problems;
-    }
-
-    const text = description.value;
-    if (text.length > DESCRIPTION_MAX_LENGTH) {
-        refuse(
-            'description',
-            `${count(text.length)} characters, limit ${count(DESCRIPTION_MAX_LENGTH)}`,
-        );
-    }
-    if (/[<>]/.test(text)) refuse('description', 'contains a "<" or ">" character');
-
-    if (projection.synthesized) {
-        refuse(
-            'description',
-            'synthesized by the generator: the workflow has no frontmatter block',
-        );
-    } else {
-        if (!USE_WHEN_SENTENCE.test(text)) refuse('description', 'no "Use when" sentence');
-        const person = text.match(PERSON_WORD);
-        if (person) refuse('description', `first- or second-person word "${person[0]}"`);
-    }
-
-    return problems;
+    const problems = checkName(projection);
+    return [
+        ...problems,
+        ...checkDescription(projection),
+    ];
 }
 
 module.exports = {

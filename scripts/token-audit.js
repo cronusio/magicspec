@@ -142,8 +142,34 @@ function summarize(turns) {
 }
 
 /**
- * The biggest tool results of a transcript, by the tool call that produced them.
+ * Records the tool call label used to identify a later result.
  *
+ * @param {object} part - A tool use content part.
+ * @param {Record<string, string>} calls - Labels keyed by tool call id.
+ * @returns {void}
+ */
+function recordToolCall(part, calls) {
+    const input = part.input || {};
+    const detail = input.command || input.file_path || input.pattern || '';
+    calls[part.id] = `${part.name} ${String(detail).slice(0, 70).replace(/\s+/g, ' ')}`.trim();
+}
+
+/**
+ * @param {object} part - A tool result content part.
+ * @param {Record<string, string>} calls - Labels keyed by tool call id.
+ * @returns {{tokens: number, call: string}} Approximate result size and its call label.
+ */
+function summarizeToolResult(part, calls) {
+    const result = /** @type {{ content?: unknown, tool_use_id?: string }} */ (part);
+    const text =
+        typeof result.content === 'string' ? result.content : JSON.stringify(result.content);
+    return {
+        tokens: Math.round(text.length / 3.5),
+        call: calls[result.tool_use_id] || '?',
+    };
+}
+
+/**
  * @param {object[]} entries - Parsed transcript.
  * @param {number} top - How many to return.
  * @returns {{tokens: number, call: string}[]} Approximate tokens (characters / 3.5).
@@ -156,17 +182,9 @@ function largestResults(entries, top) {
         if (!Array.isArray(content)) continue;
         for (const part of content) {
             if (part.type === 'tool_use') {
-                const input = part.input || {};
-                const detail = input.command || input.file_path || input.pattern || '';
-                calls[part.id] =
-                    `${part.name} ${String(detail).slice(0, 70).replace(/\s+/g, ' ')}`.trim();
+                recordToolCall(part, calls);
             } else if (part.type === 'tool_result') {
-                const text =
-                    typeof part.content === 'string' ? part.content : JSON.stringify(part.content);
-                results.push({
-                    tokens: Math.round(text.length / 3.5),
-                    call: calls[part.tool_use_id] || '?',
-                });
+                results.push(summarizeToolResult(part, calls));
             }
         }
     }

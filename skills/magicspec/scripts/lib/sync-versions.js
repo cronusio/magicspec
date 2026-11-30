@@ -98,6 +98,79 @@ function rewriteJson(text, keyPath, version) {
 }
 
 /**
+ * Reports a missing or invalid project version file.
+ *
+ * @param {ReturnType<import('./sync-report').createReport>} report - Sync report to update.
+ * @param {string} versionFile - Version file path.
+ * @param {boolean} exists - Whether the file exists.
+ * @param {boolean} corrupted - Whether the file lacks a usable version.
+ * @returns {boolean} Whether an issue was reported.
+ */
+function reportVersionFileIssue(report, versionFile, exists, corrupted) {
+    if (exists && !corrupted) return false;
+    report.disagreements.push({
+        location: report.shown(versionFile),
+        difference: exists
+            ? 'the version file does not hold a version'
+            : 'the version file does not exist yet',
+        command: 'run a workflow that finalizes, which writes the version',
+    });
+    return true;
+}
+
+/**
+ * Computes the text that should replace one configured version anchor.
+ *
+ * @param {object} anchor - Configured version anchor.
+ * @param {string} text - Existing anchor file contents.
+ * @param {string} version - Project version to write.
+ * @returns {{text: string}|{reason: string}} Updated text or a reason it cannot be written.
+ */
+function rewriteAnchor(anchor, text, version) {
+    if (anchor.json !== undefined) return rewriteJson(text, anchor.json, version);
+    const range = blockRange(text, anchor.marker);
+    return range
+        ? {
+              text: replaceRange(text, range, anchor.format.replace('{version}', version)),
+          }
+        : {
+              reason: `the marker ${markersOf(anchor.marker).open} is not in the file`,
+          };
+}
+
+/**
+ * Reads, rewrites, and reports one configured version anchor.
+ *
+ * @param {object} anchor - Configured version anchor.
+ * @param {string} version - Project version to write.
+ * @param {ReturnType<import('./sync-report').createReport>} report - Sync report to update.
+ * @returns {void}
+ */
+function syncVersionAnchor(anchor, version, report) {
+    let text;
+    try {
+        text = fs.readFileSync(anchor.abs, 'utf8');
+    } catch {
+        report.disagreements.push({
+            location: anchor.file,
+            difference: 'the anchor file does not exist',
+            command: FIX,
+        });
+        return;
+    }
+    const next = rewriteAnchor(anchor, text, version);
+    if (next.reason) {
+        report.disagreements.push({
+            location: anchor.file,
+            difference: next.reason,
+            command: FIX,
+        });
+        return;
+    }
+    writeIfChanged(report, 'versions', anchor.abs, next.text, `version ${version}`);
+}
+
+/**
  * Runs the `versions` area.
  *
  * @param {{report: ReturnType<import('./sync-report').createReport>, projectRoot: string}} ctx
@@ -108,51 +181,8 @@ function syncVersions(ctx) {
     if (config.versions.length === 0) return;
     const versionFile = versionFileOf(projectRoot);
     const { version, exists, corrupted } = readVersion(versionFile);
-    if (!exists || corrupted) {
-        report.disagreements.push({
-            location: report.shown(versionFile),
-            difference: exists
-                ? 'the version file does not hold a version'
-                : 'the version file does not exist yet',
-            command: 'run a workflow that finalizes, which writes the version',
-        });
-        return;
-    }
-    for (const anchor of config.versions) {
-        let text;
-        try {
-            text = fs.readFileSync(anchor.abs, 'utf8');
-        } catch {
-            report.disagreements.push({
-                location: anchor.file,
-                difference: 'the anchor file does not exist',
-                command: FIX,
-            });
-            continue;
-        }
-        let next;
-        if (anchor.json !== undefined) {
-            next = rewriteJson(text, anchor.json, version);
-        } else {
-            const range = blockRange(text, anchor.marker);
-            next = range
-                ? {
-                      text: replaceRange(text, range, anchor.format.replace('{version}', version)),
-                  }
-                : {
-                      reason: `the marker ${markersOf(anchor.marker).open} is not in the file`,
-                  };
-        }
-        if (next.reason) {
-            report.disagreements.push({
-                location: anchor.file,
-                difference: next.reason,
-                command: FIX,
-            });
-            continue;
-        }
-        writeIfChanged(report, 'versions', anchor.abs, next.text, `version ${version}`);
-    }
+    if (reportVersionFileIssue(report, versionFile, exists, corrupted)) return;
+    for (const anchor of config.versions) syncVersionAnchor(anchor, version, report);
 }
 
 module.exports = {

@@ -308,15 +308,7 @@ function detectShadowSpecs(specRefs, scannedFiles) {
     for (const [spec, refs] of specRefs.entries()) {
         const orphaned = [];
         for (const ref of refs) {
-            const matcher = compilePathEntry(ref);
-            if (matcher.isPattern) {
-                if (!scannedFiles.some((f) => matcher.test(f))) orphaned.push(ref);
-                continue;
-            }
-            const diskPath = ref.endsWith('/') ? ref.replace(/\/$/, '') : ref;
-            if (!fs.existsSync(diskPath)) {
-                orphaned.push(ref);
-            }
+            if (isOrphanedReference(ref, scannedFiles)) orphaned.push(ref);
         }
         if (orphaned.length > 0) {
             shadows.push({
@@ -327,6 +319,20 @@ function detectShadowSpecs(specRefs, scannedFiles) {
     }
 
     return shadows;
+}
+
+/**
+ * Checks whether one canonical reference has no corresponding scanned file or disk path.
+ *
+ * @param {string} ref - Canonical reference as written.
+ * @param {string[]} scannedFiles - Every file the project scan saw.
+ * @returns {boolean} True when the reference is orphaned.
+ */
+function isOrphanedReference(ref, scannedFiles) {
+    const matcher = compilePathEntry(ref);
+    if (matcher.isPattern) return !scannedFiles.some((file) => matcher.test(file));
+    const diskPath = ref.endsWith('/') ? ref.replace(/\/$/, '') : ref;
+    return !fs.existsSync(diskPath);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

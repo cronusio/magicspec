@@ -267,6 +267,39 @@ function checkOne(entry, { root, harness, run }) {
 }
 
 /**
+ * Validates and runs one mutation entry while preserving its display name.
+ *
+ * @param {*} entry - One element from the input list.
+ * @param {number} index - Zero-based entry position.
+ * @param {{root: string, harness: string, run: Function}} context - Harness execution context.
+ * @returns {{name: string, verdict: string, detail?: string}} One result for the entry.
+ */
+function checkMutationEntry(entry, index, context) {
+    const name = entry && typeof entry.name === 'string' ? entry.name : `#${index + 1}`;
+    const problem = shapeProblem(entry);
+    if (problem) {
+        return {
+            name,
+            verdict: 'REFUSED',
+            detail: problem,
+        };
+    }
+
+    try {
+        return {
+            name,
+            ...checkOne(entry, context),
+        };
+    } catch (err) {
+        return {
+            name,
+            verdict: 'REFUSED',
+            detail: `run failed: ${err.message}`,
+        };
+    }
+}
+
+/**
  * Runs every entry, one after another, and reports one line each.
  *
  * @param {Object[]} list - The parsed input list.
@@ -277,40 +310,19 @@ function checkOne(entry, { root, harness, run }) {
  */
 function checkMutations(list, options = {}) {
     const root = path.resolve(options.root || REPO_ROOT);
-    const harness = path.resolve(root, options.harness || DEFAULT_HARNESS);
-    const run = options.run || runHarness;
+    const context = {
+        root,
+        harness: path.resolve(root, options.harness || DEFAULT_HARNESS),
+        run: options.run || runHarness,
+    };
     const log = options.log || console.log;
-
-    const results = [];
-    for (const [index, entry] of list.entries()) {
-        const name = entry && typeof entry.name === 'string' ? entry.name : `#${index + 1}`;
-        let result;
-        const problem = shapeProblem(entry);
-        if (problem) {
-            result = {
-                verdict: 'REFUSED',
-                detail: problem,
-            };
-        } else {
-            try {
-                result = checkOne(entry, {
-                    root,
-                    harness,
-                    run,
-                });
-            } catch (err) {
-                result = {
-                    verdict: 'REFUSED',
-                    detail: `run failed: ${err.message}`,
-                };
-            }
-        }
-        log(`${result.verdict.padEnd(15)} ${name}${result.detail ? ` — ${result.detail}` : ''}`);
-        results.push({
-            name,
-            ...result,
-        });
-    }
+    const results = Array.from(list, (entry, index) => {
+        const result = checkMutationEntry(entry, index, context);
+        log(
+            `${result.verdict.padEnd(15)} ${result.name}${result.detail ? ` — ${result.detail}` : ''}`,
+        );
+        return result;
+    });
 
     const counts = VERDICTS.map((v) => `${results.filter((r) => r.verdict === v).length} ${v}`);
     log(`${results.length} mutation(s): ${counts.join(', ')}`);

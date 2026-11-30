@@ -196,6 +196,49 @@ function extractWorkspaces() {
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
+ * Parses one specification row from an INDEX.md table.
+ *
+ * @param {string} line - Markdown table row.
+ * @returns {{file: string, description: string, status: string, layer: number, version: string}|null}
+ */
+function parseSpecRegistryRow(line) {
+    if (/^[\s|:-]+$/.test(line)) return null;
+    const cells = line
+        .split('|')
+        .map((cell) => cell.trim())
+        .filter(Boolean);
+    if (cells.length < 5) return null;
+
+    const fileMatch = cells[0].match(/\[([^\]]+)\]\([^)]+\)/);
+    return {
+        file: fileMatch ? fileMatch[1] : cells[0].replace(/`/g, ''),
+        description: cells[1],
+        status: cells[2],
+        layer: parseInt(cells[3], 10) || 0,
+        version: cells[4],
+    };
+}
+
+/**
+ * Adds one parsed registry row to the graph and returns it for the workspace list.
+ *
+ * @param {string} wsName - Workspace name.
+ * @param {{file: string, description: string, status: string, layer: number, version: string}} spec
+ * @returns {{file: string, description: string, status: string, layer: number, version: string}}
+ */
+function registerSpecRow(wsName, spec) {
+    const specId = `spec:${wsName}/${spec.file.replace(/\.md$/, '')}`;
+    addNode(specId, spec.file, 'spec', {
+        workspace: wsName,
+        status: spec.status,
+        layer: spec.layer,
+        version: spec.version,
+    });
+    addEdge(`ws:${wsName}`, specId, 'contains');
+    return spec;
+}
+
+/**
  * Parses a workspace INDEX.md and extracts spec table rows.
  * Expected table format: | File | Description | Status | Layer | Version |
  *
@@ -224,48 +267,14 @@ function extractSpecRegistry(wsName) {
         if (inTable && /^##\s+/.test(line)) break;
         if (!inTable) continue;
 
-        const cells = line
-            .split('|')
-            .map((c) => c.trim())
-            .filter((c) => c);
-
         // Skip header row
         if (!headerParsed) {
-            if (cells.some((c) => /^File$/i.test(c))) {
-                headerParsed = true;
-            }
+            headerParsed = line.split('|').some((cell) => /^\s*File\s*$/i.test(cell));
             continue;
         }
 
-        // Skip separator rows
-        if (/^[\s|:-]+$/.test(line)) continue;
-
-        if (cells.length >= 5) {
-            // Extract filename from markdown link: [name](path) → name
-            const fileMatch = cells[0].match(/\[([^\]]+)\]\([^)]+\)/);
-            const fileName = fileMatch ? fileMatch[1] : cells[0].replace(/`/g, '');
-            const description = cells[1];
-            const status = cells[2];
-            const layer = parseInt(cells[3], 10) || 0;
-            const version = cells[4];
-
-            const specId = `spec:${wsName}/${fileName.replace(/\.md$/, '')}`;
-            addNode(specId, fileName, 'spec', {
-                workspace: wsName,
-                status,
-                layer,
-                version,
-            });
-            addEdge(`ws:${wsName}`, specId, 'contains');
-
-            specs.push({
-                file: fileName,
-                description,
-                status,
-                layer,
-                version,
-            });
-        }
+        const spec = parseSpecRegistryRow(line);
+        if (spec) specs.push(registerSpecRow(wsName, spec));
     }
 
     return specs;
@@ -339,39 +348,51 @@ function extractSpecDetails(wsName) {
             addEdge(`ws:${wsName}`, specId, 'contains');
         }
 
-        let parsed = null;
-        if (!noCacheFlag) {
-            parsed = graphCache.loadCached(specPath, designAbs, rootDir);
-            if (parsed) cacheStats.hits += 1;
-        }
-        if (!parsed) {
-            parsed = parseSpecBody(specPath);
-            cacheStats.misses += 1;
-            if (!noCacheFlag) {
-                try {
-                    graphCache.saveCached(specPath, parsed, designAbs, rootDir);
-                } catch (_) {
-                    /* cache write failures must not break a build */
-                }
-            }
-        }
-        const { refs, parent, conventions } = parsed;
+        addSpecDetailEdges(wsName, specId, readCachedSpecBody(specPath));
+    }
+}
 
-        for (const ref of refs) {
-            const fileId = `file:${ref}`;
-            addNode(fileId, ref, 'file');
-            addEdge(specId, fileId, 'covers');
-        }
+/**
+ * Loads one parsed spec body, updating the per-run cache counters and best-effort cache.
+ *
+ * @param {string} specPath - Absolute path to the specification.
+ * @returns {{refs: string[], parent: string|null, conventions: number[]}}
+ */
+function readCachedSpecBody(specPath) {
+    let parsed = noCacheFlag ? null : graphCache.loadCached(specPath, designAbs, rootDir);
+    if (parsed) {
+        cacheStats.hits += 1;
+        return parsed;
+    }
 
-        if (parent) {
-            const parentId = `spec:${wsName}/${parent.replace(/\.md$/, '')}`;
-            addEdge(specId, parentId, 'implements');
-        }
-
-        for (const num of conventions) {
-            addEdge(specId, `conv:C${num}`, 'enforces');
+    parsed = parseSpecBody(specPath);
+    cacheStats.misses += 1;
+    if (!noCacheFlag) {
+        try {
+            graphCache.saveCached(specPath, parsed, designAbs, rootDir);
+        } catch (_) {
+            /* cache write failures must not break a build */
         }
     }
+    return parsed;
+}
+
+/**
+ * Adds the graph edges described by one parsed spec body.
+ *
+ * @param {string} wsName - Workspace name.
+ * @param {string} specId - Specification node id.
+ * @param {{refs: string[], parent: string|null, conventions: number[]}} parsed
+ * @returns {void}
+ */
+function addSpecDetailEdges(wsName, specId, { refs, parent, conventions }) {
+    for (const ref of refs) {
+        const fileId = `file:${ref}`;
+        addNode(fileId, ref, 'file');
+        addEdge(specId, fileId, 'covers');
+    }
+    if (parent) addEdge(specId, `spec:${wsName}/${parent.replace(/\.md$/, '')}`, 'implements');
+    for (const num of conventions) addEdge(specId, `conv:C${num}`, 'enforces');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -654,16 +675,7 @@ function analyzeConventionCoverage() {
  * @returns {Array<{id: string, label: string, workspaces: string[]}>}
  */
 function findBridgeSpecs(workspaceScopes) {
-    const specCoveredFiles = new Map();
-
-    for (const edge of edges) {
-        if (edge.relation === 'covers') {
-            if (!specCoveredFiles.has(edge.from)) {
-                specCoveredFiles.set(edge.from, []);
-            }
-            specCoveredFiles.get(edge.from).push(edge.to);
-        }
-    }
+    const specCoveredFiles = coveredFilesBySpec();
 
     /** Compiled scope of each workspace, built once (the matcher compiles patterns to regular expressions). */
     const scopeSets = Object.fromEntries(
@@ -673,27 +685,11 @@ function findBridgeSpecs(workspaceScopes) {
         ]),
     );
 
-    /**
-     * Determines which workspace a file belongs to by its scope entries.
-     *
-     * @param {string} fileId - File node id (e.g., "file:skills/magicspec/workflows/analyze.md").
-     * @returns {string[]} Matching workspace names.
-     */
-    function fileWorkspaces(fileId) {
-        const filePath = fileId.replace(/^file:/, '');
-        const matched = [];
-        for (const [ws, scopeSet] of Object.entries(scopeSets)) {
-            // One definition of what a scope entry means (`utils.compilePathSet`).
-            if (scopeSet.matches(filePath)) matched.push(ws);
-        }
-        return matched;
-    }
-
     const bridges = [];
     for (const [specId, fileIds] of specCoveredFiles) {
         const wsSet = new Set();
         for (const fid of fileIds) {
-            for (const ws of fileWorkspaces(fid)) {
+            for (const ws of workspacesForFile(fid, scopeSets)) {
                 wsSet.add(ws);
             }
         }
@@ -713,6 +709,37 @@ function findBridgeSpecs(workspaceScopes) {
 }
 
 /**
+ * Groups covered file node ids by the specification that covers them.
+ *
+ * @returns {Map<string, string[]>} Specification id to covered file ids.
+ */
+function coveredFilesBySpec() {
+    const grouped = new Map();
+    for (const edge of edges) {
+        if (edge.relation !== 'covers') continue;
+        if (!grouped.has(edge.from)) grouped.set(edge.from, []);
+        grouped.get(edge.from).push(edge.to);
+    }
+    return grouped;
+}
+
+/**
+ * Returns the workspaces whose compiled scopes match a covered file.
+ *
+ * @param {string} fileId - File node id.
+ * @param {Record<string, ReturnType<typeof compilePathSet>>} scopeSets - Compiled workspace scopes.
+ * @returns {string[]} Matching workspace names in registry order.
+ */
+function workspacesForFile(fileId, scopeSets) {
+    const filePath = fileId.replace(/^file:/, '');
+    const matched = [];
+    for (const [ws, scopeSet] of Object.entries(scopeSets)) {
+        if (scopeSet.matches(filePath)) matched.push(ws);
+    }
+    return matched;
+}
+
+/**
  * Computes per-workspace coverage statistics.
  *
  * @returns {Record<string, {specs: number, files_covered: number, total_scope: number, coverage_pct: number}>}
@@ -723,39 +750,10 @@ function computeCoverageStats() {
     for (const [id, node] of nodes) {
         if (!isCoveredWorkspace(node)) continue;
         const ws = node.label;
-
-        const wsSpecs = edges
-            .filter((e) => e.from === id && e.relation === 'contains')
-            .map((e) => e.to)
-            .filter((t) => {
-                const n = nodes.get(t);
-                return n && n.type === 'spec';
-            });
-
-        const coveredFiles = new Set();
-        for (const specId of wsSpecs) {
-            for (const edge of edges) {
-                if (edge.from === specId && edge.relation === 'covers') {
-                    coveredFiles.add(edge.to);
-                }
-            }
-        }
-
-        const scopeFiles = edges
-            .filter((e) => e.from === id && e.relation === 'scopes')
-            .map((e) => e.to);
-
-        const coveredInScope = new Set();
-        for (const scopedId of scopeFiles) {
-            const scopedPath = scopedId.replace(/^file:/, '');
-            for (const coveredId of coveredFiles) {
-                const coveredPath = coveredId.replace(/^file:/, '');
-                if (coveredPath === scopedPath || coveredPath.startsWith(scopedPath + '/')) {
-                    coveredInScope.add(scopedId);
-                    break;
-                }
-            }
-        }
+        const wsSpecs = specsOfWorkspace(id);
+        const coveredFiles = coveredFilesOfSpecs(wsSpecs);
+        const scopeFiles = scopedFilesOfWorkspace(id);
+        const coveredInScope = coveredScopeFiles(scopeFiles, coveredFiles);
 
         const totalScope = scopeFiles.length;
         const pct = totalScope > 0 ? Math.round((coveredInScope.size / totalScope) * 1000) / 10 : 0;
@@ -769,6 +767,69 @@ function computeCoverageStats() {
     }
 
     return stats;
+}
+
+/**
+ * Lists specification node ids contained by a workspace.
+ *
+ * @param {string} workspaceId - Workspace node id.
+ * @returns {string[]} Specification node ids in edge order.
+ */
+function specsOfWorkspace(workspaceId) {
+    return edges
+        .filter((edge) => edge.from === workspaceId && edge.relation === 'contains')
+        .map((edge) => edge.to)
+        .filter((id) => nodes.get(id)?.type === 'spec');
+}
+
+/**
+ * Collects files covered by a workspace's specifications.
+ *
+ * @param {string[]} specIds - Specification node ids.
+ * @returns {Set<string>} Covered file node ids.
+ */
+function coveredFilesOfSpecs(specIds) {
+    const covered = new Set();
+    for (const specId of specIds) {
+        for (const edge of edges) {
+            if (edge.from === specId && edge.relation === 'covers') covered.add(edge.to);
+        }
+    }
+    return covered;
+}
+
+/**
+ * Lists file node ids in a workspace scope.
+ *
+ * @param {string} workspaceId - Workspace node id.
+ * @returns {string[]} Scoped file node ids in edge order.
+ */
+function scopedFilesOfWorkspace(workspaceId) {
+    return edges
+        .filter((edge) => edge.from === workspaceId && edge.relation === 'scopes')
+        .map((edge) => edge.to);
+}
+
+/**
+ * Returns the scoped files matched by at least one covered path or descendant path.
+ *
+ * @param {string[]} scopeFiles - Workspace scope file node ids.
+ * @param {Set<string>} coveredFiles - Covered file node ids.
+ * @returns {Set<string>} Covered scope node ids.
+ */
+function coveredScopeFiles(scopeFiles, coveredFiles) {
+    const coveredInScope = new Set();
+    for (const scopedId of scopeFiles) {
+        const scopedPath = scopedId.replace(/^file:/, '');
+        for (const coveredId of coveredFiles) {
+            const coveredPath = coveredId.replace(/^file:/, '');
+            if (coveredPath === scopedPath || coveredPath.startsWith(`${scopedPath}/`)) {
+                coveredInScope.add(scopedId);
+                break;
+            }
+        }
+    }
+    return coveredInScope;
 }
 
 /**
@@ -1195,6 +1256,7 @@ function toHTML(analysis) {
  * The table of node counts by type; units are listed only where there are any.
  *
  * @param {object} s - The summary of the analysis.
+ * @returns {void}
  */
 function printTypeCounts(s) {
     console.log('  Type          Count');
@@ -1232,69 +1294,106 @@ function printSummary(analysis) {
 
     printTypeCounts(s);
     console.log('');
+    printGodNodeSummary(analysis.god_nodes);
+    printCoverageSummary(analysis.coverage_stats);
+    printOrphanedFileSummary(analysis.orphaned_files);
+    printMissingImplementsSummary(analysis.missing_implements);
+    printBridgeSpecSummary(analysis.bridge_specs);
+    printConventionSummary(analysis.convention_coverage);
+}
 
-    // God Nodes
-    if (analysis.god_nodes.length) {
-        console.log('GOD NODES (top by degree):');
-        console.log('───────────────────────────────────────────────────────────────');
-        for (const g of analysis.god_nodes) {
-            console.log(`  ${g.label} (${g.type}, degree ${g.degree})`);
-        }
-        console.log('');
+/**
+ * Prints the highest-degree nodes when any exist.
+ *
+ * @param {object[]} godNodes - Highest-degree graph nodes.
+ * @returns {void}
+ */
+function printGodNodeSummary(godNodes) {
+    if (!godNodes.length) return;
+    console.log('GOD NODES (top by degree):');
+    console.log('───────────────────────────────────────────────────────────────');
+    for (const node of godNodes)
+        console.log(`  ${node.label} (${node.type}, degree ${node.degree})`);
+    console.log('');
+}
+
+/**
+ * Prints per-workspace coverage statistics when any exist.
+ *
+ * @param {Record<string, object>} coverageStats - Coverage data keyed by workspace.
+ * @returns {void}
+ */
+function printCoverageSummary(coverageStats) {
+    if (!Object.keys(coverageStats).length) return;
+    console.log('COVERAGE STATS (per workspace):');
+    console.log('───────────────────────────────────────────────────────────────');
+    for (const [ws, stat] of Object.entries(coverageStats)) {
+        console.log(
+            `  ${ws}: ${stat.specs} specs, ${stat.files_covered} files covered / ${stat.total_scope} scope → ${stat.coverage_pct}%`,
+        );
     }
+    console.log('');
+}
 
-    // Coverage Stats
-    if (Object.keys(analysis.coverage_stats).length) {
-        console.log('COVERAGE STATS (per workspace):');
-        console.log('───────────────────────────────────────────────────────────────');
-        for (const [ws, stat] of Object.entries(analysis.coverage_stats)) {
-            console.log(
-                `  ${ws}: ${stat.specs} specs, ${stat.files_covered} files covered / ${stat.total_scope} scope → ${stat.coverage_pct}%`,
-            );
-        }
-        console.log('');
+/**
+ * Prints scoped files that no specification covers.
+ *
+ * @param {string[]} files - Orphaned file node ids.
+ * @returns {void}
+ */
+function printOrphanedFileSummary(files) {
+    if (!files.length) return;
+    console.log('ORPHANED FILES (scoped but uncovered by specs):');
+    console.log('───────────────────────────────────────────────────────────────');
+    for (const file of files) console.log(`  ${file.replace('file:', '')}`);
+    console.log('');
+}
+
+/**
+ * Prints specifications that are missing an Implements edge.
+ *
+ * @param {object[]} missing - Specifications without a parent.
+ * @returns {void}
+ */
+function printMissingImplementsSummary(missing) {
+    if (!missing.length) return;
+    console.log('MISSING IMPLEMENTS (L2 specs without parent):');
+    console.log('───────────────────────────────────────────────────────────────');
+    for (const spec of missing) console.log(`  ${spec.label} (${spec.workspace})`);
+    console.log('');
+}
+
+/**
+ * Prints specifications that reference files across workspaces.
+ *
+ * @param {object[]} bridges - Cross-workspace specifications.
+ * @returns {void}
+ */
+function printBridgeSpecSummary(bridges) {
+    if (!bridges.length) return;
+    console.log('BRIDGE SPECS (cross-workspace references):');
+    console.log('───────────────────────────────────────────────────────────────');
+    for (const bridge of bridges) {
+        console.log(`  ${bridge.label} → [${bridge.workspaces.join(', ')}]`);
     }
+    console.log('');
+}
 
-    // Orphaned Files
-    if (analysis.orphaned_files.length) {
-        console.log('ORPHANED FILES (scoped but uncovered by specs):');
-        console.log('───────────────────────────────────────────────────────────────');
-        for (const f of analysis.orphaned_files) {
-            console.log(`  ${f.replace('file:', '')}`);
-        }
-        console.log('');
-    }
-
-    // Missing Implements
-    if (analysis.missing_implements.length) {
-        console.log('MISSING IMPLEMENTS (L2 specs without parent):');
-        console.log('───────────────────────────────────────────────────────────────');
-        for (const m of analysis.missing_implements) {
-            console.log(`  ${m.label} (${m.workspace})`);
-        }
-        console.log('');
-    }
-
-    // Bridge Specs
-    if (analysis.bridge_specs.length) {
-        console.log('BRIDGE SPECS (cross-workspace references):');
-        console.log('───────────────────────────────────────────────────────────────');
-        for (const b of analysis.bridge_specs) {
-            console.log(`  ${b.label} → [${b.workspaces.join(', ')}]`);
-        }
-        console.log('');
-    }
-
-    // Convention Coverage
-    const cc = analysis.convention_coverage;
+/**
+ * Prints convention coverage and the labels of orphaned conventions.
+ *
+ * @param {{enforced: string[], orphaned: string[]}} coverage - Convention coverage result.
+ * @returns {void}
+ */
+function printConventionSummary(coverage) {
     console.log('CONVENTION COVERAGE:');
     console.log('───────────────────────────────────────────────────────────────');
-    console.log(`  Enforced : ${cc.enforced.length}`);
-    console.log(`  Orphaned : ${cc.orphaned.length}`);
-    if (cc.orphaned.length) {
-        for (const o of cc.orphaned) {
-            const node = nodes.get(o);
-            console.log(`    ${node ? node.label : o}`);
+    console.log(`  Enforced : ${coverage.enforced.length}`);
+    console.log(`  Orphaned : ${coverage.orphaned.length}`);
+    if (coverage.orphaned.length) {
+        for (const id of coverage.orphaned) {
+            const node = nodes.get(id);
+            console.log(`    ${node ? node.label : id}`);
         }
     }
     console.log('');
@@ -1375,6 +1474,8 @@ function buildAndExport() {
  * the build used: the entry of a file that changed or disappeared is never asked for again, and
  * nothing else would ever remove it. A build that throws prunes nothing, and neither does one that
  * bypassed the cache (it used no entry, so every entry would look stale).
+ *
+ * @returns {void}
  */
 function main() {
     const printedSummary = buildAndExport();

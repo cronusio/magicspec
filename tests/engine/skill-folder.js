@@ -19,6 +19,130 @@ const {
     routerRows,
 } = require('./lib/sim');
 
+/**
+ * @param {string} text - Markdown text.
+ * @returns {string} Markdown without fenced code blocks.
+ */
+function stripFences(text) {
+    return text.replace(/```[\s\S]*?```/g, '');
+}
+
+/**
+ * @param {string} relativePath - Skill-relative Markdown path.
+ * @param {string} text - File contents.
+ * @returns {string[]} Findings for references to retired paths.
+ */
+function earlierPlaceProblems(relativePath, text) {
+    const pattern =
+        /\.magic\/|rules\/magic\.md|workflows\/magic\.|skills\/magic-|\/magic\.(spec|task|run|rule|analyze|status|graph)\b/;
+    return text.split('\n').flatMap((line, index) =>
+        pattern.test(line)
+            ? [
+                  `${relativePath}:${index + 1} names an earlier place`,
+              ]
+            : [],
+    );
+}
+
+/**
+ * @param {string} file - Absolute file path.
+ * @param {string} relativePath - Skill-relative Markdown path.
+ * @param {string} text - File contents.
+ * @returns {string[]} Findings for links that leave the folder or do not resolve.
+ */
+function brokenLinkProblems(file, relativePath, text) {
+    if (relativePath.startsWith('templates/')) return [];
+    return [
+        ...stripFences(text).matchAll(/\]\(([^)\s]+)\)/g),
+    ].flatMap((match) => {
+        const target = match[1].split('#')[0];
+        if (!target || /^(https?:|mailto:)/.test(target)) return [];
+        return fs.existsSync(path.resolve(path.dirname(file), target))
+            ? []
+            : [
+                  `${relativePath}: link ${match[1]} does not resolve inside the folder`,
+              ];
+    });
+}
+
+/**
+ * @param {string[]} lines - File lines.
+ * @param {number} start - First line after the Contents heading.
+ * @returns {string[]} Parsed Contents entries.
+ */
+function contentsItems(lines, start) {
+    const items = [];
+    for (let i = start; i < lines.length; i++) {
+        if (lines[i].startsWith('- ')) {
+            items.push(lines[i].slice(2).trim());
+            continue;
+        }
+        if (lines[i].trim() === '' && items.length === 0) continue;
+        break;
+    }
+    return items;
+}
+
+/**
+ * @param {string} heading - Markdown section heading.
+ * @param {string[]} items - Contents entries.
+ * @returns {boolean} Whether an entry names the heading.
+ */
+function headingIsListed(heading, items) {
+    const flatHeading = heading.replace(/[`*]/g, '').slice(3).trim();
+    return items.some((item) => {
+        const flatItem = item.replace(/[`*]/g, '');
+        return flatHeading.includes(flatItem) || flatItem.includes(flatHeading);
+    });
+}
+
+/**
+ * @param {string} relativePath - Skill-relative Markdown path.
+ * @param {string} text - File contents.
+ * @returns {string[]} Findings for missing Contents entries.
+ */
+function contentsProblems(relativePath, text) {
+    const lines = text.split('\n');
+    const isListedDocument =
+        relativePath.startsWith('workflows/') || relativePath.startsWith('references/');
+    if (!isListedDocument || lines.length <= 100) return [];
+
+    const contentsAt = lines.findIndex((line) => line.startsWith('**Contents:**'));
+    if (contentsAt < 0)
+        return [
+            `${relativePath}: over 100 lines and no contents list`,
+        ];
+
+    const items = contentsItems(lines, contentsAt + 1);
+    return stripFences(text)
+        .split('\n')
+        .filter((line) => line.startsWith('## '))
+        .flatMap((heading) =>
+            headingIsListed(heading, items)
+                ? []
+                : [
+                      `${relativePath}: section "${heading.slice(3).trim().replace(/[`*]/g, '')}" is not in the contents list`,
+                  ],
+        );
+}
+
+/**
+ * @returns {string[]} All findings from the skill-folder text checks.
+ */
+function skillTextProblems() {
+    return walkFiles(skillSrc)
+        .filter((file) => file.endsWith('.md'))
+        .flatMap((file) => {
+            const relativePath = path.relative(skillSrc, file).split(path.sep).join('/');
+            const text = fs.readFileSync(file, 'utf8');
+            return [
+                ...earlierPlaceProblems(relativePath, text),
+                ...brokenLinkProblems(file, relativePath, text),
+                ...contentsProblems(relativePath, text),
+            ];
+        });
+}
+
 module.exports = () => {
     test('the router names the skill, fits the host limits and lists exactly the workflows of the folder (skill folder)', () => {
         const syncSkills = require(path.join(devScriptsDir, 'skill-frontmatter.js'));
@@ -575,60 +699,7 @@ module.exports = () => {
     });
 
     test('the text of the skill folder names no earlier place, resolves every link and lists every section in its contents (skill folder)', () => {
-        const stripFences = (t) => t.replace(/```[\s\S]*?```/g, '');
-        const problems = [];
-        for (const file of walkFiles(skillSrc).filter((f) => f.endsWith('.md'))) {
-            const rel = path.relative(skillSrc, file).split(path.sep).join('/');
-            const text = fs.readFileSync(file, 'utf8');
-
-            text.split('\n').forEach((line, i) => {
-                if (
-                    /\.magic\/|rules\/magic\.md|workflows\/magic\.|skills\/magic-|\/magic\.(spec|task|run|rule|analyze|status|graph)\b/.test(
-                        line,
-                    )
-                ) {
-                    problems.push(`${rel}:${i + 1} names an earlier place`);
-                }
-            });
-
-            if (!rel.startsWith('templates/')) {
-                for (const m of stripFences(text).matchAll(/\]\(([^)\s]+)\)/g)) {
-                    const target = m[1].split('#')[0];
-                    if (!target || /^(https?:|mailto:)/.test(target)) continue;
-                    if (!fs.existsSync(path.resolve(path.dirname(file), target))) {
-                        problems.push(`${rel}: link ${m[1]} does not resolve inside the folder`);
-                    }
-                }
-            }
-
-            const lines = text.split('\n');
-            if (
-                (rel.startsWith('workflows/') || rel.startsWith('references/')) &&
-                lines.length > 100
-            ) {
-                const at = lines.findIndex((l) => l.startsWith('**Contents:**'));
-                if (at < 0) {
-                    problems.push(`${rel}: over 100 lines and no contents list`);
-                    continue;
-                }
-                const items = [];
-                for (let i = at + 1; i < lines.length; i++) {
-                    if (lines[i].startsWith('- ')) items.push(lines[i].slice(2).trim());
-                    else if (lines[i].trim() === '' && items.length === 0) continue;
-                    else break;
-                }
-                const flat = (t) => t.replace(/[`*]/g, '');
-                for (const heading of stripFences(text)
-                    .split('\n')
-                    .filter((l) => l.startsWith('## '))) {
-                    const h = flat(heading.slice(3).trim());
-                    if (!items.some((it) => h.includes(flat(it)) || flat(it).includes(h))) {
-                        problems.push(`${rel}: section "${h}" is not in the contents list`);
-                    }
-                }
-            }
-        }
-        assert.deepStrictEqual(problems, []);
+        assert.deepStrictEqual(skillTextProblems(), []);
     });
 
     test('the folder runs wherever a host installs it: from a nested directory, and through a link that keeps its own name (skill folder)', () => {

@@ -183,11 +183,47 @@ module.exports = () => {
         'cjs',
     ]);
 
-    // Splits JavaScript into the part that executes and the part that only says
-    // things: comments are dropped, and the contents of string and template
-    // literals are blanked, so a message that names a key cannot read as an
-    // access to it. `withStrings` keeps the literals, so a bracket access by
-    // name stays visible.
+    /**
+     * @param {string} source - JavaScript source.
+     * @param {number} start - Offset of the line-comment marker.
+     * @returns {number} Offset of the newline or the end of the source.
+     */
+    const lineCommentEnd = (source, start) => {
+        const newline = source.indexOf('\n', start + 2);
+        return newline < 0 ? source.length : newline;
+    };
+
+    /**
+     * @param {string} source - JavaScript source.
+     * @param {number} start - Offset of the block-comment marker.
+     * @returns {number} Offset after the closing marker or the end of the source.
+     */
+    const blockCommentEnd = (source, start) => {
+        const end = source.indexOf('*/', start + 2);
+        return end < 0 ? source.length : end + 2;
+    };
+
+    /**
+     * @param {string} source - JavaScript source.
+     * @param {number} start - Offset of the opening quote.
+     * @param {string} quote - Quote character.
+     * @returns {number} Offset of the closing quote or the end of the source.
+     */
+    const quotedLiteralEnd = (source, start, quote) => {
+        let end = start + 1;
+        while (end < source.length && source[end] !== quote) {
+            end += source[end] === '\\' ? 2 : 1;
+        }
+        return end;
+    };
+
+    /**
+     * Separates source into comment-free views with literals blanked or preserved.
+     * The `withStrings` view keeps bracket accesses by name visible.
+     *
+     * @param {string} source - JavaScript source text to scan.
+     * @returns {{ code: string, withStrings: string }} Views with literals blanked and preserved.
+     */
     const splitJavaScript = (source) => {
         let code = '';
         let withStrings = '';
@@ -196,17 +232,15 @@ module.exports = () => {
             const c = source[i];
             const next = source[i + 1];
             if (c === '/' && next === '/') {
-                while (i < source.length && source[i] !== '\n') i++;
+                i = lineCommentEnd(source, i);
             } else if (c === '/' && next === '*') {
-                const end = source.indexOf('*/', i + 2);
-                i = end < 0 ? source.length : end + 2;
+                i = blockCommentEnd(source, i);
             } else if (c === '"' || c === "'" || c === '`') {
-                let j = i + 1;
-                while (j < source.length && source[j] !== c) j += source[j] === '\\' ? 2 : 1;
-                const literal = source.slice(i, j + 1);
+                const end = quotedLiteralEnd(source, i, c);
+                const literal = source.slice(i, end + 1);
                 withStrings += literal;
                 code += c + ' '.repeat(Math.max(0, literal.length - 2)) + c;
-                i = j + 1;
+                i = end + 1;
             } else {
                 code += c;
                 withStrings += c;

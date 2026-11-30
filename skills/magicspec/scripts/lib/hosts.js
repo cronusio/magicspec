@@ -421,65 +421,103 @@ function findProjections(rootDir) {
     }
 
     for (const [name, host] of Object.entries(HOSTS)) {
-        const rulePath = path.join(rootDir, host.rule.path);
-        const ruleKey = realOrNull(rulePath) || rulePath;
-        if (!seen.has(ruleKey) && fs.existsSync(rulePath)) {
-            seen.add(ruleKey);
-            const text = fs.readFileSync(rulePath, 'utf8');
-            if (host.rule.kind === 'file' && text.includes(RULE_MARKER)) {
-                found.push({
-                    path: rel(rulePath),
-                    host: name,
-                    kind: 'rule',
-                    stale: ruleSource !== null && text !== ruleSource,
-                });
-            } else if (
-                host.rule.kind === 'block' &&
-                text.includes(BLOCK_BEGIN) &&
-                text.includes(BLOCK_END)
-            ) {
-                const begin = text.indexOf(BLOCK_BEGIN);
-                const current = text.slice(begin, text.indexOf(BLOCK_END) + BLOCK_END.length);
-                found.push({
-                    path: rel(rulePath),
-                    host: name,
-                    kind: 'block',
-                    stale: current !== pointerBlock(),
-                });
-            }
-        }
-        if (host.retired && fs.existsSync(path.join(rootDir, host.retired))) {
-            for (const file of fs.readdirSync(path.join(rootDir, host.retired))) {
-                const full = path.join(rootDir, host.retired, file);
-                if (!file.endsWith('.md') || !fs.statSync(full).isFile()) continue;
-                const text = fs.readFileSync(full, 'utf8');
-                const marker = COMMAND_MARKER_RE.exec(text);
-                if (!marker) continue;
-                // Host folders may be links to one folder: the same file is one projection.
-                const commandKey = realOrNull(full) || full;
-                if (seen.has(commandKey)) continue;
-                seen.add(commandKey);
-                // An entry is never current: the engine registers none, so every one is retired.
-                found.push({
-                    path: rel(full),
-                    host: name,
-                    kind: 'command',
-                    stale: true,
-                });
-            }
-        }
-        const link = path.join(rootDir, host.skills, 'magicspec');
-        if (isLink(link) && !seen.has(link)) {
-            seen.add(link);
-            found.push({
-                path: rel(link),
-                host: name,
-                kind: 'link',
-                stale: false,
-            });
-        }
+        findRuleProjection(rootDir, name, host, ruleSource, seen, found, rel);
+        findRetiredCommandProjections(rootDir, name, host, seen, found, rel);
+        findSkillProjection(rootDir, name, host, seen, found, rel);
     }
     return found;
+}
+
+/**
+ * @param {string} rootDir
+ * @param {string} name
+ * @param {Object} host
+ * @param {string|null} ruleSource
+ * @param {Set<string>} seen
+ * @param {Array<Object>} found
+ * @param {(file: string) => string} rel
+ * @returns {void}
+ */
+function findRuleProjection(rootDir, name, host, ruleSource, seen, found, rel) {
+    const rulePath = path.join(rootDir, host.rule.path);
+    const ruleKey = realOrNull(rulePath) || rulePath;
+    if (seen.has(ruleKey) || !fs.existsSync(rulePath)) return;
+
+    seen.add(ruleKey);
+    const text = fs.readFileSync(rulePath, 'utf8');
+    if (host.rule.kind === 'file' && text.includes(RULE_MARKER)) {
+        found.push({
+            path: rel(rulePath),
+            host: name,
+            kind: 'rule',
+            stale: ruleSource !== null && text !== ruleSource,
+        });
+        return;
+    }
+    if (host.rule.kind === 'block' && text.includes(BLOCK_BEGIN) && text.includes(BLOCK_END)) {
+        const begin = text.indexOf(BLOCK_BEGIN);
+        const current = text.slice(begin, text.indexOf(BLOCK_END) + BLOCK_END.length);
+        found.push({
+            path: rel(rulePath),
+            host: name,
+            kind: 'block',
+            stale: current !== pointerBlock(),
+        });
+    }
+}
+
+/**
+ * @param {string} rootDir
+ * @param {string} name
+ * @param {Object} host
+ * @param {Set<string>} seen
+ * @param {Array<Object>} found
+ * @param {(file: string) => string} rel
+ * @returns {void}
+ */
+function findRetiredCommandProjections(rootDir, name, host, seen, found, rel) {
+    if (!host.retired) return;
+    const dir = path.join(rootDir, host.retired);
+    if (!fs.existsSync(dir)) return;
+
+    for (const file of fs.readdirSync(dir)) {
+        const full = path.join(dir, file);
+        if (!file.endsWith('.md') || !fs.statSync(full).isFile()) continue;
+        const marker = COMMAND_MARKER_RE.exec(fs.readFileSync(full, 'utf8'));
+        if (!marker) continue;
+        // Host folders may be links to one folder: the same file is one projection.
+        const commandKey = realOrNull(full) || full;
+        if (seen.has(commandKey)) continue;
+        seen.add(commandKey);
+        // An entry is never current: the engine registers none, so every one is retired.
+        found.push({
+            path: rel(full),
+            host: name,
+            kind: 'command',
+            stale: true,
+        });
+    }
+}
+
+/**
+ * @param {string} rootDir
+ * @param {string} name
+ * @param {Object} host
+ * @param {Set<string>} seen
+ * @param {Array<Object>} found
+ * @param {(file: string) => string} rel
+ * @returns {void}
+ */
+function findSkillProjection(rootDir, name, host, seen, found, rel) {
+    const link = path.join(rootDir, host.skills, 'magicspec');
+    if (!isLink(link) || seen.has(link)) return;
+    seen.add(link);
+    found.push({
+        path: rel(link),
+        host: name,
+        kind: 'link',
+        stale: false,
+    });
 }
 
 /**
@@ -522,28 +560,50 @@ function removeProjections(rootDir) {
     const removed = [];
     for (const item of findProjections(rootDir)) {
         const full = path.join(rootDir, item.path);
-        if (item.kind === 'link') {
-            // A link is removed as a link: the folder it leads to is not touched.
-            try {
-                fs.rmdirSync(full);
-            } catch {
-                fs.unlinkSync(full);
-            }
-        } else if (item.kind === 'block') {
-            const text = fs.readFileSync(full, 'utf8');
-            const begin = text.indexOf(BLOCK_BEGIN);
-            const end = text.indexOf(BLOCK_END) + BLOCK_END.length;
-            let rest = text.slice(0, begin) + text.slice(end);
-            rest = rest.replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '');
-            if (rest.trim() === '') fs.unlinkSync(full);
-            else fs.writeFileSync(full, rest.endsWith('\n') ? rest : `${rest}\n`);
-        } else {
-            fs.unlinkSync(full);
-        }
+        removeProjection(full, item.kind);
         removed.push(item.path);
     }
     removeEmptyCommandFolders(rootDir);
     return removed;
+}
+
+/**
+ * Removes one marked projection. A link is removed as a link, never its target.
+ *
+ * @param {string} full - Absolute projection path.
+ * @param {'rule'|'block'|'command'|'link'} kind - The projection kind.
+ * @returns {void}
+ */
+function removeProjection(full, kind) {
+    if (kind === 'link') {
+        try {
+            fs.rmdirSync(full);
+        } catch {
+            fs.unlinkSync(full);
+        }
+        return;
+    }
+    if (kind === 'block') {
+        removeManagedBlock(full);
+        return;
+    }
+    fs.unlinkSync(full);
+}
+
+/**
+ * Removes the managed block while preserving the user's text around it.
+ *
+ * @param {string} full - Absolute projection path.
+ * @returns {void}
+ */
+function removeManagedBlock(full) {
+    const text = fs.readFileSync(full, 'utf8');
+    const begin = text.indexOf(BLOCK_BEGIN);
+    const end = text.indexOf(BLOCK_END) + BLOCK_END.length;
+    let rest = text.slice(0, begin) + text.slice(end);
+    rest = rest.replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '');
+    if (rest.trim() === '') fs.unlinkSync(full);
+    else fs.writeFileSync(full, rest.endsWith('\n') ? rest : `${rest}\n`);
 }
 
 // ───────────────────────────────────────────────────────────────────────────

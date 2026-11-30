@@ -356,6 +356,55 @@ function runRecheck(recheck) {
 }
 
 /**
+ * Groups recheck-bearing findings by their captured execution context.
+ *
+ * @param {Object[]} findings - Findings to partition.
+ * @param {Object[]} passthrough - Findings without rechecks, extended in input order.
+ * @returns {Map<string, {recheck: Object, items: Object[]}>} Findings grouped by recheck context.
+ */
+function groupRecheckFindings(findings, passthrough) {
+    const groups = new Map();
+    for (const finding of findings) {
+        if (!finding?.recheck || typeof finding.recheck !== 'object') {
+            passthrough.push(finding);
+            continue;
+        }
+        const key = JSON.stringify({
+            script: finding.recheck.script,
+            args: finding.recheck.args || [],
+            env: finding.recheck.env || {},
+        });
+        if (!groups.has(key)) {
+            groups.set(key, {
+                recheck: finding.recheck,
+                items: [],
+            });
+        }
+        groups.get(key).items.push(finding);
+    }
+    return groups;
+}
+
+/**
+ * Adds the findings from one recheck group that still reproduce.
+ *
+ * @param {Object[]} survivors - Findings retained for the digest.
+ * @param {Object} recheck - Shared recheck context.
+ * @param {Object[]} items - Findings belonging to that context.
+ * @returns {void}
+ */
+function appendRecheckedSurvivors(survivors, recheck, items) {
+    const reproducedCodes = runRecheck(recheck);
+    if (reproducedCodes === null) {
+        survivors.push(...items); // Spawn/parse failure — fail open (DG-9).
+        return;
+    }
+    for (const finding of items) {
+        if (reproducedCodes.has(finding.code)) survivors.push(finding);
+    }
+}
+
+/**
  * Reverifies findings that declare a `recheck` (DG-10) and drops any whose
  * condition no longer reproduces. A filter over its input, never a source of
  * new findings — a finding the recheck surfaces that was not already among
@@ -375,36 +424,11 @@ function revalidate(findings) {
     if (!Array.isArray(findings) || findings.length === 0) return findings;
 
     const passthrough = [];
-    const groups = new Map();
-
-    for (const f of findings) {
-        if (!f?.recheck || typeof f.recheck !== 'object') {
-            passthrough.push(f);
-            continue;
-        }
-        const key = JSON.stringify({
-            script: f.recheck.script,
-            args: f.recheck.args || [],
-            env: f.recheck.env || {},
-        });
-        if (!groups.has(key))
-            groups.set(key, {
-                recheck: f.recheck,
-                items: [],
-            });
-        groups.get(key).items.push(f);
-    }
+    const groups = groupRecheckFindings(findings, passthrough);
 
     const survivors = passthrough;
-    for (const { recheck, items } of groups.values()) {
-        const reproducedCodes = runRecheck(recheck);
-        if (reproducedCodes === null) {
-            survivors.push(...items); // Spawn/parse failure — fail open (DG-9).
-            continue;
-        }
-        for (const f of items) {
-            if (reproducedCodes.has(f.code)) survivors.push(f);
-        }
+    for (const group of groups.values()) {
+        appendRecheckedSurvivors(survivors, group.recheck, group.items);
     }
     return survivors;
 }
@@ -473,6 +497,61 @@ function summarize(findings) {
 }
 
 /**
+ * Counts findings by severity for digest rendering.
+ *
+ * @param {Array<Object & {severity: string}>} groups - Deduplicated finding groups.
+ * @returns {{error: number, warning: number, fix: number}} Counts by severity.
+ */
+function digestSeverityCounts(groups) {
+    const counts = {
+        error: 0,
+        warning: 0,
+        fix: 0,
+    };
+    for (const group of groups) counts[group.severity] += 1;
+    return counts;
+}
+
+/**
+ * Formats the nonzero severity counts as the digest summary text.
+ *
+ * @param {{error: number, warning: number, fix: number}} counts - Severity counts.
+ * @returns {string[]} Summary phrases in severity order.
+ */
+function digestSummaryParts(counts) {
+    const summaryParts = [];
+    if (counts.error > 0)
+        summaryParts.push(`${counts.error} error${counts.error !== 1 ? 's' : ''}`);
+    if (counts.warning > 0)
+        summaryParts.push(`${counts.warning} warning${counts.warning !== 1 ? 's' : ''}`);
+    if (counts.fix > 0) summaryParts.push(`${counts.fix} fix${counts.fix !== 1 ? 'es' : ''}`);
+    return summaryParts;
+}
+
+/**
+ * Appends the capped finding list and omitted-count line to a digest.
+ *
+ * @param {string[]} lines - Digest lines to extend.
+ * @param {Array<Object & {severity: string, code: string, source: string, message: string, count: number}>} groups - Sorted finding groups.
+ * @returns {void}
+ */
+function appendDigestFindings(lines, groups) {
+    const capped = groups.slice(0, MAX_RENDERED_FINDINGS);
+    const omitted = groups.length - capped.length;
+    for (const group of capped) {
+        const glyph = SEVERITY_GLYPH[group.severity] || '•';
+        const countSuffix = group.count > 1 ? ` (×${group.count})` : '';
+        lines.push(
+            `- ${glyph} \`${group.code}\` (${group.source}) — ${group.message}${countSuffix}`,
+        );
+        if (group.remedy) lines.push(`  → ${group.remedy}`);
+    }
+    if (omitted > 0) {
+        lines.push(`- _(+${omitted} more finding${omitted !== 1 ? 's' : ''} not listed)_`);
+    }
+}
+
+/**
  * Renders the full digest section — heading, severity summary line, and
  * capped bullet list with remedy sub-lines — as an array of stdout lines.
  * Pure: no I/O. Returns `[]` for empty input (DG-7): the caller must be able
@@ -486,19 +565,7 @@ function formatDigest(findings) {
     const groups = dedupe(findings);
     if (groups.length === 0) return [];
 
-    const counts = {
-        error: 0,
-        warning: 0,
-        fix: 0,
-    };
-    for (const g of groups) counts[g.severity] += 1;
-
-    const summaryParts = [];
-    if (counts.error > 0)
-        summaryParts.push(`${counts.error} error${counts.error !== 1 ? 's' : ''}`);
-    if (counts.warning > 0)
-        summaryParts.push(`${counts.warning} warning${counts.warning !== 1 ? 's' : ''}`);
-    if (counts.fix > 0) summaryParts.push(`${counts.fix} fix${counts.fix !== 1 ? 'es' : ''}`);
+    const summaryParts = digestSummaryParts(digestSeverityCounts(groups));
 
     const lines = [
         '### Engine diagnostics',
@@ -507,18 +574,7 @@ function formatDigest(findings) {
         '',
     ];
 
-    const capped = groups.slice(0, MAX_RENDERED_FINDINGS);
-    const omitted = groups.length - capped.length;
-
-    for (const g of capped) {
-        const glyph = SEVERITY_GLYPH[g.severity] || '•';
-        const countSuffix = g.count > 1 ? ` (×${g.count})` : '';
-        lines.push(`- ${glyph} \`${g.code}\` (${g.source}) — ${g.message}${countSuffix}`);
-        if (g.remedy) lines.push(`  → ${g.remedy}`);
-    }
-    if (omitted > 0) {
-        lines.push(`- _(+${omitted} more finding${omitted !== 1 ? 's' : ''} not listed)_`);
-    }
+    appendDigestFindings(lines, groups);
 
     return lines;
 }

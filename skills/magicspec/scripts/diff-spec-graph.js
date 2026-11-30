@@ -304,13 +304,12 @@ function fmtDelta(n, suffix = '') {
 }
 
 /**
- * Prints a human-readable graph diff report to stdout.
+ * Prints the opening lines of the graph diff report.
  *
- * @param {object} diff - Full diff result object.
+ * @param {object} summary - Snapshot counts and their deltas.
+ * @returns {void}
  */
-function printReport(diff) {
-    const { summary, nodes, edges, godNodes, coverage, analysis } = diff;
-
+function printReportHeader(summary) {
     console.log('');
     console.log('GRAPH DIFF — Retrospective Structural Change');
     console.log('═══════════════════════════════════════════════════════════════');
@@ -320,121 +319,193 @@ function printReport(diff) {
         `Delta  : nodes ${fmtDelta(summary.node_delta)}, edges ${fmtDelta(summary.edge_delta)}`,
     );
     console.log('');
+}
 
-    // Node changes
+/**
+ * Prints the added, removed, and changed graph nodes.
+ *
+ * @param {{added: object[], removed: object[], changed: object[]}} nodes - Node changes.
+ * @returns {void}
+ */
+function printNodeChanges(nodes) {
     console.log('NODE CHANGES:');
     console.log('───────────────────────────────────────────────────────────────');
-
-    if (nodes.added.length) {
-        console.log(`  Added (${nodes.added.length}):`);
-        for (const n of nodes.added) {
-            console.log(`    + [${n.type}] ${n.label}`);
-        }
-    } else {
-        console.log('  Added : none');
-    }
-
-    if (nodes.removed.length) {
-        console.log(`  Removed (${nodes.removed.length}):`);
-        for (const n of nodes.removed) {
-            console.log(`    - [${n.type}] ${n.label}`);
-        }
-    } else {
-        console.log('  Removed : none');
-    }
-
-    if (nodes.changed.length) {
-        console.log(`  Changed (${nodes.changed.length}):`);
-        for (const c of nodes.changed) {
-            const parts = Object.entries(c.delta).map(([k, v]) => `${k}: ${v.from} → ${v.to}`);
-            console.log(`    ~ ${c.id} (${parts.join(', ')})`);
-        }
-    }
+    printNodeGroup('Added', nodes.added, '+');
+    printNodeGroup('Removed', nodes.removed, '-');
+    printChangedNodes(nodes.changed);
     console.log('');
+}
 
-    // Edge changes
+/**
+ * Prints one added or removed node group.
+ *
+ * @param {string} label - Group heading.
+ * @param {object[]} group - Changed nodes.
+ * @param {string} marker - Display marker for each node.
+ * @returns {void}
+ */
+function printNodeGroup(label, group, marker) {
+    if (!group.length) {
+        console.log(`  ${label} : none`);
+        return;
+    }
+    console.log(`  ${label} (${group.length}):`);
+    for (const node of group) {
+        console.log(`    ${marker} [${node.type}] ${node.label}`);
+    }
+}
+
+/**
+ * Prints nodes whose tracked properties changed.
+ *
+ * @param {object[]} changed - Nodes with property deltas.
+ * @returns {void}
+ */
+function printChangedNodes(changed) {
+    if (!changed.length) return;
+    console.log(`  Changed (${changed.length}):`);
+    for (const node of changed) {
+        const parts = Object.entries(node.delta).map(
+            ([key, value]) => `${key}: ${value.from} → ${value.to}`,
+        );
+        console.log(`    ~ ${node.id} (${parts.join(', ')})`);
+    }
+}
+
+/**
+ * Prints added and removed graph edges, showing at most ten of each.
+ *
+ * @param {{added: object[], removed: object[]}} edges - Edge changes.
+ * @returns {void}
+ */
+function printEdgeChanges(edges) {
     console.log('EDGE CHANGES:');
     console.log('───────────────────────────────────────────────────────────────');
-    if (edges.added.length) {
-        console.log(`  Added (${edges.added.length}):`);
-        for (const e of edges.added.slice(0, 10)) {
-            console.log(`    + ${e.from} --[${e.relation}]--> ${e.to}`);
-        }
-        if (edges.added.length > 10) console.log(`    ... and ${edges.added.length - 10} more`);
-    } else {
-        console.log('  Added : none');
-    }
-    if (edges.removed.length) {
-        console.log(`  Removed (${edges.removed.length}):`);
-        for (const e of edges.removed.slice(0, 10)) {
-            console.log(`    - ${e.from} --[${e.relation}]--> ${e.to}`);
-        }
-        if (edges.removed.length > 10) console.log(`    ... and ${edges.removed.length - 10} more`);
-    } else {
-        console.log('  Removed : none');
-    }
+    printEdgeGroup('Added', edges.added, '+');
+    printEdgeGroup('Removed', edges.removed, '-');
     console.log('');
+}
 
-    // God node evolution
+/**
+ * Prints one edge-change group and its overflow count.
+ *
+ * @param {string} label - Group heading.
+ * @param {object[]} group - Changed edges.
+ * @param {string} marker - Display marker for each edge.
+ * @returns {void}
+ */
+function printEdgeGroup(label, group, marker) {
+    if (!group.length) {
+        console.log(`  ${label} : none`);
+        return;
+    }
+    console.log(`  ${label} (${group.length}):`);
+    for (const edge of group.slice(0, 10)) {
+        console.log(`    ${marker} ${edge.from} --[${edge.relation}]--> ${edge.to}`);
+    }
+    if (group.length > 10) console.log(`    ... and ${group.length - 10} more`);
+}
+
+/**
+ * Prints the five highest-degree nodes before and after the change.
+ *
+ * @param {{before: object[], after: object[]}} godNodes - Before and after rankings.
+ * @param {Map<string, object>} beforeNodesMap - Nodes in the before snapshot by id.
+ * @returns {void}
+ */
+function printGodNodeEvolution(godNodes, beforeNodesMap) {
     console.log('GOD NODE EVOLUTION (top 5 by degree):');
     console.log('───────────────────────────────────────────────────────────────');
     console.log('  Before:');
-    for (const n of godNodes.before) {
-        console.log(`    ${n.label} [${n.type}] degree=${n.degree}`);
+    for (const node of godNodes.before) {
+        console.log(`    ${node.label} [${node.type}] degree=${node.degree}`);
     }
     console.log('  After:');
-    for (const n of godNodes.after) {
-        const bNode = diff.beforeNodesMap.get(n.id);
-        const degDelta =
-            bNode && typeof bNode.degree === 'number'
-                ? ` (${fmtDelta(n.degree - bNode.degree)})`
+    for (const node of godNodes.after) {
+        const beforeNode = beforeNodesMap.get(node.id);
+        const degreeDelta =
+            beforeNode && typeof beforeNode.degree === 'number'
+                ? ` (${fmtDelta(node.degree - beforeNode.degree)})`
                 : ' (new)';
-        console.log(`    ${n.label} [${n.type}] degree=${n.degree}${degDelta}`);
+        console.log(`    ${node.label} [${node.type}] degree=${node.degree}${degreeDelta}`);
     }
     console.log('');
+}
 
-    // Coverage changes
+/**
+ * Prints per-workspace coverage changes.
+ *
+ * @param {Record<string, object>} coverage - Coverage deltas by workspace.
+ * @returns {void}
+ */
+function printCoverageChanges(coverage) {
     console.log('COVERAGE CHANGES (per workspace):');
     console.log('───────────────────────────────────────────────────────────────');
-    for (const [ws, delta] of Object.entries(coverage)) {
+    for (const [workspace, delta] of Object.entries(coverage)) {
         const pct = delta.coverage_pct_delta;
         const trend = pct > 0 ? '↑' : pct < 0 ? '↓' : '=';
-        console.log(`  ${ws}: ${trend} ${fmtDelta(delta.coverage_pct_delta, '%')} coverage`);
+        console.log(`  ${workspace}: ${trend} ${fmtDelta(delta.coverage_pct_delta, '%')} coverage`);
         console.log(
             `    specs ${fmtDelta(delta.specs_delta)}, files covered ${fmtDelta(delta.covered_delta)}`,
         );
         console.log(`    ${delta.before.coverage_pct}% → ${delta.after.coverage_pct}%`);
     }
     console.log('');
+}
 
-    // Orphan, missing-implements, convention drift
+/**
+ * Prints orphan, missing-implements, and convention drift.
+ *
+ * @param {{orphanDiff: object, missingImplDiff: object, convDiff: object}} analysis - Drift deltas.
+ * @returns {void}
+ */
+function printDriftAnalysis(analysis) {
     console.log('DRIFT ANALYSIS:');
     console.log('───────────────────────────────────────────────────────────────');
-
-    const { orphanDiff, missingImplDiff, convDiff } = analysis;
-
-    const printDiff = (label, d) => {
-        if (!d.gained.length && !d.lost.length) {
-            console.log(`  ${label}: no change`);
-            return;
-        }
-        if (d.lost.length)
-            d.lost.forEach((x) => {
-                console.log(`    ✓ resolved: ${x}`);
-            });
-        if (d.gained.length)
-            d.gained.forEach((x) => {
-                console.log(`    ✗ new:      ${x}`);
-            });
-    };
-
     console.log('  Orphaned files:');
-    printDiff('', orphanDiff);
+    printAnalysisDiff('', analysis.orphanDiff);
     console.log('  Missing Implements:');
-    printDiff('', missingImplDiff);
+    printAnalysisDiff('', analysis.missingImplDiff);
     console.log('  Convention orphans:');
-    printDiff('', convDiff);
+    printAnalysisDiff('', analysis.convDiff);
     console.log('');
+}
+
+/**
+ * Prints the gains and losses in one drift category.
+ *
+ * @param {string} label - Optional prefix for the unchanged message.
+ * @param {{gained: string[], lost: string[]}} diff - Values gained or lost.
+ * @returns {void}
+ */
+function printAnalysisDiff(label, diff) {
+    if (!diff.gained.length && !diff.lost.length) {
+        console.log(`  ${label}: no change`);
+        return;
+    }
+    if (diff.lost.length)
+        diff.lost.forEach((value) => {
+            console.log(`    ✓ resolved: ${value}`);
+        });
+    if (diff.gained.length)
+        diff.gained.forEach((value) => {
+            console.log(`    ✗ new:      ${value}`);
+        });
+}
+
+/**
+ * Prints a complete human-readable graph diff report to stdout.
+ *
+ * @param {object} diff - Full diff result object.
+ * @returns {void}
+ */
+function printReport(diff) {
+    printReportHeader(diff.summary);
+    printNodeChanges(diff.nodes);
+    printEdgeChanges(diff.edges);
+    printGodNodeEvolution(diff.godNodes, diff.beforeNodesMap);
+    printCoverageChanges(diff.coverage);
+    printDriftAnalysis(diff.analysis);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

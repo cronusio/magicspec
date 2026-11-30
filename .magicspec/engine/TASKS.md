@@ -3,7 +3,7 @@
 **Version:** 1.99.0
 **Generated:** 2026-11-27
 **Based on PLAN:** .magicspec/engine/PLAN.md v1.105.0
-**Based on RULES:** .magicspec/RULES.md v2.1.0
+**Based on RULES:** .magicspec/RULES.md v2.2.0
 **Execution Mode:** Parallel
 **Status:** Active
 

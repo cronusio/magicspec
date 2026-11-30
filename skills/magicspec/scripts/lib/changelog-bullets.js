@@ -57,67 +57,107 @@ function deriveChangelogCategory(workflow, files) {
  */
 function buildChangelogBullet(workflow, workspace, files) {
     switch (workflow) {
-        case 'spec': {
-            const specs = files.filter((f) => f.path.includes('/specifications/'));
-            if (specs.length === 0) {
-                // A rule captured during a spec session changes RULES.md and
-                // nothing else; "spec registry" would misdescribe it.
-                if (files.length > 0 && files.every((f) => f.path.endsWith('RULES.md'))) {
-                    return files.some((f) => f.path === `${STATE_DIR_NAME}/RULES.md`)
-                        ? `Updated global project rules (${workspace})`
-                        : `Updated workspace rules (${workspace})`;
-                }
-                return `Updated spec registry (${workspace})`;
-            }
-            const verb = specs.every((f) => f.status === 'added') ? 'Added' : 'Updated';
-            // This string is written verbatim into the product's root
-            // CHANGELOG.md by the pipeline — nobody authors it, nobody reviews
-            // it as a diff, so the write-time and review-time containment gates
-            // never see it. A specification's derived identifier is exactly the
-            // kind of internal name that must not travel into a product file;
-            // the multi-item branch below and the `run` case are already generic.
-            if (specs.length === 1) {
-                return `${verb} a specification (${workspace})`;
-            }
-            return `${verb} ${specs.length} specifications (${workspace})`;
-        }
+        case 'spec':
+            return specBullet(workspace, files);
         case 'plan':
             return `Updated implementation plan (${workspace})`;
-        case 'task': {
-            const hasPlan = files.some((f) => f.path.endsWith('PLAN.md'));
-            const hasTasks = files.some((f) => f.path.endsWith('TASKS.md'));
-            if (hasPlan && hasTasks) return `Updated task plan and task index (${workspace})`;
-            if (hasPlan) return `Updated implementation plan (${workspace})`;
-            return `Updated task index (${workspace})`;
-        }
-        case 'run': {
-            const tasks = files.filter((f) => f.path.includes('/tasks/'));
-            if (tasks.length === 1) {
-                return `Completed task (${workspace})`;
-            }
-            if (tasks.length > 1) return `Completed ${tasks.length} tasks (${workspace})`;
-            return `Updated task execution state (${workspace})`;
-        }
-        case 'fix': {
-            const tasks = files.filter((f) => f.path.includes('/tasks/'));
-            if (tasks.length > 1) return `Repaired ${tasks.length} reported defects (${workspace})`;
-            return `Repaired a reported defect (${workspace})`;
-        }
-        case 'simulate': {
-            const areas = files.filter((f) => f.path.includes('/simulations/'));
-            if (areas.length > 1)
-                return `Ran the user scenarios of ${areas.length} areas (${workspace})`;
-            return `Ran the user scenarios (${workspace})`;
-        }
-        case 'rule': {
-            const global = files.some((f) => f.path === `${STATE_DIR_NAME}/RULES.md`);
-            return global
-                ? `Updated global project rules (${workspace})`
-                : `Updated workspace rules (${workspace})`;
-        }
+        case 'task':
+            return taskBullet(workspace, files);
+        case 'run':
+            return runBullet(workspace, files);
+        case 'fix':
+            return fixBullet(workspace, files);
+        case 'simulate':
+            return simulationBullet(workspace, files);
+        case 'rule':
+            return ruleBullet(workspace, files);
         default:
             return `Updated ${workspace} workspace`;
     }
+}
+
+/**
+ * @param {string} workspace
+ * @param {Array<{path: string, status: string}>} files
+ * @returns {string}
+ */
+function specBullet(workspace, files) {
+    const specs = files.filter((f) => f.path.includes('/specifications/'));
+    if (specs.length === 0) {
+        // A rule captured during a spec session changes RULES.md and nothing else.
+        if (files.length > 0 && files.every((f) => f.path.endsWith('RULES.md'))) {
+            return files.some((f) => f.path === `${STATE_DIR_NAME}/RULES.md`)
+                ? `Updated global project rules (${workspace})`
+                : `Updated workspace rules (${workspace})`;
+        }
+        return `Updated spec registry (${workspace})`;
+    }
+    const verb = specs.every((f) => f.status === 'added') ? 'Added' : 'Updated';
+    // Changelog text is user-facing; keep specification identifiers out of it.
+    return specs.length === 1
+        ? `${verb} a specification (${workspace})`
+        : `${verb} ${specs.length} specifications (${workspace})`;
+}
+
+/**
+ * @param {string} workspace
+ * @param {Array<{path: string, status: string}>} files
+ * @returns {string}
+ */
+function taskBullet(workspace, files) {
+    const hasPlan = files.some((f) => f.path.endsWith('PLAN.md'));
+    const hasTasks = files.some((f) => f.path.endsWith('TASKS.md'));
+    if (hasPlan && hasTasks) return `Updated task plan and task index (${workspace})`;
+    if (hasPlan) return `Updated implementation plan (${workspace})`;
+    return `Updated task index (${workspace})`;
+}
+
+/**
+ * @param {string} workspace
+ * @param {Array<{path: string, status: string}>} files
+ * @returns {string}
+ */
+function runBullet(workspace, files) {
+    const tasks = files.filter((f) => f.path.includes('/tasks/'));
+    if (tasks.length === 1) return `Completed task (${workspace})`;
+    if (tasks.length > 1) return `Completed ${tasks.length} tasks (${workspace})`;
+    return `Updated task execution state (${workspace})`;
+}
+
+/**
+ * @param {string} workspace
+ * @param {Array<{path: string, status: string}>} files
+ * @returns {string}
+ */
+function fixBullet(workspace, files) {
+    const tasks = files.filter((f) => f.path.includes('/tasks/'));
+    return tasks.length > 1
+        ? `Repaired ${tasks.length} reported defects (${workspace})`
+        : `Repaired a reported defect (${workspace})`;
+}
+
+/**
+ * @param {string} workspace
+ * @param {Array<{path: string, status: string}>} files
+ * @returns {string}
+ */
+function simulationBullet(workspace, files) {
+    const areas = files.filter((f) => f.path.includes('/simulations/'));
+    return areas.length > 1
+        ? `Ran the user scenarios of ${areas.length} areas (${workspace})`
+        : `Ran the user scenarios (${workspace})`;
+}
+
+/**
+ * @param {string} workspace
+ * @param {Array<{path: string, status: string}>} files
+ * @returns {string}
+ */
+function ruleBullet(workspace, files) {
+    const global = files.some((f) => f.path === `${STATE_DIR_NAME}/RULES.md`);
+    return global
+        ? `Updated global project rules (${workspace})`
+        : `Updated workspace rules (${workspace})`;
 }
 
 module.exports = {

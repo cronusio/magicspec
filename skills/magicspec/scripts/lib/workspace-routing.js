@@ -138,6 +138,60 @@ function specificity(entry) {
 }
 
 /**
+ * The highest-specificity scope entry that matches one path.
+ *
+ * @param {string} file - Project-relative path.
+ * @param {ReturnType<typeof compilePathSet>['entries']} entries - Workspace scope entries.
+ * @returns {number} Highest matching specificity, or -1 when none match.
+ */
+function bestScopeSpecificity(file, entries) {
+    let best = -1;
+    for (const entry of entries) {
+        if (entry.test(file)) best = Math.max(best, specificity(entry));
+    }
+    return best;
+}
+
+/**
+ * Adds a workspace to the owners for a path when its scope has the best score so far.
+ *
+ * @param {{score: number, owners: string[]}} result - Best score and its workspace owners.
+ * @param {string} name - Workspace name.
+ * @param {number} score - Best matching scope score for this workspace.
+ * @returns {void}
+ */
+function addPathOwner(result, name, score) {
+    if (score < 0) return;
+    if (score > result.score) {
+        result.score = score;
+        result.owners = [
+            name,
+        ];
+    } else if (score === result.score) {
+        result.owners.push(name);
+    }
+}
+
+/**
+ * Finds the workspace or tied workspaces that own one path by scope specificity.
+ *
+ * @param {string} file - Project-relative path.
+ * @param {string[]} names - Registered names, in registry order.
+ * @param {Record<string, ReturnType<typeof compilePathSet>>} scopes - Compiled scope per workspace.
+ * @returns {string[]} Matching workspace names in registry order.
+ */
+function ownersOfPath(file, names, scopes) {
+    const best = {
+        score: -1,
+        owners: [],
+    };
+    for (const name of names) {
+        addPathOwner(best, name, bestScopeSpecificity(file, scopes[name].entries));
+    }
+    return best.owners;
+}
+
+/**
  * Matches every path against every workspace's scope. A path belongs to the workspace whose scope
  * entry matches it most specifically; two workspaces matching it equally share it. A workspace
  * with no scope covers no path.
@@ -156,23 +210,7 @@ function matchPaths(names, scopes, paths) {
     );
     const unmatched = [];
     for (const file of paths) {
-        let best = -1;
-        let owners = [];
-        for (const name of names) {
-            let top = -1;
-            for (const entry of scopes[name].entries) {
-                if (entry.test(file)) top = Math.max(top, specificity(entry));
-            }
-            if (top < 0) continue;
-            if (top > best) {
-                best = top;
-                owners = [
-                    name,
-                ];
-            } else if (top === best) {
-                owners.push(name);
-            }
-        }
+        const owners = ownersOfPath(file, names, scopes);
         if (owners.length === 0) unmatched.push(file);
         for (const name of owners) matched[name].push(file);
     }
@@ -436,6 +474,107 @@ function narration(result, names, command, pathCount) {
 }
 
 /**
+ * Selects a workspace and attaches the standard narration to the result.
+ *
+ * @param {object} result - Routing result to update.
+ * @param {string[]} names - Registered names, in registry order.
+ * @param {string|null} command - Routed command, if any.
+ * @param {number} pathCount - Number of distinct request paths.
+ * @param {string|null} workspace - Selected workspace.
+ * @param {string} signal - Routing signal that selected it.
+ * @returns {object} Updated routing result.
+ */
+function decideWorkspace(result, names, command, pathCount, workspace, signal) {
+    result.workspace = workspace;
+    result.signal = signal;
+    result.narration = narration(result, names, command, pathCount);
+    return result;
+}
+
+/**
+ * Resolves the explicit, sole-workspace, location, and topic signals in order.
+ *
+ * @param {object} context - Prepared routing inputs.
+ * @param {object} result - Routing result to update.
+ * @returns {object|null} Resolved result, or null when a later signal must decide.
+ */
+function resolvePrimarySignals(context, result) {
+    const { explicit, names, command, pathCount, matched, designAbs, entries, prose } = context;
+    if (explicit)
+        return decideWorkspace(result, names, command, pathCount, explicit.value, explicit.source);
+    if (names.length === 0) return decideWorkspace(result, names, command, pathCount, null, 'none');
+    if (names.length === 1)
+        return decideWorkspace(result, names, command, pathCount, names[0], 'sole');
+
+    const byLocation = locationWinner(matched, names);
+    if (byLocation)
+        return decideWorkspace(result, names, command, pathCount, byLocation, 'location');
+
+    result.scores = topicScores(designAbs, entries, names, prose);
+    const byTopic = result.scores ? topicWinner(result.scores, names) : null;
+    if (byTopic) return decideWorkspace(result, names, command, pathCount, byTopic, 'topic');
+    return null;
+}
+
+/**
+ * Resolves the work-in-flight signal when exactly one workspace has unfinished work.
+ *
+ * @param {object} result - Routing result to update.
+ * @param {string[]} names - Registered names, in registry order.
+ * @param {string} designAbs - Absolute state folder.
+ * @param {string|null} command - Routed command, if any.
+ * @param {number} pathCount - Number of distinct request paths.
+ * @returns {object|null} Resolved result, or null when the signal is not decisive.
+ */
+function resolveInFlightSignal(result, names, designAbs, command, pathCount) {
+    result.in_flight = names.filter(
+        (name) => collectInFlight(path.join(designAbs, name)).length > 0,
+    );
+    if (result.in_flight.length !== 1) return null;
+    return decideWorkspace(
+        result,
+        names,
+        command,
+        pathCount,
+        result.in_flight[0],
+        'work-in-flight',
+    );
+}
+
+/**
+ * Resolves the configured default workspace when it is registered.
+ *
+ * @param {object} registry - Parsed workspace registry.
+ * @param {object} result - Routing result to update.
+ * @param {string[]} names - Registered names, in registry order.
+ * @param {string|null} command - Routed command, if any.
+ * @param {number} pathCount - Number of distinct request paths.
+ * @returns {object|null} Resolved result, or null when no valid default exists.
+ */
+function resolveDefaultSignal(registry, result, names, command, pathCount) {
+    if (typeof registry.default !== 'string' || !names.includes(registry.default)) return null;
+    return decideWorkspace(result, names, command, pathCount, registry.default, 'default');
+}
+
+/**
+ * Selects the workspace with the highest project-file coverage as the final signal.
+ *
+ * @param {object} result - Routing result to update.
+ * @param {string} root - Absolute project root.
+ * @param {string[]} names - Registered names, in registry order.
+ * @param {Record<string, ReturnType<typeof compilePathSet>>} scopes - Compiled scope per workspace.
+ * @param {string|null} command - Routed command, if any.
+ * @param {number} pathCount - Number of distinct request paths.
+ * @returns {object} Resolved routing result.
+ */
+function resolveCoverageSignal(result, root, names, scopes, command, pathCount) {
+    result.coverage = scopeCoverage(root, names, scopes);
+    const top = Math.max(...names.map((name) => result.coverage[name]));
+    const workspace = names.find((name) => result.coverage[name] === top);
+    return decideWorkspace(result, names, command, pathCount, workspace, 'coverage');
+}
+
+/**
  * Chooses the workspace a command acts on.
  *
  * @param {object} input
@@ -512,39 +651,23 @@ function resolveWorkspace(input) {
         coverage: null,
         narration: null,
     };
-    const decide = (workspace, signal) => {
-        result.workspace = workspace;
-        result.signal = signal;
-        result.narration = narration(result, names, command, named.length);
-        return result;
+    const context = {
+        explicit,
+        names,
+        command,
+        pathCount: named.length,
+        matched,
+        designAbs,
+        entries,
+        prose,
     };
-
-    if (explicit) return decide(explicit.value, explicit.source);
-    if (names.length === 0) return decide(null, 'none');
-    if (names.length === 1) return decide(names[0], 'sole');
-
-    const byLocation = locationWinner(matched, names);
-    if (byLocation) return decide(byLocation, 'location');
-
-    result.scores = topicScores(designAbs, entries, names, prose);
-    const byTopic = result.scores ? topicWinner(result.scores, names) : null;
-    if (byTopic) return decide(byTopic, 'topic');
-
-    result.in_flight = names.filter(
-        (name) => collectInFlight(path.join(designAbs, name)).length > 0,
-    );
-    if (result.in_flight.length === 1) return decide(result.in_flight[0], 'work-in-flight');
-
-    if (typeof registry.default === 'string' && names.includes(registry.default)) {
-        return decide(registry.default, 'default');
-    }
-
-    result.coverage = scopeCoverage(root, names, scopes);
-    const top = Math.max(...names.map((name) => result.coverage[name]));
-    return decide(
-        names.find((name) => result.coverage[name] === top),
-        'coverage',
-    );
+    const primary = resolvePrimarySignals(context, result);
+    if (primary) return primary;
+    const inFlight = resolveInFlightSignal(result, names, designAbs, command, named.length);
+    if (inFlight) return inFlight;
+    const defaultWorkspace = resolveDefaultSignal(registry, result, names, command, named.length);
+    if (defaultWorkspace) return defaultWorkspace;
+    return resolveCoverageSignal(result, root, names, scopes, command, named.length);
 }
 
 module.exports = {

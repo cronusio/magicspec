@@ -201,46 +201,59 @@ function loadCanonicalReferences(baseDesignDir) {
 
     // Also search root .magicspec/ specifications when workspace is nested
     if (baseDesignDir !== STATE_DIR_NAME) {
-        specDirs.push(path.join(STATE_DIR_NAME, 'specifications'));
-
-        // Search sibling workspaces listed in workspace.json
-        const wsJsonPath = path.join(STATE_DIR_NAME, 'workspace.json');
-        if (fs.existsSync(wsJsonPath)) {
-            try {
-                const wsConfig = JSON.parse(fs.readFileSync(wsJsonPath, 'utf8'));
-                const workspaces = wsConfig.workspaces || {};
-                for (const wsName of Object.keys(workspaces)) {
-                    const wsSpecDir = path.join(STATE_DIR_NAME, wsName, 'specifications');
-                    if (!specDirs.includes(wsSpecDir)) {
-                        specDirs.push(wsSpecDir);
-                    }
-                }
-            } catch {
-                // Ignore parse errors
-            }
-        }
+        addRootAndSiblingSpecDirs(specDirs);
     }
 
-    for (const specDir of specDirs) {
-        if (!fs.existsSync(specDir)) continue;
-
-        let files;
-        try {
-            files = fs.readdirSync(specDir).filter((f) => f.endsWith('.md'));
-        } catch {
-            continue;
-        }
-
-        for (const file of files) {
-            const content = fs.readFileSync(path.join(specDir, file), 'utf8');
-            const refs = extractReferencePaths(content);
-            for (const ref of refs) {
-                refMap.set(normalizePath(ref), file);
-            }
-        }
-    }
+    for (const specDir of specDirs) collectSpecReferences(specDir, refMap);
 
     return refMap;
+}
+
+/**
+ * Adds root specifications and sibling workspace specification directories to a search list.
+ *
+ * @param {string[]} specDirs - Specification directories in search order.
+ * @returns {void}
+ */
+function addRootAndSiblingSpecDirs(specDirs) {
+    specDirs.push(path.join(STATE_DIR_NAME, 'specifications'));
+
+    // Search sibling workspaces listed in workspace.json.
+    const wsJsonPath = path.join(STATE_DIR_NAME, 'workspace.json');
+    if (!fs.existsSync(wsJsonPath)) return;
+    try {
+        const wsConfig = JSON.parse(fs.readFileSync(wsJsonPath, 'utf8'));
+        const workspaces = wsConfig.workspaces || {};
+        for (const wsName of Object.keys(workspaces)) {
+            const wsSpecDir = path.join(STATE_DIR_NAME, wsName, 'specifications');
+            if (!specDirs.includes(wsSpecDir)) specDirs.push(wsSpecDir);
+        }
+    } catch {
+        // Ignore parse errors.
+    }
+}
+
+/**
+ * Reads markdown specification files in one directory and adds their canonical references.
+ *
+ * @param {string} specDir - Directory containing specification files.
+ * @param {Map<string, string>} refMap - Reference path to specification filename.
+ * @returns {void}
+ */
+function collectSpecReferences(specDir, refMap) {
+    if (!fs.existsSync(specDir)) return;
+    let files;
+    try {
+        files = fs.readdirSync(specDir).filter((file) => file.endsWith('.md'));
+    } catch {
+        return;
+    }
+    for (const file of files) {
+        const content = fs.readFileSync(path.join(specDir, file), 'utf8');
+        for (const ref of extractReferencePaths(content)) {
+            refMap.set(normalizePath(ref), file);
+        }
+    }
 }
 
 /**
@@ -289,48 +302,71 @@ function checkCoverage(filePath, refMap) {
         };
     }
 
-    // Directory prefix match (e.g., `skills/magicspec/templates/` covers `skills/magicspec/templates/spec.md`)
     for (const [refPath, specFile] of refMap) {
-        // A pattern reference (one definition: `utils.compilePathEntry`) covers what it matches.
-        if (PATH_PATTERN_CHARS.test(refPath)) {
-            if (patternFor(refPath).test(normalized))
-                return {
-                    covered: true,
-                    spec: specFile,
-                };
-            continue;
-        }
-        if (refPath.endsWith('/') && normalized.startsWith(refPath)) {
-            return {
-                covered: true,
-                spec: specFile,
-            };
-        }
-        // Also match if the reference is a directory without trailing slash.
-        // Verify via fs.existsSync + statSync to avoid false positives on
-        // extensionless files (Makefile, Dockerfile, LICENSE).
-        if (
-            !refPath.endsWith('/') &&
-            !path.extname(refPath) &&
-            normalized.startsWith(refPath + '/')
-        ) {
-            try {
-                if (fs.existsSync(refPath) && fs.statSync(refPath).isDirectory()) {
-                    return {
-                        covered: true,
-                        spec: specFile,
-                    };
-                }
-            } catch {
-                // Path doesn't exist or stat fails — skip
-            }
-        }
+        const match = matchCanonicalReference(refPath, normalized, specFile);
+        if (match) return match;
     }
 
     return {
         covered: false,
         spec: null,
     };
+}
+
+/**
+ * Checks one canonical reference against a normalized project path.
+ *
+ * @param {string} refPath - Canonical reference path or pattern.
+ * @param {string} normalized - Normalized file path being checked.
+ * @param {string} specFile - Specification filename owning the reference.
+ * @returns {{covered: true, spec: string}|null} Matching coverage result, or null.
+ */
+function matchCanonicalReference(refPath, normalized, specFile) {
+    if (PATH_PATTERN_CHARS.test(refPath)) {
+        return patternFor(refPath).test(normalized) ? coveredBySpec(specFile) : null;
+    }
+    if (refPath.endsWith('/') && normalized.startsWith(refPath)) return coveredBySpec(specFile);
+    if (!isExtensionlessDirectoryPrefix(refPath, normalized)) return null;
+    return isExistingDirectoryReference(refPath) ? coveredBySpec(specFile) : null;
+}
+
+/**
+ * Creates the result for a path covered by a specification.
+ *
+ * @param {string} specFile - Specification filename owning the reference.
+ * @returns {{covered: true, spec: string}} Coverage result.
+ */
+function coveredBySpec(specFile) {
+    return {
+        covered: true,
+        spec: specFile,
+    };
+}
+
+/**
+ * Checks whether an extensionless reference prefixes a descendant path.
+ *
+ * @param {string} refPath - Canonical reference path.
+ * @param {string} normalized - Normalized file path being checked.
+ * @returns {boolean} Whether the reference could identify a directory.
+ */
+function isExtensionlessDirectoryPrefix(refPath, normalized) {
+    return !refPath.endsWith('/') && !path.extname(refPath) && normalized.startsWith(refPath + '/');
+}
+
+/**
+ * Checks whether an extensionless path currently exists as a directory.
+ *
+ * @param {string} refPath - Candidate directory path.
+ * @returns {boolean} Whether the existing path is a directory.
+ */
+function isExistingDirectoryReference(refPath) {
+    try {
+        return fs.existsSync(refPath) && fs.statSync(refPath).isDirectory();
+    } catch {
+        // The path disappeared or stat failed; do not infer directory coverage.
+        return false;
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -366,46 +402,24 @@ function resolveScanDirs() {
 }
 
 /**
- * Scan source files for rationale-bearing comments.
+ * Collects source files selected by the configured paths and records unmatched patterns.
  *
- * @param {string[]} scanDirs - Directories to scan.
- * @param {Map<string, string>} refMap - Canonical reference map.
- * @returns {{ rationale: object[], shadow_logic: object[], summary: object, warnings: object[] }}
+ * @param {string[]} scanDirs - Directories or patterns to scan.
+ * @param {function(string): boolean} isIgnored - Gitignore predicate.
+ * @param {Array<{type: string, message: string, fix: string}>} warnings - Warnings to extend.
+ * @returns {string[]} Unique absolute file paths in scope order.
  */
-function scan(scanDirs, refMap) {
-    /** @type {object[]} */
-    const rationale = [];
-
-    /** @type {Map<string, { count: number, markers: Set<string> }>} */
-    const shadowFiles = new Map();
-
-    /** @type {Map<string, number>} */
-    const markerDist = new Map();
-
-    const filesWithRationale = new Set();
-
-    // Collect all source files, honoring .gitignore (Invariant 7: Gitignore Safety)
-    const isIgnored = loadGitignore('.');
+function collectScopedFiles(scanDirs, isIgnored, warnings) {
     const collected = new Set();
-    /** @type {Array<{type: string, message: string, fix: string}>} */
-    const warnings = [];
-    /** The whole project, walked once and only when a scope entry is not a plain existing path. */
+    /** The project is walked once only when a scope entry is not a plain existing path. */
     let wholeProject = null;
     for (const dir of scanDirs) {
         const entry = compilePathEntry(dir);
-        // A plain folder or file that exists is read where it is: no need to walk the project.
-        if (!entry.isPattern && fs.existsSync(dir)) {
-            if (fs.statSync(dir).isDirectory()) {
-                for (const f of collectSourceFiles(dir, isIgnored, [])) collected.add(f);
-            } else if (SOURCE_EXTENSIONS.has(path.extname(dir).toLowerCase())) {
-                collected.add(path.resolve(dir));
-            }
-            continue;
-        }
-        // Anything else is matched against the project's files, one definition for what an entry means.
+        if (addExistingScopeFiles(dir, entry, isIgnored, collected)) continue;
+
         wholeProject = wholeProject || collectSourceFiles('.', isIgnored, []);
-        const hits = wholeProject.filter((abs) =>
-            entry.test(normalizePath(path.relative('.', abs))),
+        const hits = wholeProject.filter((absolutePath) =>
+            entry.test(normalizePath(path.relative('.', absolutePath))),
         );
         if (hits.length === 0) {
             warnings.push({
@@ -414,63 +428,129 @@ function scan(scanDirs, refMap) {
                 fix: 'Correct the entry in workspace.json (a folder, a file, or a pattern with * and **).',
             });
         }
-        for (const f of hits) collected.add(f);
+        for (const file of hits) collected.add(file);
     }
-    const allFiles = [
+    return [
         ...collected,
     ];
+}
 
-    for (const absPath of allFiles) {
-        const relPath = normalizePath(path.relative('.', absPath));
-        const ext = path.extname(absPath).toLowerCase();
-        const pattern = buildPattern(ext);
+/**
+ * Adds files from an existing literal scope entry, if it is not a pattern.
+ *
+ * @param {string} dir - Scope entry.
+ * @param {ReturnType<typeof compilePathEntry>} entry - Compiled scope entry.
+ * @param {function(string): boolean} isIgnored - Gitignore predicate.
+ * @param {Set<string>} collected - File paths to extend.
+ * @returns {boolean} Whether the literal entry was handled.
+ */
+function addExistingScopeFiles(dir, entry, isIgnored, collected) {
+    if (entry.isPattern || !fs.existsSync(dir)) return false;
+    if (fs.statSync(dir).isDirectory()) {
+        for (const file of collectSourceFiles(dir, isIgnored, [])) collected.add(file);
+    } else if (SOURCE_EXTENSIONS.has(path.extname(dir).toLowerCase())) {
+        collected.add(path.resolve(dir));
+    }
+    return true;
+}
 
-        let content;
-        try {
-            content = fs.readFileSync(absPath, 'utf8');
-        } catch {
-            continue;
-        }
+/**
+ * Records one rationale marker and its coverage side effects.
+ *
+ * @param {string} relPath - Project-relative source path.
+ * @param {number} line - One-based source line.
+ * @param {string} marker - Upper-case marker name.
+ * @param {string} text - Marker text.
+ * @param {Map<string, string>} refMap - Canonical reference map.
+ * @param {object[]} rationale - Findings to extend.
+ * @param {Set<string>} filesWithRationale - Source files with findings.
+ * @param {Map<string, number>} markerDist - Marker counts.
+ * @param {Map<string, {count: number, markers: Set<string>}>} shadowFiles - Uncovered findings by file.
+ * @returns {void}
+ */
+function recordRationaleMarker(
+    relPath,
+    line,
+    marker,
+    text,
+    refMap,
+    rationale,
+    filesWithRationale,
+    markerDist,
+    shadowFiles,
+) {
+    const { covered, spec } = checkCoverage(relPath, refMap);
+    rationale.push({
+        file: relPath,
+        line,
+        marker,
+        text,
+        covered,
+        spec,
+    });
+    filesWithRationale.add(relPath);
+    markerDist.set(marker, (markerDist.get(marker) || 0) + 1);
+    if (covered) return;
+    if (!shadowFiles.has(relPath)) {
+        shadowFiles.set(relPath, {
+            count: 0,
+            markers: new Set(),
+        });
+    }
+    const entry = shadowFiles.get(relPath);
+    entry.count++;
+    entry.markers.add(marker);
+}
 
-        const lines = content.split(/\r?\n/);
-        for (let i = 0; i < lines.length; i++) {
-            const match = lines[i].match(pattern);
-            if (!match) continue;
-
-            const marker = match[1].toUpperCase();
-            const text = match[2].trim();
-            const { covered, spec } = checkCoverage(relPath, refMap);
-
-            rationale.push({
-                file: relPath,
-                line: i + 1,
-                marker,
-                text,
-                covered,
-                spec,
-            });
-
-            filesWithRationale.add(relPath);
-            markerDist.set(marker, (markerDist.get(marker) || 0) + 1);
-
-            if (!covered) {
-                if (!shadowFiles.has(relPath)) {
-                    shadowFiles.set(relPath, {
-                        count: 0,
-                        markers: new Set(),
-                    });
-                }
-                const entry = shadowFiles.get(relPath);
-                entry.count++;
-                entry.markers.add(marker);
-            }
-        }
+/**
+ * Reads and scans one source file for rationale marker comments.
+ *
+ * @param {string} absPath - Absolute source path.
+ * @param {Map<string, string>} refMap - Canonical reference map.
+ * @param {object[]} rationale - Findings to extend.
+ * @param {Set<string>} filesWithRationale - Source files with findings.
+ * @param {Map<string, number>} markerDist - Marker counts.
+ * @param {Map<string, {count: number, markers: Set<string>}>} shadowFiles - Uncovered findings by file.
+ * @returns {void}
+ */
+function scanSourceFile(absPath, refMap, rationale, filesWithRationale, markerDist, shadowFiles) {
+    let content;
+    try {
+        content = fs.readFileSync(absPath, 'utf8');
+    } catch {
+        return;
     }
 
-    // Build shadow_logic array
-    const shadow_logic = [];
+    const relPath = normalizePath(path.relative('.', absPath));
+    const pattern = buildPattern(path.extname(absPath).toLowerCase());
+    const lines = content.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+        const match = lines[i].match(pattern);
+        if (!match) continue;
+        recordRationaleMarker(
+            relPath,
+            i + 1,
+            match[1].toUpperCase(),
+            match[2].trim(),
+            refMap,
+            rationale,
+            filesWithRationale,
+            markerDist,
+            shadowFiles,
+        );
+    }
+}
+
+/**
+ * Builds the uncovered-file summary in first-seen order.
+ *
+ * @param {Map<string, {count: number, markers: Set<string>}>} shadowFiles - Uncovered findings by file.
+ * @returns {object[]} Shadow-logic entries.
+ */
+function buildShadowLogic(shadowFiles) {
+    const shadowLogic = [];
     for (const [file, info] of shadowFiles) {
-        shadow_logic.push({
+        shadowLogic.push({
             file,
             count: info.count,
             markers: [
@@ -479,10 +559,21 @@ function scan(scanDirs, refMap) {
             suggestion: 'Consider creating a specification to formalize these design decisions',
         });
     }
+    return shadowLogic;
+}
 
-    // Build summary
-    const coveredCount = rationale.filter((r) => r.covered).length;
-    const summary = {
+/**
+ * Builds the rationale totals and marker distribution.
+ *
+ * @param {object[]} rationale - All rationale findings.
+ * @param {Set<string>} filesWithRationale - Source files with findings.
+ * @param {Map<string, {count: number, markers: Set<string>}>} shadowFiles - Uncovered findings by file.
+ * @param {Map<string, number>} markerDist - Marker counts.
+ * @returns {object} Summary values for the report.
+ */
+function buildRationaleSummary(rationale, filesWithRationale, shadowFiles, markerDist) {
+    const coveredCount = rationale.filter((finding) => finding.covered).length;
+    return {
         total_rationale: rationale.length,
         covered_rationale: coveredCount,
         shadow_rationale: rationale.length - coveredCount,
@@ -494,6 +585,32 @@ function scan(scanDirs, refMap) {
             ].sort((a, b) => b[1] - a[1]),
         ),
     };
+}
+
+/**
+ * Scan source files for rationale-bearing comments.
+ *
+ * @param {string[]} scanDirs - Directories to scan.
+ * @param {Map<string, string>} refMap - Canonical reference map.
+ * @returns {{ rationale: object[], shadow_logic: object[], summary: object, warnings: object[] }}
+ */
+function scan(scanDirs, refMap) {
+    /** @type {object[]} */
+    const rationale = [];
+    /** @type {Map<string, { count: number, markers: Set<string> }>} */
+    const shadowFiles = new Map();
+    /** @type {Map<string, number>} */
+    const markerDist = new Map();
+    const filesWithRationale = new Set();
+    const isIgnored = loadGitignore('.');
+    /** @type {Array<{type: string, message: string, fix: string}>} */
+    const warnings = [];
+    const files = collectScopedFiles(scanDirs, isIgnored, warnings);
+    for (const absPath of files) {
+        scanSourceFile(absPath, refMap, rationale, filesWithRationale, markerDist, shadowFiles);
+    }
+    const shadow_logic = buildShadowLogic(shadowFiles);
+    const summary = buildRationaleSummary(rationale, filesWithRationale, shadowFiles, markerDist);
 
     return {
         rationale,

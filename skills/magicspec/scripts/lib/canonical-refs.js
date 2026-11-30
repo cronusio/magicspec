@@ -119,38 +119,71 @@ function parseCanonicalRefs(content) {
 }
 
 /**
+ * Finds the path column index in a table header, or -1 when it has no Path column.
+ *
+ * @param {string[]} cells - Header cells.
+ * @returns {number} Index of the Path column, or -1.
+ */
+function pathHeaderColumn(cells) {
+    return cells.findIndex((cell) => /^Path$/i.test(cell));
+}
+
+/**
+ * Selects the body rows and path column for a table with an optional separator.
+ *
+ * @param {string[]} rows - Consecutive table rows.
+ * @returns {{body: string[], pathCol: number}} Table body and path-column index.
+ */
+function tableBodyAndPathColumn(rows) {
+    const separator = rows.findIndex(isSeparatorRow);
+    let pathCol = 0;
+    let body = rows;
+    if (separator !== -1) {
+        body = rows.slice(separator + 1);
+        if (separator > 0) {
+            const index = pathHeaderColumn(splitRow(rows[separator - 1]));
+            if (index !== -1) pathCol = index;
+        }
+    } else {
+        // A table without a separator still treats an initial Path row as its header.
+        const index = pathHeaderColumn(splitRow(rows[0]));
+        if (index !== -1) {
+            pathCol = index;
+            body = rows.slice(1);
+        }
+    }
+    return {
+        body,
+        pathCol,
+    };
+}
+
+/**
+ * Normalizes and appends the references from one table cell.
+ *
+ * @param {string[]} out - Collected references to extend.
+ * @param {string|undefined} cell - Path cell, if present.
+ * @returns {void}
+ */
+function appendPathCellReferences(out, cell) {
+    if (!cell) return;
+    for (const ref of splitPathCell(cell)) {
+        const normalized = normalizePath(ref);
+        if (normalized) out.push(normalized);
+    }
+}
+
+/**
  * Reads one table: its header names the path column, its body rows hold the references.
  *
  * @param {string[]} rows - Consecutive table rows.
  * @returns {string[]} Normalized references.
  */
 function readTable(rows) {
-    const sep = rows.findIndex(isSeparatorRow);
-    const isPathHeader = (cells) => cells.findIndex((c) => /^Path$/i.test(c));
-    let pathCol = 0;
-    let body = rows;
-    if (sep !== -1) {
-        body = rows.slice(sep + 1);
-        if (sep > 0) {
-            const idx = isPathHeader(splitRow(rows[sep - 1]));
-            if (idx !== -1) pathCol = idx;
-        }
-    } else {
-        // A table written without its separator row: a first row naming `Path` is still the header.
-        const idx = isPathHeader(splitRow(rows[0]));
-        if (idx !== -1) {
-            pathCol = idx;
-            body = rows.slice(1);
-        }
-    }
+    const { body, pathCol } = tableBodyAndPathColumn(rows);
     const out = [];
     for (const row of body) {
-        const cell = splitRow(row)[pathCol];
-        if (!cell) continue;
-        for (const ref of splitPathCell(cell)) {
-            const normalized = normalizePath(ref);
-            if (normalized) out.push(normalized);
-        }
+        appendPathCellReferences(out, splitRow(row)[pathCol]);
     }
     return out;
 }

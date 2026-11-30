@@ -502,45 +502,88 @@ module.exports = () => {
         }
     });
 
-    // Blanks the comments of a JavaScript source, keeping string and template
-    // literals intact, so a scan can tell a path the code builds from a path a
-    // comment mentions. Quotes are tracked per line: a regular-expression literal
-    // holding a quote character must not swallow the lines after it.
+    /**
+     * @param {string} line - One source line.
+     * @param {number} index - Character offset.
+     * @returns {boolean} Whether a block comment ends at this offset.
+     */
+    const closesBlockComment = (line, index) => line[index] === '*' && line[index + 1] === '/';
+
+    /**
+     * @param {string} line - One source line.
+     * @param {number} index - Character offset.
+     * @param {string} quote - Active quote character.
+     * @returns {{ text: string, quote: string|null, escaped: boolean }}
+     */
+    const quotedCharacter = (line, index, quote) => {
+        const ch = line[index];
+        const escaped = ch === '\\';
+        return {
+            text: ch + (escaped ? (line[index + 1] ?? '') : ''),
+            quote: !escaped && ch === quote ? null : quote,
+            escaped,
+        };
+    };
+
+    /**
+     * @param {string} line - One source line.
+     * @param {number} index - Character offset.
+     * @param {string} marker - Comment marker.
+     * @returns {boolean} Whether the marker starts at this offset.
+     */
+    const startsWithMarker = (line, index, marker) =>
+        line[index] === marker[0] && line[index + 1] === marker[1];
+
+    /**
+     * @param {string} line - One source line.
+     * @param {{ inBlock: boolean }} state - Block-comment state shared across lines.
+     * @returns {string} Line text with comments omitted.
+     */
+    function stripCommentsFromLine(line, state) {
+        let out = '';
+        let quote = null;
+        for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (state.inBlock) {
+                const closes = closesBlockComment(line, i);
+                state.inBlock = !closes;
+                i += Number(closes);
+                continue;
+            }
+            if (quote) {
+                const parsed = quotedCharacter(line, i, quote);
+                out += parsed.text;
+                quote = parsed.quote;
+                i += Number(parsed.escaped);
+                continue;
+            }
+            if (startsWithMarker(line, i, '//')) break;
+            if (startsWithMarker(line, i, '/*')) {
+                state.inBlock = true;
+                i++;
+                continue;
+            }
+            if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+            out += ch;
+        }
+        return out;
+    }
+
+    /**
+     * Blanks JavaScript comments while preserving string and template literals.
+     * Quotes are tracked per line so a quote-like character in a regular-expression literal does
+     * not swallow the lines after it.
+     *
+     * @param {string} source - JavaScript source text to scan.
+     * @returns {string} Source text with comments omitted.
+     */
     const withoutComments = (source) => {
-        let inBlock = false;
+        const state = {
+            inBlock: false,
+        };
         return source
             .split('\n')
-            .map((line) => {
-                let out = '';
-                let quote = null;
-                for (let i = 0; i < line.length; i++) {
-                    const ch = line[i];
-                    const next = line[i + 1];
-                    if (inBlock) {
-                        if (ch === '*' && next === '/') {
-                            inBlock = false;
-                            i++;
-                        }
-                    } else if (quote) {
-                        out += ch;
-                        if (ch === '\\') {
-                            out += next ?? '';
-                            i++;
-                        } else if (ch === quote) {
-                            quote = null;
-                        }
-                    } else if (ch === '/' && next === '/') {
-                        break;
-                    } else if (ch === '/' && next === '*') {
-                        inBlock = true;
-                        i++;
-                    } else {
-                        if (ch === "'" || ch === '"' || ch === '`') quote = ch;
-                        out += ch;
-                    }
-                }
-                return out;
-            })
+            .map((line) => stripCommentsFromLine(line, state))
             .join('\n');
     };
 

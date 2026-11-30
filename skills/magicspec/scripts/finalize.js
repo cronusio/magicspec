@@ -482,129 +482,163 @@ function isTaskExcluded(content, taskId) {
 function classifyPlanState(wsDir) {
     try {
         const tasks = fs.readFileSync(path.join(wsDir, 'TASKS.md'), 'utf8');
-
-        // The first open task that is excluded from an agent-executable
-        // recommendation, across every tier. An item whose checklist line is
-        // written `- [!]` excludes itself (lib/checklist.js): the line is an
-        // unfinished task that declares itself blocked, so it is neither
-        // recommended nor invisible. Reading it as neither open nor done let
-        // a phase holding only such lines fall through to the registry
-        // fallback below, which recommends continuing the phase — a
-        // recommendation that can only stall.
-        let firstExcludedTask = null;
-
-        // 1. Inline checkboxes in TASKS.md (legacy / flat format).
-        for (const line of tasks.split(/\r?\n/)) {
-            const inlineOpen = parseOpenTask(line);
-            if (!inlineOpen) continue;
-            if (inlineOpen.blocked) {
-                firstExcludedTask = firstExcludedTask || inlineOpen.id;
-                continue;
-            }
-            return {
-                kind: 'inline-open',
-                id: inlineOpen.id,
-                title: inlineOpen.title,
-            };
-        }
-
-        // 2. Phase files — canonical two-level format (tasks/phase-N.md,
-        //    track splits included). listPhaseFiles owns both the name shape
-        //    and the ordering, so this lookup cannot come to disagree with
-        //    archival about which files are phase workbooks.
-        const tasksDir = path.join(wsDir, 'tasks');
-        if (fs.existsSync(tasksDir)) {
-            const phaseFiles = listPhaseFiles(tasksDir);
-            // SH-1: stripped once per phase file, before any checklist or
-            // Detailed Tracking scan runs against it — a Notes block quoting
-            // checkbox syntax must not be read as a task in force, and the
-            // per-item scan below (unlike the old single-match lookup)
-            // widens that exposure by examining every line, not only the
-            // first (SH-1/SH-5).
-            for (const { file, number } of phaseFiles) {
-                const rawContent = fs.readFileSync(path.join(tasksDir, file), 'utf8');
-                const content = stripQuoted(rawContent);
-                const phaseNo = String(number);
-                const anyOpen = content.match(OPEN_TASK_RE);
-                if (!anyOpen) continue;
-                // Blocked is not Done, so a blocked phase still has open
-                // checklist lines — matching one is not licence to recommend it.
-                // Dispatching a resuming session into the very blocker the same
-                // STATE.md records would make the file contradict itself.
-                if (isPhaseBlocked(content, tasks, phaseNo)) {
-                    return {
-                        kind: 'blocked-phase',
-                        id: anyOpen[2],
-                    };
-                }
-                // The phase itself is not Blocked, but the first-matched line
-                // alone is still not licence to recommend it: that exact
-                // task's own Detailed Tracking entry may independently mark
-                // it Blocked or Assignment: User (SC-2.1(c)). Scan every open
-                // item in the phase, not only the first.
-                //
-                // The detector reads `content` (stripQuoted'd, SH-1) so a
-                // quoted checkbox in prose is never read as a real task line.
-                // The display title must NOT come from that same stripped
-                // text, though — a title routinely carries a backticked file
-                // name, and stripQuoted blanks matched characters rather than
-                // removing them. It preserves *line count*, not intra-line
-                // offsets, so the title is recovered by re-matching the same
-                // line *index* against the raw source, not a character
-                // offset (field-observed: this exact loop, one line earlier
-                // in its own history, shipped a title-stripping regression).
-                const strippedLines = content.split(/\r?\n/);
-                const rawLines = rawContent.split(/\r?\n/);
-                for (let i = 0; i < strippedLines.length; i++) {
-                    const openTask = parseOpenTask(strippedLines[i]);
-                    if (!openTask) continue;
-                    if (openTask.blocked || isTaskExcluded(content, openTask.id)) {
-                        firstExcludedTask = firstExcludedTask || openTask.id;
-                        continue;
-                    }
-                    const rawTask = parseOpenTask(rawLines[i] ?? '');
-                    const title = rawTask ? rawTask.title : openTask.title;
-                    return {
-                        kind: 'actionable',
-                        id: openTask.id,
-                        title,
-                    };
-                }
-                // Every open item in this phase file was excluded — keep
-                // scanning subsequent phase files before giving up.
-            }
-        }
-
-        if (firstExcludedTask) {
-            // At least one open task exists, but every one found across the
-            // inline list and every phase file is Blocked or Assignment: User.
-            // The plan is not complete — tasks remain — so this must not fall
-            // through to the plan-complete branch below (tier 3), and must not
-            // name the excluded task as /magicspec run-executable.
+        const inline = findInlinePlanTask(tasks);
+        if (inline.state) return inline.state;
+        const phases = findPhasePlanTask(wsDir, tasks, inline.excludedTask);
+        if (phases.state) return phases.state;
+        if (phases.excludedTask)
             return {
                 kind: 'all-excluded',
-                id: firstExcludedTask,
+                id: phases.excludedTask,
             };
-        }
-
-        // 3. Registry table fallback — non-Done phase means work remains.
-        const activePhase = tasks.match(
-            /\| \[Phase (\d+)\]\([^)]+\) \|[^|]+\| `(?!Done)([^`]+)` \|/,
-        );
-        if (activePhase)
-            return {
-                kind: 'registry-open',
-                phase: activePhase[1],
-            };
-
-        return {
-            kind: 'complete',
-        };
+        return classifyRegistryPlanState(tasks);
     } catch {
         return {
             kind: 'unreadable',
         };
     }
+}
+
+/**
+ * Finds the first inline task that can be recommended and remembers excluded work.
+ *
+ * @param {string} tasks - TASKS.md contents.
+ * @returns {{state: Object|null, excludedTask: string|null}}
+ */
+function findInlinePlanTask(tasks) {
+    let excludedTask = null;
+    for (const line of tasks.split(/\r?\n/)) {
+        const task = parseOpenTask(line);
+        if (!task) continue;
+        if (task.blocked) {
+            excludedTask = excludedTask || task.id;
+            continue;
+        }
+        return {
+            state: {
+                kind: 'inline-open',
+                id: task.id,
+                title: task.title,
+            },
+            excludedTask,
+        };
+    }
+    return {
+        state: null,
+        excludedTask,
+    };
+}
+
+/**
+ * Finds actionable work in canonical phase files, retaining the first excluded task.
+ *
+ * @param {string} wsDir - Workspace design directory.
+ * @param {string} tasks - TASKS.md contents.
+ * @param {string|null} excludedTask - First excluded inline task, if any.
+ * @returns {{state: Object|null, excludedTask: string|null}}
+ */
+function findPhasePlanTask(wsDir, tasks, excludedTask) {
+    const tasksDir = path.join(wsDir, 'tasks');
+    if (!fs.existsSync(tasksDir))
+        return {
+            state: null,
+            excludedTask,
+        };
+    for (const { file, number } of listPhaseFiles(tasksDir)) {
+        const result = classifyPhaseFile(tasksDir, file, String(number), tasks);
+        excludedTask = excludedTask || result.excludedTask;
+        if (result.state)
+            return {
+                state: result.state,
+                excludedTask,
+            };
+    }
+    return {
+        state: null,
+        excludedTask,
+    };
+}
+
+/**
+ * Classifies open work in one phase workbook.
+ *
+ * @param {string} tasksDir - Phase workbook directory.
+ * @param {string} file - Phase filename.
+ * @param {string} phaseNo - Phase number.
+ * @param {string} tasks - TASKS.md registry contents.
+ * @returns {{state: Object|null, excludedTask: string|null}}
+ */
+function classifyPhaseFile(tasksDir, file, phaseNo, tasks) {
+    const rawContent = fs.readFileSync(path.join(tasksDir, file), 'utf8');
+    const content = stripQuoted(rawContent);
+    const anyOpen = content.match(OPEN_TASK_RE);
+    if (!anyOpen)
+        return {
+            state: null,
+            excludedTask: null,
+        };
+    if (isPhaseBlocked(content, tasks, phaseNo)) {
+        return {
+            state: {
+                kind: 'blocked-phase',
+                id: anyOpen[2],
+            },
+            excludedTask: null,
+        };
+    }
+    return findActionablePhaseTask(content, rawContent);
+}
+
+/**
+ * Scans a phase workbook for an open task not assigned to a user or blocker.
+ *
+ * @param {string} content - Quote-stripped phase source.
+ * @param {string} rawContent - Original phase source for display titles.
+ * @returns {{state: Object|null, excludedTask: string|null}}
+ */
+function findActionablePhaseTask(content, rawContent) {
+    let excludedTask = null;
+    const strippedLines = content.split(/\r?\n/);
+    const rawLines = rawContent.split(/\r?\n/);
+    for (let i = 0; i < strippedLines.length; i++) {
+        const task = parseOpenTask(strippedLines[i]);
+        if (!task) continue;
+        if (task.blocked || isTaskExcluded(content, task.id)) {
+            excludedTask = excludedTask || task.id;
+            continue;
+        }
+        const rawTask = parseOpenTask(rawLines[i] ?? '');
+        return {
+            state: {
+                kind: 'actionable',
+                id: task.id,
+                title: rawTask ? rawTask.title : task.title,
+            },
+            excludedTask,
+        };
+    }
+    return {
+        state: null,
+        excludedTask,
+    };
+}
+
+/**
+ * Uses the registry table when no inline or phase-file task remains.
+ *
+ * @param {string} tasks - TASKS.md contents.
+ * @returns {Object} Plan classification.
+ */
+function classifyRegistryPlanState(tasks) {
+    const activePhase = tasks.match(/\| \[Phase (\d+)\]\([^)]+\) \|[^|]+\| `(?!Done)([^`]+)` \|/);
+    return activePhase
+        ? {
+              kind: 'registry-open',
+              phase: activePhase[1],
+          }
+        : {
+              kind: 'complete',
+          };
 }
 
 /**
@@ -623,20 +657,28 @@ function classifyPlanState(wsDir) {
  * @returns {string}
  */
 function synthesizeNextAction(workflow, workspace, wsDir, classified) {
+    const earlyAction = earlyWorkflowNextAction(workflow, workspace, wsDir);
+    if (earlyAction) return earlyAction;
+    return planStateNextAction(workspace, wsDir, classified || classifyPlanState(wsDir));
+}
+
+/**
+ * Resolves workflow-specific handoffs that precede plan-state recommendations.
+ *
+ * @param {string} workflow
+ * @param {string} workspace
+ * @param {string} wsDir
+ * @returns {string|null}
+ */
+function earlyWorkflowNextAction(workflow, workspace, wsDir) {
     // spec/rule changes require (re)planning before execution — the plan must
     // absorb the amended specs/rules first (pipeline order).
     // A finding a decomposition or a run handed back is the next step until the plan is rewritten.
     const directive = pendingDirective(wsDir);
     if (directive) return `Run /magicspec plan ${workspace} \x22${directive}\x22`;
 
-    // A simulation that left failed or inconclusive steps in the scenario files hands them to `fix`.
-    if (workflow === 'simulate') {
-        const open = readSimulationFindings(wsDir).length;
-        if (open > 0) {
-            return `Run /magicspec fix ${workspace} to repair ${open} simulation finding${open === 1 ? '' : 's'}`;
-        }
-    }
-
+    const simulationAction = simulationNextAction(workflow, workspace, wsDir);
+    if (simulationAction) return simulationAction;
     if (workflow === 'spec') return `Run /magicspec plan ${workspace} to update the plan`;
     if (workflow === 'rule')
         return `Run /magicspec plan ${workspace} to revalidate the plan against amended rules`;
@@ -651,9 +693,34 @@ function synthesizeNextAction(workflow, workspace, wsDir, classified) {
         const behind = ledgerAfterPlan(wsDir);
         if (behind) return behind.replace('{ws}', workspace);
     }
+    return null;
+}
 
+/**
+ * Resolves any unresolved simulation findings before plan state is considered.
+ *
+ * @param {string} workflow
+ * @param {string} workspace
+ * @param {string} wsDir
+ * @returns {string|null}
+ */
+function simulationNextAction(workflow, workspace, wsDir) {
+    if (workflow !== 'simulate') return null;
+    const open = readSimulationFindings(wsDir).length;
+    if (open === 0) return null;
+    return `Run /magicspec fix ${workspace} to repair ${open} simulation finding${open === 1 ? '' : 's'}`;
+}
+
+/**
+ * Maps a classified plan state to the corresponding user-facing next step.
+ *
+ * @param {string} workspace
+ * @param {string} wsDir
+ * @param {Object} plan
+ * @returns {string}
+ */
+function planStateNextAction(workspace, wsDir, plan) {
     // task/run: derive the next step from the actual plan state (SC-2.1).
-    const plan = classified || classifyPlanState(wsDir);
     // A plan with nothing left to execute has one way forward, from either workflow: `/magicspec
     // run` would only Stall, so `task.md` Step 8 hands nothing to it and `run.md` Select (*Stalled*)
     // sends the user to `/magicspec task`, which surfaces whatever the blocker needs.
@@ -1104,6 +1171,25 @@ function describeChangeCounts(total, whitelisted) {
  * @param {Object} ctx
  */
 function emitSuccess(ctx) {
+    const lines = successHeaderLines(ctx);
+    appendChangedArtifacts(lines, ctx.files, ctx.omitted === undefined ? 0 : ctx.omitted);
+    appendArchivedPhases(lines, ctx.archivedPhases);
+
+    // Diagnostics digest and next step render once, from emitTail() — never
+    // here (that split is what keeps their order identical to the skip
+    // path's). The trailing blank line is kept so emitTail()'s own leading
+    // blank still produces a gap at the boundary.
+    lines.push(``);
+    process.stdout.write(lines.join('\n'));
+}
+
+/**
+ * Builds the summary table lines for the finalization result.
+ *
+ * @param {Object} ctx
+ * @returns {string[]}
+ */
+function successHeaderLines(ctx) {
     const {
         workflow,
         workspace,
@@ -1114,11 +1200,9 @@ function emitSuccess(ctx) {
         whitelistCount,
         gitAvailable,
         changelogResult,
-        archivedPhases,
         stateResult,
         diagnosticsCount,
     } = ctx;
-
     const lines = [
         `✅ Finalization complete`,
         ``,
@@ -1129,45 +1213,77 @@ function emitSuccess(ctx) {
         `| Project version | ${previous} → ${next} |`,
         `| Detected changes | ${describeChangeCounts(files.length + omitted, whitelistCount)} |`,
     ];
-
-    if (changelogResult) {
-        const clStatus = changelogResult.deduped
-            ? `skipped (duplicate — run 'release-changelog' to rotate [Unreleased])`
-            : changelogResult.formatWarning
-              ? 'prepended with warning (non-standard format)'
-              : `appended to [Unreleased] § ${changelogResult.category}`;
-        lines.push(`| CHANGELOG | ${clStatus} |`);
-    }
-
+    appendChangelogStatus(lines, changelogResult);
     lines.push(`| Git mode | ${gitAvailable ? 'git diff' : 'snapshot fallback'} |`);
-    if (stateResult) {
-        const stateStatus = stateResult.updated
-            ? `updated (SC-2) — ${CHECKPOINT_CLAIM}`
-            : stateResult.dryRun
-              ? 'dry-run preview'
-              : 'skipped (warning above)';
-        lines.push(`| ${stateFileOf(stateResult)} | ${stateStatus} |`);
-    }
-    // DG-7: a row that renders on every invocation regardless of content is a
-    // row nobody reads — present only when there is something to report.
-    if (diagnosticsCount && diagnosticsCount.total > 0) {
-        const parts = [];
-        if (diagnosticsCount.error > 0)
-            parts.push(`${diagnosticsCount.error} error${diagnosticsCount.error !== 1 ? 's' : ''}`);
-        if (diagnosticsCount.warning > 0)
-            parts.push(
-                `${diagnosticsCount.warning} warning${diagnosticsCount.warning !== 1 ? 's' : ''}`,
-            );
-        if (diagnosticsCount.fix > 0)
-            parts.push(`${diagnosticsCount.fix} fix${diagnosticsCount.fix !== 1 ? 'es' : ''}`);
-        lines.push(
-            `| Diagnostics | ${diagnosticsCount.total} finding(s): ${parts.join(', ')} — see below |`,
-        );
-    }
+    appendStateStatus(lines, stateResult);
+    appendDiagnosticsStatus(lines, diagnosticsCount);
     lines.push(``);
     lines.push(`### Changed artifacts`);
     lines.push(``);
+    return lines;
+}
 
+/**
+ * Appends the CHANGELOG status row when the finalization attempted a write.
+ *
+ * @param {string[]} lines
+ * @param {Object|null} result
+ * @returns {void}
+ */
+function appendChangelogStatus(lines, result) {
+    if (!result) return;
+    const status = result.deduped
+        ? `skipped (duplicate — run 'release-changelog' to rotate [Unreleased])`
+        : result.formatWarning
+          ? 'prepended with warning (non-standard format)'
+          : `appended to [Unreleased] § ${result.category}`;
+    lines.push(`| CHANGELOG | ${status} |`);
+}
+
+/**
+ * Appends the state update row when session state was part of finalization.
+ *
+ * @param {string[]} lines
+ * @param {Object|null} result
+ * @returns {void}
+ */
+function appendStateStatus(lines, result) {
+    if (!result) return;
+    const status = result.updated
+        ? `updated (SC-2) — ${CHECKPOINT_CLAIM}`
+        : result.dryRun
+          ? 'dry-run preview'
+          : 'skipped (warning above)';
+    lines.push(`| ${stateFileOf(result)} | ${status} |`);
+}
+
+/**
+ * Appends the diagnostics row only when at least one finding exists.
+ *
+ * @param {string[]} lines
+ * @param {Object|null} count
+ * @returns {void}
+ */
+function appendDiagnosticsStatus(lines, count) {
+    // DG-7: a row that renders on every invocation regardless of content is a
+    // row nobody reads — present only when there is something to report.
+    if (!count || count.total <= 0) return;
+    const parts = [];
+    if (count.error > 0) parts.push(`${count.error} error${count.error !== 1 ? 's' : ''}`);
+    if (count.warning > 0) parts.push(`${count.warning} warning${count.warning !== 1 ? 's' : ''}`);
+    if (count.fix > 0) parts.push(`${count.fix} fix${count.fix !== 1 ? 'es' : ''}`);
+    lines.push(`| Diagnostics | ${count.total} finding(s): ${parts.join(', ')} — see below |`);
+}
+
+/**
+ * Appends the changed-file listing and omitted-count note.
+ *
+ * @param {string[]} lines
+ * @param {Array<Object>} files
+ * @param {number} omitted
+ * @returns {void}
+ */
+function appendChangedArtifacts(lines, files, omitted) {
     for (const f of files) {
         const numstat = f.added || f.deleted ? ` (+${f.added} -${f.deleted})` : '';
         lines.push(`- \`${f.path}\` [${f.status}]${numstat}`);
@@ -1175,22 +1291,21 @@ function emitSuccess(ctx) {
     if (omitted > 0) {
         lines.push(`- _(+${omitted} more changed file${omitted !== 1 ? 's' : ''} not listed)_`);
     }
+}
 
-    if (archivedPhases && archivedPhases.length > 0) {
-        lines.push(``);
-        lines.push(`### Archived phases`);
-        lines.push(``);
-        for (const { file, name } of archivedPhases) {
-            lines.push(`- \`${file}\`${name ? ` — ${name}` : ''} → \`archives/tasks/${file}\``);
-        }
+/**
+ * Appends the archived phase section when at least one phase was moved.
+ *
+ * @param {string[]} lines
+ * @param {Array<{file: string, name?: string}>|undefined} archivedPhases
+ * @returns {void}
+ */
+function appendArchivedPhases(lines, archivedPhases) {
+    if (!archivedPhases || archivedPhases.length === 0) return;
+    lines.push(``, `### Archived phases`, ``);
+    for (const { file, name } of archivedPhases) {
+        lines.push(`- \`${file}\`${name ? ` — ${name}` : ''} → \`archives/tasks/${file}\``);
     }
-
-    // Diagnostics digest and next step render once, from emitTail() — never
-    // here (that split is what keeps their order identical to the skip
-    // path's). The trailing blank line is kept so emitTail()'s own leading
-    // blank still produces a gap at the boundary.
-    lines.push(``);
-    process.stdout.write(lines.join('\n'));
 }
 
 /**
@@ -1294,63 +1409,140 @@ function emitTail(ctx) {
 // Main
 // ───────────────────────────────────────────────────────────────────────────
 
+/**
+ * Runs post-workflow finalization.
+ *
+ * @returns {number} Exit code.
+ */
 function main() {
-    if (process.env.MAGIC_FINALIZE === '0' || process.env.MAGIC_FINALIZE === 'false') {
-        console.log('⏭️  Finalization disabled via MAGIC_FINALIZE=0.');
-        return 0;
-    }
-
+    if (isFinalizationDisabled()) return 0;
     const opts = parseArgs();
     if (opts.dryRun) process.env.MAGIC_DRY_RUN = '1';
-
-    if (!opts.workflow || !VALID_WORKFLOWS.has(opts.workflow)) {
-        console.error(
-            `❌ Invalid or missing --workflow. Expected one of: ${[
-                ...VALID_WORKFLOWS,
-            ].join(', ')} (for example --workflow=run).`,
-        );
-        return 1;
-    }
-
+    if (!validateWorkflow(opts.workflow)) return 1;
     const config = loadConfig();
-    if (!config.enabled) {
-        console.log(`⏭️  Finalization disabled in workspace.json (finalization.enabled = false).`);
-        return 0;
-    }
+    if (!config.enabled) return noteWorkspaceFinalizationDisabled();
+    const context = prepareFinalization(opts, config);
+    if (!context) return 1;
+    if (!context.sig.significant && !opts.force) return finalizeSkipped(context);
+    return finalizeSignificant(context);
+}
 
+/**
+ * Reports whether environment settings disable finalization.
+ *
+ * @returns {boolean}
+ */
+function isFinalizationDisabled() {
+    if (process.env.MAGIC_FINALIZE !== '0' && process.env.MAGIC_FINALIZE !== 'false') return false;
+    console.log('⏭️  Finalization disabled via MAGIC_FINALIZE=0.');
+    return true;
+}
+
+/**
+ * Validates the workflow argument and prints the expected values on failure.
+ *
+ * @param {string|null} workflow
+ * @returns {boolean}
+ */
+function validateWorkflow(workflow) {
+    if (workflow && VALID_WORKFLOWS.has(workflow)) return true;
+    console.error(
+        `❌ Invalid or missing --workflow. Expected one of: ${[
+            ...VALID_WORKFLOWS,
+        ].join(', ')} (for example --workflow=run).`,
+    );
+    return false;
+}
+
+/**
+ * Reports the workspace configuration's disabled state.
+ *
+ * @returns {0}
+ */
+function noteWorkspaceFinalizationDisabled() {
+    console.log(`⏭️  Finalization disabled in workspace.json (finalization.enabled = false).`);
+    return 0;
+}
+
+/**
+ * Resolves paths and significance data shared by both finalize exit paths.
+ *
+ * @param {Object} opts - Parsed CLI options.
+ * @param {Object} config - Finalization settings.
+ * @returns {Object|null} Run context, or null after a reported validation error.
+ */
+function prepareFinalization(opts, config) {
     const designAbs = statePath(projectRoot);
     if (!fs.existsSync(designAbs)) {
         console.error(
             `❌ ${STATE_DIR_NAME}/ not found at ${designAbs}. Run /magicspec spec to bootstrap.`,
         );
-        return 1;
+        return null;
     }
-
-    let workspace;
-    try {
-        workspace = resolveWorkspace(opts.workspace);
-    } catch (e) {
-        console.error(`❌ ${e.message}`);
-        return 1;
-    }
-
-    // Resolved once, from the same precedence that named `workspace`, and
-    // reused by every step below that writes inside the workspace — never
-    // recomputed independently, which is what let a stale MAGIC_DESIGN_DIR
-    // diverge from an explicit --workspace at one call site while another
-    // stayed correct (a workspace-scoping defect).
+    const workspace = resolveWorkspaceForFinalize(opts);
+    if (!workspace) return null;
     const wsDir = resolveWorkspaceDir(opts.workspace, workspace, designAbs);
+    if (!validateRegisteredWorkspace(wsDir)) return null;
+    const outputPaths = resolveFinalizationOutputPaths(config);
+    if (!outputPaths) return null;
 
-    // Every write below lands in this folder or beside it: a folder the registry does not hold
-    // gets none of them, and the registered names are listed so the typo can be corrected.
-    const unregistered = unregisteredWorkspaceMessage(wsDir);
-    if (unregistered) {
-        console.error(`❌ ${unregistered}`);
-        return 1;
+    const currentVersion = ensureInitialized(outputPaths.versionPath).version;
+    const state = readState();
+    const sig = computeSignificance({
+        cwd: projectRoot,
+        workflow: `magic.${opts.workflow}`,
+        workspace,
+        lastSnapshot: state.lastSnapshot || {},
+    });
+    reportUnreadableHashes(sig.nextSnapshot);
+    return {
+        opts,
+        config,
+        designAbs,
+        workspace,
+        wsDir,
+        ...outputPaths,
+        currentVersion,
+        state,
+        sig,
+    };
+}
+
+/**
+ * Resolves the workspace name and reports any resolution error.
+ *
+ * @param {Object} opts - Parsed CLI options.
+ * @returns {string|null}
+ */
+function resolveWorkspaceForFinalize(opts) {
+    try {
+        return resolveWorkspace(opts.workspace);
+    } catch (error) {
+        console.error(`❌ ${error.message}`);
+        return null;
     }
+}
 
-    // Both come from workspace.json, which a cloned repository chooses: they must name files inside
-    // the project, or finalize would create and append wherever the configuration points.
+/**
+ * Checks that the resolved workspace is registered.
+ *
+ * @param {string} wsDir - Workspace design directory.
+ * @returns {boolean}
+ */
+function validateRegisteredWorkspace(wsDir) {
+    const unregistered = unregisteredWorkspaceMessage(wsDir);
+    if (!unregistered) return true;
+    console.error(`❌ ${unregistered}`);
+    return false;
+}
+
+/**
+ * Resolves configured output files and rejects paths outside the project.
+ *
+ * @param {Object} config - Finalization settings.
+ * @returns {{versionPath: string, changelogPath: string}|null}
+ */
+function resolveFinalizationOutputPaths(config) {
     const versionPath = resolveInsideProject(projectRoot, config.versionPath);
     const changelogPath = resolveInsideProject(projectRoot, config.changelogPath);
     for (const [key, resolved] of [
@@ -1363,169 +1555,90 @@ function main() {
             changelogPath,
         ],
     ]) {
-        if (!resolved) {
-            console.error(
-                `❌ finalization.${key} in ${STATE_DIR_NAME}/workspace.json must name a file inside the project (relative, no link or \`..\` that leaves it); nothing was written.`,
-            );
-            return 1;
-        }
-    }
-
-    const initState = ensureInitialized(versionPath);
-    const currentVersion = initState.version;
-
-    const state = readState();
-    const sig = computeSignificance({
-        cwd: projectRoot,
-        workflow: `magic.${opts.workflow}`,
-        workspace,
-        lastSnapshot: state.lastSnapshot || {},
-    });
-
-    // §9.2: snapshotHashes() records 'UNREADABLE' instead of throwing when a
-    // whitelisted file exists but cannot be read (a directory at STATE.md's
-    // path, a lock, permissions) — surface it once here, on both branches
-    // below, rather than letting the read failure pass through unremarked.
-    for (const [relPath, hash] of Object.entries(sig.nextSnapshot)) {
-        if (hash === 'UNREADABLE') {
-            diagnostics.record({
-                severity: 'error',
-                source: 'finalize',
-                code: 'SIGNIFICANCE_HASH_UNREADABLE',
-                message: `Whitelisted file could not be read for significance hashing: ${relPath}`,
-                locus: relPath,
-            });
-        }
-    }
-
-    if (!sig.significant && !opts.force) {
-        emitSkip(opts.workflow, workspace, sig.patterns, currentVersion);
-        // SC-2: live memory reflects every completed command, bump or not.
-        const stateResult = updateSessionState(opts, workspace, wsDir);
-        releaseInvocation(opts, designAbs, workspace, stateResult);
-        // SC-6.1: this path prints no summary table, so the claim is its own
-        // line — after the update it describes, and outside the terminal block.
-        if (stateResult.updated)
-            console.log(`[state] ${stateFileOf(stateResult)} updated — ${CHECKPOINT_CLAIM}.`);
-        // DG-4.1: a preview must not consume what the real run would report.
-        // DG-10: revalidate() runs on both paths, after the drain/read that
-        // already runs after every mutating step, so a condition this
-        // invocation's own writes resolved is not rendered as still open.
-        const findings = diagnostics.revalidate(
-            opts.dryRun ? diagnostics.read() : diagnostics.drain(),
+        if (resolved) continue;
+        console.error(
+            `❌ finalization.${key} in ${STATE_DIR_NAME}/workspace.json must name a file inside the project (relative, no link or \`..\` that leaves it); nothing was written.`,
         );
-        emitTail({
-            nextAction: stateResult.nextAction,
-            workspace,
-            findings,
-            dryRun: opts.dryRun,
+        return null;
+    }
+    return {
+        versionPath,
+        changelogPath,
+    };
+}
+
+/**
+ * Records unreadable significance hashes for the final diagnostic digest.
+ *
+ * @param {Object<string, string>} snapshot
+ * @returns {void}
+ */
+function reportUnreadableHashes(snapshot) {
+    for (const [relPath, hash] of Object.entries(snapshot)) {
+        if (hash !== 'UNREADABLE') continue;
+        diagnostics.record({
+            severity: 'error',
+            source: 'finalize',
+            code: 'SIGNIFICANCE_HASH_UNREADABLE',
+            message: `Whitelisted file could not be read for significance hashing: ${relPath}`,
+            locus: relPath,
         });
-        const nextState = Object.assign({}, state, {
+    }
+}
+
+/**
+ * Runs the no-significant-change path and stores the latest snapshot.
+ *
+ * @param {Object} context - Prepared finalization context.
+ * @returns {0}
+ */
+function finalizeSkipped(context) {
+    const { opts, workspace, wsDir, currentVersion, designAbs, state, sig } = context;
+    emitSkip(opts.workflow, workspace, sig.patterns, currentVersion);
+    const stateResult = updateSessionState(opts, workspace, wsDir);
+    releaseInvocation(opts, designAbs, workspace, stateResult);
+    if (stateResult.updated) {
+        console.log(`[state] ${stateFileOf(stateResult)} updated — ${CHECKPOINT_CLAIM}.`);
+    }
+    const findings = diagnostics.revalidate(opts.dryRun ? diagnostics.read() : diagnostics.drain());
+    emitTail({
+        nextAction: stateResult.nextAction,
+        workspace,
+        findings,
+        dryRun: opts.dryRun,
+    });
+    writeState(
+        Object.assign({}, state, {
             lastCheckedAt: new Date().toISOString(),
             lastWorkflow: `magic.${opts.workflow}`,
             lastWorkspace: workspace,
             lastSnapshot: sig.nextSnapshot,
-        });
-        writeState(nextState);
-        return 0;
-    }
+        }),
+    );
+    return 0;
+}
 
-    // ── Version bump ────────────────────────────────────────────────────────
-    const previous = currentVersion;
-    let next = currentVersion;
-    if (config.autoBump && !opts.noBump) {
-        next = bumpPatch(currentVersion);
-        writeVersion(versionPath, next);
-    }
-
-    // ── CHANGELOG ───────────────────────────────────────────────────────────
-    let changelogResult = null;
-    if (config.autoChangelog && !opts.noChangelog) {
-        try {
-            createIfMissing(changelogPath);
-            const category = deriveChangelogCategory(opts.workflow, sig.files);
-            const bullet = buildChangelogBullet(opts.workflow, workspace, sig.files);
-            const result = appendBullet(changelogPath, category, bullet);
-            changelogResult = {
-                ...result,
-                category,
-                bullet,
-            };
-
-            if (changelogResult.formatWarning) {
-                console.warn(
-                    `⚠️  CHANGELOG.md does not follow Keep-a-Changelog format. Prepended with marker. Consider migrating.`,
-                );
-                diagnostics.record({
-                    severity: 'fix',
-                    source: 'finalize',
-                    code: 'CHANGELOG_FORMAT_NONSTANDARD',
-                    message:
-                        'CHANGELOG.md does not follow Keep-a-Changelog format; entry prepended with a marker.',
-                    locus: 'CHANGELOG.md',
-                    remedy: 'Consider migrating CHANGELOG.md to Keep-a-Changelog format.',
-                });
-            }
-        } catch (e) {
-            console.warn(`⚠️  Could not update CHANGELOG.md: ${e.message}`);
-            diagnostics.record({
-                severity: 'error',
-                source: 'finalize',
-                code: 'CHANGELOG_WRITE_FAILED',
-                message: `Could not update CHANGELOG.md: ${e.message}`,
-                locus: 'CHANGELOG.md',
-            });
-        }
-    }
-
-    // ── Phase archival (/magicspec run and /magicspec fix) ───────────────────────
-    // A repair that finished a maintenance phase archives it as a run does.
-    let archivedPhases = [];
-    if (opts.workflow === 'run' || opts.workflow === 'fix') {
-        try {
-            const archiveResult = archivePhases(wsDir, workspace, opts);
-            archivedPhases = archiveResult.archived;
-            if (archiveResult.skipped.length > 0) {
-                console.warn(
-                    `⚠  Phase archival: skipped ${archiveResult.skipped.length} already-archived file(s).`,
-                );
-                diagnostics.record({
-                    severity: 'warning',
-                    source: 'finalize',
-                    code: 'PHASE_ARCHIVE_SKIPPED',
-                    message: `Phase archival skipped ${archiveResult.skipped.length} already-archived file(s).`,
-                });
-            }
-        } catch (e) {
-            console.warn(`⚠  Phase archival warning: ${e.message}`);
-            diagnostics.record({
-                severity: 'error',
-                source: 'finalize',
-                code: 'PHASE_ARCHIVE_FAILED',
-                message: `Phase archival warning: ${e.message}`,
-            });
-        }
-    }
-
-    // ── Session state (SC-2) ────────────────────────────────────────────────
+/**
+ * Runs all significant-change steps and stores the bumped snapshot.
+ *
+ * @param {Object} context - Prepared finalization context.
+ * @returns {0}
+ */
+function finalizeSignificant(context) {
+    const { opts, config, workspace, wsDir, designAbs, versionPath, sig } = context;
+    const { previous, next } = updateProjectVersion(
+        config,
+        opts,
+        versionPath,
+        context.currentVersion,
+    );
+    const changelogResult = updateProjectChangelog(context);
+    const archivedPhases = archiveFinalizedPhases(context);
     const stateResult = updateSessionState(opts, workspace, wsDir);
     releaseInvocation(opts, designAbs, workspace, stateResult);
-
-    // ── Diagnostics (DG-4) ──────────────────────────────────────────────────
-    // After every other mutating step, so findings phase archival / CHANGELOG
-    // / state-update produced are in the sink before the digest is composed.
-    // DG-4.1: a preview must not consume what the real run would report.
-    // DG-10: revalidate() runs last of all — after the drain/read that
-    // already runs after every mutating step — so a condition this
-    // invocation's own writes resolved is not rendered as still open.
     const findings = diagnostics.revalidate(opts.dryRun ? diagnostics.read() : diagnostics.drain());
     const diagnosticsCount = diagnostics.summarize(findings);
-
-    // ── Changed-file listing ────────────────────────────────────────────────
-    // What the stdout `### Changed artifacts` listing shows is the whole
-    // working tree, not the whitelist subset that drove the bump.
     const listed = collectChangedFiles(sig.files);
-
     emitSuccess({
         workflow: opts.workflow,
         workspace,
@@ -1546,16 +1659,130 @@ function main() {
         findings,
         dryRun: opts.dryRun,
     });
-
-    const nextState = {
+    writeState({
         lastVersion: next,
         lastBumpAt: new Date().toISOString(),
         lastWorkflow: `magic.${opts.workflow}`,
         lastWorkspace: workspace,
         lastSnapshot: sig.nextSnapshot,
-    };
-    writeState(nextState);
+    });
     return 0;
+}
+
+/**
+ * Bumps the project version when enabled and reports both version values.
+ *
+ * @param {Object} config
+ * @param {Object} opts
+ * @param {string} versionPath
+ * @param {string} currentVersion
+ * @returns {{previous: string, next: string}}
+ */
+function updateProjectVersion(config, opts, versionPath, currentVersion) {
+    const previous = currentVersion;
+    let next = currentVersion;
+    if (config.autoBump && !opts.noBump) {
+        next = bumpPatch(currentVersion);
+        writeVersion(versionPath, next);
+    }
+    return {
+        previous,
+        next,
+    };
+}
+
+/**
+ * Attempts the configured changelog update, recording failures as diagnostics.
+ *
+ * @param {Object} context - Prepared finalization context.
+ * @returns {Object|null}
+ */
+function updateProjectChangelog(context) {
+    const { config, opts, changelogPath, workspace, sig } = context;
+    if (!config.autoChangelog || opts.noChangelog) return null;
+    try {
+        createIfMissing(changelogPath);
+        const category = deriveChangelogCategory(opts.workflow, sig.files);
+        const bullet = buildChangelogBullet(opts.workflow, workspace, sig.files);
+        const result = {
+            ...appendBullet(changelogPath, category, bullet),
+            category,
+            bullet,
+        };
+        if (result.formatWarning) reportChangelogFormatWarning();
+        return result;
+    } catch (error) {
+        console.warn(`⚠️  Could not update CHANGELOG.md: ${error.message}`);
+        diagnostics.record({
+            severity: 'error',
+            source: 'finalize',
+            code: 'CHANGELOG_WRITE_FAILED',
+            message: `Could not update CHANGELOG.md: ${error.message}`,
+            locus: 'CHANGELOG.md',
+        });
+        return null;
+    }
+}
+
+/**
+ * Reports that a changelog entry was added to a non-standard format.
+ *
+ * @returns {void}
+ */
+function reportChangelogFormatWarning() {
+    console.warn(
+        `⚠️  CHANGELOG.md does not follow Keep-a-Changelog format. Prepended with marker. Consider migrating.`,
+    );
+    diagnostics.record({
+        severity: 'fix',
+        source: 'finalize',
+        code: 'CHANGELOG_FORMAT_NONSTANDARD',
+        message:
+            'CHANGELOG.md does not follow Keep-a-Changelog format; entry prepended with a marker.',
+        locus: 'CHANGELOG.md',
+        remedy: 'Consider migrating CHANGELOG.md to Keep-a-Changelog format.',
+    });
+}
+
+/**
+ * Archives eligible phases for run/fix workflows and records any failure.
+ *
+ * @param {Object} context - Prepared finalization context.
+ * @returns {string[]}
+ */
+function archiveFinalizedPhases(context) {
+    const { opts, workspace, wsDir } = context;
+    if (opts.workflow !== 'run' && opts.workflow !== 'fix') return [];
+    try {
+        const result = archivePhases(wsDir, workspace, opts);
+        if (result.skipped.length > 0) reportSkippedArchive(result.skipped.length);
+        return result.archived;
+    } catch (error) {
+        console.warn(`⚠  Phase archival warning: ${error.message}`);
+        diagnostics.record({
+            severity: 'error',
+            source: 'finalize',
+            code: 'PHASE_ARCHIVE_FAILED',
+            message: `Phase archival warning: ${error.message}`,
+        });
+        return [];
+    }
+}
+
+/**
+ * Records already-archived files skipped by the archival step.
+ *
+ * @param {number} count
+ * @returns {void}
+ */
+function reportSkippedArchive(count) {
+    console.warn(`⚠  Phase archival: skipped ${count} already-archived file(s).`);
+    diagnostics.record({
+        severity: 'warning',
+        source: 'finalize',
+        code: 'PHASE_ARCHIVE_SKIPPED',
+        message: `Phase archival skipped ${count} already-archived file(s).`,
+    });
 }
 
 // Exported for the regression harness (l2-test-suite §finalize coverage).
