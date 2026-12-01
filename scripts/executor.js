@@ -10,7 +10,7 @@ const { spawn } = require('child_process');
 // DEV EXECUTOR — Engine Maintenance CLI
 // ═══════════════════════════════════════════════════════════════════════════
 // Routes to scripts in scripts/ (same directory as this file).
-// No workspace resolution — dev scripts operate on the magic-spec repository
+// No workspace resolution — dev scripts operate on the magicspec repository
 // itself, not on user projects.
 //
 // Usage: node scripts/executor.js <script-name> [args...]

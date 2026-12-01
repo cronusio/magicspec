@@ -3,5 +3,5 @@
   "engines": {
     "node": ">=18"
   },
-  "repository": "https://github.com/teratron/magic-spec"
+  "repository": "https://github.com/cronusio/magicspec"
 }

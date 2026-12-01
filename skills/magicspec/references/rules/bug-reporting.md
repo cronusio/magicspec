@@ -38,7 +38,7 @@ node scripts/executor.js feedback note --kind={bug|missing-capability|improvemen
     [--engine-file=<path inside the skill folder>] [--code=<UPPER_SNAKE_CASE>] [--workflow=<command>]
 ```
 
-- **Every `MAGIC-SPEC ENGINE BUG REPORT` you emit is also recorded as a `bug` note** (beside `record-diagnostic`), so reports accumulate instead of scrolling away.
+- **Every `MAGICSPEC ENGINE BUG REPORT` you emit is also recorded as a `bug` note** (beside `record-diagnostic`), so reports accumulate instead of scrolling away.
 - **Kinds:** `bug` — the engine does not do what its text says; `missing-capability` — something the work needed and the engine lacks; `improvement` — it works and could work better; `docs` — an instruction that is misleading, ambiguous or missing.
 - **Not worth a note:** a defect of the user's product, of the host, or of the user's environment. Those are not the engine's.
 - **A note carries no project content:** no code, file contents, task text, plan, secret or personal name. The engine scrubs what it drafts, but the text you write is the first gate.
@@ -52,7 +52,7 @@ When a workflow ends with notes pending, offer each draft **once**: run `node sc
 
 ```markdown
 > [!CAUTION]
-> **MAGIC-SPEC ENGINE BUG REPORT**
+> **MAGICSPEC ENGINE BUG REPORT**
 >
 > **Symptom:** {Clear description of the error / crash / unexpected behavior}
 > **Engine Version:** {Local version from .version}

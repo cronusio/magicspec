@@ -40,7 +40,7 @@ module.exports = () => {
             'every listed file is allowed',
         );
 
-        const prefix = 'magic-spec-v9.9.9/';
+        const prefix = 'magicspec-v9.9.9/';
         const names = listed.map((f) => prefix + f);
         const good = composition.check(names, prefix);
         assert.deepStrictEqual(
@@ -118,7 +118,7 @@ module.exports = () => {
             },
         );
         assert.strictEqual(cli.status, 1);
-        assert.match(cli.stderr, /outside the composition: magic-spec-v9\.9\.9\/scripts\/sync\.js/);
+        assert.match(cli.stderr, /outside the composition: magicspec-v9\.9\.9\/scripts\/sync\.js/);
 
         // the workflow builds from this list and runs this check, and names no earlier folder
         const yml = fs.readFileSync(path.join(repo, '.github', 'workflows', 'release.yml'), 'utf8');
@@ -148,7 +148,7 @@ module.exports = () => {
             });
             assert.ok(
                 fs.existsSync(path.join(skill, 'SKILL.md')) &&
-                    fs.existsSync(path.join(skill, 'scripts', 'executor.js')),
+                fs.existsSync(path.join(skill, 'scripts', 'executor.js')),
                 'SP-1: the copy is complete',
             );
 
@@ -287,7 +287,7 @@ module.exports = () => {
             assert.strictEqual(run.status, 0, 'SP-10: ' + run.stdout + run.stderr);
             assert.ok(
                 fs.existsSync(path.join(legacy.skill, 'SKILL.md')) &&
-                    fs.existsSync(path.join(legacy.dir, '.magicspec', 'main', 'STATE.md')),
+                fs.existsSync(path.join(legacy.dir, '.magicspec', 'main', 'STATE.md')),
                 'SP-10: the new engine and the state are both there when the old engine is gone',
             );
             assert.ok(

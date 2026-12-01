@@ -15,8 +15,8 @@ This repository is the engine's own source, and it builds itself: its SDD worksp
 Node.js 18 or newer is required (development and CI use the current LTS). Nothing needs to be installed or linked to run the harness:
 
 ```bash
-git clone https://github.com/teratron/magic-spec.git
-cd magic-spec
+git clone https://github.com/cronusio/magicspec.git
+cd magicspec
 npm test        # node --test tests/engine.js — about two minutes
 ```
 

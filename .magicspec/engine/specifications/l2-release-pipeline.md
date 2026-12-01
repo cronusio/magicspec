@@ -52,12 +52,12 @@ GitHub Releases is the project's only distribution mechanism (per `README` and `
 tag v* pushed
   → Checkout (no persisted credentials)
   → Read version  (skills/magicspec/.version → output)
-  → Build archive (magic-spec-v{version}.zip)
+  → Build archive (magicspec-v{version}.zip)
   → Create GitHub Release (tag v{version}, generated notes, retry)
 ```
 
 1. **Read version**: `skills/magicspec/.version` → step output, the single source for tag and archive name.
-2. **Build archive**: `magic-spec-v{version}.zip`, every path prefixed `magic-spec-v{version}/`. Contents: the files printed by `scripts/archive-composition.js list` — root `README.md` / `LICENSE` (when present) + a full walk of `skills/magicspec`. `AGENTS.md` is a repository identity file and is not part of the distribution.
+2. **Build archive**: `magicspec-v{version}.zip`, every path prefixed `magicspec-v{version}/`. Contents: the files printed by `scripts/archive-composition.js list` — root `README.md` / `LICENSE` (when present) + a full walk of `skills/magicspec`. `AGENTS.md` is a repository identity file and is not part of the distribution.
 3. **Smoke-check the archive**: the finished archive is listed and piped to `scripts/archive-composition.js check`, which fails the job on any path outside the composition or any missing required file.
 4. **Create GitHub Release**: tag `v{version}`, title `v{version}`, notes generated inline (install instructions + changelog link). Retry loop (≤4 attempts): on `already exists` → `gh release upload --clobber`; on `rate limit` → backoff `attempt × 900s`; other errors → fail with the captured status.
 

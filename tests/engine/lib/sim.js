@@ -655,8 +655,8 @@ const walkFiles = (dir) =>
             e.isDirectory()
                 ? walkFiles(path.join(dir, e.name))
                 : [
-                      path.join(dir, e.name),
-                  ],
+                    path.join(dir, e.name),
+                ],
         );
 
 // The commands the router lists, from its table: command (and its alias), group, what it does,
@@ -713,7 +713,7 @@ const legacyProject = ({ manifest = true, hostCopy = true, version = '2.1.100' }
         put(OLD_ENGINE + '/.checksums', JSON.stringify(entries));
     }
     put('workflows/magic.spec.md', 'wrapper\n');
-    put('skills/magic-spec/SKILL.md', 'skill wrapper\n');
+    put('skills/magicspec/SKILL.md', 'skill wrapper\n');
     put('rules/magic.md', 'old rules\n');
     if (hostCopy) {
         put('.claude/commands/magic.task.md', 'host copy\n');
@@ -879,12 +879,12 @@ const treeHashes = (root) => {
 /** A writer into a fixture folder: creates the parents, writes the body. */
 const simPutter =
     (dir) =>
-    (rel, body = '') => {
-        fs.mkdirSync(path.dirname(path.join(dir, rel)), {
-            recursive: true,
-        });
-        fs.writeFileSync(path.join(dir, rel), body);
-    };
+        (rel, body = '') => {
+            fs.mkdirSync(path.dirname(path.join(dir, rel)), {
+                recursive: true,
+            });
+            fs.writeFileSync(path.join(dir, rel), body);
+        };
 const sameTree = (before, after) =>
     JSON.stringify(
         [

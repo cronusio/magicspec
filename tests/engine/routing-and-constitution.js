@@ -503,7 +503,7 @@ module.exports = () => {
         const development = readShipped('docs/development.md');
         assert.ok(
             development.includes('## Maintenance commands') &&
-                development.includes('| `fix` | Carries error feedback about the engine'),
+            development.includes('| `fix` | Carries error feedback about the engine'),
             'the development guide lists it',
         );
         // The one route for a failed step of the engine's own scenarios, in the router, the guide and the contributor page.
@@ -624,7 +624,7 @@ module.exports = () => {
         const shippedRules = readShipped('skills/magicspec/CONSTITUTION.md');
         assert.ok(
             shippedRules.includes(
-                'do NOT edit it: emit the `MAGIC-SPEC ENGINE BUG REPORT` block for the user',
+                'do NOT edit it: emit the `MAGICSPEC ENGINE BUG REPORT` block for the user',
             ),
             'the consumer prohibition is as it was',
         );
@@ -708,15 +708,15 @@ module.exports = () => {
         assert.ok(step('1. **Re-verify (first)**').includes('*fixed in the current version*'));
         assert.ok(
             step('2. **Reproduce before changing**').includes('classified `Unreproduced`') &&
-                step('2. **Reproduce before changing**').includes(
-                    '**nothing is changed for it and nothing is asked**',
-                ),
+            step('2. **Reproduce before changing**').includes(
+                '**nothing is changed for it and nothing is asked**',
+            ),
         );
         assert.ok(
             step('3. **Confirm the cause**').includes('is a hypothesis') &&
-                step('3. **Confirm the cause**').includes(
-                    'make it in a scratch copy and never in the product',
-                ),
+            step('3. **Confirm the cause**').includes(
+                'make it in a scratch copy and never in the product',
+            ),
         );
         const classify = step('4. **Classify (closed rule)**');
         const classes = [
@@ -728,11 +728,11 @@ module.exports = () => {
         ].map((c) => classify.indexOf(`- ${c}`));
         assert.ok(
             classes.every((at) => at !== -1) &&
-                [
-                    ...classes,
-                ]
-                    .sort((a, b) => a - b)
-                    .join() === classes.join(),
+            [
+                ...classes,
+            ]
+                .sort((a, b) => a - b)
+                .join() === classes.join(),
             'the five classes, in the order of the rule',
         );
         assert.ok(
@@ -750,11 +750,11 @@ module.exports = () => {
         const record = step('6. **Record the repair as a task**');
         assert.ok(
             record.includes('`T-{phase}F{nn}`') &&
-                record.includes('`Verify` line equal to the reproduction'),
+            record.includes('`Verify` line equal to the reproduction'),
         );
         assert.ok(
             record.includes('the body calls the planning write as one step of its own stage') &&
-                record.includes('The body never edits `PLAN.md` by any other route.'),
+            record.includes('The body never edits `PLAN.md` by any other route.'),
             'PL-1: the plan is written by the planning write only',
         );
         assert.ok(
@@ -764,7 +764,7 @@ module.exports = () => {
         const repair = step('7. **Repair under the gates**');
         assert.ok(
             repair.includes('`workflows/run.md` Steps 2b to 4') &&
-                repair.includes('`@role:debugger` takes the branch when the first attempt fails'),
+            repair.includes('`@role:debugger` takes the branch when the first attempt fails'),
         );
         assert.ok(
             step('8. **Regression left behind**').includes(
@@ -894,12 +894,12 @@ module.exports = () => {
         assert.ok(index.includes('**4 core workflows** and **10 auxiliary workflows**'));
         assert.ok(
             index.includes('SPEC --> PLAN["🗺️ Plan"]') &&
-                index.includes('PLAN --> TASK["✅ Task"]') &&
-                index.includes('TASK --> RUN["⚡ Run"]'),
+            index.includes('PLAN --> TASK["✅ Task"]') &&
+            index.includes('TASK --> RUN["⚡ Run"]'),
         );
         assert.ok(
             index.includes('| **2** | **Plan** | `plan.md`') &&
-                index.includes('| **3** | **Task** | `task.md`'),
+            index.includes('| **3** | **Task** | `task.md`'),
         );
         assert.ok(index.includes('Spec → Plan → Task → Run'));
         assert.ok(read('docs/spec.md').includes('before running `/magicspec plan`'));
@@ -1240,7 +1240,7 @@ module.exports = () => {
         const settingLine = setting.slice(0, setting.indexOf('\n'));
         assert.ok(
             settingLine.includes('the plan marks `[Stabilize]`') &&
-                /never from the request in the conversation/.test(settingLine),
+            /never from the request in the conversation/.test(settingLine),
             "the flag comes from the plan's marker, never from the request, never inferred from a title",
         );
 
@@ -1458,7 +1458,7 @@ module.exports = () => {
         }
         assert.ok(
             taskSync.indexOf('**Bootstrap exemption**') <
-                taskSync.indexOf("**Blocking a demoted specification's tasks**"),
+            taskSync.indexOf("**Blocking a demoted specification's tasks**"),
             'the exemption must come before the block it limits',
         );
     });
@@ -1941,7 +1941,7 @@ module.exports = () => {
         // writes the engine snapshot into INDEX.md in every mode.
         assert.ok(
             analyze.includes('`INDEX.md` registry fields') &&
-                analyze.includes('update the `**Engine Version:**` field in `.magicspec/INDEX.md`'),
+            analyze.includes('update the `**Engine Version:**` field in `.magicspec/INDEX.md`'),
             'analyze.md must still write the registry fields and the engine snapshot (the premise of the delegation)',
         );
         for (const stale of [

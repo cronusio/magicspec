@@ -222,7 +222,7 @@ module.exports = () => {
                 );
             assert.ok(
                 drafted.stdout.includes('- Engine version: 1.0.0') &&
-                    drafted.stdout.includes('- Workflow: run'),
+                drafted.stdout.includes('- Workflow: run'),
                 'the engine-observed environment',
             );
 
@@ -232,7 +232,7 @@ module.exports = () => {
             )?.[1];
             assert.ok(link, 'a short report has a link');
             assert.ok(
-                link.startsWith('https://github.com/teratron/magic-spec/issues/new?title='),
+                link.startsWith('https://github.com/cronusio/magicspec/issues/new?title='),
                 'the destination is the repository of the skill folder',
             );
             assert.deepStrictEqual(
@@ -309,7 +309,7 @@ module.exports = () => {
             assert.deepStrictEqual(two.noteIds.length, 2);
             assert.ok(
                 two.body.includes('- first wording') &&
-                    two.body.includes('- quite another wording'),
+                two.body.includes('- quite another wording'),
                 'one bullet per note',
             );
             assert.deepStrictEqual(
@@ -319,7 +319,7 @@ module.exports = () => {
             );
             assert.ok(
                 two.body.includes('- Expected: a clean digest') &&
-                    two.body.includes('- Suggestion: skip the line'),
+                two.body.includes('- Suggestion: skip the line'),
             );
 
             // A report too long for a link still has its text; one over the report bound is cut and says by how much.
@@ -354,7 +354,7 @@ module.exports = () => {
             assert.strictEqual(big.link, null, 'no link when it would not fit');
             assert.ok(
                 big.body.length <= drafts.REPORT_MAX + 80 &&
-                    /\[truncated: \d+ characters omitted\]/.test(big.body),
+                /\[truncated: \d+ characters omitted\]/.test(big.body),
                 'a report over its bound is cut and says by how much',
             );
             assert.match(
@@ -486,7 +486,7 @@ module.exports = () => {
                 stdout: '[]',
                 stderr: '',
             };
-            const issue = 'https://github.com/teratron/magic-spec/issues/77';
+            const issue = 'https://github.com/cronusio/magicspec/issues/77';
             const stored = () => library.loadStore(tempDir);
 
             // Refusals: the channel, a draft that was not shown, an identifier that is no draft. Nothing reaches the client.
@@ -527,7 +527,7 @@ module.exports = () => {
                     status: 0,
                     stdout: JSON.stringify([
                         {
-                            url: 'https://github.com/teratron/magic-spec/issues/12',
+                            url: 'https://github.com/cronusio/magicspec/issues/12',
                         },
                     ]),
                     stderr: '',
@@ -543,7 +543,7 @@ module.exports = () => {
                 root: tempDir,
             });
             assert.strictEqual(result.outcome, 'duplicate found');
-            assert.strictEqual(result.url, 'https://github.com/teratron/magic-spec/issues/12');
+            assert.strictEqual(result.url, 'https://github.com/cronusio/magicspec/issues/12');
             assert.deepStrictEqual(
                 probe.calls.map((c) => c.args[1]),
                 [
@@ -554,8 +554,8 @@ module.exports = () => {
             const lookup = probe.calls[0].args;
             assert.ok(
                 lookup.includes('--state') &&
-                    lookup.includes('open') &&
-                    lookup.some((a) => a.includes(draft.fingerprint)),
+                lookup.includes('open') &&
+                lookup.some((a) => a.includes(draft.fingerprint)),
                 'the look-up asks for open issues carrying the fingerprint',
             );
             assert.strictEqual(stored().drafts.length, 1, 'a duplicate leaves the draft');
@@ -597,7 +597,7 @@ module.exports = () => {
                     'issue',
                     'create',
                     '--repo',
-                    'teratron/magic-spec',
+                    'cronusio/magicspec',
                     '--title',
                     draft.title,
                     '--body-file',
@@ -613,7 +613,7 @@ module.exports = () => {
             for (const call of probe.calls)
                 assert.strictEqual(
                     call.args[call.args.indexOf('--repo') + 1],
-                    'teratron/magic-spec',
+                    'cronusio/magicspec',
                     'no call names another repository, whatever a note says',
                 );
             assert.strictEqual(stored().drafts.length, 0);
@@ -769,7 +769,7 @@ module.exports = () => {
 
             // The destination is stated once, in the skill folder's own metadata, and nowhere in a script.
             const meta = JSON.parse(fs.readFileSync(path.join(scriptsDir, 'package.json'), 'utf8'));
-            assert.strictEqual(meta.repository, 'https://github.com/teratron/magic-spec');
+            assert.strictEqual(meta.repository, 'https://github.com/cronusio/magicspec');
             const addresses = listShipped('skills/magicspec/scripts', [
                 '.js',
             ]).filter((rel) => /github\.com\/[\w.-]+\/[\w.-]+/.test(readShipped(rel)));
@@ -801,12 +801,12 @@ module.exports = () => {
         );
         assert.ok(
             ruleModule.indexOf('### Recording (Diagnostics Digest)') <
-                ruleModule.indexOf('### Feedback Notes'),
+            ruleModule.indexOf('### Feedback Notes'),
             'it follows the diagnostics recording',
         );
         for (const needle of [
             'node scripts/executor.js feedback note --kind={bug|missing-capability|improvement|docs}',
-            'Every `MAGIC-SPEC ENGINE BUG REPORT` you emit is also recorded as a `bug` note',
+            'Every `MAGICSPEC ENGINE BUG REPORT` you emit is also recorded as a `bug` note',
             '`bug` — the engine does not do what its text says',
             '`missing-capability`',
             '`improvement`',
@@ -838,7 +838,7 @@ module.exports = () => {
         );
         assert.ok(
             rules.includes(
-                'do NOT edit it: emit the `MAGIC-SPEC ENGINE BUG REPORT` block for the user',
+                'do NOT edit it: emit the `MAGICSPEC ENGINE BUG REPORT` block for the user',
             ),
             'the read-only prohibition is untouched',
         );

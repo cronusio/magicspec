@@ -286,7 +286,7 @@ Engine Improvement — C14 applies to every touch-point below.
 | # | Surface | Change |
 | --- | --- | --- |
 | 1 | `skills/magicspec/workflows/spec.md` | New **Idea Intake Gate** step between Step 0 and Dispatching from Raw Input. Anti-Stall invariant amended per IK-9. Dispatch Constraints Ambiguity clause amended to carve out E6 while retaining TBD-by-default for all detail-level ambiguity. Completion Checklist gains an `Idea Intake (E6)` line. |
-| 2 | `skills/magicspec/workflows/spec.md` | Hints block gains a one-line gate mention; wrapper-body parity per `l2-workflow-wrappers.md` §6. `skills/magic-spec/SKILL.md` regenerates from it via C14. |
+| 2 | `skills/magicspec/workflows/spec.md` | Hints block gains a one-line gate mention; wrapper-body parity per `l2-workflow-wrappers.md` §6. `skills/magicspec/SKILL.md` regenerates from it via C14. |
 | 3 | `l1-decision-autonomy.md` | DA-2 whitelist table gains row E6 with a cross-reference to this spec. Minor bump; the Amendment Rule applies. |
 | 4 | `.magicspec/RULES.md` and `skills/magicspec/templates/rules.md` | C27 escalation list gains E6. Both files must stay identical in this clause — the template is the consumer-project source. |
 | 5 | `skills/magicspec/CONSTITUTION.md` | §7 Autonomous Decision Protocol summary gains the E6 entry so watching-process agents inherit the gate. |
@@ -347,7 +347,7 @@ The owner's flowchart draws the comprehension step as a "prompt engineer" and th
 
 | Version | Date | Change |
 | --- | --- | --- |
-| 2.1.2 | 2026-10-30 | Agent | **Reality sync: the printed command form** is `/magicspec <command>` ([l1-command-surface.md](l1-command-surface.md) CS-2); the earlier colon spelling is rewritten wherever the text prints a command. No requirement changed. |
+| 2.1.2 | 2026-10-30 | Agent - **Reality sync: the printed command form** is `/magicspec <command>` ([l1-command-surface.md](l1-command-surface.md) CS-2); the earlier colon spelling is rewritten wherever the text prints a command. No requirement changed. |
 | 2.1.1 | 2026-10-30 | Clarification (no requirement changed here): a `spec` invocation without an idea collects one through the command intake of [l1-command-surface.md](l1-command-surface.md) 2.0.0 (E7) before this gate runs on it. |
 | 2.1.0 | 2026-10-29 | Gate 1 (comprehension) is performed in the `prompt-engineer` stance on the input pass's intent statement ([l1-input-prompt-pass.md](l1-input-prompt-pass.md) IP-6), superseding §6.7 for that gate (origin `user-stated`: the owner's list of 2026-10-29, "any human prose arriving with commands or skills passes through the prompt engineer"). F1–F3, the survey, IK-6 and E6's scope are unchanged. Amendment Rule: `Stable → RFC`, re-promoted to `Stable` after the Post-Update Review in the same invocation. |
 | 2.0.3 | 2026-10-28 | Reality sync for the state folder rename: the folder is `.magicspec/` in all engine, maintenance and workspace text. No requirement changed. |

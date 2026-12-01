@@ -31,7 +31,7 @@ duration_minutes: 30
 
 **Shared names (fixed here so no two tasks choose different spellings):**
 
-- The run folder: `D:\Projects\src\github.com\teratron\sdd-lab\runs\run-27-state\`, the layout of `run-26-state` (`plan.md`, `prompts.md`, `inputs/`, `ws/`, `reports/`, `packs/`, `observe/`, `rounds.md`, `summary.md`). The workspace of the set is `ws/.magicspec/app/`; the engine in `ws` is a copy of this repository's `skills/magicspec/` at 3.0.172, at `ws/.agents/skills/magicspec/`.
+- The run folder: `D:\Projects\src\github.com\cronusio\sdd-lab\runs\run-27-state\`, the layout of `run-26-state` (`plan.md`, `prompts.md`, `inputs/`, `ws/`, `reports/`, `packs/`, `observe/`, `rounds.md`, `summary.md`). The workspace of the set is `ws/.magicspec/app/`; the engine in `ws` is a copy of this repository's `skills/magicspec/` at 3.0.172, at `ws/.agents/skills/magicspec/`.
 - The inputs every documenting agent receives: `inputs/concept.md` (`l1-sdd-document-set.md` 1.2.0 with the record of earlier runs removed — the Document History, the sentences of §1 and C-3 and the bullet of §7 that report them, and the change markers — and §5 and §6 identical apart from the markers), `inputs/templates/` (the thirteen templates of `templates/set/`) and `inputs/neutral-writing.md`.
 - The review rounds: reading `reports/review.md`; then for round {r} = 1, 2, 3, the rewrite `reports/review-fix-{r}.md` and the fresh reading `reports/review-{r+1}.md`. The review ends at the first reading that lists none of the leaks the readings before it listed, or after the third rewrite.
 - The model of every agent: Claude Sonnet 5.5, as in runs 1 and 2.

@@ -1,6 +1,6 @@
 # Magic Spec — Constitution <!-- magicspec-rule -->
 
-Consolidated operational rules for AI agents in projects using the magic-spec engine.
+Consolidated operational rules for AI agents in projects using the magicspec engine.
 Sections are independent — apply each by its own trigger. Paths are relative to the `magicspec` skill folder (the folder holding its `SKILL.md`); scripts run as `node <that folder>/scripts/executor.js`; `.magicspec/…` is relative to the project root.
 
 > [!CAUTION]
@@ -182,7 +182,7 @@ does not revert to host-assistant defaults at workflow boundaries.
 
 ## 8. Completion Protocol (Mandatory Checklist)
 
-Before finishing any task that involved magic-spec workflows, verify §1–§10 were honored.
+Before finishing any task that involved magicspec workflows, verify §1–§10 were honored.
 
 - [ ] **§1 Upgrade Detection** — compared `.version` to `**Engine Version:**`
       in `.magicspec/INDEX.md` before any `/magicspec <command>` (except the §1 exemptions); on
@@ -214,7 +214,7 @@ Before finishing any task that involved magic-spec workflows, verify §1–§10 
 - [ ] **§9 Bug Reporting** — if any engine-level bug, unexpected behavior, or crash was
       encountered in the engine files (the skill folder),
       did NOT attempt to self-repair the engine; generated a formatted
-      `MAGIC-SPEC ENGINE BUG REPORT` block for the user to submit; also recorded the
+      `MAGICSPEC ENGINE BUG REPORT` block for the user to submit; also recorded the
       finding via `record-diagnostic` so it survives to the next finalize digest.
 - [ ] **§10 Session Resume Check** — on a cold context (new, cleared, or after a
       compaction), ran `resume-state --all` once before the first tool call; relayed a
@@ -224,7 +224,7 @@ Before finishing any task that involved magic-spec workflows, verify §1–§10 
 ## 9. Bug Reporting Protocol (Engine Feedback)
 
 The engine folder is read-only for standard workflows. On an engine-level script error, template mismatch
-or crash, do NOT edit it: emit the `MAGIC-SPEC ENGINE BUG REPORT` block for the user and record the
+or crash, do NOT edit it: emit the `MAGICSPEC ENGINE BUG REPORT` block for the user and record the
 finding with `record-diagnostic` and as a `feedback note`. Template, recording and the offer of the drafts:
 [references/rules/bug-reporting.md](references/rules/bug-reporting.md) — read it when you meet one.
 

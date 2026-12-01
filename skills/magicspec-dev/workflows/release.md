@@ -2,7 +2,7 @@
 
 **Command:** `/magicspec-dev:release` — validates, versions and triggers a GitHub Release of the engine.
 
-This workflow automates the end-to-end process of validating, versioning, and releasing the `magic-spec` engine.
+This workflow automates the end-to-end process of validating, versioning, and releasing the `magicspec` engine.
 The core logic is handled by the `release` script, which enforces QA gates and triggers distribution via GitHub Actions.
 Publishing is an external, irreversible act (a pushed tag starts the public release workflow), so the script prints its plan by default and publishes only with `--yes`.
 

@@ -4,7 +4,7 @@ This document describes which files and tools are included in Magic Spec for reg
 
 ## 1. User Bundle
 
-The user bundle is one folder, `skills/magicspec/`, distributed through GitHub Releases. Download `magic-spec-vX.Y.Z.zip`, extract it, and copy the folder into your host's skills folder. The legacy npm and PyPI packages are frozen at `1.5.207` and are no longer part of the current distribution model.
+The user bundle is one folder, `skills/magicspec/`, distributed through GitHub Releases. Download `magicspec-vX.Y.Z.zip`, extract it, and copy the folder into your host's skills folder. The legacy npm and PyPI packages are frozen at `1.5.207` and are no longer part of the current distribution model.
 
 ### 1.1. The Skill Folder (`skills/magicspec/`)
 
@@ -65,7 +65,7 @@ These files are kept in the main repository for maintainers. They are not part o
 
 ## 4. Internal Repository Files (Maintainer)
 
-These files are **never distributed** to end users. They exist only in the main `magic-spec` repository.
+These files are **never distributed** to end users. They exist only in the main `magicspec` repository.
 
 - `.magicspec/` — the engine's own SDD workspace (specifications, plan, tasks, rules).
 - `scripts/`, `tests/`, `package.json`, `skills/magicspec-dev/` — maintenance scripts, the harness, the repository manifest and the maintenance workflows.

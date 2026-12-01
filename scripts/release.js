@@ -305,4 +305,4 @@ try {
 }
 
 success(`${tagName} release initiated successfully!`);
-log('Verify the build at: https://github.com/teratron/magic-spec/actions');
+log('Verify the build at: https://github.com/cronusio/magicspec/actions');

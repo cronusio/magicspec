@@ -194,7 +194,7 @@ module.exports = () => {
                 'a reinstall changes nothing',
             );
             assert.ok(
-                !fs.existsSync(`${hookFileOf(dir)}.magic-spec.bak`),
+                !fs.existsSync(`${hookFileOf(dir)}.magicspec.bak`),
                 'a reinstall saves no copy',
             );
         } finally {
@@ -239,7 +239,7 @@ module.exports = () => {
             fs.writeFileSync(hookFileOf(dir), older);
             const first = installHookIn(dir);
             assert.strictEqual(first.status, 0, outputOf(first));
-            const copy = `${hookFileOf(dir)}.magic-spec.bak`;
+            const copy = `${hookFileOf(dir)}.magicspec.bak`;
             assert.strictEqual(
                 fs.readFileSync(copy, 'utf8'),
                 older,
@@ -251,7 +251,7 @@ module.exports = () => {
                 'the hook was replaced',
             );
             assert.ok(
-                outputOf(first).includes('pre-commit.magic-spec.bak'),
+                outputOf(first).includes('pre-commit.magicspec.bak'),
                 'the output names the copy',
             );
 
@@ -447,7 +447,7 @@ module.exports = () => {
             );
             assert.match(
                 outputOf(half),
-                /restore skills\/magicspec\/ from the magic-spec release archive/,
+                /restore skills\/magicspec\/ from the magicspec release archive/,
                 'and still says restore',
             );
             assert.doesNotMatch(

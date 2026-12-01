@@ -40,7 +40,7 @@ const VALID_CATEGORIES = [
     'Security',
 ];
 
-const APPEND_MARKER = '<!-- magic-spec: appended below; original content preserved -->';
+const APPEND_MARKER = '<!-- magicspec: appended below; original content preserved -->';
 
 // ───────────────────────────────────────────────────────────────────────────
 // Detection

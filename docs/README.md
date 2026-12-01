@@ -155,4 +155,4 @@ The Retrospective system is Magic's heartbeat. It detects:
 
 It runs **automatically** after every phase completion, providing the user with a table of metrics and actionable recommendations to improve the workflow.
 
-[Main Repository](https://github.com/teratron/magic-spec) | [The 4.0 Document Set](document-set.md) | [Migrating](migration.md) | [Distribution Guide](distribution.md) | [Developing the Engine](development.md) | [Context Economy](context-economy.md) | [Engine Integrity (Checksums)](checksums.md) | [Repository Settings](repository-settings.md)
+[Main Repository](https://github.com/cronusio/magicspec) | [The 4.0 Document Set](document-set.md) | [Migrating](migration.md) | [Distribution Guide](distribution.md) | [Developing the Engine](development.md) | [Context Economy](context-economy.md) | [Engine Integrity (Checksums)](checksums.md) | [Repository Settings](repository-settings.md)

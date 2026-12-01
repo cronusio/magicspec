@@ -1,6 +1,6 @@
 # Forward Gate: the 4.0 Document Set
 
-The record of the run that gates the release of the 4.0 document set ([l1-sdd-document-set.md](../specifications/l1-sdd-document-set.md) C-3; [l2-sdd-document-set-engine.md](../specifications/l2-sdd-document-set-engine.md) §5.6 step 2). It is a run record, not a scenario file: it holds no scenario and no step line, and the scenario readers ignore it. The detail (prompts, inputs, every agent's report, the built code and the evaluation) is kept in the documentation lab's run folder, `D:\Projects\src\github.com\teratron\sdd-lab\runs\run-25-state\`, not in this repository.
+The record of the run that gates the release of the 4.0 document set ([l1-sdd-document-set.md](../specifications/l1-sdd-document-set.md) C-3; [l2-sdd-document-set-engine.md](../specifications/l2-sdd-document-set-engine.md) §5.6 step 2). It is a run record, not a scenario file: it holds no scenario and no step line, and the scenario readers ignore it. The detail (prompts, inputs, every agent's report, the built code and the evaluation) is kept in the documentation lab's run folder, `D:\Projects\src\github.com\cronusio\sdd-lab\runs\run-25-state\`, not in this repository.
 
 ## The run
 
@@ -45,7 +45,7 @@ Phases 70 and 71 do not start. The concept needs three amendments (§5.3 rule `F
 
 ## Run 2
 
-The record of the second run, 2026-11-25, on the same idea, stack and criteria. Detail: `D:\Projects\src\github.com\teratron\sdd-lab\runs\run-26-state\`.
+The record of the second run, 2026-11-25, on the same idea, stack and criteria. Detail: `D:\Projects\src\github.com\cronusio\sdd-lab\runs\run-26-state\`.
 
 - **Engine:** 3.0.168. **Concept:** 1.1.0 (the agents' copy without the record of the first run; the requirements unchanged). **Agents:** ten fresh subagents (one model as in the first run): a documenter, two Go-only readers, a rewriting documenter, a stack documenter, a planner, a task writer and three builders.
 - **What came out:** a set of 76 addresses with three milestones; the first milestone holds one component (dates and schedules), so the build is narrower than in the first run: three tasks, one source file, 103 tests, all pass, no retry and no repair; every task's check and the milestone's observation hold.
@@ -69,7 +69,7 @@ The record of the second run, 2026-11-25, on the same idea, stack and criteria. 
 
 ## Run 3
 
-The record of the third run, 2026-11-25, on the same idea, stack and criteria. Detail: `D:\Projects\src\github.com\teratron\sdd-lab\runs\run-27-state\`.
+The record of the third run, 2026-11-25, on the same idea, stack and criteria. Detail: `D:\Projects\src\github.com\cronusio\sdd-lab\runs\run-27-state\`.
 
 - **Engine:** 3.0.172. **Concept:** 1.2.0 (the agents' copy without the record of earlier runs). **Agents:** ten fresh subagents on one model, as before: a documenter, two Go-only readers, a rewriting documenter, a stack documenter, a planner, a task writer and three builders.
 - **What came out:** a set of 71 addresses with four milestones of one component each; the first milestone holds the calendar alone, narrower again than in the second run: three tasks, one source file, 15 tests, all pass, no retry and no repair; every task's check and the milestone's observation hold; the built files hold no address or path of the documents.
@@ -93,7 +93,7 @@ The record of the third run, 2026-11-25, on the same idea, stack and criteria. D
 
 ## Run 4
 
-The record of the fourth run, 2026-11-25, on the same idea and stack; the criteria are those of the first three runs except the sixth, whose measure the owner of the gate decided before the run. Detail: `D:\Projects\src\github.com\teratron\sdd-lab\runs\run-28-state\`.
+The record of the fourth run, 2026-11-25, on the same idea and stack; the criteria are those of the first three runs except the sixth, whose measure the owner of the gate decided before the run. Detail: `D:\Projects\src\github.com\cronusio\sdd-lab\runs\run-28-state\`.
 
 - **Engine:** 3.0.174. **Concept:** 1.3.0 (the agents' copy without the record of earlier runs). **Agents:** fourteen fresh subagents on one model, as before: a documenter, three Go-only readers and two rewriting documenters, a stack documenter, a planner, a task writer and five builders.
 - **What came out:** a set of 71 addresses with one milestone, the whole product, observed by running it; five tasks, eleven built files, 147 tests (146 pass, one skipped on this machine's system), no retry and no repair; both uses of the milestone's observation hold, as do 70 own checks of the behaviour requirements; the built files hold no address or path of the documents.

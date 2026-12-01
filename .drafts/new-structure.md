@@ -6,7 +6,7 @@
 
 ## Я (вопрос)
 
-Можно ли sdd из текущего формата [.magic](file;file:///d%3A/Projects/src/github.com/teratron/magic-spec/.magic) / [skills](file;file:///d%3A/Projects/src/github.com/teratron/magic-spec/skills) / [rules](file;file:///d%3A/Projects/src/github.com/teratron/magic-spec/rules) сделать единый скилл, который будет например лежать в единой папке-скиле .agents\skills\magic-spec\ и можно было управлять из этого единого скилла разными командами-воркфлоу, например: /magicspec:task, /magicspec:run и т.д.?
+Можно ли sdd из текущего формата [.magic](file;file:///d%3A/Projects/src/github.com/cronusio/magicspec/.magic) / [skills](file;file:///d%3A/Projects/src/github.com/cronusio/magicspec/skills) / [rules](file;file:///d%3A/Projects/src/github.com/cronusio/magicspec/rules) сделать единый скилл, который будет например лежать в единой папке-скиле .agents\skills\magicspec\ и можно было управлять из этого единого скилла разными командами-воркфлоу, например: /magicspec:task, /magicspec:run и т.д.?
 
 ## ИИ (ответ)
 
@@ -83,7 +83,7 @@ Load and run instructions from `.agents/skills/magicspec/workflows/task.md`.
 
 #### Нюансы реализации
 
-1. **Индексация слэш-команд**: В некоторых AI-агентах автодополнение слэш-команд регистрируется строго по имени скилла (один `SKILL.md` = одна команда `/magic-spec`). Для подкоманд потребуется либо передавать аргумент (`/magic-spec task`), либо использовать легкие workflow-врапперы из Варианта Б.
+1. **Индексация слэш-команд**: В некоторых AI-агентах автодополнение слэш-команд регистрируется строго по имени скилла (один `SKILL.md` = одна команда `/magicspec`). Для подкоманд потребуется либо передавать аргумент (`/magicspec task`), либо использовать легкие workflow-врапперы из Варианта Б.
 2. **Скрипты-исполнители (Executor Paths)**: Пути вызова Node.js скриптов изменятся с `node .magic/scripts/executor.js` на `node .agents/skills/magicspec/scripts/executor.js`.
 3. **Целостность движка (C14/Checksums)**: Скрипт проверки целостности и версии движка должен будет рассчитывать чек-суммы файлов внутри папки скилла.
 
@@ -222,7 +222,7 @@ Parse the incoming user command or prompt using the following rules:
 С учётом выводов, которые ты сделаешь после прочитанной переписки и если вердикт будет положительным и соответсвовать прочитанному, то рассмотри предложенное мною дерево обновлёного проекта (будут замечания или вопросы для уточнения, спрашивай):
 
 ```text
-magic-spec/
+magicspec/
 ├── .agents/                      # или ./.claude/, или ./.codex/ в зависимости от того каким ИИ пользуемся
 │   └── skills/
 │       ├── magicspec/            # [DEV] хардлинк на ./skills/magicspec/

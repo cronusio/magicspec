@@ -11,7 +11,7 @@ provides:
   - "prompt-engineer card + l2-role-cards-governance.md 1.2.0: conditional six-row Idea Intake Gate audit, fires only when the gate actually fired"
   - "docs/spec.md SS5.0: non-specialist explanation of the gate; two stale one-round-cap statements corrected"
   - "dev/tests/suite.md T209-T212 (v1.9.76); l2-test-suite.md 1.16.0 with the count drift 206 -> 211 corrected"
-  - "workflows/magic.spec.md + regenerated skills/magic-spec/SKILL.md carry the gate hint"
+  - "workflows/magic.spec.md + regenerated skills/magicspec/SKILL.md carry the gate hint"
 key_files:
   created: []
   modified:
@@ -110,10 +110,10 @@ duration_minutes: ~
 - **Spec:** l1-idea-intake-gate.md §5 row 2; l2-workflow-wrappers.md §6
 - **Status:** Done
 - **Assignment:** Agent
-- **Verify:** `grep -n -i "intake" workflows/magic.spec.md` returns the new hints-block line; `node .magic/scripts/executor.js check-prerequisites --json --workspace=engine` reports no `WRAPPER_BODY_DRIFT`. The regenerated `skills/magic-spec/SKILL.md` is **not** asserted here — it does not exist until T-27T02 runs `sync-skills`, and that task's own Verify covers it.
+- **Verify:** `grep -n -i "intake" workflows/magic.spec.md` returns the new hints-block line; `node .magic/scripts/executor.js check-prerequisites --json --workspace=engine` reports no `WRAPPER_BODY_DRIFT`. The regenerated `skills/magicspec/SKILL.md` is **not** asserted here — it does not exist until T-27T02 runs `sync-skills`, and that task's own Verify covers it.
 - **Handoff:** Must land before T-27T02 — see Notes.
 - **Changes:** `workflows/magic.spec.md` Hints block gained the Idea Intake Gate (E6) line — firing conditions, the never-ask-technical rule, the plain-language requirement, the shrink-or-end rule, and a pointer to `.magic/spec.md §Step 0.5`; the Explore Mode line now records that Anti-Stall is suspended during an active intake dialogue. The ordering dependency this task's Notes flagged turned out to be real but insufficient — see T-27T02.
-- **Notes:** Depends on T-27A01/T-27A02: the wrapper body must reflect the workflow body it fronts, and the Wrapper-Body Parity invariant fails if the wrapper describes a step whose wording has since changed. Hidden ordering dependency on the closing task: `skills/magic-spec/SKILL.md` is **generated**, not hand-edited — `update-engine-meta` regenerates it from this wrapper via `sync-skills`. Editing the wrapper after the C14 bump ships a stale skill wrapper to users. One line in the Hints block is enough; the wrapper is a shim, not a second copy of the protocol.
+- **Notes:** Depends on T-27A01/T-27A02: the wrapper body must reflect the workflow body it fronts, and the Wrapper-Body Parity invariant fails if the wrapper describes a step whose wording has since changed. Hidden ordering dependency on the closing task: `skills/magicspec/SKILL.md` is **generated**, not hand-edited — `update-engine-meta` regenerates it from this wrapper via `sync-skills`. Editing the wrapper after the C14 bump ships a stale skill wrapper to users. One line in the Hints block is enough; the wrapper is a shim, not a second copy of the protocol.
 
 ### [T-27E01] Extend the prompt-engineer reviewer gate with the IK check table
 
@@ -150,7 +150,7 @@ duration_minutes: ~
 - **Spec:** RULES.md C14; l1-idea-intake-gate.md §5
 - **Status:** Done
 - **Assignment:** Agent
-- **Verify:** `node .magic/scripts/executor.js update-engine-meta --workflow magic.spec` completes; `node .magic/scripts/executor.js update-engine-meta --check` exits 0; `.magic/.version` incremented from 2.1.78; `skills/magic-spec/SKILL.md` regenerated and carrying the T-27D01 line; `node dev/tests/engine.js` green; `node dev/scripts/validate-hardlinks.js` exits 0.
+- **Verify:** `node .magic/scripts/executor.js update-engine-meta --workflow magic.spec` completes; `node .magic/scripts/executor.js update-engine-meta --check` exits 0; `.magic/.version` incremented from 2.1.78; `skills/magicspec/SKILL.md` regenerated and carrying the T-27D01 line; `node dev/tests/engine.js` green; `node dev/scripts/validate-hardlinks.js` exits 0.
 - **Handoff:** Phase close. Next command is `/magic.run engine` for the following phase, or `/magic.task engine` if drift surfaced.
 - **Changes:** C14 bump 2.1.78 → 2.1.79; checksums regenerated over 70 files; dev-repo Engine Version snapshot auto-synced (Phase 24's exemption working as designed). **The bump shipped a stale skill wrapper on its first run, and two engine defects had to be worked around to fix it.** (1) `workflows/*.md` are per-file hardlinks to `.agents/workflows/*.md`, but `validate-hardlinks.js` checks only the AGENTS family and `rules/`, and C-001 names only `rules/*.md` — so the T-27D01 edit silently delinked the pair and `sync-skills`, which reads `.agents/`, generated the wrapper from pre-edit content. (2) Re-running `update-engine-meta` reported *"No changes detected in engine core"* and skipped regeneration entirely, because its change detection reads `.magic/` checksums only and the second-round change lived in `workflows/`. Resolution: hardlink recreated (all 7 workflow pairs verified at 2 links), `sync-skills` invoked directly — the generated header's `SOURCE:` line flipped from `.agents/workflows/magic.spec.md` back to the canonical `workflows/magic.spec.md`, confirming the repair. Both defects recorded as `WORKFLOWS_HARDLINK_UNGUARDED` (error) and `C14_SKIPS_WORKFLOWS_ONLY_CHANGE` (warning). Final state: integrity `--check` exit 0, `validate-hardlinks.js` exit 0, harness 69/69, wrapper carries the gate.
 - **Notes:** Must run last — every preceding track except C and B02 writes inside `.magic/` or `workflows/`, and C14 regenerates checksums plus the skill wrapper from whatever state it finds. Only `.magic/spec.md` is a workflow body, so `--workflow magic.spec` is the correct and complete tag. Re-run `validate-hardlinks.js` here even though T-27C01 already did: the checksum regeneration touches the tree between the two points, and a break detected at phase close is far cheaper than one discovered by a user.

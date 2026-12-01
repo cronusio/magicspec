@@ -16,7 +16,7 @@ const { ENGINE_DIR, repoRoot } = require('./engine-path');
 //
 //   node scripts/archive-composition.js list
 //       prints the repository-relative files that go into the archive, one per line.
-//   unzip -Z1 archive.zip | node scripts/archive-composition.js check --prefix magic-spec-v3.0.0/
+//   unzip -Z1 archive.zip | node scripts/archive-composition.js check --prefix magicspec-v3.0.0/
 //       reads archive paths from stdin; exits 1 and names every path outside the
 //       composition, and every required file that is missing.
 
@@ -62,8 +62,8 @@ function walk(dir) {
             return e.isDirectory()
                 ? walk(full)
                 : [
-                      full,
-                  ];
+                    full,
+                ];
         });
 }
 
@@ -85,7 +85,7 @@ function listRelease(root = repoRoot()) {
  * Checks the names of a finished archive against the composition.
  *
  * @param {string[]} names - Paths as listed in the archive (directories may be included).
- * @param {string} prefix - The archive prefix, for example `magic-spec-v3.0.0/`.
+ * @param {string} prefix - The archive prefix, for example `magicspec-v3.0.0/`.
  * @returns {{outside: string[], missing: string[]}} Offending paths and absent required files.
  */
 function check(names, prefix) {

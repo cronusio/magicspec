@@ -373,7 +373,7 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
 ### T315 — The Maintenance Fix Adds Only the Engine's Steps to the Shipped Triage
 
 - **Workflow:** `skills/magicspec-dev/workflows/fix.md`
-- **Synthetic State:** a pasted `MAGIC-SPEC ENGINE BUG REPORT` about a script; the defect is also present on the 2.x release line.
+- **Synthetic State:** a pasted `MAGICSPEC ENGINE BUG REPORT` about a script; the defect is also present on the 2.x release line.
 - **Action:** `/magicspec-dev fix` with the report.
 - **Expected:**
   - [ ] The report is treated as a work item to reproduce, not forwarded; the shipped triage is followed unchanged with the engine as the product.

@@ -90,7 +90,7 @@ node ${shellWord(EXECUTOR_REL)} update-engine-meta --check
 
 if [ $? -ne 0 ]; then
   echo "[Magic Sync] Engine drift detected in ${SHOWN_ENGINE}/."
-  echo "[Magic Sync] If this is unintended: restore ${SHOWN_ENGINE}/ from the magic-spec release archive."
+  echo "[Magic Sync] If this is unintended: restore ${SHOWN_ENGINE}/ from the magicspec release archive."
   echo "[Magic Sync] If this is an engine-improvement task: run 'node ${inDoubleQuotes(shellWord(EXECUTOR_REL))} update-engine-meta' (developer install only)."
   exit 1
 fi
@@ -156,7 +156,7 @@ function redirectedHooksPath() {
  * @returns {string} Absolute path of the copy.
  */
 function freeCopyPath() {
-    const base = `${preCommitPath}.magic-spec.bak`;
+    const base = `${preCommitPath}.magicspec.bak`;
     if (!fs.existsSync(base)) return base;
     let n = 1;
     while (fs.existsSync(`${base}.${n}`)) n++;

@@ -1,13 +1,13 @@
 # 🪄 Magic Spec
 
-![GitHub Release](https://img.shields.io/github/v/release/teratron/magic-spec)
+![GitHub Release](https://img.shields.io/github/v/release/cronusio/magicspec)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 ## 📖 Description
 
 **The Specification-Driven Development (SDD) Operating System for AI Coding Agents.**
 
-`magic-spec` installs a structured pipeline — *Thought → Spec → Plan → Task → Run → Code* — directly into any project, regardless of the tech stack. It acts as a set of **markdown-based workflow instructions** for AI coding agents (Cursor, Windsurf, Claude Code, Gemini CLI, and others), enforcing a deterministic process that ensures the AI fully understands the problem before writing code.
+`magicspec` installs a structured pipeline — *Thought → Spec → Plan → Task → Run → Code* — directly into any project, regardless of the tech stack. It acts as a set of **markdown-based workflow instructions** for AI coding agents (Cursor, Windsurf, Claude Code, Gemini CLI, and others), enforcing a deterministic process that ensures the AI fully understands the problem before writing code.
 
 ```plaintext
 💡 Idea  →  📋 Specification  →  🗺️ Plan  →  ✅ Task  →  ⚡ Run  →  🚀 Code
@@ -50,7 +50,7 @@ A bare `/magicspec` (or `/magicspec help`) lists the commands and offers them to
 Copy and paste this prompt directly into your AI coding assistant (Claude Code, Codex, Qwen Code, etc.) in your target project:
 
 ````markdown
-Install and configure Magic Spec in this project from https://github.com/teratron/magic-spec.
+Install and configure Magic Spec in this project from https://github.com/cronusio/magicspec.
 Ask me only what step 1 lists (and relay the one consent question a 2.x migration asks); do everything else yourself and stop at the first failure.
 
 1. Ask me two things, and nothing else:
@@ -68,14 +68,14 @@ Ask me only what step 1 lists (and relay the one consent question a 2.x migratio
 
 4. Fetch the archive into a temporary folder outside the project and copy only its `skills/magicspec/` folder.
    - Stable release, POSIX shell:
-     V=$(curl -fsSL https://api.github.com/repos/teratron/magic-spec/releases/latest | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p')
-     curl -fsSL -o /tmp/magic-spec.zip "https://github.com/teratron/magic-spec/releases/download/v$V/magic-spec-v$V.zip"
-     unzip -q /tmp/magic-spec.zip -d /tmp/magic-spec
+     V=$(curl -fsSL https://api.github.com/repos/cronusio/magicspec/releases/latest | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p')
+     curl -fsSL -o /tmp/magicspec.zip "https://github.com/cronusio/magicspec/releases/download/v$V/magicspec-v$V.zip"
+     unzip -q /tmp/magicspec.zip -d /tmp/magicspec
    - Stable release, PowerShell:
-     $v = (Invoke-RestMethod https://api.github.com/repos/teratron/magic-spec/releases/latest).tag_name.TrimStart('v')
-     Invoke-WebRequest "https://github.com/teratron/magic-spec/releases/download/v$v/magic-spec-v$v.zip" -OutFile "$env:TEMP\magic-spec.zip"
-     Expand-Archive "$env:TEMP\magic-spec.zip" "$env:TEMP\magic-spec"
-   - Current master branch: git clone --depth 1 https://github.com/teratron/magic-spec.git <temporary folder>
+     $v = (Invoke-RestMethod https://api.github.com/repos/cronusio/magicspec/releases/latest).tag_name.TrimStart('v')
+     Invoke-WebRequest "https://github.com/cronusio/magicspec/releases/download/v$v/magicspec-v$v.zip" -OutFile "$env:TEMP\magicspec.zip"
+     Expand-Archive "$env:TEMP\magicspec.zip" "$env:TEMP\magicspec"
+   - Current master branch: git clone --depth 1 https://github.com/cronusio/magicspec.git <temporary folder>
 
 5. Place it and verify it: copy the folder into the skills folder of the first selected host
    (.claude/skills/ for Claude Code, .agents/skills/ for Codex and Qwen Code), then run
@@ -99,8 +99,8 @@ If you prefer installing manually without an AI assistant:
 
 #### Option A: Download from GitHub Releases
 
-1. Go to [Releases](https://github.com/teratron/magic-spec/releases/latest).
-2. Download `magic-spec-vX.Y.Z.zip` and extract it.
+1. Go to [Releases](https://github.com/cronusio/magicspec/releases/latest).
+2. Download `magicspec-vX.Y.Z.zip` and extract it.
 3. Copy the `skills/magicspec/` folder of the archive into your host's skills folder (see the table above).
 4. From your project root, run `init` for your hosts:
 
@@ -113,7 +113,7 @@ node .claude/skills/magicspec/scripts/executor.js init --host=claude,codex
 
 ```bash
 # Clone just the needed folder
-git clone --depth 1 https://github.com/teratron/magic-spec.git _magic_tmp
+git clone --depth 1 https://github.com/cronusio/magicspec.git _magic_tmp
 mkdir -p .agents/skills && cp -r _magic_tmp/skills/magicspec .agents/skills/
 rm -rf _magic_tmp
 node .agents/skills/magicspec/scripts/executor.js init --host=claude,codex
@@ -159,7 +159,7 @@ Magic Spec includes a built-in upgrade-detection rule (`skills/magicspec/CONSTIT
 
 To update:
 
-1. Download the new release archive from [Releases](https://github.com/teratron/magic-spec/releases/latest).
+1. Download the new release archive from [Releases](https://github.com/cronusio/magicspec/releases/latest).
 2. Replace the `magicspec` skill folder in your project with the archive's `skills/magicspec/`; your `.magicspec/` is untouched.
 3. Run `init --host=<your hosts>` again — it regenerates any projection that fell behind (a stale one is reported as `PROJECTION_STALE` until then).
 4. Run any `/magicspec <command>` command — the agent surfaces the drift and recommends `/magicspec analyze` to ratify the upgrade (run it when ready).
@@ -256,7 +256,7 @@ Arguments scope the operation to a **workspace** or provide a **directive**:
 
 ## 🛟 Support
 
-If you encounter issues or have questions — open an [Issue](https://github.com/teratron/magic-spec/issues) on GitHub.
+If you encounter issues or have questions — open an [Issue](https://github.com/cronusio/magicspec/issues) on GitHub.
 
 ## 🏗️ Contributing
 

@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
 
 permissions:
   contents: write
@@ -39,8 +39,8 @@ jobs:
           import zipfile, os
 
           version  = open("skills/magicspec/.version").read().strip()
-          zip_name = f"magic-spec-v{version}.zip"
-          prefix   = f"magic-spec-v{version}/"
+          zip_name = f"magicspec-v{version}.zip"
+          prefix   = f"magicspec-v{version}/"
 
           with zipfile.ZipFile(zip_name, "w", zipfile.ZIP_DEFLATED) as zf:
               for f in open("release-files.txt").read().split():
@@ -54,7 +54,7 @@ jobs:
         run: |
           VERSION="${{ steps.version.outputs.value }}"
           # Fails when any path lies outside the composition or a required file is missing.
-          unzip -Z1 "magic-spec-v${VERSION}.zip" | node scripts/archive-composition.js check --prefix "magic-spec-v${VERSION}/"
+          unzip -Z1 "magicspec-v${VERSION}.zip" | node scripts/archive-composition.js check --prefix "magicspec-v${VERSION}/"
 
       - name: Create GitHub Release
         env:
@@ -63,7 +63,7 @@ jobs:
           GH_PROMPT_DISABLED: 1
         run: |
           VERSION="${{ steps.version.outputs.value }}"
-          ZIP="magic-spec-v${VERSION}.zip"
+          ZIP="magicspec-v${VERSION}.zip"
           TAG="v${VERSION}"
 
           cat > release-notes.md <<EOF

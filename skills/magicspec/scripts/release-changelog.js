@@ -18,7 +18,7 @@ const { readVersion } = require('./lib/project-version');
  * heading and opens a fresh empty one. Deliberately NOT wired into finalize —
  * "what constitutes a release" is a question only the project maintainer can
  * answer (a pushed git tag, an `npm publish`, an App Store submission —
- * magic-spec cannot observe any of these), so rotation is an explicit,
+ * magicspec cannot observe any of these), so rotation is an explicit,
  * opt-in action invoked when a real release happens, never a side effect of
  * routine SDD workflow activity.
  */

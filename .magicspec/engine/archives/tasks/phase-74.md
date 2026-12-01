@@ -31,7 +31,7 @@ duration_minutes: 40
 
 **Shared names (fixed here so no two tasks choose different spellings):**
 
-- The run folder: `D:\Projects\src\github.com\teratron\sdd-lab\runs\run-26-state\` (`plan.md`, `prompts.md`, `inputs/`, `ws/`, `reports/`, `rounds.md`, `observe/`, `summary.md`), the same layout as run 1's `run-25-state`. The workspace of the set is `ws/.magicspec/app/`; the engine in `ws` is a copy of this repository's `skills/magicspec/` at engine 3.0.168, at `ws/.agents/skills/magicspec/`.
+- The run folder: `D:\Projects\src\github.com\cronusio\sdd-lab\runs\run-26-state\` (`plan.md`, `prompts.md`, `inputs/`, `ws/`, `reports/`, `rounds.md`, `observe/`, `summary.md`), the same layout as run 1's `run-25-state`. The workspace of the set is `ws/.magicspec/app/`; the engine in `ws` is a copy of this repository's `skills/magicspec/` at engine 3.0.168, at `ws/.agents/skills/magicspec/`.
 - The executor in `ws`: `node .agents/skills/magicspec/scripts/executor.js {check-docs | pack M1.T{k}}`, run from `ws`.
 - The inputs every documenting agent receives: `inputs/concept.md` (a copy of `l1-sdd-document-set.md` 1.1.0), `inputs/templates/` (the thirteen templates of `templates/set/`) and `inputs/neutral-writing.md` (a copy of `templates/set/neutral-writing.md`); nothing else.
 - The record: a section `## Run 2` appended to `.magicspec/engine/simulations/forward-gate.md`; run 1's sections are not edited.

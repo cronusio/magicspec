@@ -96,7 +96,7 @@ duration_minutes: 300
 - **Assignment:** Agent
 - **Verify:** `scripts/archive-composition.js` lists exactly the files of `skills/magicspec`, `README.md`, `LICENSE`; the release workflow builds from it and a smoke step fails when any path lies outside the set; a harness case plants a stray path and sees the smoke fail.
 - **Handoff:** T-46E01.
-- **Notes:** the composition is one function used by the builder and the smoke check so they cannot disagree. The archive keeps the prefix `magic-spec-v{version}/`; the tag trigger, the retry loop and the idempotent publication are unchanged.
+- **Notes:** the composition is one function used by the builder and the smoke check so they cannot disagree. The archive keeps the prefix `magicspec-v{version}/`; the tag trigger, the retry loop and the idempotent publication are unchanged.
 - **Changes:** scripts/archive-composition.js: list (the files the workflow zips) and check (the finished archive against the same rule, plus the required files); release.yml builds from the list and runs the check; a case plants strays (a workspace, a script, the harness, the manifest, the maintenance skill, a foreign prefix) and a missing required file, and pins the two workflow lines; 4 mutation entries CAUGHT.
 
 ### [T-46C02] Documentation: migration guide, README and CONTRIBUTING
