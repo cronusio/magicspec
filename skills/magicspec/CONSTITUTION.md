@@ -1,4 +1,4 @@
-# Magic Spec — Constitution <!-- magicspec-rule -->
+# MagicSpec — Constitution <!-- magicspec-rule -->
 
 Consolidated operational rules for AI agents in projects using the magicspec engine.
 Sections are independent — apply each by its own trigger. Paths are relative to the `magicspec` skill folder (the folder holding its `SKILL.md`); scripts run as `node <that folder>/scripts/executor.js`; `.magicspec/…` is relative to the project root.

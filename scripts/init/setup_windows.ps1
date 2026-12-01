@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════════════════════════════
-# MAGIC SPEC DEV INIT (WINDOWS)
+# MAGICSPEC DEV INIT (WINDOWS)
 # ═══════════════════════════════════════════════════════════════════════════════
 #
 # Creates junctions (/J) and hardlinks (/H) mapping agent-facing paths to the

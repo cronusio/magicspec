@@ -1,20 +1,20 @@
-# Conception of Magic Spec
+# Conception of MagicSpec
 
 ## 🧠 The SDD Philosophy
 
 > *"No code without a spec. No spec without a plan."*
 
-Magic Spec is built around a single conviction: **AI agents write better code when they are forced to think before they act.** Left unconstrained, they jump straight to implementation — producing code that is fragile, misaligned, and expensive to refactor. Magic Spec installs a structured pipeline that makes this impossible.
+MagicSpec is built around a single conviction: **AI agents write better code when they are forced to think before they act.** Left unconstrained, they jump straight to implementation — producing code that is fragile, misaligned, and expensive to refactor. MagicSpec installs a structured pipeline that makes this impossible.
 
 ### Human-Minimal Engineering
 
-### Autonomous Partner (The "Magic" in Magic Spec)
+### Autonomous Partner (The "Magic" in MagicSpec)
 
-The core design goal is to **keep humans out of the loop as much as possible** — without sacrificing control over what actually matters. In its latest evolution, Magic Spec moves from a "Manual Gateway" model to an **Autonomous Partner** model.
+The core design goal is to **keep humans out of the loop as much as possible** — without sacrificing control over what actually matters. In its latest evolution, MagicSpec moves from a "Manual Gateway" model to an **Autonomous Partner** model.
 
 #### The Two User Profiles
 
-Magic Spec is designed to support two fundamental modes of operation:
+MagicSpec is designed to support two fundamental modes of operation:
 
 - **Type A — "AI Trust" (High Velocity)**: The user provides a high-level idea or intent. The engine handles the internal lifecycle (`Draft -> RFC -> Stable -> Plan -> Task`) silently under the hood. The user only sees a final "Actionable Outcome" and a single "Go" gate before execution. Internal statuses are **encapsulated**.
 - **Type B — "Expert Audit" (High Rigor)**: The user is a senior engineer who wants full transparency. They can inspect the `.magicspec/` workspace at any time to review specifications, plans, and rules. The internal statuses provide the audit trail and structural integrity they require.
@@ -32,7 +32,7 @@ Everything else is automated. The agent does the engineering. You approve the di
 
 ### Two-Layer Specification Model
 
-Every specification in Magic Spec belongs to one of two layers, and this separation is strictly enforced:
+Every specification in MagicSpec belongs to one of two layers, and this separation is strictly enforced:
 
 **Layer 1 — Concept** (`layer: concept`)
 Technology-agnostic. Describes *what* the system must do: business rules, domain invariants, data contracts, and behavioral requirements. It is the permanent source of truth.
@@ -45,7 +45,7 @@ Stack-specific. Describes *how* a Layer 1 concept is realized in a concrete tech
 This separation prevents a common failure mode in AI-assisted development: mixing "what we want" with "how we build it" in a single document, which leads to specs that are impossible to reuse, validate, or evolve independently.
 
 **Adaptive Weight (C16)**
-Magic Spec scales with the task. While complex features require the full Standard template, minor bugfixes and tactical changes (< 50 lines) can use the **Micro-spec** track — a lightweight documentation format that maintains the "No code without spec" rule without unnecessary overhead. If a micro-spec grows in complexity, the engine enforces its promotion to the Standard template.
+MagicSpec scales with the task. While complex features require the full Standard template, minor bugfixes and tactical changes (< 50 lines) can use the **Micro-spec** track — a lightweight documentation format that maintains the "No code without spec" rule without unnecessary overhead. If a micro-spec grows in complexity, the engine enforces its promotion to the Standard template.
 
 ### Integrity by Design
 
@@ -58,7 +58,7 @@ The engine actively protects specification integrity throughout the project life
 
 ### Self-Improving Feedback Loop
 
-Magic Spec includes a built-in retrospective engine that runs automatically at two levels:
+MagicSpec includes a built-in retrospective engine that runs automatically at two levels:
 
 - **Level 1** fires after every phase completes: captures a lightweight snapshot of spec health, task metrics, and signal status.
 - **Level 2** fires when the full plan is complete: performs a deep audit — identifying spec drift, blocked-task patterns, shadow logic, and workflow friction. It also captures **DORA metrics** (Deployment Frequency and Change Failure Rate) to measure the actual delivery performance of the SDD process.

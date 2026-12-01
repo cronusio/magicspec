@@ -4,7 +4,7 @@ description: Runs the Specification-Driven Development pipeline of a project, wi
 argument-hint: "<command> [argument]"
 ---
 
-# Magic Spec
+# MagicSpec
 
 One skill, one command: `/magicspec <command> [argument]`. Every command is a workflow in `workflows/`; this file only routes to it.
 

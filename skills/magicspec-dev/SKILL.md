@@ -1,9 +1,9 @@
 ---
 name: magicspec-dev
-description: Maintains the Magic Spec engine repository, with `init` to rebuild the agent links and projections, `test` to validate the engine by simulation and the regression suite, `sync` to synchronize versions, metadata and documentation, `release` to validate and trigger a release, `fix` to carry error feedback about the engine to a verified repair, and `reverse` to perfect an area of the engine by experiment against reference projects. Use when working in the engine's own repository to set up the development environment, to check the engine after a change, to bring the repository's generated files up to date, to cut a release, to work through an engine bug report or a pending feedback note, or to research and perfect a mechanic of the engine, and when the user types `magicspec-dev` followed by a command.
+description: Maintains the MagicSpec engine repository, with `init` to rebuild the agent links and projections, `test` to validate the engine by simulation and the regression suite, `sync` to synchronize versions, metadata and documentation, `release` to validate and trigger a release, `fix` to carry error feedback about the engine to a verified repair, and `reverse` to perfect an area of the engine by experiment against reference projects. Use when working in the engine's own repository to set up the development environment, to check the engine after a change, to bring the repository's generated files up to date, to cut a release, to work through an engine bug report or a pending feedback note, or to research and perfect a mechanic of the engine, and when the user types `magicspec-dev` followed by a command.
 ---
 
-# Magic Spec Maintenance
+# MagicSpec Maintenance
 
 One skill, six commands, for the developer repository only. It is not part of the engine archive. Every command is a workflow in `workflows/`; this file only routes to it, and the executable parts live in the repository's `scripts/` and `tests/`.
 

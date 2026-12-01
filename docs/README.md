@@ -1,6 +1,6 @@
-# 🪄 Magic Spec — The SDD Operating System
+# 🪄 MagicSpec — The SDD Operating System
 
-Magic Spec is an agentic, Specification-Driven Development (SDD) workflow system. It acts as an operating system for AI coding agents, enforcing a rigorous, structured pipeline that ensures **no code is written until a specification is defined, reviewed, and planned.**
+MagicSpec is an agentic, Specification-Driven Development (SDD) workflow system. It acts as an operating system for AI coding agents, enforcing a rigorous, structured pipeline that ensures **no code is written until a specification is defined, reviewed, and planned.**
 
 ## 🧭 Core Philosophy
 
@@ -65,7 +65,7 @@ graph TD
 
 ## 🏗️ Architecture & Directory Structure
 
-Once installed, Magic Spec sets up a clear separation of concerns in your project:
+Once installed, MagicSpec sets up a clear separation of concerns in your project:
 
 ```plaintext
 your-project/
@@ -88,7 +88,7 @@ your-project/
 
 > **Two layouts**: the tree above is the 3.x layout. A workspace can instead hold a [4.0 document set](document-set.md): small addressed units from which each task's reading is computed. Each workspace is in one layout, and an existing one is moved by `/magicspec migrate --to 4` ([Migrating](migration.md#from-3x-to-40)).
 
-> **Advanced Routing**: For large mono-repos, Magic Spec supports **Magic Workspaces**. By defining a `workspace.json`, you can host multiple isolated design environments (e.g. `.magicspec/core/`, `.magicspec/web/`) that all share the same `skills/magicspec/` engine without colliding.
+> **Advanced Routing**: For large mono-repos, MagicSpec supports **Magic Workspaces**. By defining a `workspace.json`, you can host multiple isolated design environments (e.g. `.magicspec/core/`, `.magicspec/web/`) that all share the same `skills/magicspec/` engine without colliding.
 >
 > ```json
 > {
@@ -102,7 +102,7 @@ your-project/
 >
 > `default` selects the workspace when a command is given no argument. `scope` bounds every scan — analysis, coverage, and community detection ignore paths outside it. Omit `scope` to let a workspace see the whole project. Every command accepts a workspace name as its first argument to override the default (`/magicspec task web`).
 
-**`.gitignore`**: When Magic Spec is used as an installed dependency, add the skill folder and the files `init --host` generated from it (the lines `init` prints) to your `.gitignore`. To vendor the engine instead, omit those entries.
+**`.gitignore`**: When MagicSpec is used as an installed dependency, add the skill folder and the files `init --host` generated from it (the lines `init` prints) to your `.gitignore`. To vendor the engine instead, omit those entries.
 
 ## 🚀 Usage Guide
 
@@ -136,7 +136,7 @@ All four core workflows support **argument routing** to scope operations to a sp
 
 ## ⚖️ Consistency & Safety
 
-Magic Spec includes built-in "Pre-flight" checks:
+MagicSpec includes built-in "Pre-flight" checks:
 
 - **Consistency Check**: Before planning, the engine verifies that specifications match the actual file structure and project configuration. **After updating the engine, it is highly recommended to run the `/magicspec analyze` command to ensure full synchronization.**
 - **Engine Integrity**: All core logic files are validated against their stored hashes before execution.

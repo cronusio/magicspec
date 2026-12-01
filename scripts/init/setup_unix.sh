@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# MAGIC SPEC DEV INIT (UNIX)
+# MAGICSPEC DEV INIT (UNIX)
 # ═══════════════════════════════════════════════════════════════════════════════
 #
 # Creates symlinks mapping agent-facing paths to the canonical engine sources.

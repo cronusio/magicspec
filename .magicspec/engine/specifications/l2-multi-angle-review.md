@@ -7,7 +7,7 @@
 
 ## Overview
 
-Concrete implementation mapping of [l1-multi-angle-review.md](l1-multi-angle-review.md) to the Magic Spec workflow engine (`skills/magicspec/workflows/spec.md`, `skills/magicspec/workflows/analyze.md`, `skills/magicspec/references/context.md`). Defines the exact execution steps, evaluation lens prompts, anonymization procedures, and integration with the `@role:spec-critic` and `@role:prompt-engineer` review cards.
+Concrete implementation mapping of [l1-multi-angle-review.md](l1-multi-angle-review.md) to the MagicSpec workflow engine (`skills/magicspec/workflows/spec.md`, `skills/magicspec/workflows/analyze.md`, `skills/magicspec/references/context.md`). Defines the exact execution steps, evaluation lens prompts, anonymization procedures, and integration with the `@role:spec-critic` and `@role:prompt-engineer` review cards.
 
 ## Related Specifications
 

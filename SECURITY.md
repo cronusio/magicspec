@@ -1,6 +1,6 @@
 # Security Policy
 
-This policy tells you which versions of Magic Spec receive security fixes and how to report a vulnerability.
+This policy tells you which versions of MagicSpec receive security fixes and how to report a vulnerability.
 
 ## Supported versions
 

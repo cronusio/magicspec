@@ -1,4 +1,4 @@
-# 🪄 Magic Spec
+# 🪄 MagicSpec
 
 ![GitHub Release](https://img.shields.io/github/v/release/cronusio/magicspec)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
@@ -50,7 +50,7 @@ A bare `/magicspec` (or `/magicspec help`) lists the commands and offers them to
 Copy and paste this prompt directly into your AI coding assistant (Claude Code, Codex, Qwen Code, etc.) in your target project:
 
 ````markdown
-Install and configure Magic Spec in this project from https://github.com/cronusio/magicspec.
+Install and configure MagicSpec in this project from https://github.com/cronusio/magicspec.
 Ask me only what step 1 lists (and relay the one consent question a 2.x migration asks); do everything else yourself and stop at the first failure.
 
 1. Ask me two things, and nothing else:
@@ -149,7 +149,7 @@ node .agents/skills/magicspec/scripts/executor.js remove             # delete th
 
 ## 🔄 Updating
 
-Magic Spec includes a built-in upgrade-detection rule (`skills/magicspec/CONSTITUTION.md §1`). After you replace the skill folder with a newer release, the next `/magicspec <command>` invocation compares the folder's `.version` against the `**Engine Version:**` snapshot in `.magicspec/INDEX.md`; on a mismatch it surfaces the drift and recommends `/magicspec analyze` to ratify the upgrade, then proceeds — no blocking prompt. No network calls, no hidden cache — purely local.
+MagicSpec includes a built-in upgrade-detection rule (`skills/magicspec/CONSTITUTION.md §1`). After you replace the skill folder with a newer release, the next `/magicspec <command>` invocation compares the folder's `.version` against the `**Engine Version:**` snapshot in `.magicspec/INDEX.md`; on a mismatch it surfaces the drift and recommends `/magicspec analyze` to ratify the upgrade, then proceeds — no blocking prompt. No network calls, no hidden cache — purely local.
 
 > [!IMPORTANT]
 > **Coming from 2.x?** 3.0 changes where the engine lives (one skill folder), how commands are typed (`/magicspec <command>`) and the state folder (`.magicspec/`). Install the new folder and run `/magicspec migrate` once — see [Migrating from 2.x](./docs/migration.md). Until then every other command stops with the same instruction.
@@ -166,7 +166,7 @@ To update:
 
 ## 🔗 Integration
 
-Magic Spec is designed to be agent-agnostic: the skill is plain Markdown plus Node scripts, and the generated entries only point at it.
+MagicSpec is designed to be agent-agnostic: the skill is plain Markdown plus Node scripts, and the generated entries only point at it.
 
 - **Skill (`skills/magicspec/`)**: the one source and the only command surface. A host that supports skills loads `SKILL.md`; the command grammar is `/magicspec <command> [argument]`.
 - **Rule (`CONSTITUTION.md`)**: behavioral instructions loaded into the agent's context at the start of every session; `init` copies it where each host reads rules, or points at it from `AGENTS.md`.

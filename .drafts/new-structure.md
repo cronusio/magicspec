@@ -35,7 +35,7 @@
 
 #### Вариант А. Единый скилл-диспетчер (Router Pattern)
 
-В этом случае скилл называется `magicspec`. Вызов происходит через `/magicspec task`, `/magicspec run`, `@magicspec task` или простым промптом *"Magic Spec: execute task"*.
+В этом случае скилл называется `magicspec`. Вызов происходит через `/magicspec task`, `/magicspec run`, `@magicspec task` или простым промптом *"MagicSpec: execute task"*.
 
 В `SKILL.md` описывается логика маршрутизации:
 
@@ -45,7 +45,7 @@ name: magicspec
 description: Specification-Driven Development (SDD) engine orchestrator.
 ---
 
-# Magic Spec Router
+# MagicSpec Router
 
 Parse user intent or subcommand:
 - `task` / `magicspec:task`: Load `workflows/task.md` and execute task breakdown.
@@ -78,7 +78,7 @@ Load and run instructions from `.agents/skills/magicspec/workflows/task.md`.
 #### Преимущества единого скилла
 
 1. **Чистый корень проекта (Clean Root)**: Корень репозитория не захламляется служебными папками (`.magic`, `workflows`, `skills`, `rules`).
-2. **Изоляция и портативность**: Чтобы добавить Magic Spec в любой другой проект, достаточно скопировать одну папку `.agents/skills/magicspec/` (или подключить через `skills.json`).
+2. **Изоляция и портативность**: Чтобы добавить MagicSpec в любой другой проект, достаточно скопировать одну папку `.agents/skills/magicspec/` (или подключить через `skills.json`).
 3. **Унификация с Agent Skills**: Логика скриптов хранится в `scripts/`, документация в `references/`, а правила в `rules/` — это полностью соответствует стандартной структуре скиллов.
 
 #### Нюансы реализации
@@ -189,7 +189,7 @@ name: magicspec
 description: Specification-Driven Development (SDD) engine orchestrator. Triggers: /magicspec:task, /magicspec:run, /magicspec:spec, /magicspec:analyze, /magicspec task.
 ---
 
-# Magic Spec Engine Router
+# MagicSpec Engine Router
 
 Parse the incoming user command or prompt using the following rules:
 

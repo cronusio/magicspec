@@ -4,7 +4,7 @@ This document explains the Resume workflow: the command that picks up what a ses
 
 ## 1. Overview
 
-A session can stop in the middle of a command: the host crashes, the tokens run out, you close the window. Magic Spec records enough along the way that a new session can continue instead of starting over.
+A session can stop in the middle of a command: the host crashes, the tokens run out, you close the window. MagicSpec records enough along the way that a new session can continue instead of starting over.
 
 **Triggers:** *"Resume"*, *"Continue where you stopped"*, *"Recover the session"*, *"Pick up after the crash"*, *"The tokens ran out, go on"*.
 

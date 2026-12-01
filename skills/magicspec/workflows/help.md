@@ -54,7 +54,7 @@ A token that equals a command name or an alias, ignoring letter case, is the com
 Print the layout below in a fenced `plaintext` block. Groups appear in the order of the table, each with its commands in table order; a command with no group is not listed under one. A group label is the group's name in sentence case.
 
 ```plaintext
-Magic Spec {version}
+MagicSpec {version}
 Usage: /magicspec <command> [argument]
 
 Pipeline

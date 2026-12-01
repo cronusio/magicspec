@@ -1,6 +1,6 @@
-# Magic Spec Distribution: User vs Developer
+# MagicSpec Distribution: User vs Developer
 
-This document describes which files and tools are included in Magic Spec for regular users versus engine developers.
+This document describes which files and tools are included in MagicSpec for regular users versus engine developers.
 
 ## 1. User Bundle
 

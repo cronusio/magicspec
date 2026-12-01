@@ -1,7 +1,7 @@
 {
   "private": true,
   "type": "commonjs",
-  "description": "Development repository of Magic Spec, a Specification-Driven Development engine for AI coding agents: the engine skill, its maintenance scripts and the regression harness.",
+  "description": "Development repository of MagicSpec, a Specification-Driven Development engine for AI coding agents: the engine skill, its maintenance scripts and the regression harness.",
   "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": ">=24"

@@ -38,8 +38,8 @@ function earlierPlaceProblems(relativePath, text) {
     return text.split('\n').flatMap((line, index) =>
         pattern.test(line)
             ? [
-                  `${relativePath}:${index + 1} names an earlier place`,
-              ]
+                `${relativePath}:${index + 1} names an earlier place`,
+            ]
             : [],
     );
 }
@@ -60,8 +60,8 @@ function brokenLinkProblems(file, relativePath, text) {
         return fs.existsSync(path.resolve(path.dirname(file), target))
             ? []
             : [
-                  `${relativePath}: link ${match[1]} does not resolve inside the folder`,
-              ];
+                `${relativePath}: link ${match[1]} does not resolve inside the folder`,
+            ];
     });
 }
 
@@ -121,8 +121,8 @@ function contentsProblems(relativePath, text) {
             headingIsListed(heading, items)
                 ? []
                 : [
-                      `${relativePath}: section "${heading.slice(3).trim().replace(/[`*]/g, '')}" is not in the contents list`,
-                  ],
+                    `${relativePath}: section "${heading.slice(3).trim().replace(/[`*]/g, '')}" is not in the contents list`,
+                ],
         );
 }
 
@@ -266,8 +266,8 @@ module.exports = () => {
                 r.demand,
                 r.alias
                     ? [
-                          r.alias,
-                      ]
+                        r.alias,
+                    ]
                     : [],
                 `${r.file}.md`,
             ]),
@@ -355,7 +355,7 @@ module.exports = () => {
         const order = rows.map((r) => r.name);
         assert.ok(
             order.indexOf('simulate') < order.indexOf('goal') &&
-                order.indexOf('goal') < order.indexOf('analyze'),
+            order.indexOf('goal') < order.indexOf('analyze'),
             'the goal row follows simulate, in its group, in the order of the specification',
         );
         assert.ok(
@@ -611,7 +611,7 @@ module.exports = () => {
         // The demand is advice: help never prints it as a warning and no list row carries it.
         assert.ok(help.includes('it is never printed as a warning and never changes what runs'));
         const list = help.slice(
-            help.indexOf('Magic Spec {version}'),
+            help.indexOf('MagicSpec {version}'),
             help.indexOf('Next:  /magicspec'),
         );
         assert.ok(!/reasoning/.test(list), 'the list layout carries no demand');
@@ -670,7 +670,7 @@ module.exports = () => {
         assert.match(byName.spec.missing, /^\*\*required\*\* — up to three suggested topics/);
 
         // The grammar and the dispatch branches.
-        const body = text.slice(text.indexOf('\n# Magic Spec'));
+        const body = text.slice(text.indexOf('\n# MagicSpec'));
         assert.ok(
             body.includes('`/magicspec <command> [argument]`'),
             'the one printed form is stated',
@@ -787,7 +787,7 @@ module.exports = () => {
             assert.match(bad.stderr, /Unknown host 'zed'\. Known hosts: claude, codex, qwen\./);
             assert.ok(
                 !fs.existsSync(path.join(dir, '.magicspec')) &&
-                    !fs.existsSync(path.join(dir, '.claude')),
+                !fs.existsSync(path.join(dir, '.claude')),
                 'nothing written',
             );
             assert.strictEqual(
@@ -1020,7 +1020,7 @@ module.exports = () => {
             );
             assert.ok(
                 !fs.existsSync(path.join(folder, 'task.md')) &&
-                    !fs.existsSync(path.join(folder, 'graph.md')),
+                !fs.existsSync(path.join(folder, 'graph.md')),
                 'every marked entry is removed, current or not',
             );
             assert.ok(

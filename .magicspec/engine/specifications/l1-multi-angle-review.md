@@ -6,7 +6,7 @@
 
 ## Overview
 
-Defines the Layer 1 concept for multi-angle peer review, blind cross-evaluation, context auto-enrichment, and structured decision synthesis in the Magic Spec engine. Inspired by the LLM Council methodology, this specification establishes how SDD engine operations (specification review, post-update audits, project health checks, and complex decision points) leverage distinct evaluation lenses and anonymized peer review to eliminate single-perspective confirmation bias without creating friction for the user.
+Defines the Layer 1 concept for multi-angle peer review, blind cross-evaluation, context auto-enrichment, and structured decision synthesis in the MagicSpec engine. Inspired by the LLM Council methodology, this specification establishes how SDD engine operations (specification review, post-update audits, project health checks, and complex decision points) leverage distinct evaluation lenses and anonymized peer review to eliminate single-perspective confirmation bias without creating friction for the user.
 
 ## Related Specifications
 

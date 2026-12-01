@@ -6,7 +6,7 @@
 
 ## Overview
 
-Structure and governance of the Magic Spec knowledge base.
+Structure and governance of the MagicSpec knowledge base.
 
 ## Motivation
 

@@ -122,7 +122,7 @@ module.exports = () => {
     //     engine. Each case drives the installer, and the hook it writes, over a
     //     throwaway repository made with `git init`.
     // ───────────────────────────────────────────────────────────────────────────
-    const HOOK_MARKER_LINE = '# Magic Spec Pre-commit Hook';
+    const HOOK_MARKER_LINE = '# MagicSpec Pre-commit Hook';
     const HOOK_CHAIN_LINE =
         'node skills/magicspec/scripts/executor.js update-engine-meta --check || exit 1';
     const outputOf = (result) => result.stdout + result.stderr;

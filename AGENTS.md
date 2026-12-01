@@ -1,10 +1,10 @@
 # Agent Rules
 
-This document defines the core principles and structural hierarchy for AI agents working on the **Magic Spec** project.
+This document defines the core principles and structural hierarchy for AI agents working on the **MagicSpec** project.
 
 ## 0. Repository Identity: A Self-Hosting Engine (Read First)
 
-This repository **is** the Magic Spec engine's source, and it builds itself: its own SDD workspace (`.magicspec/`) specifies the engine, and the engine's own `/magicspec:*` commands plan and execute the changes to the engine that runs them. What this repository ships — `skills/magicspec/` — is installed by *other* projects, and it is **those** projects that must never modify the engine.
+This repository **is** the MagicSpec engine's source, and it builds itself: its own SDD workspace (`.magicspec/`) specifies the engine, and the engine's own `/magicspec:*` commands plan and execute the changes to the engine that runs them. What this repository ships — `skills/magicspec/` — is installed by *other* projects, and it is **those** projects that must never modify the engine.
 
 Consequences for an agent working here:
 

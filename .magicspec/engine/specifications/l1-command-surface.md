@@ -117,7 +117,7 @@ Pipeline: `spec` → `plan` → `task` → `run`, one stage per invocation (`l1-
 ### 5.2 Help Layout
 
 ```plaintext
-Magic Spec {version}
+MagicSpec {version}
 Usage: /magicspec <command> [argument]
 
 Pipeline
