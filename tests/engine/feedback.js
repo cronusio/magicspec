@@ -222,7 +222,7 @@ module.exports = () => {
                 );
             assert.ok(
                 drafted.stdout.includes('- Engine version: 1.0.0') &&
-                drafted.stdout.includes('- Workflow: run'),
+                    drafted.stdout.includes('- Workflow: run'),
                 'the engine-observed environment',
             );
 
@@ -309,7 +309,7 @@ module.exports = () => {
             assert.deepStrictEqual(two.noteIds.length, 2);
             assert.ok(
                 two.body.includes('- first wording') &&
-                two.body.includes('- quite another wording'),
+                    two.body.includes('- quite another wording'),
                 'one bullet per note',
             );
             assert.deepStrictEqual(
@@ -319,7 +319,7 @@ module.exports = () => {
             );
             assert.ok(
                 two.body.includes('- Expected: a clean digest') &&
-                two.body.includes('- Suggestion: skip the line'),
+                    two.body.includes('- Suggestion: skip the line'),
             );
 
             // A report too long for a link still has its text; one over the report bound is cut and says by how much.
@@ -354,7 +354,7 @@ module.exports = () => {
             assert.strictEqual(big.link, null, 'no link when it would not fit');
             assert.ok(
                 big.body.length <= drafts.REPORT_MAX + 80 &&
-                /\[truncated: \d+ characters omitted\]/.test(big.body),
+                    /\[truncated: \d+ characters omitted\]/.test(big.body),
                 'a report over its bound is cut and says by how much',
             );
             assert.match(
@@ -554,8 +554,8 @@ module.exports = () => {
             const lookup = probe.calls[0].args;
             assert.ok(
                 lookup.includes('--state') &&
-                lookup.includes('open') &&
-                lookup.some((a) => a.includes(draft.fingerprint)),
+                    lookup.includes('open') &&
+                    lookup.some((a) => a.includes(draft.fingerprint)),
                 'the look-up asks for open issues carrying the fingerprint',
             );
             assert.strictEqual(stored().drafts.length, 1, 'a duplicate leaves the draft');
@@ -801,7 +801,7 @@ module.exports = () => {
         );
         assert.ok(
             ruleModule.indexOf('### Recording (Diagnostics Digest)') <
-            ruleModule.indexOf('### Feedback Notes'),
+                ruleModule.indexOf('### Feedback Notes'),
             'it follows the diagnostics recording',
         );
         for (const needle of [

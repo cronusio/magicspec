@@ -609,7 +609,7 @@ module.exports = () => {
             if (path.relative(scriptsDir, file) === 'utils.js') continue;
             const code = withoutComments(fs.readFileSync(file, 'utf8'));
             code.split('\n').forEach((line, index) => {
-                if (/\.magicspec(?![A-Za-z-])/.test(line)) {
+                if (/\.magicspec(?![A-Za-z.-])/.test(line)) {
                     offenders.push(
                         `${path.relative(scriptsDir, file)}:${index + 1}: ${line.trim()}`,
                     );
@@ -628,7 +628,7 @@ module.exports = () => {
         assert.deepStrictEqual(
             withoutComments(probe)
                 .split('\n')
-                .map((l) => /\.magicspec(?![A-Za-z-])/.test(l)),
+                .map((l) => /\.magicspec(?![A-Za-z.-])/.test(l)),
             [
                 true,
                 true,
@@ -636,6 +636,11 @@ module.exports = () => {
             'strings are kept, comments are blanked',
         );
         assert.ok(!/\.magicspec/.test(withoutComments('// .magicspec\n/* .magicspec */')));
+        // A file named after the engine, such as the hook's backup copy, is not the state folder.
+        assert.ok(
+            !/\.magicspec(?![A-Za-z.-])/.test("const base = hook + '.magicspec.bak';"),
+            'pre-commit.magicspec.bak is not a path into the state folder',
+        );
     });
 
     // ═══════════════════════════════════════════════════════════════════════

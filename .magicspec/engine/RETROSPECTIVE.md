@@ -1,8 +1,8 @@
 # SDD Retrospective
 
-**Last Full Run:** 2026-10-12
-**Full Sessions:** 21
-**Snapshots:** 74
+**Last Full Run:** 2026-12-02
+**Full Sessions:** 22
+**Snapshots:** 75
 
 ## Snapshots
 
@@ -85,6 +85,7 @@ Auto-collected after each phase completion. Lightweight metrics only — no anal
 | 2026-11-26 | Phase 82 | 0/0/58 | 8/0/0 | 25 | 🟡 |
 | 2026-11-26 | Phase 85 | 0/0/58 | 11/0/0 | 25 | 🟡 |
 | 2026-11-26 | Phase 83 | 0/0/58 | 10/0/0 | 25 | 🟡 |
+| 2026-12-02 | Phase 88 | 0/0/59 | 11/0/0 | 26 | 🟡 |
 
 ## Session 1 — 2026-06-12
 
@@ -1014,3 +1015,51 @@ Manual input / external hook still required — same gap as Session 1.
 | Signal | 🟢 | 🟡 | ↓ |
 
 > Signal moves to 🟡: 0 Blocked tasks, 0 orphans, 0 shadow logic, but three non-critical stale references in the specification layer (finding 7) — one above the Yellow band's two, with no Red condition holding. They close with one `/magic.spec` patch pass (R63). Through the spec-quality lens the findings are one class again — a check that reads what ships, or a mutation that restores a defect, finds what the intent and a green run hide (#1–#3) — and the second C14 was the cost of that check working. R47–R49 remain advisory.
+
+## Session 22 — 2026-12-02
+
+**Scope:** Plan completion (Phase 88 — Crash Recovery Inside an Invocation, the `resume` Command and Reserved Forms; the last phase on the 3.x task layout, plan 1.106.0, registry 1.111.4, constitution 2.2.0). The first full run since Session 21: the plan completed at the end of Phases 41 to 87 too, and none of those completions ran this level.
+**Specs in registry:** 59 (all Stable; 0 Draft, 0 RFC).
+**Tasks total:** 11 this cycle (Done: 11, Blocked: 0, Cancelled: 0)
+**RULES.md conventions:** 26 (C29 Project Language added at constitution 2.1.0; C2 amended at 2.2.0 to name `resume`)
+**Graph:** 337 nodes, 703 edges (`diff-spec-graph` against the stored baseline: +9 nodes, +17 edges, among them `checkpoint.js`, `lib/invocation.js`, `l2-demand-routing.md` and C29); 1 orphaned convention (C29), coverage 13 of 13 scoped files.
+
+### 🚀 DORA Metrics (L2 Implementation)
+
+| Metric | Value | Source | Details |
+| --- | --- | --- | --- |
+| **Deployment Frequency** | 1 phase, 0 releases | Manual | Engine 4.0.0 → 4.0.39 by C14 runs of the phase and of two later maintenance commits, returned to 4.0.0 by the validation task; nothing is released until the owner's word (Backlog, the 4.0.0 release item) |
+| **Change Failure Rate** | 5 of 556 harness cases red at validation | Manual | All five came from two commits made outside the pipeline after the phase's own work (the repository rename and the hook fix); none from the phase's code |
+| **Rework Rate** | 2 corrections / 11 tasks | Manual | T-88B01 marked done on the affected modules only, then repaired after the full harness (its `Attempts`); T-88T02 repaired three inherited breakages before its harness passed |
+
+### 🔍 Findings
+
+| # | Finding | Evidence |
+| --- | --- | --- |
+| 1 | **Two commits outside the pipeline left the harness red and the tree out of format, and nothing said so until validation.** The rename commit and the hook commit of 2026-12-01 landed after Phase 88's last engine edit; the first full harness of T-88T02 failed 5 of 556, and Biome reported ten files. The pre-commit hook checks engine integrity only, and `PROJECTION_STALE` is a warning, so both commits passed every local gate. Unverified: whether continuous integration reported them on `develop`. | T-88T02 `Attempts`; first harness run 551/556 |
+| 2 | **A bulk rename changed a name that only looks like the product's.** `skills/magic-spec/SKILL.md` in the migration fixture is the 2.x wrapper of the `spec` command (`magic-` + `spec`), not the repository name; the rename changed the fixture and its case together, so they still agreed, but the case then asserted that the new engine's own `SKILL.md` is removed. | `tests/engine/lib/sim.js`, `tests/engine/migrate.js`; `migrate.js` `detectSkillWrappers` |
+| 3 | **A check for one name matched another.** The state-folder scan (SP-8) read `pre-commit.magicspec.bak`, the hook's backup copy fixed by the automation specification, as a path into the state folder; the scan now treats a name followed by a dot as a file named after the engine, with a negative probe. | `tests/engine/project-root-and-graph-folder.js`; `l2-engine-automation.md` Git Hook Lifecycle item 1 |
+| 4 | **The plan-completion retrospective is not run in practice.** The last full run before this one is Session 21 (2026-10-12); the plan completed at the end of many phases since, and Phases 86 and 87 left no snapshot row either. The step lives only in workflow prose (`run.md` Plan Completion) and no script reports its absence. | this file: `Last Full Run`, the Snapshots table |
+| 5 | **C29 is an orphaned convention in the graph.** No specification cites it; it governs this repository's language and is deliberately not in the shipped template. | `build-spec-graph`: Orphaned 1 |
+
+### 🛠 Recommendations
+
+| # | From | Recommendation | Target |
+| --- | --- | --- | --- |
+| R66 | #1 | Run the full harness and `pnpm run lint` before committing a repository-wide change made outside the pipeline (a rename, a dependency or hook change), and read the `test` workflow's result on `develop` after the push | maintenance practice (advisory) |
+| R67 | #2 | Build the 2.x wrapper names in the migration fixture and its case from the command list (`magic-` plus the command), so a rename of the product name cannot reach them | `tests/engine/lib/sim.js`, `tests/engine/migrate.js` (advisory) |
+| R68 | #4 | Have `finalize --workflow=run` say in its plan-complete output that the plan-completion retrospective is due when `RETROSPECTIVE.md`'s last full run predates the last archived phase | `l2-engine-finalization.md` (needs a `/magicspec spec` decision) |
+| R69 | #5 | Either cite C29 from the specification that governs documentation language, or record that a repository-only convention is expected to stay orphaned | `l1-documentation-system.md` or the graph's orphan rule (advisory) |
+
+### 📈 Trends (from Snapshots)
+
+| Metric | Previous Full Run (Session 21) | Current | Δ |
+| --- | --- | --- | --- |
+| Specs in registry | 37 | 59 | +22 |
+| Script harness tests | 197 | 556 | +359 |
+| Blocked task rate | 0% | 0% | 0 |
+| Graph nodes / edges | 230 / 490 | 337 / 703 | +107 / +213 |
+| Engine version | 2.1.138 | 4.0.0 | major |
+| Signal | 🟡 | 🟡 | = |
+
+> Signal stays 🟡: 0 Blocked tasks, 0 phantoms and no shadow logic (the phase's code is specified as built, and the hook change of 2026-12-01 arrived with its specification amendment), but two non-critical drift items — the orphaned convention and the retrospective that plan completion skips. Through the spec-quality lens the findings are one class: a change made outside the pipeline is checked by nothing the pipeline runs, so the first full validation pays for it (#1–#3).

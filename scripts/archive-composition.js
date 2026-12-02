@@ -62,8 +62,8 @@ function walk(dir) {
             return e.isDirectory()
                 ? walk(full)
                 : [
-                    full,
-                ];
+                      full,
+                  ];
         });
 }
 

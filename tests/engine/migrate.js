@@ -44,12 +44,12 @@ module.exports = () => {
             assert.deepStrictEqual(snapshot(dir), before, 'a dry run changes no file');
             assert.ok(
                 !fs.existsSync(path.join(dir, '.magicspec')) &&
-                !fs.existsSync(
-                    path.join(
-                        dir,
-                        'magicspec-migration-backup-' + new Date().toISOString().slice(0, 10),
+                    !fs.existsSync(
+                        path.join(
+                            dir,
+                            'magicspec-migration-backup-' + new Date().toISOString().slice(0, 10),
+                        ),
                     ),
-                ),
             );
         } finally {
             cleanLink(dir);
@@ -96,7 +96,7 @@ module.exports = () => {
             assert.ok(!fs.existsSync(path.join(dir, OLD_ENGINE)), 'the old engine folder is gone');
             for (const rel of [
                 'workflows/magic.spec.md',
-                'skills/magicspec/SKILL.md',
+                'skills/magic-spec/SKILL.md',
                 'rules/magic.md',
                 '.claude/commands/magic.task.md',
                 '.claude/rules/magic.md',
@@ -131,7 +131,7 @@ module.exports = () => {
             );
             assert.ok(
                 fs.existsSync(path.join(backup, '.magic', 'spec.md')) &&
-                fs.existsSync(path.join(backup, 'workflows', 'magic.spec.md')),
+                    fs.existsSync(path.join(backup, 'workflows', 'magic.spec.md')),
                 'the removed files are in the backup',
             );
             assert.match(run.stdout, /Pre-flight/);
@@ -467,7 +467,7 @@ module.exports = () => {
                 );
                 assert.ok(
                     !fs.existsSync(path.join(dir, OLD_STATE)) &&
-                    !fs.existsSync(path.join(dir, OLD_ENGINE)),
+                        !fs.existsSync(path.join(dir, OLD_ENGINE)),
                     stage + ': nothing of the old layout is left',
                 );
             } finally {

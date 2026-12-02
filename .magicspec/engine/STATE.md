@@ -4,32 +4,31 @@
 <!-- Maximum 100 lines. Agent updates AFTER each completed action. -->
 
 **Workspace:** engine
-**Updated:** 2026-11-30 11:35
+**Updated:** 2026-12-02 05:50
 **Phase:** 88 — Crash Recovery Inside an Invocation, the resume Command and Reserved Forms
 **Status:** Active
 
 ## Current Position
 
-- **Task:** T-88C01 the constitution names resume
+- **Task:** T-88T02 Validation: static checks, full harness, C14, the version back to 4.0.0
 - **Spec:** l1-goal-mode.md · l1-command-surface.md · l1-decision-autonomy.md (verified by T-67ST01)
-- **Next Action:** Run /magicspec task engine to bring the tasks in line with the plan
+- **Next Action:** Plan complete — nothing pending
 
 ## Progress
 
 ```
-Phase 88: [10/11] ███████░ 91%
-Overall: [87/88] ████████ 99%
+Overall: [88/88] ████████ 100%
 ```
 
 ## Recent Decisions
 
 <!-- Last 3-5 locked decisions. Older entries are dropped (not archived) — see PLAN.md / CHANGELOG.md for phase history. -->
 
+- 2026-12-02 **Decision:** Phase 88 complete. Provides: invocation record and /magicspec resume, reserved forms in the argument form, constitution 2.2.0 names resume; harness 556/556, static checks clean, engine 4.0.0; inherited rename breakage in two harness cases and the stale projections repaired
 - 2026-11-30 **Decision:** PLAN.md v1.106.0 revalidated against INDEX.md v1.111.4 and RULES.md v2.2.0: Phase 88 stays final 3.x phase (T-88T02 remaining); engine migration and Phase 89 carried into Backlog for 4.0 ahead of 4.0.0 release
 - 2026-11-27 **Decision:** The constitution change ends the run (Sync guard): the plan is revalidated before T-88T02; the owner's migration order travels in the replan directive
 - 2026-11-27 **Decision:** Phase 86 complete: eight harness failures on the Linux and Windows runners came from three engine defects and three harness assumptions, all repaired; harness 543, engine 4.0.0, registry 1.108.0
 - 2026-11-26 **Decision:** Phase 83 complete without a release (the owner: nothing is released until develop is brought to quality). Provides: the two gaps of the move closed, the 4.0 documents, version 4.0.0 unreleased, format check green again, harness 540, registry 1.107.4
-- 2026-11-26 **Decision:** PLAN 1.100.0 on registry 1.107.2: Phase 83 planned in full — the two gaps Phase 85 left (readers of a workspace in flight, the global registry row), the documentation, the 4.0.0 version and the release behind one consent question
 
 ## Blockers
 

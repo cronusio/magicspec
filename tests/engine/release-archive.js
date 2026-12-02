@@ -148,7 +148,7 @@ module.exports = () => {
             });
             assert.ok(
                 fs.existsSync(path.join(skill, 'SKILL.md')) &&
-                fs.existsSync(path.join(skill, 'scripts', 'executor.js')),
+                    fs.existsSync(path.join(skill, 'scripts', 'executor.js')),
                 'SP-1: the copy is complete',
             );
 
@@ -287,7 +287,7 @@ module.exports = () => {
             assert.strictEqual(run.status, 0, 'SP-10: ' + run.stdout + run.stderr);
             assert.ok(
                 fs.existsSync(path.join(legacy.skill, 'SKILL.md')) &&
-                fs.existsSync(path.join(legacy.dir, '.magicspec', 'main', 'STATE.md')),
+                    fs.existsSync(path.join(legacy.dir, '.magicspec', 'main', 'STATE.md')),
                 'SP-10: the new engine and the state are both there when the old engine is gone',
             );
             assert.ok(

@@ -589,7 +589,7 @@ function resolveProjectRoot(opts = {}) {
     }
 
     const ancestors = [];
-    for (let dir = cwd; ;) {
+    for (let dir = cwd; ; ) {
         ancestors.push(dir);
         const parent = path.dirname(dir);
         if (parent === dir) break;
@@ -1104,7 +1104,7 @@ function resolveNearestContainedEntry(rootDir, resolved) {
     // through a link to a missing outside file pass for a write in the project).
     const realRoot = realPathOrSelf(rootDir);
     let probe = resolved;
-    for (; ;) {
+    for (;;) {
         const { entry, error } = readPathEntry(probe);
         if (error) return null;
         if (entry) return resolveContainedEntry(realRoot, probe, resolved, entry);

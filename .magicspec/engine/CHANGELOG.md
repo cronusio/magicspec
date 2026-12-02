@@ -1,5 +1,13 @@
 # Engine Workspace Changelog
 
+## Phase 88 — 2026-12-02 (Crash Recovery Inside an Invocation, the resume Command and Reserved Forms)
+
+- **An interrupted command can be resumed.** Every command that writes keeps one small record of itself at its named checkpoints, its finalization removes it, the resume line names an interrupted command first, and `/magicspec resume` re-enters it from its last checkpoint without asking an answered question again.
+- **The argument form offers a command's reserved forms**, with one follow-up step for an operand.
+- **The constitution names `resume`** (C2, constitution 2.2.0), with the shipped template and the always-on rule.
+- **The repository passes its harness again** after the rename: the rule projections refreshed, the state-folder scan no longer reads the hook backup name, the migration fixture names the 2.x wrapper again, ten files formatted back.
+- **Records:** harness 556; engine 4.0.0. **Specifications:** `l1-session-continuity` 2.8.1, `l2-session-checkpoint` 1.2.1, `l1-command-surface` 2.6.1; registry 1.111.4.
+
 ## Phase 87 — 2026-11-27 (Maintenance: The Design-Debt Halt Waits for a Pending Replan Directive)
 
 - **The planning run a directive names is no longer halted.** While a replan directive is pending, the pre-flight raises no `DESIGN_DEBT_PENDING`.

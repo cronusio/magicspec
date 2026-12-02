@@ -1,24 +1,52 @@
 ---
 phase: 88
 name: "Crash Recovery Inside an Invocation, the resume Command and Reserved Forms in the Argument Form"
-status: Todo
+status: Done
 subsystem: "skills/magicspec (scripts: checkpoint, finalize, resume-state; workflows: the ten mutating bodies, resume, help; references/context; SKILL.md; CONSTITUTION.md; templates/rules.md), .magicspec/RULES.md, docs, tests/engine, tests/suite, .magicspec/engine/simulations"
 requires:
   - "Phases 32 and 70: the task checkpoints and resume-state on both formats (Done)"
   - "Phase 47: the argument form of help.md Step 4 (Done)"
-  - "The specifications: l1-session-continuity 2.8.0, l2-session-checkpoint 1.2.0, l1-command-surface 2.6.0, Stable at registry 1.111.0, constitution 2.1.0, plan 1.105.0"
-provides: []
+  - "The specifications: l1-session-continuity 2.8.0, l2-session-checkpoint 1.2.0, l1-command-surface 2.6.0, Stable at registry 1.111.0, constitution 2.1.0, plan 1.105.0; revalidated at registry 1.111.4, constitution 2.2.0, plan 1.106.0"
+provides:
+  - "One bounded, atomic invocation record per workspace (`checkpoint --start/--step/--clear`), removed by `finalize` after a successful state update"
+  - "`resume-state` names an interrupted invocation first, with its age; every resume line ends with `— /magicspec resume`"
+  - "`Checkpoint:` lines in the mutating bodies and their 4.0 sections; the start in `references/context.md`"
+  - "`/magicspec resume` (`workflows/resume.md`) and its router row; reserved forms in the argument form of `help.md` Step 4"
+  - "Constitution 2.2.0 (C2 names `resume`), the shipped template and the always-on rule §10"
+  - "Documentation (`docs/resume.md` and the command lists), cognitive cases T372 to T374, scenarios S-21, S-22 and the S-4 variant"
+  - "Validation: harness 556/556, Biome, type check and Fallow clean, engine version back to 4.0.0"
 key_files:
-  created: []
-  modified: []
-patterns_established: []
+  created:
+    - skills/magicspec/scripts/checkpoint.js
+    - skills/magicspec/scripts/lib/invocation.js
+    - skills/magicspec/workflows/resume.md
+    - tests/engine/checkpoint.js
+    - docs/resume.md
+  modified:
+    - skills/magicspec/scripts/finalize.js
+    - skills/magicspec/scripts/resume-state.js
+    - skills/magicspec/references/context.md
+    - skills/magicspec/workflows/help.md
+    - skills/magicspec/SKILL.md
+    - skills/magicspec/CONSTITUTION.md
+    - skills/magicspec/templates/rules.md
+    - .magicspec/RULES.md
+    - tests/engine/resume-and-checkpoint.js
+    - tests/engine/shipped-text-core.js
+    - tests/engine/project-root-and-graph-folder.js
+    - tests/engine/migrate.js
+    - tests/engine/lib/sim.js
+    - CHANGELOG.md
+patterns_established:
+  - "A mutating body records itself at named checkpoints and its finalization removes the record; a body run inside goal or fix writes into the outer record (--nested)"
+  - "The state-folder literal scan treats a name followed by a dot (pre-commit.magicspec.bak) as a file named after the engine, not the state folder"
 duration_minutes: ~
 ---
 
 # Stage 88 Tasks — Crash Recovery Inside an Invocation, the resume Command and Reserved Forms in the Argument Form
 
 **Phase:** 88
-**Status:** Todo
+**Status:** Done
 **Strategic Goal:** A crash of the host or a session that runs out of tokens in the middle of a command loses neither the answers the person gave nor the position, `/magicspec resume` continues the interrupted work, and a command chosen from the host's menu offers its reserved argument forms.
 
 **Shared names (fixed here so no two tasks choose different spellings):**
@@ -50,7 +78,7 @@ duration_minutes: ~
 - [x] [T-88D01] Documentation of `resume`, the record and the reserved forms
 - [x] [T-88T01] The cognitive cases C6 to C8 and the three scenarios
 - [x] [T-88S01] The specifications as built
-- [ ] [T-88T02] Validation: static checks, full harness, C14, the version back to 4.0.0
+- [x] [T-88T02] Validation: static checks, full harness, C14, the version back to 4.0.0
 
 ## Detailed Tracking
 
@@ -164,8 +192,11 @@ duration_minutes: ~
 ### [T-88T02] Validation: static checks, full harness, C14, the version back to 4.0.0
 
 - **Spec:** AGENTS.md §3.2; RULES.md C14; the Backlog's 4.0.0 release item
-- **Status:** Todo
+- **Status:** Done
 - **Assignment:** Agent
-- **Verify:** `node_modules/.bin/biome check` on every changed `.js` and `.json`, `pnpm run typecheck`, `pnpm run audit` and `pnpm exec fallow dead-code` report nothing on code written here; `node --test tests/engine.js` passes in full (count recorded); `node skills/magicspec/scripts/executor.js update-engine-meta` after the last engine edit, then the version file set back to 4.0.0, `node scripts/sync-engine-snapshot.js` and `node scripts/generate-checksums.js`, after which `update-engine-meta --check` passes and `.magicspec/INDEX.md` reads `**Engine Version:** 4.0.0`; `fsutil hardlink list AGENTS.md` lists the family the dev init was given; the changes are under `[4.0.0]` in `CHANGELOG.md`.
-- **Handoff:** the phase's completion (`/magicspec run` archives it).
-- **Notes:** Run the full harness in the background (about 330 s).
+- **Verify:** `node_modules/.bin/biome check` on every changed `.js` and `.json`, `pnpm run typecheck`, `pnpm run audit` and `pnpm exec fallow dead-code` report nothing on code written here; `node --test tests/engine.js` passes in full (count recorded); `node skills/magicspec/scripts/executor.js update-engine-meta` after the last engine edit, then the version file set back to 4.0.0, `node scripts/sync-engine-snapshot.js` and `node scripts/generate-checksums.js`, after which `update-engine-meta --check` passes and `.magicspec/INDEX.md` reads `**Engine Version:** 4.0.0`; `fsutil hardlink list AGENTS.md` lists the family the dev init was given; `node skills/magicspec/scripts/executor.js check-prerequisites --json --workspace=engine` reports no `PROJECTION_STALE` (on 2026-12-02 it reported `.claude/rules/magicspec.md`, and `.agents/rules/magicspec.md` differed from `skills/magicspec/CONSTITUTION.md`; the C14 run refreshes both); the changes are under `[4.0.0]` in `CHANGELOG.md`.
+- **Handoff:** the phase's completion (`/magicspec run` archives it); the plan's Backlog then opens the migration of this workspace to the 4.0 document set (`/magicspec migrate --to 4 engine`), ahead of carried-over Phase 89 and the 4.0.0 release.
+- **Notes:** Run the full harness in the background (about 330 s). The version file reads 4.0.38 on 2026-12-02 (C14 runs of this phase and of later maintenance commits); it goes back to 4.0.0 once, after the last C14 run of this task, not after each.
+- **Attempts:**
+  - full harness on the tree as committed → exit 1, 551/556: the rule projections predated the "MagicSpec" heading, the state-folder scan read the hook backup name `pre-commit.magicspec.bak` as the state folder, and the repository rename had turned the 2.x `spec` wrapper `skills/magic-spec/SKILL.md` into `skills/magicspec/SKILL.md` in the migration fixture and its case; all three repaired below
+- **Changes:** Inherited failures repaired: the scan excludes a name followed by a dot, with a negative probe; the migration fixture and case name the 2.x wrapper again; ten files formatted back to Biome; the C14 run refreshed both rule projections. Harness 556/556 (exit 0); `pnpm run lint`, `pnpm run typecheck`, `pnpm exec fallow dead-code` and `fallow audit --base 4af5fa0` (166 files) clean. Engine 4.0.39 by C14, then `.version` 4.0.0, snapshot synced, manifest rebuilt; `update-engine-meta --check` reports no change; registry reads `Engine Version: 4.0.0`. Hardlinks: AGENTS.md, CLAUDE.md, CODEX.md (the hosts this checkout was initialized with; GEMINI.md and QWEN.md absent). The `[4.0.0]` section gains the `resume` and reserved-forms entries. `check-prerequisites` reports no `PROJECTION_STALE`.
