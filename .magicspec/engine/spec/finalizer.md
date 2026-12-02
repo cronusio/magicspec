@@ -1,0 +1,51 @@
+# finalizer — The work after a workflow
+
+Depends on: kernel, diagnostics, session, bootstrap, doc_set
+
+## Purpose
+
+Closes every mutating command the same way: decides whether what it changed is significant, raises the project version and writes a changelog entry when it is, updates the workspace's live memory with progress and the next step, archives finished phases, and prints one report ending with the next step.
+
+## Requirements
+
+### finalizer.1 — Significance by a fixed list
+
+`finalize --workflow=<name>` counts a run as significant only when the files it changed — the changes in the working tree since the last finalization, by content fingerprint — match the list of path patterns fixed for that workflow, where `*` matches within one folder or file name, `**` matches across folders and `?` matches one character other than `/`; no other judgement is applied. A run that is not significant skips the version and the changelog and says why.
+
+- Accept: a `spec` run that changed only a file outside its patterns reports a skip naming the patterns; one that changed a specification is significant
+
+### finalizer.2 — Project version and changelog
+
+A significant run raises the patch number of the project version — the file at the configured path holds the version alone, as major.minor.patch — and adds bullets describing the change to the open unreleased section of the configured changelog, each switchable off in the registry of workspaces; the engine's own version is never touched here.
+
+- Accept: a significant run in a fixture raises the project version by one patch and adds a bullet under the unreleased heading; with the automatic bump switched off the version is unchanged
+
+### finalizer.3 — Releasing the changelog is an explicit act
+
+`release-changelog` renames the unreleased section to a dated version heading and opens an empty one; finalization never does it, since only the maintainer knows what a release is.
+
+- Accept: `release-changelog` turns the unreleased section into a dated heading and leaves a new empty unreleased section; a finalization leaves the heading as it was
+
+### finalizer.4 — The live memory is updated, never clobbered
+
+Finalization updates the workspace's live memory: the progress counters are recomputed and merged into the progress block without removing narrative, decisions and constraints are appended, each logical entry keeps its wrapped continuation lines, the sections it writes are found or created in place, and the file is pruned to its line cap by whole entries. On a document set it recomputes the `Next` line of the live state instead.
+
+- Accept: a live memory whose progress block holds a narrative line keeps it after an update that changes the counters, and a wrapped decision keeps its continuation lines through a prune
+
+### finalizer.5 — The next step is computed
+
+The next step is computed from the workflow that ran and the state of the plan — the first actionable task of the active phase, a phase that is blocked, a plan that is complete, a pending backlog item, a registry ahead of the plan — and printed as one handoff line naming one command.
+
+- Accept: after a `task` run whose active phase has an open task the next step names `/magicspec run`; with every phase done and nothing pending it names the completion step
+
+### finalizer.6 — Finished phases are archived
+
+After a `run`, every phase workbook whose status is done and whose checklist holds no open item — judged by checklist lines, not by prose that looks like one, whether its lines end at a line feed or at a carriage return followed by a line feed — moves to the archive, and the links to it in the task ledger and the plan are rewritten. A workbook name that does not have the phase shape is listed as not recognized, and archival can be switched off for the project.
+
+- Accept: a done phase with every item checked is moved and both the ledger and the plan link to its archived place; a done phase with one open item stays
+
+### finalizer.7 — One report, then the next step
+
+Finalization prints its outcome — version, changelog, live memory, changed artifacts, archived phases — then the digest of `diagnostics`, then the pending feedback notes, and last the handoff line; it releases the record of the command in flight; and a non-zero exit is a warning to its caller, never a block.
+
+- Accept: the output ends with the handoff line and the digest stands before it; after finalization no record of the command in flight remains

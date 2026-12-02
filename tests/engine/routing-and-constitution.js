@@ -1371,18 +1371,6 @@ module.exports = () => {
             !readStep.includes('`Stable`'),
             'the planner must read the spec a stabilization task targets, not only Stable ones',
         );
-        const cardsSpec = readShipped(
-            '.magicspec/engine/specifications/l2-role-cards-execution.md',
-        );
-        for (const line of [
-            reread,
-            readStep,
-        ]) {
-            assert.ok(
-                cardsSpec.includes(line),
-                `the cards spec must carry the card line verbatim: ${line}`,
-            );
-        }
     });
 
     test('shipped text: a [Bootstrap] task passes every guard that demands a Stable spec — in run, in the orchestrator re-read and in the Sync step (T250, T251)', () => {
@@ -1413,13 +1401,6 @@ module.exports = () => {
         assert.ok(
             reread?.includes('`[Bootstrap]`'),
             'the orchestrator re-read must hold a Bootstrap task to its status at dispatch',
-        );
-        const cardsSpec = readShipped(
-            '.magicspec/engine/specifications/l2-role-cards-execution.md',
-        );
-        assert.ok(
-            cardsSpec.includes(reread),
-            `the cards spec must carry the card line verbatim: ${reread}`,
         );
 
         // Planning side: the Sync step must not return a tentative plan's specs to Backlog.
@@ -1847,7 +1828,7 @@ module.exports = () => {
         );
     });
 
-    test('shipped text: a spec ambiguity found in a run takes one route — the single /magicspec plan recommendation — in the debugger card, its mirror and the run page (T258)', () => {
+    test('shipped text: a spec ambiguity found in a run takes one route — the single /magicspec plan recommendation — in the debugger card and the run page (T258)', () => {
         const card = cardLine('skills/magicspec/roles/debugger.md', '4. For (b)');
         assert.ok(card, 'the debugger card must carry its step for a spec ambiguity');
         for (const needle of [
@@ -1873,16 +1854,6 @@ module.exports = () => {
         ]) {
             assert.ok(toSpec.test(stale), `the detector must flag: ${stale}`);
         }
-
-        // The card spec carries the deployed card word for word.
-        assert.strictEqual(
-            lineWith(
-                readShipped('.magicspec/engine/specifications/l2-role-cards-execution.md'),
-                '4. For (b)',
-            ),
-            card,
-            'the mirror in l2-role-cards-execution.md must match the deployed card word for word',
-        );
 
         // The run page agrees with the workflow body: one command, never the specification workflow.
         const page = readShipped('docs/run.md');

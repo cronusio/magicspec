@@ -1245,18 +1245,14 @@ module.exports = () => {
         );
     });
 
-    test('the docs-specialist card gains the community-health trigger, its mirror carries it word for word, and the run gate and the audit step name it', () => {
+    test('the docs-specialist card gains the community-health trigger, and the run gate and the audit step name it', () => {
         const repo = path.resolve(TESTS_DIR, '..');
         const card = fs.readFileSync(
             path.join(repo, 'skills', 'magicspec', 'roles', 'docs-specialist.md'),
             'utf8',
         );
-        const mirror = fs.readFileSync(
-            path.join(repo, '.magicspec', 'engine', 'specifications', 'l2-role-cards-execution.md'),
-            'utf8',
-        );
 
-        // The trigger, the handoff to the reviewer and the protocol step, in the card and in its mirror.
+        // The trigger, the handoff to the reviewer and the protocol step of the card.
         const lines = [
             '  - workflow: run.md',
             '    gate: "A community health file must change"',
@@ -1268,16 +1264,7 @@ module.exports = () => {
         ];
         for (const line of lines) {
             assert.ok(card.includes(line), `the card carries: ${line}`);
-            assert.ok(mirror.includes(line), `the mirror carries: ${line}`);
         }
-        const protocol = (text) => text.split('\n').filter((line) => /^[1-6]\. /.test(line));
-        const cardSteps = protocol(card.slice(card.indexOf('## Operating Protocol')));
-        const mirrorSteps = protocol(mirror.slice(mirror.indexOf('## 5. Docs-specialist')));
-        assert.deepStrictEqual(
-            mirrorSteps.slice(0, cardSteps.length),
-            cardSteps,
-            'the protocol steps are identical',
-        );
 
         // The run body names the trigger beside the first one, with the reviewer.
         const run = fs.readFileSync(
@@ -1318,22 +1305,6 @@ module.exports = () => {
             !analyze.slice(0, start).includes('SECURITY.md') &&
                 !analyze.slice(end).includes('SECURITY.md'),
             'the community-file check lives only inside the gated step',
-        );
-
-        // The sibling places that list the card's triggers agree.
-        const index = fs.readFileSync(
-            path.join(repo, '.magicspec', 'engine', 'specifications', 'l2-role-cards.md'),
-            'utf8',
-        );
-        const integration = fs.readFileSync(
-            path.join(repo, '.magicspec', 'engine', 'specifications', 'l2-role-integration.md'),
-            'utf8',
-        );
-        assert.ok(index.includes('a community health file must change'));
-        assert.ok(
-            integration.includes(
-                '| `run.md` | A community health file must change | `docs-specialist` |',
-            ),
         );
     });
 

@@ -1914,7 +1914,7 @@ for (const name of ['http', 'https', 'net']) {
     const lineStartingWith = (text, start) =>
         text.split('\n').find((l) => l.trimStart().startsWith(start));
 
-    test('the three comparison-set searches name the index query first and the text search as its fallback, and the two card mirrors carry the card text verbatim (AM-3, AM-8)', () => {
+    test('the three comparison-set searches name the index query first and the text search as its fallback (AM-3, AM-8)', () => {
         const critic = repoFile('skills', 'magicspec', 'roles', 'spec-critic.md');
         const planner = repoFile('skills', 'magicspec', 'roles', 'planner.md');
         const analyze = repoFile('skills', 'magicspec', 'workflows', 'analyze.md');
@@ -1984,26 +1984,6 @@ for (const name of ['http', 'https', 'net']) {
         assert.ok(mode.includes('`COHERENCE {class} {file-a} §{x} ↔ {file-b} §{y}`'));
         assert.ok(comparison.includes('stop when a round adds no new specification'));
 
-        const governance = repoFile(
-            '.magicspec',
-            'engine',
-            'specifications',
-            'l2-role-cards-governance.md',
-        );
-        const execution = repoFile(
-            '.magicspec',
-            'engine',
-            'specifications',
-            'l2-role-cards-execution.md',
-        );
-        assert.ok(
-            governance.includes(comparison.trim()),
-            'the spec-critic mirror holds the card line verbatim',
-        );
-        assert.ok(
-            execution.includes(planCheck.trim()),
-            'the planner mirror holds the card line verbatim',
-        );
         assert.ok(
             !/\.magicspec\/engine\b/.test(critic + planner + analyze),
             'the shipped text names no workspace of this repository',

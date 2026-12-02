@@ -104,9 +104,9 @@ function run() {
         });
     });
 
-    // Sort entries by relative path for reproducibility
+    // Sort entries by the byte order of their paths written as UTF-8: one order in every locale and stack (D3)
     entries
-        .sort((a, b) => a.rel.localeCompare(b.rel))
+        .sort((a, b) => Buffer.compare(Buffer.from(a.rel, 'utf8'), Buffer.from(b.rel, 'utf8')))
         .forEach((entry) => {
             checksums[entry.rel] = hashFileSafe(entry.fullPath);
         });

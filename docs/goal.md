@@ -27,7 +27,7 @@ The scope is optional.
 
 | Input | Meaning |
 | --- | --- |
-| *(empty)* | Continue the recorded goal while one of its criteria is not met. With none, or with a finished one, run the active phase, and one line says which phase was taken. With no phase to take — the plan is complete, stale or missing, or the phase is blocked — nothing runs and one line says why |
+| *(empty)* | Continue the recorded goal while one of its criteria is not met. With none, or with a finished one, run the active phase, and one line says which phase was taken. With no phase to take — the plan is complete, stale or missing, or the phase is blocked — nothing runs and one line says why. On a 4.0 workspace whose milestones are all done, the mode reads the chain of remaining work — changes not built and Backlog entries, derived state out of line, scenarios not yet run or failing — and, when it is not empty, asks one question at the start about the stage at which the goal should end (the whole chain is the recommended answer) and pursues the chain to that stage; with the chain empty it says what the set waits for |
 | `"{statement}"` | A goal in words; the intake runs once |
 | `phase-{N}` | That phase of the plan, run to done. A phase the plan does not hold is answered with one line listing the plan's phases, and nothing runs |
 | `phase-{A}..{B}` | Those phases of the plan, in order, each run to done. A range that ends before it starts, or names a phase the plan does not hold, is answered like a missing phase |
@@ -36,7 +36,7 @@ The scope is optional.
 | `phase-{N} {N} tasks`, `"{statement}" {N} tasks` | The count bounds the phase or the goal; a range and `plan` take it the same way |
 | `{workspace} …` | Any of the above in a specific workspace |
 
-A number with no unit, or a phrase that is none of these forms, is read as a goal in words. A phase, a range, the whole plan, a count and the empty argument are already specified and planned work, so they ask nothing at all.
+A number with no unit, or a phrase that is none of these forms, is read as a goal in words. A phase, a range, the whole plan, a count and the empty argument are already specified and planned work, so they ask nothing at all; the one exception is the stage question of a finished 4.0 set that still has work in its chain.
 
 ```
 /magicspec goal "the import works end to end for all three file formats"
@@ -103,7 +103,7 @@ The goal and its criteria are written to the workspace's live memory after every
 
 ## 8. Completion Checklist
 
-- The scope read: a phase the plan lacks, or an inverted range, answered and nothing run; a new scope over a recorded goal narrated; the empty argument took the unfinished goal or the active phase
+- The scope read: a phase the plan lacks, or an inverted range, answered and nothing run; a new scope over a recorded goal narrated; the empty argument took the unfinished goal or the active phase, or, on a finished 4.0 set with work left in its chain, asked the one stage question
 - One intake for a goal in words, none for a phase, a range, the plan, a count or no argument; the first run of `spec` takes the whole brief
 - Choices the engine could not settle decided, noted and listed under `Assumptions`; nothing but the queued consents asked after the intake
 - Criteria with named checks; the live memory updated after every iteration

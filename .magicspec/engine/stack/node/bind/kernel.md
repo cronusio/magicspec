@@ -1,0 +1,61 @@
+# kernel — binding for node
+
+## Interface
+
+The runner `skills/magicspec/scripts/executor.js`, the command table `skills/magicspec/scripts/lib/commands.js`, the shared helpers `skills/magicspec/scripts/utils.js` and the shared readers under `skills/magicspec/scripts/lib/`, each a CommonJS module whose functions are exported through `module.exports`; the manifest `skills/magicspec/scripts/package.json`; and the harness scaffolding under `tests/`.
+
+## Units
+
+### kernel.b1 — The runner and the command guard
+
+`executor.js` takes the subcommand name as its first argument, accepts only a name of lowercase letters, digits and hyphens that the command table lists, and starts `{name}.js` beside it with `process.execPath`, so that a child runs on the Node.js installation of its parent and never on a `node` found first on the search path; before anything else it compares the major number of `process.versions.node` with its constant `MIN_NODE_MAJOR` (18, the same number as the manifest's `engines.node` floor) and refuses an older one with a `HALT:` line. It resolves `--workspace`, then `MAGIC_WORKSPACE`, then the registry's default, refuses an unregistered or malformed name, and hands the child the workspace through its environment. `lib/commands.js` holds the command table — one entry per subcommand with its usage and options — and the guard every subcommand calls first: `guardArgv` answers `--help` with `helpFor` and refuses an option the entry does not list through `validateArgv`, both before the subcommand reads or writes a file.
+
+- Defines: COMMANDS, guardArgv, validateArgv, helpFor
+- Visibility: interface
+- Realizes: kernel.1, kernel.2, kernel.4, kernel.6
+- Accept: `node skills/magicspec/scripts/executor.js nosuch` and `... ../x` exit 1 naming the refusal; `biome check` and `pnpm run typecheck` report nothing on the two files
+
+### kernel.b2 — Paths, flags and the scan floor
+
+`utils.js` resolves the project root (`resolveProjectRoot`: `--root`, then `MAGIC_ROOT`, then the nearest folder upward holding the state folder, then the git root, then the working folder) and the state folder (`resolveDesignRoot`, the earlier folder name only named for migration); it holds the scan floor `BUILD_NOISE_DIRS`, with `ROOT_ONLY_NOISE_DIRS` skipped only under the root, the `.gitignore` reader `loadGitignore` and the walker `walkFiles` that applies both and follows no link, the flag parser `parseFlags`, and `runMain`, which runs a script's main only when the file is the entry point and turns a thrown error into exit 1.
+
+- Defines: resolveProjectRoot, resolveDesignRoot, BUILD_NOISE_DIRS, ROOT_ONLY_NOISE_DIRS, loadGitignore, walkFiles, parseFlags, runMain
+- Visibility: interface
+- Realizes: kernel.3, kernel.5
+- Accept: `biome check skills/magicspec/scripts/utils.js` reports nothing
+
+### kernel.b3 — The shared readers
+
+One module per shared reader under `lib/`: `git-utils.js` (`isGitRepo`, `changedPaths`, `fileVersions`, every git call by argument array, absence a result, never a throw), `file-lock.js` (`withFileLock`, a lock file taken over when older than its limit), `count-tokens.js` (`countTokens`: UTF-16 length divided by four, rounded up), `project-version.js` (`readVersion`, `bumpPatch`), `doc-set-state.js` (`isDocSetWorkspace`, `moveInFlight`), `scan-hygiene.js` (`stripQuoted`), `phase-files.js` (`listPhaseFiles`), `checklist.js` (`hasUnfinishedItem`), `canonical-refs.js` (`parseCanonicalRefs`), `simulation-findings.js`, `tracking-entries.js`, `pending-work.js` (`findPendingWork`) and `in-flight.js` (`collectInFlight`).
+
+- Defines: isGitRepo, changedPaths, fileVersions, withFileLock, countTokens, readVersion, bumpPatch, isDocSetWorkspace, moveInFlight, stripQuoted, listPhaseFiles, hasUnfinishedItem, parseCanonicalRefs, findPendingWork, collectInFlight
+- Visibility: interface
+- Realizes: kernel.7, kernel.8, kernel.9, kernel.10
+- Accept: `pnpm run typecheck` exits 0 and `biome check skills/magicspec/scripts/lib` reports nothing
+
+### kernel.b4 — The shipped manifest
+
+`skills/magicspec/scripts/package.json` holds `{"type": "commonjs", "engines": {"node": ">=18"}, "repository": "https://github.com/cronusio/magicspec"}`: it makes every script of the folder CommonJS whatever the installing project declares, and its `engines` floor is the same number as the runner's.
+
+- Defines: —
+- Visibility: internal
+- Realizes: —
+- Accept: the file parses as JSON with exactly those three keys
+
+### kernel.b5 — The harness scaffolding
+
+`tests/engine.js` is the harness entry: one `describe` of `node:test` that registers every area module of `tests/engine/` once, in a fixed order, and holds no case itself. `tests/engine/lib/base.js` and `tests/engine/lib/sim.js` hold the shared fixture builders — temporary projects and workspaces, git fixtures, copies of the engine folder — and a runner that starts a subcommand in a fixture; `tests/engine/fixtures/` holds the fixture trees.
+
+- Defines: —
+- Visibility: internal
+- Realizes: —
+- Accept: `node --test tests/engine.js` loads every registered module
+
+### kernel.b6 — The command table for every subcommand
+
+The command table holds an entry, with its usage and options, for every subcommand of the engine — those of the document set, integrity, the session, finalization, the audit, the index, the graph, sync and migration included — so that every one of them answers `--help` and refuses an unknown option before any effect, and the command-line contract is pinned by the harness: the hardening of what a finding may run and what reaches git, the root and the state folder from a subfolder, registered workspaces only, and one scan floor for every scanner.
+
+- Defines: —
+- Visibility: internal
+- Realizes: kernel.2, kernel.3, kernel.4, kernel.5
+- Accept: every subcommand given `--help` exits 0 and given `--nosuch` exits non-zero

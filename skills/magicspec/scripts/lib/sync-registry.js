@@ -6,7 +6,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Writes the cells of the registries that are fully computed from other files
-// (SY-1): the specification count of each workspace row of the global registry,
+// (SY-1): the specification count of each workspace row of the global registry
+// (for a 4.0 workspace the number of component files under its `spec/` folder),
 // a row for a registered workspace the table lacks, and the row of a 4.0
 // workspace without a link to a registry, which a set does not have (the move
 // to 4.0 writes that row through this module too). Whatever needs a judgement
@@ -451,6 +452,20 @@ function reportStaleWorkspaceRows(ctx, rowOf, indexPath, report) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
+ * The number of component files of a document set: the Markdown files directly under its `spec/` folder.
+ *
+ * @param {string} dir - The workspace folder.
+ * @returns {number|null} The count, or null when the set has no `spec/` folder to count.
+ */
+function countSetSpecs(dir) {
+    try {
+        return fs.readdirSync(path.join(dir, 'spec')).filter((name) => name.endsWith('.md')).length;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Runs the `registry` area.
  *
  * @param {{report: ReturnType<import('./sync-report').createReport>, designAbs: string, workspaces: {name: string, dir: string, description?: string}[], scoped: boolean, registeredNames: string[]}} ctx
@@ -459,7 +474,7 @@ function syncRegistry(ctx) {
     const counts = new Map();
     for (const workspace of ctx.workspaces) {
         const count = isDocSetWorkspace(workspace.dir, workspace.name)
-            ? null
+            ? countSetSpecs(workspace.dir)
             : checkWorkspaceRegistry(workspace, ctx.report);
         counts.set(workspace.name, count);
     }

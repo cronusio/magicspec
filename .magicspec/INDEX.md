@@ -2,7 +2,7 @@
 
 **Version:** 1.65.1
 **Status:** Active
-**Engine Version:** 4.0.0
+**Engine Version:** 4.0.2
 
 ## Overview
 
@@ -13,7 +13,7 @@ Each workspace owns its detailed registry; this file provides cross-workspace na
 
 | Workspace | Description | Specs | Registry |
 | --- | --- | --- | --- |
-| engine | Magic SDD core engine logic, workflows, rules, and history. | 59 | [engine/INDEX.md](engine/INDEX.md) |
+| engine | Magic SDD core engine logic, workflows, rules, and history. | 21 | |
 
 ## System Files
 

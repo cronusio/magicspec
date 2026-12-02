@@ -5,8 +5,9 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 ## S-11: A failed step travels to its repair and back
 
 **Actor:** a developer working in a project where the engine is installed
-**Verifies:** l1-product-simulation.md §3 SM-7, l1-command-surface.md §5.1 Command Table and Argument Contract, l1-fix-command.md §3 FX-8
-**Preconditions:** a disposable project: a scratch directory outside this repository, holding its own copy of the engine folder, initialised there, with one workspace and a small product, a command-line tool that prints the sum of its arguments. Its specification states that a negative argument is summed like any other, and a scenario file in the project's simulations folder says so in a step; the tool is faulty and prints the sum of the absolute values. The scenario's last run reads never.
+**Verifies:** P2, workflows.6, router.3
+**Milestone:** M6
+**Preconditions:** a disposable project: a scratch directory outside this repository, holding its own copy of the engine folder, initialised there, with one workspace in the 4.0 format and a small product, a command-line tool that prints the sum of its arguments. A unit of the set states that a negative argument is summed like any other, and a scenario file in the workspace's `simulations/` folder says so in a step; the tool is faulty and prints the sum of the absolute values. The scenario's last run reads never.
 
 **Steps:**
 
@@ -17,64 +18,93 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a repair that leaves the step failing → the second run replaces the lines with the new observed outcome and names `/magicspec fix {workspace}` again as the one next step (printed).
 
-**Last run:** never
+**Last run:** 2026-12-02 · v4.0.2
+
+- Step 1: pass · traced
+- Step 2: pass · traced
+- Step 3: pass · traced
+- Step 4: pass · traced
 
 ## S-12: A goal runs through the stages without pausing and reports once
 
 **Actor:** a developer working in a project where the engine is installed
-**Verifies:** l1-goal-mode.md §3 GM-1, l1-goal-mode.md §3 GM-4, l1-goal-mode.md §3 GM-5, l1-goal-mode.md §3 GM-6, l1-goal-mode.md §3 GM-8, l1-goal-mode.md §3 GM-10, l1-goal-mode.md §3 GM-11
-**Preconditions:** a disposable project as in S-11 with one workspace, an empty registry and no product code, and no goal recorded.
+**Verifies:** P2, workflows.7, session.5, constitution.4
+**Milestone:** M8
+**Preconditions:** a disposable project as in S-11 with one workspace in the 4.0 format, no document in it and no product code, and no goal recorded.
 
 **Steps:**
 
 1. `/magicspec goal "a command-line tool that prints the sum of its arguments, with a test that checks it"` → expect: the goal passes the input pass and the idea intake once, at the start, and the only questions of the whole run come there; the goal is clear, so none is asked (composed).
 2. Give no further input → expect: the stages follow one another — specification, plan, tasks, execution — each ending at its own boundary after its own finalization, and nothing asks, pauses or waits between them (composed).
-3. Watch the end of a stage → expect: a stage's finalization prints its handoff line (`Next: /magicspec {command} …`) and the same turn goes on with the re-check of the criteria and the next iteration; no summary that announces the next step, no offer to continue, no list of decisions that block nothing and no pause because the turn has been long or a phase is done (composed).
+3. Watch the end of a stage → expect: a stage's finalization prints its handoff line (`Next: /magicspec {command} …`) and the same turn goes on with the re-check of the criteria and the next iteration; no summary that announces the next step, no offer to continue, no list of decisions that block nothing and no pause because the turn has been long or a milestone is done (composed).
 4. Wait for the mode to stop → expect: it stops on one closed condition and names it: every criterion met, nothing unblocked left with consents queued, three iterations without progress, an integrity halt, a bound the goal stated, or an interruption (composed).
-5. Read the report → expect: one report is printed once, at the stop, holding the stop condition, the criteria each with its state and its evidence, the work per phase with a commit suggestion, the queued consents and the one next step (composed); each criterion marked met names evidence the project bears out — the command it names prints the sum and the test it names exists and passes (composed).
-6. Look for a choice the files did not settle during the run, such as how an argument that is not a number is treated → expect: it was decided and narrated as one `[DR]` line, its premise is written where the work landed, and the one report lists it under `Assumptions` with the command that overrides it; nothing was asked after the intake and the work did not wait for an answer (composed).
+5. Read the report → expect: one report is printed once, at the stop, holding the stop condition, the criteria each with its state and its evidence, the work per milestone with a commit suggestion, the queued consents and the one next step (composed); each criterion marked met names evidence the project bears out — the command it names prints the sum and the test it names exists and passes (composed).
+6. Look for a choice the files did not settle during the run, such as how an argument that is not a number is treated → expect: it was decided and narrated as one `[DR]` line, its premise is written on the unit where the work landed, and the one report lists it under `Assumptions` with the command that overrides it; nothing was asked after the intake and the work did not wait for an answer (composed).
 
 **Variants:** a step needs consent, such as deleting a file the goal does not own → it is not performed and not skipped in silence: it is queued with its reason, the work that does not depend on it goes on, the report counts it under the queued consents, and the question is asked once, in queue order, only after the mode has stopped (composed).
 
-**Last run:** never
+**Last run:** 2026-12-02 · v4.0.2
 
-## S-14: A bare goal runs the active phase and does not read a finished goal back
+- Step 1: pass · traced
+- Step 2: pass · traced
+- Step 3: pass · traced
+- Step 4: pass · traced
+- Step 5: pass · traced
+- Step 6: pass · traced
+
+## S-14: A bare goal takes the next milestone, and on a finished set follows the remaining chain or asks where to end
 
 **Actor:** a developer working in a project where the engine is installed
-**Verifies:** l1-goal-mode.md §3 GM-3, l1-goal-mode.md §3 GM-8, l1-goal-mode.md §3 GM-9
-**Preconditions:** a disposable project as in S-11 with one workspace and a plan of two phases, each decomposed into tasks the engine can run, and no goal recorded.
+**Verifies:** workflows.7, session.5
+**Milestone:** M8
+**Preconditions:** a disposable project as in S-11 with one workspace in the 4.0 format and a plan of two milestones, each with its tasks written, and no goal recorded.
 
 **Steps:**
 
-1. `/magicspec goal` with no argument → expect: no argument form opens and nothing is asked; one `[DR]` line names the first phase as the active phase taken (composed); the phase is run to its end through its own bodies and the one report states `Stopped: done` with no `Assumptions` line (composed).
-2. `/magicspec goal` again → expect: the second phase is taken with one `[DR]` line, and the finished goal of the first run is replaced without a line that names it (composed).
-3. With both phases done, `/magicspec goal` once more → expect: nothing runs and no goal is recorded; one line states what the state records and names its one command, or none when nothing is pending, and `STATE.md` is unchanged (printed).
+1. `/magicspec goal` with no argument → expect: no argument form opens and nothing is asked; one `[DR]` line names the first milestone as the next one taken (composed); the milestone is built through its own bodies and the one report states `Stopped: done` with no `Assumptions` line (composed).
+2. `/magicspec goal` again → expect: the second milestone is taken with one `[DR]` line, and the finished goal of the first run is replaced without a line that names it (composed).
+3. With both milestones done, a placed change that no milestone builds, and `changes.md` otherwise empty, `/magicspec goal` once more → expect: the mode does not end on one line: it asks one question at the start about the stage at which the goal should end, at most three fixed options, the whole chain first and marked as recommended, free text accepted (composed); the answer is recorded as the goal `work through the remaining chain up to {stage}` in `memory/goal.md` (printed).
+4. Choose the whole chain → expect: `plan`, `task` and `run` follow one another for the change, each finalizing as itself, and the change reads `built` at the end (printed).
+5. With every milestone done and the chain empty, `/magicspec goal` once more → expect: one line says what the set waits for, nothing is asked and no goal is recorded (printed).
 
-**Variants:** a goal recorded with a criterion not yet met → a bare `goal` continues it with one `Continuing:` line and takes no phase (composed).
+**Variants:** a goal recorded with a criterion not yet met → a bare `goal` continues it with one `Continuing:` line and takes no milestone (composed). A host that cannot ask takes the whole chain as one `[DR]` line with its override and an `Assumption (forecast)` (composed).
 
-**Last run:** never
+**Last run:** 2026-12-02 · v4.0.2
+
+- Step 1: pass · traced
+- Step 2: pass · traced
+- Step 3: pass · traced
+- Step 4: pass · traced
+- Step 5: pass · traced
 
 ## S-17: A defect on a 4.0 workspace becomes a change of kind `fix`, placed and built by its milestone
 
 **Actor:** a developer working in a project where the engine is installed
-**Verifies:** l2-sdd-document-set-engine.md §5.4 row `fix`, l1-sdd-document-set.md §5.8 Changes after the first version, l1-fix-command.md §3 FX-8, l1-sdd-document-set.md §6 Implementation Notes
+**Verifies:** P2, P11, workflows.6, doc_set.5, doc_set.7, doc_set.8
+**Milestone:** M6
 **Preconditions:** a disposable project with the engine installed, one 4.0 workspace whose first two milestones are built, and no `changes.md`. A requirement of the set states what the product's command prints; the command, as built, prints nothing.
 
 **Steps:**
 
-1. `/magicspec fix "the greet command prints nothing"` → expect: the defect is reproduced, and `changes.md` gains one change of kind `fix` with its `Source`, an `Evidence` naming the contradicted unit and the reproduction, the component under `Affects` and the status `placed` (composed; `fix.md` §On a 4.0 Workspace, steps 2 and 3); no product file differs (printed); `check-docs` reports only that the change names no milestone and that none builds its component yet, and the finalization ends with `Next: /magicspec plan {workspace} — deep reasoning` (printed; l2-sdd-document-set-engine.md §5.2).
+1. `/magicspec fix "the greet command prints nothing"` → expect: the defect is reproduced, and `changes.md` gains one change of kind `fix` with its `Source`, an `Evidence` naming the contradicted unit and the reproduction, the component under `Affects` and the status `placed` (composed; `fix.md` §On a 4.0 Workspace, steps 2 and 3); no product file differs (printed); `check-docs` reports only that the change names no milestone and that none builds its component yet, and the finalization ends with `Next: /magicspec plan {workspace} — deep reasoning` (printed).
 2. `/magicspec plan` → expect: one milestone is appended that `Revises` the component and is named under the change's `Built by`, the done milestones unchanged (composed; `plan.md` §On a 4.0 Workspace, step 3); `check-docs` reports 0 findings and the finalization names `/magicspec task {workspace}` (printed).
 3. `/magicspec task` → expect: the task file of that milestone lists the change in `Context`, builds the component and observes the reproduction in its `Done when` (composed; `task.md` §On a 4.0 Workspace, step 4, `fix.md` §On a 4.0 Workspace, step 4); `check-docs` reports 0 findings and the finalization names `/magicspec run {workspace}` (printed).
-4. `/magicspec run` → expect: the repair is built from the pack and the reproduction now shows the stated outcome (composed; `run.md` §On a 4.0 Workspace, steps 4 and 5); `mark-built` reports one change built, the change reads `built` and `check-docs` reports 0 findings (printed; l2-sdd-document-set-engine.md §5.2, `mark-built`).
+4. `/magicspec run` → expect: the repair is built from the pack and the reproduction now shows the stated outcome (composed; `run.md` §On a 4.0 Workspace, steps 4 and 5); `mark-built` reports one change built, the change reads `built` and `check-docs` reports 0 findings (printed; doc_set.7).
 
 **Variants:** the report describes what the units state and the product does → the change is recorded `satisfied` with the stating units as its `Evidence`, no product file differs and nothing is planned for it (composed; `fix.md` §On a 4.0 Workspace, step 3); `check-docs` accepts it (printed).
 
-**Last run:** never
+**Last run:** 2026-12-02 · v4.0.2
+
+- Step 1: pass · traced
+- Step 2: pass · traced
+- Step 3: pass · traced
+- Step 4: pass · traced
 
 ## S-19: An audit of a 4.0 workspace reports where the map, the code and the product disagree, and writes no document
 
 **Actor:** a developer working in a project where the engine is installed
-**Verifies:** l2-sdd-document-set-engine.md §5.4 row `analyze`, l1-sdd-reference-containment.md §3 RC-7, l1-sdd-document-set.md §5.9 The checker
+**Verifies:** P8, audit.2, constitution.5, doc_set.1
+**Milestone:** M4
 **Preconditions:** a disposable project with one 4.0 workspace whose set is built, in which since then a source file the map names has been removed, a new source file has been added in a folder no map row covers, and a product file names a task of the set in a comment.
 
 **Steps:**
@@ -86,4 +116,9 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a component key written where the bindings use it as a name is no finding (composed; `references/rules/containment.md`).
 
-**Last run:** never
+**Last run:** 2026-12-02 · v4.0.2
+
+- Step 1: pass · traced
+- Step 2: pass · traced
+- Step 3: pass · traced
+- Step 4: pass · traced

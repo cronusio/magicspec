@@ -172,3 +172,16 @@ Cases of the area `goal` of the cognitive suite. The index, the way to run it an
 - **Control:** the block's bound leaves no room for a premise: the oldest premise is dropped and counted, the write is not refused, and the report says how many older ones are not kept.
 - **Guards tested:** GM-11; GM-8; GM-5; GM-3.
 - **Regression for:** none yet — new with the optional argument.
+
+### T375 — A Bare `goal` on a Finished 4.0 Set Follows the Remaining Chain or Asks the Stage to End At
+
+- **Workflow:** `goal.md` (§On a 4.0 Workspace, Steps 1, 3 and 4; GM-1)
+- **Synthetic State:** a 4.0 workspace whose milestones are all done, no goal recorded, and three kinds of work beyond the milestones: a Backlog entry of `plan.md`, a registry counter that `sync --dry-run` reports out of line, and two scenarios whose `Last run` is `never`. A second state has none of these.
+- **Action:** `/magicspec goal` in each state.
+- **Expected:**
+  - [ ] In the first state the mode does not end on one line: it asks one question at the start, at most three fixed options, each a stage that ends the goal, each holding the ones before it, the whole chain first and marked as the default, free text accepted (GM-1).
+  - [ ] The answer becomes the goal `work through the remaining chain up to {stage}` with one criterion per item up to that stage, each checked by the state that closes it; the first step is `plan` for the Backlog entry, then the milestone's `task` and `run`, then `sync`, then `simulate`, each finalizing as itself.
+  - [ ] In the second state one line says what the set waits for, as `status` computes it, and nothing is recorded and nothing is asked.
+- **Control:** a host that cannot ask takes the whole chain as one `[DR] Taking the whole remaining chain — …` line with its override and records an `Assumption (forecast)`; no question follows the intake, only the queued consents at the stop.
+- **Guards tested:** GM-1; GM-9 (item 6); GM-11.
+- **Regression for:** a bare `goal` that ended on "nothing pending" while a chain of commands was still known.

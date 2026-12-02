@@ -1,0 +1,38 @@
+# State
+
+- Done: M1.T1 — replayed: the runner refuses `nosuch` and `../x` with exit 1 and answers `init --help` with exit 0
+- Done: M1.T2 — replayed: `templates/set/` holds 14 files and `workspace.json` parses
+- Done: M1.T3 — replayed: the constitution's first line carries the rule marker and `references/rules/` holds 4 modules
+- Done: M1.T4 — replayed: in an empty folder a malformed finding is dropped, a warning and a bug note are recorded and listed, every run exiting 0
+- Done: M1.T5 — replayed: `init --host=claude` in an empty folder creates the state folder, `main`, the rule and the skill link, a second run creates nothing; create-workspace, resolve-workspace and the removal dry run hold; workspace-routing passes
+- Done: M2.T1 — replayed: the checker gives 0 findings on the clean fixture set and 3, 10 and 21 on the faulty ones; `check-docs --help` exits 0
+- Done: M2.T2 — replayed: `update-engine-meta --check` exits 0 with no changes detected; the pre-flight of a fresh project prints `"ok": true`
+- Done: M3.T1 — replayed: checkpoint, resume-and-checkpoint and state-goal pass
+- Done: M3.T2 — replayed: finalize-session, finalize-state, archiver, state-progress, release-changelog, diagnostics, feedback and registry-and-settings pass
+- Done: M4.T1 — replayed: analysis-scripts and bloat-and-prerequisites pass
+- Done: M4.T2 — replayed: artifact-index and artifact-search pass
+- Done: M4.T3 — replayed: on a fresh project the graph builds and the wiki writes its index and one page per workspace
+- Done: M5.T1 — replayed: sync-command and document-set pass
+- Done: M5.T2 — replayed: migrate and migrate-to-4 pass
+- Done: M5.T3 — replayed: command-line-contract, project-root-and-graph-folder, registered-folders-and-caches, hardening, scanners-and-context and executor-input-and-hooks pass
+- Done: M6.T1 — replayed: the pre-flight's role registry holds 16 cards, none dormant, missing or dangling
+- Done: M6.T2 — replayed: shipped-text-core and input-pass pass
+- Done: M6.T3 — replayed: skill-folder and skill-wrappers pass
+- Done: M7.T1 — replayed: manifest, release-archive, init-sync-context and engine-meta pass
+- Done: M7.T2 — replayed: routing-and-constitution and layout pass
+- Done: M7.T3 — replayed: toolchain-and-runtime passes
+- Done: M7.T4 — replayed: community-files passes
+- Done: M1 — a project is set up on the engine and taken out again: `init` creates the state folder and its first workspace from the forms, writes the always-on rule and the skill link for a host, and a second run changes nothing; findings and feedback notes are recorded
+- Done: M2 — an installed engine is verified against its manifest, a workspace passes its pre-flight, and a document set is checked without a model
+- Done: M3 — a mutating command leaves a resumable record, finalization raises the project version, writes the changelog and the live memory and prints one next step
+- Done: M4 — a project is measured against its specifications, its records are searchable by section, and the specification graph and its wiki are built
+- Done: M5 — derived state is brought back in line with its sources, projects move from the earlier layout and workspaces to the document set, and every subcommand keeps the command-line contract
+- Done: M6 — the person types `/magicspec <command>` and the router hands it to its body, which runs its stage with its review lenses
+- Done: M7 — the engine's version event regenerates its manifest, the repository syncs, releases and checks its links, continuous integration runs the checks, and the community files are in place
+- Done: M8.T1 — replayed: shipped-text-core passes with the pins of the remaining chain; layout passes with the case T375
+- Done: M9.T1 — replayed: manifest passes with the case of the byte order, which fails on the old comparison
+- Done: M10.T1 — replayed: sync-command and document-set pass with the case of the registry row; migrate-to-4 expects the counted row
+- Done: M8 — `/magicspec goal` with every milestone done and work left in the chain asks one question about the stage to end at and runs the chain to it
+- Done: M9 — the manifest of the engine folder lists its paths in the byte order of their UTF-8 form, whatever the locale
+- Done: M10 — `/magicspec sync` writes into the global registry row of a document set the number of its component files
+- Next: none

@@ -1,0 +1,64 @@
+# Rules
+
+## R1 — Read before changing
+
+Read every file a change will touch in full before editing it, trace where the changed text is referenced, and change every referencing file in the same change.
+
+- Applies to: all
+- From: M1
+- Checked by: review
+- Why: the bodies, scripts, templates and documentation name each other, and a change to one alone leaves the others wrong
+
+## R2 — Every engine change is a version event
+
+After any change inside the engine folder, run the version event at once: the patch version rises, the manifest is regenerated and the projections that exist are refreshed; a change outside the folder leaves the version alone.
+
+- Applies to: templates, constitution, roles, workflows, router and every code component shipped in the engine folder
+- From: M2
+- Checked by: the integrity check of the pre-commit hook and of continuous integration
+- Why: the manifest is how an installed project finds a damaged engine, so it must always match the folder
+
+## R3 — The shipped engine stands alone
+
+The engine folder builds and runs without the maintenance tools: it starts one only as a separate program, after checking that it is present, finishes what an installed project needs before that point, and warns and carries on when it is absent.
+
+- Applies to: every code component shipped in the engine folder
+- From: M1
+- Checked by: review and the regression checks of the engine folder's layout
+- Why: an installed project receives the engine folder alone
+
+## R4 — A fix leaves a check behind
+
+A change that repairs a defect adds a regression check that fails without the repair, and the proof that it fails is kept with the case.
+
+- Applies to: an action: repairing a defect
+- From: M1
+- Checked by: the mutation driver and review
+- Why: a case that passes with and without the repair proves nothing
+
+## R5 — The records stay out of the product
+
+No product file names a task, a phase, a plan, a specification file or any path of the state folder, and no build, test or packaging step of the product depends on the state folder.
+
+- Applies to: every file outside the state folder
+- From: M1
+- Checked by: the containment scan of the audit and review
+- Why: the records are scaffolding, removed before the product ships
+
+## R6 — Shipped text is held to its checks
+
+A change to a body, a card, a template or the constitution keeps every sentence the regression checks pin, or changes those checks in the same change, and the whole regression run passes before the change is reported done.
+
+- Applies to: templates, constitution, roles, workflows, router
+- From: M1
+- Checked by: the regression run
+- Why: the bodies are the engine's behaviour, and a reworded sentence can drop a guard
+
+## R7 — Code is checked before it is reported
+
+A change to code, or to a configuration file a program reads, passes every check the stack's toolchain offers for formatting, lint findings, types where the build does not already enforce them, and dead or duplicated code; a finding on code written in the change is fixed in the same change, never suppressed.
+
+- Applies to: every code component
+- From: M1
+- Checked by: the stack's checkers, run locally and in continuous integration
+- Why: findings left on new code accumulate and hide the next real one

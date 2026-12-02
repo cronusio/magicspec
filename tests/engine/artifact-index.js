@@ -47,44 +47,9 @@ module.exports = () => {
         );
     };
 
-    test('memory sections: a specification section carries the status and version its registry row records, and no other kind carries either (AM-2)', () => {
-        const rows = new Map();
-        const registry = fs.readFileSync(
-            path.join(stateFolderOfRepo, 'engine', 'INDEX.md'),
-            'utf8',
-        );
-        for (const line of registry.split('\n')) {
-            const match =
-                /^\| \[([^\]]+\.md)\]\(specifications\/[^)]+\) \|.*\| (\w+) \| \d+ \| ([\d.]+) \|\s*$/.exec(
-                    line,
-                );
-            if (match) rows.set(`engine/specifications/${match[1]}`, `${match[2]} ${match[3]}`);
-        }
-        assert.ok(rows.size > 40, `the registry rows were read (${rows.size})`);
+    test('memory sections: no section of this repository carries a status or a version unless it is a specification section of a registry row (AM-2)', () => {
         const units = repoMemoryUnits();
-        const specUnits = units.filter((u) => u.kind === 'spec');
-        assert.ok(specUnits.length > rows.size, 'every specification yields at least one section');
-        for (const unit of specUnits) {
-            if (!rows.has(unit.path)) {
-                // A file below specifications/ that the registry does not list (a scenario file) keeps its own header.
-                assert.ok(
-                    unit.path.split('/').length > 3,
-                    `${unit.path}: only a nested file is unregistered`,
-                );
-                continue;
-            }
-            assert.strictEqual(
-                `${unit.status} ${unit.version}`,
-                rows.get(unit.path),
-                `${unit.path}: the unit's status and version are the registry row's`,
-            );
-        }
-        assert.ok(
-            [
-                ...rows.keys(),
-            ].every((rel) => specUnits.some((u) => u.path === rel)),
-            'every registered specification yields a section',
-        );
+        assert.ok(units.length > 0, 'the state folder of this repository yields sections');
         for (const unit of units.filter((u) => u.kind !== 'spec')) {
             assert.strictEqual(
                 `${unit.status}${unit.version}`,
@@ -138,8 +103,8 @@ module.exports = () => {
         assert.deepStrictEqual(first, second, 'sectioning is deterministic');
         for (const unit of first) {
             assert.ok(
-                unit.heading.startsWith('# '),
-                `${unit.path}: the heading path starts at the title`,
+                /^#{1,2} /.test(unit.heading),
+                `${unit.path}: the heading path starts at the title, or at the one section of a file that has none`,
             );
             if (unit.body.length > memory.MAX_SECTION_CHARS) {
                 assert.ok(

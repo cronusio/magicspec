@@ -522,12 +522,11 @@ module.exports = () => {
         );
     });
 
-    // A deployed role card and its mirror in a specification: the frontmatter lines named, then the mission,
-    // every protocol step and every anti-pattern line for line. Returns the mission text for the caller's own checks.
-    const assertCardMirrored = (card, mirror, frontmatterLines, missionStart, minLines) => {
+    // A deployed role card: the frontmatter lines named, then the mission, its steps and anti-pattern lines.
+    // Returns the mission text for the caller's own checks.
+    const assertCardShape = (card, frontmatterLines, missionStart, minLines) => {
         for (const line of frontmatterLines) {
             assert.ok(card.includes(line), `the card carries: ${line}`);
-            assert.ok(mirror.includes(line), `the mirror carries: ${line}`);
         }
         const body = card.slice(card.indexOf('## Mission'));
         const lines = body.split('\n').filter((line) => /^(\d+\. |- )/.test(line));
@@ -535,21 +534,15 @@ module.exports = () => {
             lines.length >= minLines,
             `the card has its steps and anti-patterns (${lines.length})`,
         );
-        for (const line of lines) assert.ok(mirror.includes(line), `the mirror carries: ${line}`);
         const mission = body.split('\n').find((line) => line.startsWith(missionStart));
-        assert.ok(
-            mission && mirror.includes(`**Mission:** ${mission}`),
-            'the mirror carries the mission',
-        );
+        assert.ok(mission, 'the card carries the mission');
         return mission;
     };
 
-    test('the simulator-tester card is distinct from the test-engineer, states the scenario contract, the two execution modes, the safety rule and findings-not-patches, and its mirror and listings carry it word for word (SM-1 to SM-9)', () => {
+    test('the simulator-tester card is distinct from the test-engineer, states the scenario contract, the two execution modes, the safety rule and findings-not-patches (SM-1 to SM-9)', () => {
         const card = readShipped('skills/magicspec/roles/simulator-tester.md');
-        const mirror = readShipped('.magicspec/engine/specifications/l2-role-cards-review.md');
-        const mission = assertCardMirrored(
+        const mission = assertCardShape(
             card,
-            mirror,
             [
                 'id: simulator-tester',
                 'layer: reviewer',
@@ -583,22 +576,6 @@ module.exports = () => {
             '`scenario out of date`',
         ]) {
             assert.ok(card.includes(needle), `the card states: ${needle}`);
-        }
-
-        // The listings: the index row, the content-spec table and the integration map.
-        const index = readShipped('.magicspec/engine/specifications/l2-role-cards.md');
-        assert.ok(
-            index.includes(
-                '| `simulator-tester` | reviewer | `plan.md` → Scenario List (planning) · `run.md` → Scenario Upkeep (task completion) · `simulate.md` → Scenario Run | review |',
-            ),
-        );
-        const integration = readShipped('.magicspec/engine/specifications/l2-role-integration.md');
-        for (const row of [
-            '| `plan.md` | Scenario List (planning) | `simulator-tester` |',
-            '| `run.md` | Scenario Upkeep (task completion) | `simulator-tester` |',
-            '| `simulate.md` | Scenario Run | `simulator-tester` |',
-        ]) {
-            assert.ok(integration.includes(row), `the integration map has: ${row}`);
         }
     });
 
@@ -893,12 +870,10 @@ module.exports = () => {
         );
     });
 
-    test('the ui-ux-designer card states context first, one design system, states, accessibility, the early draft and verification by looking, the coder adopts its stance, and the mirrors and listings carry them word for word (UI-1 to UI-7)', () => {
+    test('the ui-ux-designer card states context first, one design system, states, accessibility, the early draft and verification by looking, the coder adopts its stance (UI-1 to UI-7)', () => {
         const card = readShipped('skills/magicspec/roles/ui-ux-designer.md');
-        const mirror = readShipped('.magicspec/engine/specifications/l2-role-cards-execution.md');
-        const mission = assertCardMirrored(
+        const mission = assertCardShape(
             card,
-            mirror,
             [
                 'id: ui-ux-designer',
                 'layer: executor',
@@ -942,39 +917,18 @@ module.exports = () => {
             assert.ok(card.includes(needle), `the card states: ${needle}`);
         }
 
-        // The coder adopts the stance: one sub-bullet under the minimal-diff step, in the card and its mirror.
+        // The coder adopts the stance: one sub-bullet under the minimal-diff step of the card.
         const stance =
             "   - **Interface work:** when the task changes what a person sees or operates (layout, front-end), adopt the stance of `@role:ui-ux-designer` for that part: the design system and the specification's states and accessibility statements govern, and the `Verify` line names how the result is looked at.";
         assert.ok(
             readShipped('skills/magicspec/roles/coder.md').includes(stance),
             'the coder card carries the stance',
         );
-        assert.ok(mirror.includes(stance), 'and so does its mirror');
         assert.strictEqual(
             readShipped('skills/magicspec/roles/coder.md').split('@role:ui-ux-designer').length - 1,
             1,
             'the coder names the role once',
         );
-
-        // The listings: the index row, the content-spec table and the integration map.
-        const index = readShipped('.magicspec/engine/specifications/l2-role-cards.md');
-        assert.ok(
-            index.includes(
-                '| `ui-ux-designer` | executor | `spec.md` → Interface Specification · `task.md` → Interface Tasks · `run.md` → Interface Implementation | execution |',
-            ),
-        );
-        assert.ok(
-            index.includes('`docs-specialist`, `ui-ux-designer` |'),
-            'the content-spec table lists it with the execution cards',
-        );
-        const integration = readShipped('.magicspec/engine/specifications/l2-role-integration.md');
-        for (const row of [
-            '| `spec.md` | Interface Specification | `ui-ux-designer` |',
-            '| `task.md` | Interface Tasks | `ui-ux-designer` |',
-            '| `run.md` | Interface Implementation | `ui-ux-designer` |',
-        ]) {
-            assert.ok(integration.includes(row), `the integration map has: ${row}`);
-        }
     });
 
     test('the design-system template carries tokens, components, overrides and the accessibility baseline in one place, and the specification template gains an optional interface section with the states and accessibility statements (UI-1 to UI-4)', () => {
@@ -1043,9 +997,8 @@ module.exports = () => {
         }
     });
 
-    test('planning lists the scenarios a phase writes: the planner card has the step after the plan check, its mirror carries it word for word, and plan.md names it in the draft, the audit and the checklist (SM-3)', () => {
+    test('planning lists the scenarios a phase writes: the planner card has the step after the plan check, and plan.md names it in the draft, the audit and the checklist (SM-3)', () => {
         const card = readShipped('skills/magicspec/roles/planner.md');
-        const mirror = readShipped('.magicspec/engine/specifications/l2-role-cards-execution.md');
         const step = cardLine(
             'skills/magicspec/roles/planner.md',
             '7. **Scenario list (for a phase with user-facing behaviour, before write-back):**',
@@ -1060,16 +1013,14 @@ module.exports = () => {
         ]) {
             assert.ok(step.includes(needle), `step 7 states: ${needle}`);
         }
-        assert.ok(mirror.includes(step), 'the mirror carries the step word for word');
         assert.ok(
             card.indexOf('6. **Plan check') < card.indexOf(step) &&
                 card.indexOf(step) < card.indexOf('8. Write back to `PLAN.md` only'),
             'the list sits between the plan check and the write-back',
         );
         assert.ok(
-            card.includes('9. End at the stage boundary:') &&
-                mirror.includes('9. End at the stage boundary:'),
-            'the stage boundary is step 9 in both',
+            card.includes('9. End at the stage boundary:'),
+            'the stage boundary is step 9 of the card',
         );
 
         const plan = readShipped('skills/magicspec/workflows/plan.md');

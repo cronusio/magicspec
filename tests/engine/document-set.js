@@ -263,36 +263,26 @@ module.exports = () => {
         });
     }
 
-    test('document set: the role cards that read a 4.0 workspace end their protocol with the line their specifications hold', () => {
+    test('document set: the role cards that read a 4.0 workspace end their protocol with their line', () => {
         const cards = {
             'spec-critic': [
-                'l2-role-cards-governance.md',
                 'On a 4.0 workspace the review reads units and changes: the `check-docs` report first, then each unit against the form its template in `templates/set/` states, and each change against the three steps of `workflows/spec.md` (record, place, build).',
             ],
             planner: [
-                'l2-role-cards-execution.md',
                 "On a 4.0 workspace the plan is milestones and the decomposition is tasks: Needs justified, the first milestone observed by running the product, every task's pack within its budget.",
             ],
             coder: [
-                'l2-role-cards-execution.md',
                 "On a 4.0 workspace the builder reads its task's pack and the files of the workspace, and nothing of the documents beyond the pack.",
             ],
             'project-auditor': [
-                'l2-role-cards-governance.md',
                 'On a 4.0 workspace the audit reads units, the map and the code: the check-docs report, the map compared with the code by analyze-coverage, and the product scanned for the addresses and paths of the set.',
             ],
         };
-        for (const [id, [spec, line]] of Object.entries(cards)) {
+        for (const [id, [line]] of Object.entries(cards)) {
             const card = repoText('skills', 'magicspec', 'roles', `${id}.md`);
             assert.ok(
                 card.includes(`\n\n${line}\n\n## Anti-patterns\n`),
                 `the ${id} card ends its protocol with the line`,
-            );
-            assert.ok(
-                repoText('.magicspec', 'engine', 'specifications', spec).includes(
-                    `\n\n${line}\n\n**Anti-patterns:**\n`,
-                ),
-                `the ${id} mirror holds it`,
             );
         }
     });
@@ -1950,48 +1940,62 @@ module.exports = () => {
         }
     });
 
-    test('document set: the shipped neutral writing table is the one of the concept, word for word', () => {
-        const concept = fs
-            .readFileSync(
-                path.join(
-                    TESTS_DIR,
-                    '..',
-                    '.magicspec',
-                    'engine',
-                    'specifications',
-                    'l1-sdd-document-set.md',
-                ),
-                'utf8',
-            )
-            .split('\n### 5.4 ')[0]
-            .split('\n### 5.3 ')[1];
+    test('document set: the shipped neutral writing table has a header, a separator, nineteen rows and the review paragraphs', () => {
         const shipped = fs.readFileSync(
             path.join(SIM_SCRIPTS, '..', 'templates', 'set', NEUTRAL_TABLE),
             'utf8',
         );
-        const linesIn = (/** @type {string} */ text) =>
-            text.split('\n').map((line) => line.trimEnd());
-        const rows = (/** @type {string} */ text) =>
-            linesIn(text).filter((line) => line.startsWith('|'));
-        assert.strictEqual(rows(shipped).length, 21, 'a header, a separator and nineteen rows');
-        assert.deepStrictEqual(rows(shipped), rows(concept));
-        // The paragraph that introduces the table and every paragraph after it travel with it. The
-        // shipped file drops what only the specification needs: a change marker, a section pointer.
-        const prose = (/** @type {string} */ text) =>
-            linesIn(text).filter((line) => line && !line.startsWith('#') && !line.startsWith('|'));
-        const written = (/** @type {string} */ line) =>
-            line.replace(/^`\[[A-Z]+\]` /, '').replace(/ \(§[\d.]+\)(?=\.$)/, '');
-        const intro = linesIn(concept)
-            .find((line) => line.startsWith('**The neutral writing table.**'))
-            ?.replace(/^\*\*The neutral writing table\.\*\* (?:`\[[A-Z]+\]` )?/, '');
-        const lines = linesIn(concept);
-        const lastRow = lines.map((line) => line.startsWith('|')).lastIndexOf(true);
-        const after = prose(lines.slice(lastRow + 1).join('\n')).map(written);
-        assert.strictEqual(after.length, 2, 'the review and the repeated review');
-        assert.deepStrictEqual(prose(shipped), [
-            intro,
-            ...after,
-        ]);
+        const lines = shipped.split('\n').map((line) => line.trimEnd());
+        assert.strictEqual(
+            lines.filter((line) => line.startsWith('|')).length,
+            21,
+            'a header, a separator and nineteen rows',
+        );
+        assert.ok(
+            lines.some((line) => line && !line.startsWith('#') && !line.startsWith('|')),
+            'the paragraphs that introduce the table and describe the review',
+        );
+    });
+
+    test('document set: sync writes the number of component files into the global registry row of a set, keeps the link out, and writes nothing on a second run', () => {
+        const dir = makeSetProject('good');
+        try {
+            const components = fs
+                .readdirSync(docsFile(dir, 'spec'))
+                .filter((name) => name.endsWith('.md')).length;
+            assert.ok(components > 0, 'the fixture set holds component files');
+            const registry = path.join(dir, '.magicspec', 'INDEX.md');
+            fs.writeFileSync(
+                registry,
+                '# Index\n\n## Workspaces\n\n| Workspace | Description | Specs | Registry |\n| --- | --- | --- | --- |\n| docs | The docs. | 59 | |\n',
+            );
+            const sync = (/** @type {string[]} */ ...args) => {
+                const r = simExec(dir, [
+                    'sync',
+                    'registry',
+                    ...args,
+                ]);
+                assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+                return r.stdout;
+            };
+            const stale = fs.readFileSync(registry, 'utf8');
+            assert.ok(sync('--dry-run').includes(`docs Specs 59 → ${components}`));
+            assert.strictEqual(
+                fs.readFileSync(registry, 'utf8'),
+                stale,
+                'a preview writes nothing',
+            );
+            sync();
+            assert.ok(
+                fs
+                    .readFileSync(registry, 'utf8')
+                    .includes(`| docs | The docs. | ${components} | |`),
+                'the row holds the component count and no link',
+            );
+            assert.ok(sync().includes('in sync'), 'a second run finds nothing to write');
+        } finally {
+            cleanup(dir);
+        }
     });
 
     test('document set: the templates of the 3.x layout stay beside the set, with their own meaning', () => {

@@ -651,7 +651,7 @@ module.exports = () => {
         });
     });
 
-    test('migrate to 4: sync takes the registry links out of a 4.0 row as one write, writes nothing on a second run and leaves a 3.x row linked', () => {
+    test('migrate to 4: sync takes the registry links out of a 4.0 row and counts its component files as one write, writes nothing on a second run and leaves a 3.x row linked', () => {
         onMoveProject((dir, at) => {
             assert.strictEqual(migrate(dir, '--apply').status, 0);
             addWeb(at);
@@ -684,7 +684,7 @@ module.exports = () => {
             assert.ok(sync().includes('[Sync] 1 written'));
             const repaired = linked.replace(
                 `| [docs](docs/INDEX.md) | The greeting command. | 2 | ${registryOf('docs')} |`,
-                () => '| docs | The greeting command. | 2 | |',
+                () => '| docs | The greeting command. | 1 | |',
             );
             assert.strictEqual(fs.readFileSync(at('INDEX.md'), 'utf8'), repaired);
             assert.ok(sync().includes('[Sync] in sync'));

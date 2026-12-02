@@ -1,0 +1,52 @@
+# maintenance — The tools that maintain the engine's repository
+
+Depends on: kernel, integrity, sync
+
+## Purpose
+
+The repository's own tools, which never ship: they build the manifest the engine verifies, carry the engine's version into the repository's files and documentation, cut a release, check the links between the agent files, prove that a regression case fails without its repair, and measure token use. Every one of them guards its command line first, because each writes to the repository.
+
+## Requirements
+
+### maintenance.1 — The manifest builder
+
+`generate-checksums` writes the engine folder's manifest: the fingerprint of every tracked file of the folder except the version file and what the project's version-control ignore file excludes, sorted by path in the byte order of the paths written as UTF-8, with `/` separating folders, so two runs on the same folder write the same bytes.
+
+- Accept: two runs on an unchanged folder write byte-identical manifests with their paths in byte order, and an ignored folder inside the engine folder is absent from it
+- Rev: 2 — C2
+
+### maintenance.2 — The repository sync
+
+The repository's `sync` runs, in order, the engine version event, the version sync that writes the engine version into the files the repository lists as carrying it — the readme's version badge among them —, the link check, the engine's own `sync` over the repository's records, and the documentation sync that rewrites the marked blocks of the contribution guide and the command guides from the router, the registry and the version; a step that changes nothing writes nothing, and a failed step stops the run.
+
+- Accept: after the sync the contribution guide's command block lists every command of the router's table and every file on that list carries the engine version
+
+### maintenance.3 — The release
+
+`release` without `--yes` prints the plan and every blocker and changes nothing; with `--yes` it runs the quality gate, the version event and the sync, commits what they changed, tags the version and pushes the branch and the tag, which starts the release job; the content of the release archive is decided by one list that both the builder and its smoke check read, and the security policy must support exactly the line being released.
+
+- Accept: `release` without `--yes` changes no file and no reference; the security policy check refuses a table that still supports an earlier minor line
+
+### maintenance.4 — The link inventory
+
+`validate-hardlinks` checks that the agent instruction files of each host are hard links of the anchor file, and that the skill folder is reached through a folder link (a symbolic link to a folder, a junction on Windows), not copied, where each host looks for it; it reports a copy, a link to elsewhere and a missing link.
+
+- Accept: a copy of the anchor in place of a link is reported as a copy
+
+### maintenance.5 — Negative controls
+
+`mutation-check` applies, for each entry of a list, one exact replacement to one file, runs only the named regression case, expects it to fail, and restores the original bytes whatever happens; a target inside the state folder is refused.
+
+- Accept: an entry whose replacement leaves its case passing is reported as survived, and every file is byte-identical afterwards
+
+### maintenance.6 — Guarded, and reaching the engine one way
+
+Every maintenance tool answers a request for help and refuses an unknown option before it writes, and takes the engine folder's place in the repository from one definition all of them share, so a move of the folder changes one place; the maintenance commands are made reachable in the repository the way `init` makes the engine reachable.
+
+- Accept: each tool given an unknown option exits non-zero and changes no file
+
+### maintenance.7 — Measurements
+
+`token-audit` reports where the tokens of recorded agent sessions went, by turn and context size, and `benchmark` compares the cost of answering architecture questions from the raw sources, from the specifications and from the graph.
+
+- Accept: `token-audit` on a fixture transcript prints the total and the largest turns

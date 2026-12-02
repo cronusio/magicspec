@@ -176,6 +176,51 @@ module.exports = () => {
     //     scanners never did, which is exactly how `.fallow/`'s cache entered
     //     .checksums in the first place.
     // ───────────────────────────────────────────────────────────────────────────
+    test('generate-checksums.js lists the manifest paths in the byte order of their UTF-8 form, not in the order of a locale (D3)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const root = path.join(tempDir, 'skills', 'magicspec', 'zz-order');
+            fs.mkdirSync(path.join(root, 'a'), {
+                recursive: true,
+            });
+            for (const name of [
+                'b.md',
+                'Z.md',
+                'a.md',
+                'a/b.md',
+                'é.md',
+                'e.md',
+            ]) {
+                fs.writeFileSync(path.join(root, name), name);
+            }
+
+            generateChecksums(tempDir);
+
+            const keys = Object.keys(
+                JSON.parse(
+                    fs.readFileSync(
+                        path.join(tempDir, 'skills', 'magicspec', '.checksums'),
+                        'utf8',
+                    ),
+                ),
+            ).filter((rel) => rel.startsWith('zz-order/'));
+            assert.deepStrictEqual(
+                keys,
+                [
+                    'Z.md',
+                    'a.md',
+                    'a/b.md',
+                    'b.md',
+                    'e.md',
+                    'é.md',
+                ].map((name) => `zz-order/${name}`),
+                'upper case before lower case, a dot before a slash, and a non-ASCII letter after every ASCII one',
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
     test('generate-checksums.js excludes .gitignored directories from the manifest (Invariant 7)', () => {
         const tempDir = createTempWorkspace();
         try {

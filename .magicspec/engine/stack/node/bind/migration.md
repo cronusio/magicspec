@@ -1,0 +1,25 @@
+# migration — binding for node
+
+## Interface
+
+The subcommand `migrate.js` under `skills/magicspec/scripts/`, with `lib/migrate-to-4.js` and `lib/vocabulary-sweep.js`.
+
+## Units
+
+### migration.b1 — The move from the earlier layout
+
+`migrate.js` detects the earlier layout (`detect`: the old engine folder `OLD_ENGINE_DIR`, the old state folder, the old per-command entries `OLD_COMMANDS`), classifies every file (`classify`) and prints the plan; with `--apply` it copies every file it will remove to `magicspec-migration-backup-{date}/`, projects the hosts named, renames the state folder, rewrites the earlier names through `lib/vocabulary-sweep.js` (`planSweep`, `applySweep`: specifications, plan, tasks, registries and live memory only, raising each specification's patch with a history row; history, archives, retrospectives, changelogs and the constitution untouched; product files reported) and removes the old engine last, only files of its old manifest whose hash is unchanged. Each step reads the files, never a log.
+
+- Defines: detect, classify, OLD_ENGINE_DIR, OLD_COMMANDS, planSweep, applySweep
+- Visibility: interface
+- Realizes: migration.1, migration.2, migration.3
+- Accept: `biome check` of the two files reports nothing
+
+### migration.b2 — The move of a workspace to the document set
+
+`lib/migrate-to-4.js` (`moveTo4`) runs under `migrate --to 4 --workspace={name}`: the dry run prints the place of each 3.x file and the state of `next/` — absent, the checker's findings on it, or clean; `--apply` runs only on a clean set, moves the 3.x files under `archives/3x/`, then the set out of `next/` with `product.md` first, writes `"format": "4"` into the workspace's entry last and takes the workspace link out of the global registry's row. A move under way is read from the files: the dry run says so, and every other subcommand on the workspace stops and names it.
+
+- Defines: moveTo4
+- Visibility: interface
+- Realizes: migration.4, migration.5
+- Accept: `biome check skills/magicspec/scripts/lib/migrate-to-4.js` reports nothing

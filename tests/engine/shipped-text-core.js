@@ -1216,6 +1216,55 @@ module.exports = () => {
         assert.ok(!/AskUserQuestion/.test(body), 'the body asks no question itself');
     });
 
+    test('goal on a finished 4.0 set reads the chain of remaining work and asks one stage question, and ends on one line only when the chain is empty (GM-1)', () => {
+        const body = readShipped('skills/magicspec/workflows/goal.md');
+        const has = (needle, what) =>
+            assert.ok(body.includes(needle), `goal.md states ${what}: ${needle}`);
+
+        // Step 1 of the 4.0 section: the three groups of the chain, in the order Step 4 takes them.
+        has('read **the remaining chain**', 'the chain is read when every milestone is done');
+        has(
+            'the changes of `changes.md` that are `open` or `placed` and the entries of the `## Backlog` of `plan.md`',
+            'group (a) of the chain',
+        );
+        has(
+            'the derived state that `sync --dry-run` reports out of line',
+            'group (b) of the chain',
+        );
+        has(
+            'the scenarios of `simulations/` whose `Last run` is `never` or holds a failed step',
+            'group (c) of the chain',
+        );
+        // The one line survives for an empty chain only.
+        has(
+            'With the chain empty, one line says what the set waits for',
+            'the one line of an empty chain',
+        );
+        // The question: one, at the start, with the whole chain as the default and free text.
+        has(
+            'its one intake is **the stage question**, asked once, now, at the start (GM-1)',
+            'the stage question',
+        );
+        has(
+            'the whole chain comes first and is marked as the default by the Consequence Forecast',
+            'the default of the question',
+        );
+        has(
+            'Taking the whole remaining chain — the set names work beyond its milestones.',
+            'the decision record where no question can be asked',
+        );
+        // Step 4 has a row for the derived state, and the checklist and GM-1 name the question.
+        has(
+            '| Derived state that `sync --dry-run` reports out of line and a criterion names | `sync` for that area |',
+            'the row of the derived state',
+        );
+        has('but for the one stage question of a 4.0 workspace', 'the exception of GM-1');
+        has(
+            'it never ended on one line while the chain was not empty',
+            'the checklist line of the chain',
+        );
+    });
+
     test("goal mode does not stop itself: the host's end of a turn is told apart from the mode's, the four ends that read as reports are named once and never taken, a step's finalization is followed by the re-check in the same turn (GM-10)", () => {
         const body = readShipped('skills/magicspec/workflows/goal.md');
         const has = (needle, what) =>
@@ -1596,16 +1645,10 @@ module.exports = () => {
             stagesRow?.includes('**The pipeline is four stages**'),
             'the amendment that made the pipeline four stages keeps its history row',
         );
-        const ledger = readShipped('.magicspec/engine/TASKS.md');
-        assert.ok(
-            ledger.includes(`**Based on RULES:** .magicspec/RULES.md v${version}`),
-            'TASKS.md records the current constitution version',
-        );
     });
 
-    test('the planner card triggers on plan.md, its mirror carries it word for word, the task instruction review stays with task.md, and the listings agree', () => {
+    test('the planner card triggers on plan.md, and the task instruction review stays with task.md', () => {
         const card = readShipped('skills/magicspec/roles/planner.md');
-        const mirror = readShipped('.magicspec/engine/specifications/l2-role-cards-execution.md');
         for (const line of [
             '  - workflow: plan.md',
             '    gate: "Plan Write-back"',
@@ -1617,7 +1660,6 @@ module.exports = () => {
             '9. End at the stage boundary: the plan is the record, and `/magicspec task` is named as the next step, never started.',
         ]) {
             assert.ok(card.includes(line), `the card carries: ${line}`);
-            assert.ok(mirror.includes(line), `the mirror carries: ${line}`);
         }
         assert.ok(!card.includes('workflow: task.md'), 'the card no longer triggers on task.md');
         assert.ok(
@@ -1631,32 +1673,10 @@ module.exports = () => {
             /workflow: task\.md/.test(governance),
             'the task instruction review stays with task.md',
         );
-
-        // The listings: the index row, the integration table and the reference list.
-        const index = readShipped('.magicspec/engine/specifications/l2-role-cards.md');
-        assert.ok(
-            index.includes('| `planner` | advisor | `plan.md` → Plan Write-back | execution |'),
-        );
-        const integration = readShipped('.magicspec/engine/specifications/l2-role-integration.md');
-        assert.ok(
-            integration.includes(
-                '| `plan.md` | Plan Write-back | `planner` | `skills/magicspec/roles/planner.md` |',
-            ),
-        );
-        assert.ok(
-            integration.includes(
-                '| `[PLAN]` | `skills/magicspec/workflows/plan.md` | Host of planner integration. |',
-            ),
-        );
-        assert.ok(
-            !integration.includes('| `task.md` | Plan Write-back | `planner`'),
-            'no gate row names task.md for the planner',
-        );
     });
 
-    test('the spec-critic card carries the coherence check as its first step, its mirror carries it word for word, and the Post-Update Review runs it before the lenses and the Instruction Quality Pass (CH-1, CH-4, CH-6, CH-7, CH-9)', () => {
+    test('the spec-critic card carries the coherence check as its first step, and the Post-Update Review runs it before the lenses and the Instruction Quality Pass (CH-1, CH-4, CH-6, CH-7, CH-9)', () => {
         const card = readShipped('skills/magicspec/roles/spec-critic.md');
-        const mirror = readShipped('.magicspec/engine/specifications/l2-role-cards-governance.md');
         const protocol = card.slice(card.indexOf('## Operating Protocol'));
         const step = stepBlock(protocol, '1.');
         assert.ok(
@@ -1699,17 +1719,6 @@ module.exports = () => {
             ),
             'the verdict needs the check',
         );
-        assert.ok(mirror.includes(step), 'the mirror carries the step word for word');
-        for (const line of card
-            .split('\n')
-            .filter(
-                (l) =>
-                    /^(10|[2-9])\. /.test(l) &&
-                    !l.includes('Regulation Necessity') &&
-                    !l.includes('Sync Check'),
-            )) {
-            assert.ok(mirror.includes(line), `the mirror carries: ${line.slice(0, 60)}`);
-        }
 
         // The Post-Update Review of the specification workflow.
         const spec = readShipped('skills/magicspec/workflows/spec.md');
@@ -1752,9 +1761,8 @@ module.exports = () => {
         );
     });
 
-    test('the planner card carries the plan check, its mirror carries it word for word, and plan.md runs it in the Planning Audit with one halt toward /magicspec spec (CH-5, CH-6, CH-7)', () => {
+    test('the planner card carries the plan check, and plan.md runs it in the Planning Audit with one halt toward /magicspec spec (CH-5, CH-6, CH-7)', () => {
         const card = readShipped('skills/magicspec/roles/planner.md');
-        const mirror = readShipped('.magicspec/engine/specifications/l2-role-cards-execution.md');
         const step = cardLine(
             'skills/magicspec/roles/planner.md',
             '6. **Plan check (mandatory, before write-back):**',
@@ -1779,7 +1787,6 @@ module.exports = () => {
         ]) {
             assert.ok(step.includes(needle), `step 6 states: ${needle}`);
         }
-        assert.ok(mirror.includes(step), 'the mirror carries the step word for word');
         assert.ok(
             card.indexOf('5. **Adversarial pass') < card.indexOf(step) &&
                 card.indexOf(step) < card.indexOf('7. **Scenario list') &&

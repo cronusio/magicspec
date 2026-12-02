@@ -1,0 +1,52 @@
+# doc_set — binding for node
+
+## Interface
+
+The subcommands `check-docs.js`, `pack.js`, `mark-built.js` and `check-log.js` under `skills/magicspec/scripts/`, with `lib/created-files.js`; `check-docs.js` also exports its reader and checker to the scripts that read a set.
+
+## Units
+
+### doc_set.b1 — The checker
+
+`check-docs.js` locates the set of the resolved workspace (`locateSet`; `notSetLine` for a workspace without `"format": "4"`), reads it into one structure (`loadDocSet`: addresses, units, fields, components, milestones, tasks, changes, the map) and runs every check (`checkDocSet`), printing one finding per line on stdout and the summary line on stderr, exit 1 on any finding. `computePack` gives the units of one task's pack and `DEFAULT_BUDGET` is 10000; tokens are counted by the kernel's shared counter.
+
+- Defines: locateSet, notSetLine, loadDocSet, checkDocSet, computePack, DEFAULT_BUDGET
+- Visibility: interface
+- Realizes: doc_set.1, doc_set.2, doc_set.3, doc_set.4, doc_set.5
+- Accept: `biome check skills/magicspec/scripts/check-docs.js` reports nothing and `pnpm run typecheck` exits 0
+
+### doc_set.b2 — The pack
+
+`pack.js` writes the computed context of one task to `.magicspec/.cache/packs/{workspace}/{task}.md` — the containment line, the stack profile's tools, the task, the component preamble, the listed and pulled units verbatim, and the files the tasks it is After created as built — and prints its size against the budget. `lib/created-files.js` (`fileNamesIn`) reads the file names out of a Creates field, for `pack.js` and `mark-built.js` alike.
+
+- Defines: fileNamesIn
+- Visibility: interface
+- Realizes: doc_set.6
+- Accept: `biome check` of the two files reports nothing
+
+### doc_set.b3 — Recording a milestone as built
+
+`mark-built.js M{n}` appends `- Done: M{n} — {outcome}` to `memory/state.md`, adds a `map:{key}` row per component it builds from the Creates of its tasks, records each unit's revision in the row's Provides, moves its changes from `placed` to `built` and removes their `Was` lines; it writes nothing on a second run.
+
+- Defines: —
+- Visibility: interface
+- Realizes: doc_set.7
+- Accept: `biome check skills/magicspec/scripts/mark-built.js` reports nothing
+
+### doc_set.b4 — The status order of changes
+
+`check-log.js` reads every committed version of `changes.md` through the kernel's shared history reader, oldest first, plus the working copy, and reports a change whose status went back in the order `open`, `placed`, `built`, or moved after `satisfied`; it writes nothing.
+
+- Defines: —
+- Visibility: interface
+- Realizes: doc_set.8
+- Accept: `biome check skills/magicspec/scripts/check-log.js` reports nothing
+
+### doc_set.b5 — The fixture sets
+
+`tests/engine/fixtures/document-set/sets/` holds a clean set (`good/`) and sets that each carry known faults (`bad/`, `bad3/`, `bad4/`), the shared input of the checker's regression cases.
+
+- Defines: —
+- Visibility: internal
+- Realizes: —
+- Accept: the checker gives zero findings on `good/` and at least one on each other set
