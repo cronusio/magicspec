@@ -12,12 +12,17 @@
 // to restore the folder from the release archive; the other areas still run
 // (§5.4). A retired command entry is reported with the command that removes
 // it and is never deleted here (SY-5) — `hosts.refreshProjections` removes
-// them, so it is not called.
+// them, so it is not called. The readme of the state folder is no projection,
+// but the installed folder generates it too, so it is brought in line here,
+// after the same integrity check.
 
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { statePath } = require('../utils');
+const diagnostics = require('./diagnostics');
 const hosts = require('./hosts');
+const { README_MARKER, readmeText, sameReadme } = require('./state-readme');
 const { writeIfChanged } = require('./sync-report');
 
 /**
@@ -63,6 +68,45 @@ function withCurrentBlock(existing) {
 }
 
 /**
+ * Gives the state folder the readme of the installed engine: written when missing, rewritten when
+ * it carries the marker and holds another text, counted in sync when only its line endings differ.
+ * A readme without the marker is the project's own and is passed over without a line in the
+ * report; with no form or no repository address in the engine folder nothing is written and a
+ * finding is recorded.
+ *
+ * @param {ReturnType<import('./sync-report').createReport>} report
+ * @param {string} projectRoot
+ */
+function syncReadme(report, projectRoot) {
+    const abs = statePath(projectRoot, 'README.md');
+    let stored = null;
+    try {
+        stored = fs.readFileSync(abs, 'utf8');
+    } catch {
+        /* absent: written below */
+    }
+    if (stored !== null && !stored.includes(README_MARKER)) return;
+    const text = readmeText();
+    if (text === null) {
+        diagnostics.record({
+            severity: 'warning',
+            source: 'sync',
+            code: 'README_NOT_WRITTEN',
+            message:
+                'The readme of the state folder was not written: the engine folder lacks the form templates/readme.md or its repository address.',
+            locus: abs,
+            remedy: 'restore the engine folder from the release archive',
+        });
+        return;
+    }
+    if (stored !== null && sameReadme(stored, text)) {
+        report.inSync += 1;
+        return;
+    }
+    writeIfChanged(report, 'projections', abs, text, 'readme of the state folder');
+}
+
+/**
  * Runs the `projections` area.
  *
  * @param {{report: ReturnType<import('./sync-report').createReport>, projectRoot: string}} ctx
@@ -79,6 +123,7 @@ function syncProjections(ctx) {
         });
         return;
     }
+    syncReadme(report, projectRoot);
     const executor = report.shown(path.join(__dirname, '..', 'executor.js'));
     for (const item of hosts.findProjections(projectRoot)) {
         const abs = path.join(projectRoot, item.path);

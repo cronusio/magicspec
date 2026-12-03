@@ -44,13 +44,13 @@ Run `node scripts/executor.js check-prerequisites --json --workspace={active-wor
 
 #### 2. Init
 
-Run `node scripts/executor.js init`. It creates the registry of workspaces (`.magicspec/workspace.json`, from `templates/workspace.json`), which registers the first workspace, `main`, in the 4.0 document set format (`"format": "4"`), and that workspace's live state, `.magicspec/main/memory/state.md` — the one file the workspace holds until the first `/magicspec spec` writes its documents. It creates no global registry, no global constitution and no context file. With `--host` it also writes each named host's always-on rule and skill link, and in a git repository it installs the pre-commit hook.
+Run `node scripts/executor.js init`. It creates the registry of workspaces (`.magicspec/workspace.json`, from `templates/workspace.json`), which registers the first workspace, `main`, in the 4.0 document set format (`"format": "4"`), and that workspace's live state, `.magicspec/main/memory/state.md` — the one file the workspace holds until the first `/magicspec spec` writes its documents — and the readme of the state folder, `.magicspec/README.md`, from `templates/readme.md`: what the folder is, which engine keeps it, and where to get and how to install that engine. A readme without the engine's readme marker is the project's own and is left as it is; a marked one whose text differs from the installed engine's is rewritten; when the engine folder states no repository address, no readme is written and the finding `README_NOT_WRITTEN` is recorded. It creates no global registry, no global constitution and no context file. With `--host` it also writes each named host's always-on rule and skill link, and in a git repository it installs the pre-commit hook.
 
 `STATE.md` is **not** created here. On a workspace still in the 3.x layout it is bootstrapped lazily by `update-state.js`, from `templates/state.md`, the first time a mutating workflow runs its post-command state update — that step already owns template instantiation (placeholder substitution, default field values), and duplicating it here would be two code paths doing one job. Nothing downstream assumes `STATE.md` exists immediately after `init`.
 
 #### 3. Verify
 
-Ensure the artifacts listed in Step 2 exist: `.magicspec/workspace.json` and the live state of the default workspace. HALT on failure. `STATE.md` is not among them — its absence directly after `init` is the expected state, not a failure.
+Ensure the artifacts listed in Step 2 exist: `.magicspec/workspace.json` and the live state of the default workspace. HALT on failure. A missing readme is not a failure: the finding `README_NOT_WRITTEN` already says why. `STATE.md` is not among them — its absence directly after `init` is the expected state, not a failure.
 
 #### 4. Hint
 
@@ -58,10 +58,11 @@ If `package.json`, `pyproject.toml`, `src/`, or `lib/` detected AND the workspac
 
 ### Structure Created
 
-`init` provisions a per-workspace layout, never a flat root: the registry of workspaces and the folder of the default workspace, in the 4.0 document set format.
+`init` provisions a per-workspace layout, never a flat root: the registry of workspaces, the readme of the state folder and the folder of the default workspace, in the 4.0 document set format.
 
 ```plaintext
 .magicspec/
+├── README.md           (What the folder is and where to get the engine — kept under version control)
 ├── workspace.json      (Registry of workspaces — the first one registered with "format": "4")
 └── {workspace}/        (Per-workspace artifacts; default name: main)
     └── memory/

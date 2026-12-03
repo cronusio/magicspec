@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The state folder says what it is: `init` writes `.magicspec/README.md` from the new form `templates/readme.md` — what the folder holds, which engine keeps it, what the records are for, where the engine is published and how to install it in one sentence, then `/magicspec status` and `/magicspec help` — with the repository address the engine folder states and no version or project name. A readme without the `<!-- magicspec-readme -->` marker is the project's own and is left byte-identical; a marked one is rewritten when the installed engine ships another text, but not for line endings alone; without a repository address none is written and the finding `README_NOT_WRITTEN` is recorded. `/magicspec sync` writes it in its projections area after the integrity check, the move from the 2.x layout writes it into the renamed state folder and names it in step 3 of its plan, the move to the document set and `remove` leave it where it is (engine 4.0.41).
+
+### Fixed
+
+- `pack` shows a file as built in a fence one backtick longer than the longest run of backticks in it: a file with fenced blocks of its own closed the three-backtick fence early, so the rest of the file read as sections of the pack (engine 4.0.42).
+- The release readiness notice follows the release workflow (`workflow_run` on its success): the release is published with `GITHUB_TOKEN`, whose events start no other workflow, so the notice for v4.0.35 stayed open after the release.
+- The rebuildable caches under `.magicspec/.cache/` are left out of markdownlint.
+- The form of `.magicspec/README.md` links the repository's address instead of writing it bare (markdownlint MD034) (engine 4.0.43).
+
 ## [4.0.35] - 2026-12-03
 
 The first published release of the 4.0 line: it also carries the changes listed under 4.0.0 in `CHANGELOG.md`, a version that was never tagged.

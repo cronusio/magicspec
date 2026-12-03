@@ -903,6 +903,27 @@ module.exports = () => {
         }
     });
 
+    test('document set: a file as built that holds fenced blocks of its own is shown whole, in a fence longer than any run of backticks in it (doc_set.6)', () => {
+        const dir = makeSetProject('good');
+        try {
+            const text =
+                '# Guide\n\n```bash\nrun it\n```\n\n````md\nnested\n````\n\n## After the blocks\n';
+            writeIn(dir, 'docs/guide.md', text);
+            const r = simExec(dir, [
+                'pack',
+                'M2.T1',
+                '--include',
+                'docs/guide.md',
+            ]);
+            assert.strictEqual(r.status, 0, r.stderr);
+            const body = fs.readFileSync(path.join(dir, PACK_FILE, 'M2.T1.md'), 'utf8');
+            const shown = `## As built: \`docs/guide.md\`\n\n\`\`\`\`\`md\n${text.trimEnd()}\n\`\`\`\`\`\n`;
+            assert.ok(body.includes(shown), body.slice(body.indexOf('## As built')));
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('document set: Done before this task holds the files the earlier tasks create, as built', () => {
         const dir = makeSetProject('good');
         try {

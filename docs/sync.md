@@ -26,7 +26,7 @@ Key Goals:
 | --- | --- | --- |
 | `registry` | the specification files and each workspace registry | the specification count of each workspace row of the global registry, and a row for a registered workspace the table lacks. It writes no version line, no history row and no engine-version snapshot |
 | `state` | the task ledger and the phase workbooks | the progress counters of live memory; a recorded goal and every hand-written section stay as they are |
-| `projections` | the installed skill folder | the always-on rule copy and the managed block of each host. A failed engine integrity check skips this area only, and the report says to restore the folder from the release archive |
+| `projections` | the installed skill folder | the always-on rule copy and the managed block of each host, and the readme of the state folder (`.magicspec/README.md`), written when missing and rewritten when it carries the engine's marker and holds another text; a readme of your own, without the marker, is left as it is and not listed. A failed engine integrity check skips this area only, and the report says to restore the folder from the release archive |
 | `versions` | the project's version file | the anchors you declared, and nowhere else |
 | `docs` | the files you registered as sources | the blocks you registered, between their markers only |
 | `graph` | the specifications and the registries | the wiki, then the artifact index, and only when a page changed |

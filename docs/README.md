@@ -81,6 +81,7 @@ your-project/
 │   ├── workflows/          #    One body per command (spec, task, run, ...)
 │   └── scripts/            #    Initialization & health-check scripts
 └── .magicspec/             # 📦 Project State & Artifacts (Generated)
+    ├── README.md           #    What the folder is and where to get the engine (kept under version control)
     ├── workspace.json      #    Registry of workspaces ("format": "4" marks a document set)
     └── {workspace}/        #    One folder per workspace (default name: main)
         ├── product.md      #    What the product is: purpose, scope, components

@@ -50,17 +50,18 @@ The engine enforces 5 mandatory invariants:
 
 `node skills/magicspec/scripts/executor.js init`
 
-Provisions a per-workspace layout, never a flat root: the registry of workspaces and one workspace folder (default name `main`), registered in the [4.0 document set](document-set.md) format and holding only its live state:
+Provisions a per-workspace layout, never a flat root: the readme of the state folder, the registry of workspaces and one workspace folder (default name `main`), registered in the [4.0 document set](document-set.md) format and holding only its live state:
 
 ```plaintext
 .magicspec/
+├── README.md           # What the folder is and where to get the engine
 ├── workspace.json      # Registry of workspaces (the first one with "format": "4")
 └── {workspace}/        # Per-workspace artifacts
     └── memory/
         └── state.md    # Live state: "- Next: none" until the first spec
 ```
 
-No global registry, global constitution or context file is created. The first `/magicspec spec` writes `product.md`, `rules.md`, `spec/` and, once the stack is named, `stack/{stack}/`; `/magicspec plan` writes `plan.md` and `/magicspec task` the tasks. With `--host` the command also writes each host's always-on rule and skill link, and in a git repository it installs the pre-commit hook.
+The readme tells someone who has just obtained the project's files what the folder holds, which engine keeps it and how to install that engine; it names no version and nothing of the project, and is kept under version control with the records. A readme without the engine's marker comment is yours and is left as it is; a marked one is rewritten when the installed engine ships another text, and `/magicspec sync` brings it to a project set up by an earlier engine. When the engine folder states no repository address, no readme is written and a finding says so. No global registry, global constitution or context file is created. The first `/magicspec spec` writes `product.md`, `rules.md`, `spec/` and, once the stack is named, `stack/{stack}/`; `/magicspec plan` writes `plan.md` and `/magicspec task` the tasks. With `--host` the command also writes each host's always-on rule and skill link, and in a git repository it installs the pre-commit hook.
 
 **STATE.md** (3.x workspaces only): not created by `init`. The first mutating command's state update (`update-state.js`) instantiates it from `skills/magicspec/templates/state.md`, filling in the workspace name and timestamp, with `Status: Active`, `Phase: 0 — Not Started` and `Next Action: Run /magicspec task`. It never overwrites an existing STATE.md, and nothing downstream assumes it exists right after `init`.
 

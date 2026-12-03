@@ -16,7 +16,7 @@ module.exports = () => {
     test('init.js creates the registry of workspaces and a first workspace in the document set format that holds only its live state, and a second run changes nothing (bootstrap.1, C4)', () => {
         const tempDir = createTempWorkspace();
         try {
-            copyTemplates(tempDir, 'workspace.json', path.join('set', 'state.md'));
+            copyTemplates(tempDir, 'workspace.json', path.join('set', 'state.md'), 'readme.md');
             const scriptPath = path.join(tempDir, 'skills', 'magicspec', 'scripts', 'init.js');
             const state = path.join(tempDir, '.magicspec');
             const run = (designDir) =>
@@ -49,15 +49,16 @@ module.exports = () => {
                     )
                     .sort();
 
-            // 1. Standard init: the registry and the first workspace's live state, nothing else
+            // 1. Standard init: the readme, the registry and the first workspace's live state, nothing else
             const first = run('.magicspec');
             assert.deepStrictEqual(
                 snapshot(state).map((s) => s.split('\n')[0]),
                 [
+                    'README.md',
                     'main/memory/state.md',
                     'workspace.json',
                 ],
-                'the state folder holds only the registry and the live state of main',
+                'the state folder holds only the readme, the registry and the live state of main',
             );
             const registry = JSON.parse(
                 fs.readFileSync(path.join(state, 'workspace.json'), 'utf8'),
@@ -70,6 +71,7 @@ module.exports = () => {
             );
             assert.match(first, /Created \.magicspec\/workspace\.json/);
             assert.match(first, /Created \.magicspec\/main\/memory\/state\.md/);
+            assert.match(first, /Created \.magicspec\/README\.md/);
             for (const retired of [
                 'INDEX.md',
                 'RULES.md',
@@ -90,6 +92,84 @@ module.exports = () => {
             assert.ok(fs.existsSync(path.join(tempDir, wsPath, 'memory', 'state.md')));
             assert.ok(!fs.existsSync(path.join(tempDir, wsPath, 'INDEX.md')));
             assert.ok(!fs.existsSync(path.join(tempDir, wsPath, 'specifications')));
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test("init.js gives the state folder the engine's readme with the repository address of the engine folder, leaves a readme of the project's own, rewrites a stale marked one but not one whose line endings alone differ, and writes none with a finding when the engine folder states no address (bootstrap.8, bootstrap.b5, C10)", () => {
+        const tempDir = createTempWorkspace();
+        try {
+            copyTemplates(tempDir, 'workspace.json', path.join('set', 'state.md'), 'readme.md');
+            const engine = path.join(tempDir, 'skills', 'magicspec');
+            const readme = path.join(tempDir, '.magicspec', 'README.md');
+            const run = () =>
+                execFileSync(
+                    process.execPath,
+                    [
+                        path.join(engine, 'scripts', 'init.js'),
+                    ],
+                    {
+                        cwd: tempDir,
+                        encoding: 'utf8',
+                        env: {
+                            ...process.env,
+                            MAGIC_WORKSPACE_DIR: '.magicspec',
+                        },
+                    },
+                );
+            const marker = '<!-- magicspec-readme -->';
+            const metaPath = path.join(engine, 'scripts', 'package.json');
+            const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+            const expected = fs
+                .readFileSync(path.join(engine, 'templates', 'readme.md'), 'utf8')
+                .split('{{REPOSITORY}}')
+                .join(meta.repository);
+
+            // 1. Written from the form with the copy's address and the marker once
+            run();
+            const written = fs.readFileSync(readme, 'utf8');
+            assert.strictEqual(written, expected, 'the readme is the filled form');
+            assert.ok(written.includes(meta.repository), 'it links the address of the copy');
+            assert.strictEqual(written.split(marker).length - 1, 1, 'the marker occurs once');
+
+            // 2. A readme of the project's own (no marker) is byte-identical and named
+            const own = '# Our records\r\n\r\nWritten by us.\r\n';
+            fs.writeFileSync(readme, own);
+            const foreign = run();
+            assert.strictEqual(fs.readFileSync(readme, 'utf8'), own, 'the own readme is kept');
+            assert.match(
+                foreign,
+                /Left alone \(not written by this engine\): \.magicspec\/README\.md/,
+            );
+
+            // 3. A marked readme with another text is rewritten to the form's
+            fs.writeFileSync(readme, `# About this folder ${marker}\n\nAn older text.\n`);
+            const stale = run();
+            assert.strictEqual(fs.readFileSync(readme, 'utf8'), expected, 'rewritten');
+            assert.match(stale, /Updated \.magicspec\/README\.md/);
+            assert.ok(!stale.includes('Created'), stale);
+
+            // 4. A marked readme that differs only by CRLF endings is byte-identical
+            const checkedOut = expected.split('\n').join('\r\n');
+            fs.writeFileSync(readme, checkedOut);
+            const quiet = run();
+            assert.strictEqual(fs.readFileSync(readme, 'utf8'), checkedOut, 'not rewritten');
+            assert.ok(!/README/.test(quiet), quiet);
+
+            // 5. No repository address: no readme and one finding
+            fs.rmSync(readme);
+            delete meta.repository;
+            fs.writeFileSync(metaPath, JSON.stringify(meta));
+            const missing = run();
+            assert.ok(!fs.existsSync(readme), 'no readme is written');
+            assert.match(missing, /Not written: \.magicspec\/README\.md/);
+            const sink = path.join(tempDir, '.magicspec', '.cache', 'diagnostics.jsonl');
+            const findings = fs
+                .readFileSync(sink, 'utf8')
+                .split('\n')
+                .filter((line) => line.includes('README_NOT_WRITTEN'));
+            assert.strictEqual(findings.length, 1, 'one README_NOT_WRITTEN finding');
         } finally {
             cleanup(tempDir);
         }

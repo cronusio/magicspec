@@ -43,7 +43,7 @@ In this order, each step reading the filesystem and never a log:
 1. Verifies the old engine against its own manifest. A file that differs is reported as `ENGINE_FILE_MODIFIED` and kept: it is your change.
 2. Backs up every file it is about to remove into `magicspec-migration-backup-<date>/`.
 3. Installs the new projections for each host (the rule and the skill link; no command entry is written) and the pre-commit hook.
-4. Renames `.design/` to `.magicspec/`.
+4. Renames `.design/` to `.magicspec/` and writes its readme, `.magicspec/README.md`, as `init` does: what the folder is and where to get the engine. A readme of your own there, without the engine's marker, is left as it is.
 5. Rewrites the earlier vocabulary in your SDD artifacts: `/magic.<command>` becomes `/magicspec <command>`, `.design/` becomes `.magicspec/` and `.magic/` becomes the engine folder's present path. A rewritten specification gets a patch version and a history row, and its registry row follows. Document History and Recent Decisions sections, archives, retrospectives and changelogs are history and stay as they are; the constitution is reported, not rewritten (amend it with `/magicspec rule`); a product file that still uses the earlier names is listed and not edited. Every changed file is backed up first and listed with a revert hint.
 6. Removes the old engine last: only the files the old manifest names and the wrappers by their names. Folders you also use (`workflows/`, `skills/`, `rules/`) lose only those files and are removed only if left empty; your own files there stay.
 7. Runs the pre-flight and prints the result, the new command form and a commit suggestion. Nothing is committed for you.
@@ -123,6 +123,7 @@ The workflow then records as built each milestone whose observation holds on you
 | `archives/` of the workspace | unchanged; the 3.x files join it under `archives/3x/` |
 | `simulations/` | unchanged; a scenario that cites a 3.x specification is listed to be rewritten |
 | the other workspaces, `.magicspec/RULES.md` | unchanged |
+| `.magicspec/README.md` | unchanged, where it is |
 | your code | unchanged |
 
 ### An interrupted move

@@ -18,6 +18,7 @@ const {
 const diagnostics = require('./lib/diagnostics');
 const { writeLiveState } = require('./lib/doc-set-state');
 const hosts = require('./lib/hosts');
+const { writeReadme, readmeLine } = require('./lib/state-readme');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SDD INITIALIZER (Project Bootstrapper)
@@ -129,8 +130,18 @@ function initWorkspace(workspaceDir) {
     if (written) console.log(`✅ Created ${shown(written)}`);
 }
 
+/**
+ * Gives the state folder its readme and prints one line for each outcome but an unchanged one.
+ */
+function initReadme() {
+    const result = writeReadme(designDir);
+    const line = readmeLine(result, shown(result.file));
+    if (line) console.log(line);
+}
+
 if (isGlobalRegistry) {
     createRegistry();
+    initReadme();
     initWorkspace(path.join(designDir, 'main'));
 } else {
     initWorkspace(designDir);

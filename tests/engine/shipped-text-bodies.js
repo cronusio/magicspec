@@ -559,4 +559,50 @@ module.exports = () => {
         ])
             assert.ok(form.includes(needle), `the form states: ${needle}`);
     });
+
+    // ───────────────────────────────────────────────────────────────────────
+    // The Form of the State Folder's Readme
+    // ───────────────────────────────────────────────────────────────────────
+
+    test("the form of the state folder's readme carries the readme marker once, on its heading, and the repository address as its only placeholder, names the latest release, status and help, and no engine version (templates.5, templates.b3, C10)", () => {
+        const form = readShipped('skills/magicspec/templates/readme.md');
+        const marker = '<!-- magicspec-readme -->';
+        const heading = form.split('\n')[0];
+        assert.ok(
+            heading.startsWith('# ') && heading.endsWith(marker),
+            'the heading ends with the marker',
+        );
+        assert.strictEqual(form.split(marker).length - 1, 1, 'the marker occurs once');
+        assert.deepStrictEqual(
+            [
+                ...new Set(form.match(/\{\{[^{}]*\}\}/g) ?? []),
+            ],
+            [
+                '{{REPOSITORY}}',
+            ],
+            'the repository address is the only placeholder',
+        );
+        const filled = form.split('{{REPOSITORY}}').join('https://example.test/engine');
+        assert.ok(!filled.includes('{{'), 'filling the placeholder leaves none');
+        // Every address is a link, never a bare URL (markdownlint MD034): an autolink in angle
+        // brackets or the target of a Markdown link.
+        const bare = filled.match(/(?<![<(])https:\/\/\S+/g) ?? [];
+        assert.deepStrictEqual(bare, [], 'the form holds no bare URL');
+        assert.strictEqual(filled.split(marker).length - 1, 1, 'the filled form keeps one marker');
+        for (const needle of [
+            '{{REPOSITORY}}/releases/latest',
+            '`skills/magicspec/`',
+            'init --host=',
+            '/magicspec status',
+            '/magicspec help',
+            '`$magicspec` in Codex',
+        ])
+            assert.ok(form.includes(needle), `the form names ${needle}`);
+        const version = readShipped('skills/magicspec/.version').trim();
+        assert.ok(
+            !form.includes(version) && !/\d+\.\d+\.\d+/.test(form),
+            'the form names no engine version',
+        );
+        assert.ok(!form.includes('\r') && form.endsWith('\n'), 'every line ends with a line feed');
+    });
 };

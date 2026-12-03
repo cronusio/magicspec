@@ -32,7 +32,7 @@ Examples: `/magicspec sync`, `/magicspec sync projections`, `/magicspec sync {wo
 | --- | --- | --- |
 | `registry` | specification files, workspace registries | the specification count of each workspace row of the global registry, and a row for a registered workspace the table lacks |
 | `state` | task ledger, phase workbooks | live memory's progress counters |
-| `projections` | the installed skill folder | the always-on rule projection and the managed block of each host |
+| `projections` | the installed skill folder | the always-on rule projection and the managed block of each host, and the readme of the state folder: written when missing, rewritten when it carries the engine's marker and holds another text; a readme without the marker is the project's own and is not listed |
 | `versions` | the project's version file | the anchors the project declared in `workspace.json` |
 | `docs` | the sources the project registered | the registered documentation blocks, between their markers only |
 | `graph` | specifications, registries | the wiki of the specification graph, then the artifact index |

@@ -281,8 +281,12 @@ module.exports = () => {
             '.magicspec/ws/STATE.md',
             '# Project State\n\n**Workspace:** ws\n**Updated:** 2026-01-01 00:00\n**Phase:** 1 — A\n**Status:** Active\n\n## Current Position\n\n- **Next Action:** Execute T-1A02 Two via /magicspec run ws\n\n## Progress\n\n```\nOverall: [0/0] stale\n```\n\n## Goal\n\nKeep this goal exactly as written.\n',
         );
+        // The readme of the state folder as the installed engine writes it, so a case about
+        // another area counts no readme write.
+        put('.magicspec/README.md', stateReadme().readmeText() ?? '');
         return dir;
     };
+    const stateReadme = () => require(path.join(SIM_SCRIPTS, 'lib', 'state-readme.js'));
     /** The writer and reader of a sync fixture's files, relative to its root. */
     const syncIO = (dir) => ({
         put: simPutter(dir),
@@ -672,6 +676,66 @@ module.exports = () => {
                 result.stdout.includes('registry: .magicspec/INDEX.md'),
                 'the registry area still ran',
             );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('sync projections: a missing readme of the state folder is listed by the preview, written by the run and left by a second run; a readme without the marker is byte-identical and unlisted; with a failed integrity check none is written (sync.6, sync.b3, C10)', () => {
+        const dir = makeSyncFixture();
+        try {
+            const readme = path.join(dir, '.magicspec', 'README.md');
+            const expected = fs.readFileSync(readme, 'utf8');
+            assert.ok(expected.includes('<!-- magicspec-readme -->'), 'the fixture holds the text');
+            fs.rmSync(readme);
+
+            // 1. The preview lists it and changes no byte
+            const before = treeHashes(dir);
+            const dry = syncRun(dir, [
+                'projections',
+                '--dry-run',
+            ]);
+            assert.strictEqual(dry.status, 0, dry.stderr);
+            assert.match(dry.stdout, /projections: \.magicspec\/README\.md/, dry.stdout);
+            assert.ok(sameTree(before, treeHashes(dir)), 'the preview changes no byte');
+
+            // 2. The run writes it, a second run writes nothing
+            const first = syncRun(dir, [
+                'projections',
+            ]);
+            assert.strictEqual(first.status, 0, first.stderr);
+            assert.match(first.stdout, /written +projections: \.magicspec\/README\.md/);
+            assert.strictEqual(fs.readFileSync(readme, 'utf8'), expected, 'the filled form');
+            const written = treeHashes(dir);
+            const second = syncRun(dir, [
+                'projections',
+            ]);
+            assert.match(second.stdout, /^\[Sync\] (0 written · |in sync — nothing to write)/);
+            assert.ok(sameTree(written, treeHashes(dir)), 'a second run writes nothing');
+
+            // 3. A readme of the project's own: byte-identical and absent from the report
+            const own = '# Our records\n\nWritten by us.\n';
+            fs.writeFileSync(readme, own);
+            const foreign = syncRun(dir, [
+                'projections',
+            ]);
+            assert.strictEqual(fs.readFileSync(readme, 'utf8'), own, 'the own readme is kept');
+            assert.ok(!foreign.stdout.includes('README'), foreign.stdout);
+
+            // 4. A failed integrity check writes no readme
+            fs.rmSync(readme);
+            fs.appendFileSync(
+                path.join(dir, ...SIM_ENGINE_REL.split('/'), 'templates', 'state.md'),
+                '\n<!-- tampered -->\n',
+            );
+            const tampered = syncRun(dir, [
+                'projections',
+            ]);
+            assert.ok(
+                tampered.stdout.includes('the engine integrity check failed'),
+                tampered.stdout,
+            );
+            assert.ok(!fs.existsSync(readme), 'no readme is written');
         } finally {
             cleanup(dir);
         }

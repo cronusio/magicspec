@@ -769,6 +769,10 @@ module.exports = () => {
                 if (held) registry.engineVersion = held;
                 else delete registry.engineVersion;
                 fs.writeFileSync(at('workspace.json'), `${JSON.stringify(registry, null, 2)}\n`);
+                // The readme of the state folder stays where it is, whatever its text (migration.4).
+                const readme =
+                    '# About this folder <!-- magicspec-readme -->\r\n\r\nAn older text.\r\n';
+                fs.writeFileSync(at('README.md'), readme);
                 const before = treeHashes(dir);
                 const preview = migrate(dir);
                 assert.strictEqual(preview.status, 0, preview.stdout + preview.stderr);
@@ -792,13 +796,22 @@ module.exports = () => {
                 const after = JSON.parse(fs.readFileSync(at('workspace.json'), 'utf8'));
                 assert.strictEqual(after.engineVersion, held ?? '3.0.0');
                 assert.deepStrictEqual(
-                    fs.readdirSync(at('')).filter((name) => !name.startsWith('.')),
+                    fs
+                        .readdirSync(at(''))
+                        .filter((name) => !name.startsWith('.'))
+                        .sort(),
                     [
+                        'README.md',
                         'archives',
                         'docs',
                         'workspace.json',
                     ],
-                    'the state folder keeps the registry of workspaces, the archive and the workspace',
+                    'the state folder keeps the readme, the registry of workspaces, the archive and the workspace',
+                );
+                assert.strictEqual(
+                    fs.readFileSync(at('README.md'), 'utf8'),
+                    readme,
+                    'the readme is byte-identical after the move',
                 );
                 assert.ok(fs.existsSync(at('docs/archives/3x/archives/tasks/phase-1.md')));
                 const settled = treeHashes(dir);

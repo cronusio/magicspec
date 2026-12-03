@@ -58,8 +58,9 @@ Ask me only what step 1 lists (and relay the one consent question a 2.x migratio
 
 6. Initialize (skip this on a 2.x project: the migration did it). From the project root run
    node <skills folder>/magicspec/scripts/executor.js init --host=<comma-separated hosts>
-   It creates the SDD workspace, writes the always-on rule and the links each host needs, installs the
-   pre-commit hook and prints the .gitignore lines to add. A non-zero exit: show me its output as it is and stop.
+   It creates the SDD workspace with a readme that says what it is, writes the always-on rule and the
+   links each host needs, installs the pre-commit hook and prints the .gitignore lines to add.
+   A non-zero exit: show me its output as it is and stop.
 
 7. Finish: add the printed lines to .gitignore, run
    node <skills folder>/magicspec/scripts/executor.js check-prerequisites
@@ -76,7 +77,7 @@ Ask me only what step 1 lists (and relay the one consent question a 2.x migratio
 node .agents/skills/magicspec/scripts/executor.js init --host=claude,codex
 ```
 
-`init` creates the `.magicspec/` workspace, writes the always-on rule and the links each host needs, installs the pre-commit hook that checks the engine's integrity, and prints the `.gitignore` lines to add.
+`init` creates the `.magicspec/` workspace and its `README.md`, which tells anyone who opens the folder what it is and where to get the engine, writes the always-on rule and the links each host needs, installs the pre-commit hook that checks the engine's integrity, and prints the `.gitignore` lines to add.
 
 ### 3. Other options
 

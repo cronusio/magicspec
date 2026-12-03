@@ -112,6 +112,18 @@ function readBuilt(projectRoot, name) {
 }
 
 /**
+ * The fence that keeps a file whole: one backtick longer than the longest run of backticks in
+ * it, and never shorter than three, so a fenced block inside the file cannot close it.
+ *
+ * @param {string} text - The file's text.
+ * @returns {string}
+ */
+function fenceFor(text) {
+    const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+    return '`'.repeat(Math.max(3, longest + 1));
+}
+
+/**
  * The text of Done before this task: each file as built, in a fenced block under its name.
  *
  * @param {string} projectRoot
@@ -126,7 +138,8 @@ function doneBeforeText(projectRoot, names) {
         if (!built || shown.has(built.name)) continue;
         shown.add(built.name);
         const lang = path.extname(built.name).slice(1);
-        parts.push(`## As built: \`${built.name}\`\n\n\`\`\`${lang}\n${built.text}\n\`\`\``);
+        const fence = fenceFor(built.text);
+        parts.push(`## As built: \`${built.name}\`\n\n${fence}${lang}\n${built.text}\n${fence}`);
     }
     return parts.join('\n\n');
 }

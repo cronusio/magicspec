@@ -1093,7 +1093,7 @@ module.exports = () => {
         }
     });
 
-    test("remove deletes exactly what carries a marker, keeps a project's own files and the state, and a dry run changes nothing (skill folder)", () => {
+    test("remove deletes exactly what carries a marker, keeps a project's own files and the state with its readme, and a dry run changes nothing (skill folder, bootstrap.7)", () => {
         const dir = makeConsumer();
         try {
             const skill = installSkill(dir);
@@ -1105,6 +1105,9 @@ module.exports = () => {
                 recursive: true,
             });
             fs.writeFileSync(path.join(dir, '.claude', 'rules', 'other.md'), 'mine\n');
+            const readme = path.join(dir, '.magicspec', 'README.md');
+            const readmeBefore = fs.readFileSync(readme, 'utf8');
+            assert.ok(readmeBefore.includes('<!-- magicspec-readme -->'), 'init wrote the readme');
             fs.mkdirSync(path.join(dir, '.claude', 'commands', 'magicspec'), {
                 recursive: true,
             });
@@ -1141,6 +1144,11 @@ module.exports = () => {
             assert.ok(
                 left.some((f) => f.startsWith('.magicspec/')),
                 'the state folder stays',
+            );
+            assert.strictEqual(
+                fs.readFileSync(readme, 'utf8'),
+                readmeBefore,
+                'the readme of the state folder stays byte-identical',
             );
             assert.strictEqual(
                 fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8').trim(),

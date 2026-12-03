@@ -17,6 +17,7 @@ const {
     parseFlags,
 } = require('./utils');
 const hosts = require('./lib/hosts');
+const { writeReadme, readmeLine } = require('./lib/state-readme');
 const sweep = require('./lib/vocabulary-sweep');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -733,8 +734,9 @@ function printMigrationPlan(root, state, plan, apply) {
     console.log(
         `  2. Install the projections for: ${hostList.length > 0 ? hostList.join(', ') : '(no host found — run init --host=<name> afterwards)'}, and the pre-commit hook`,
     );
+    const readme = `${STATE_DIR_NAME}/README.md`;
     console.log(
-        `  3. ${state.oldState ? `Rename ${LEGACY_STATE_DIR_NAME}/ to ${STATE_DIR_NAME}/${newStateIsEmpty ? ` (the empty ${STATE_DIR_NAME}/ that is there is replaced)` : ''} and rewrite the workspace.json entries that name it` : 'State folder: nothing to rename'}`,
+        `  3. ${state.oldState ? `Rename ${LEGACY_STATE_DIR_NAME}/ to ${STATE_DIR_NAME}/${newStateIsEmpty ? ` (the empty ${STATE_DIR_NAME}/ that is there is replaced)` : ''}, rewrite the workspace.json entries that name it and write ${readme}, the readme of the state folder` : state.newState ? `State folder: nothing to rename; write ${readme}, the readme of the state folder, where it lacks the engine's text` : 'State folder: nothing to rename'}`,
     );
     console.log(
         `  4. Rewrite the earlier command and folder names in ${sweepPlan.edits.length} SDD artifact(s) (listed when applied); product files are only reported`,
@@ -825,6 +827,12 @@ function renameMigrationState(root, state, newStateIsEmpty) {
     }
     if (rewriteWorkspaceJson(root)) {
         console.log('Rewrote the workspace.json entries that named the old folder.');
+    }
+    const stateDir = path.join(root, STATE_DIR_NAME);
+    if (exists(stateDir)) {
+        const result = writeReadme(stateDir, 'migrate');
+        const line = readmeLine(result, normalizePath(path.relative(root, result.file)));
+        if (line) console.log(line);
     }
 }
 

@@ -31,7 +31,7 @@ module.exports = () => {
         assert.deepStrictEqual(snapshot(dir), after, 'a second run changes nothing');
     };
 
-    test('migrate prints the plan and changes nothing without --apply, and a project with nothing to migrate is told so (migration)', () => {
+    test('migrate prints the plan, the readme of the state folder in its step 3 among it, and changes nothing without --apply, and a project with nothing to migrate is told so (migration, migration.1, C10)', () => {
         const { dir, skill } = legacyProject();
         try {
             const before = snapshot(dir);
@@ -41,6 +41,10 @@ module.exports = () => {
             assert.match(plan.stdout, /\.magic\/spec\.md/);
             assert.match(plan.stdout, /workflows\/magic\.spec\.md/);
             assert.match(plan.stdout, /Rename \.design\/ to \.magicspec\//);
+            assert.match(
+                plan.stdout,
+                /^ {2}3\. Rename .* write \.magicspec\/README\.md, the readme of the state folder$/m,
+            );
             assert.deepStrictEqual(snapshot(dir), before, 'a dry run changes no file');
             assert.ok(
                 !fs.existsSync(path.join(dir, '.magicspec')) &&
@@ -66,7 +70,7 @@ module.exports = () => {
         }
     });
 
-    test("migrate --apply installs the new layout, renames the state, removes exactly the old engine and keeps the project's own files; a second run does nothing (migration)", () => {
+    test("migrate --apply installs the new layout, renames the state and gives it its readme, removes exactly the old engine and keeps the project's own files; a second run does nothing (migration, migration.2, C10)", () => {
         const { dir, skill } = legacyProject();
         try {
             const run = skillExec(skill, dir, 'migrate', [
@@ -91,6 +95,22 @@ module.exports = () => {
                 ],
                 'the entries that named the old folder follow it',
             );
+
+            // the renamed state folder has the readme of the installed engine
+            const meta = JSON.parse(
+                fs.readFileSync(path.join(skill, 'scripts', 'package.json'), 'utf8'),
+            );
+            const readme = fs.readFileSync(path.join(dir, '.magicspec', 'README.md'), 'utf8');
+            assert.strictEqual(
+                readme,
+                fs
+                    .readFileSync(path.join(skill, 'templates', 'readme.md'), 'utf8')
+                    .split('{{REPOSITORY}}')
+                    .join(meta.repository),
+                'the readme is the filled form',
+            );
+            assert.strictEqual(readme.split('<!-- magicspec-readme -->').length - 1, 1);
+            assert.match(run.stdout, /Created \.magicspec\/README\.md/);
 
             // the old engine is gone, the project's own files are not
             assert.ok(!fs.existsSync(path.join(dir, OLD_ENGINE)), 'the old engine folder is gone');

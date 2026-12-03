@@ -14,6 +14,7 @@ A workspace can keep its design in one of two layouts. The 3.x layout holds spec
 
 ```plaintext
 .magicspec/
+├── README.md                    # what the folder is and where to get the engine
 ├── workspace.json               # the workspaces; "format": "4" marks a document set
 ├── INDEX.md                     # one row per workspace; only while a workspace is still on 3.x
 └── {workspace}/
