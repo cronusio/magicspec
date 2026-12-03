@@ -410,8 +410,8 @@ module.exports = () => {
             ],
             [
                 '6. **The repair reaches every maintained release line the defect is present on.**',
-                'The 3.x line is `develop`',
-                'ported to `v2.1` through a disposable worktree outside the repository, without asking; nothing goes to `master`',
+                'The current line is `master`',
+                'ported to `v3.0`, and one also present in 2.x to `v2.1`, each through a disposable worktree outside the repository, without asking',
             ],
             [
                 '7. **Notes are discarded when repaired.**',
@@ -2248,8 +2248,8 @@ module.exports = () => {
             .find((line) => line.startsWith('6. **The repair reaches every'));
         assert.ok(port, 'the release-line step exists');
         for (const needle of [
-            'ported to `v2.1` through a disposable worktree outside the repository, without asking',
-            'nothing goes to `master`',
+            'a defect also present in 3.x is ported to `v3.0`, and one also present in 2.x to `v2.1`',
+            'each through a disposable worktree outside the repository, without asking',
             '**nothing is pushed**',
             'the person decides what reaches a remote',
         ])

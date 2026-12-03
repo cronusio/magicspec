@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated task execution state (engine)
 - The pre-flight `check-prerequisites` no longer requires a global `RULES.md` of a 4.0 workspace, as it already did not require `INDEX.md`, `PLAN.md` or `TASKS.md`: a project fresh from `init` passes it with `ok: true`, the one warning being the first document the set still lacks (engine 4.0.23; change C4, milestone M11).
 - Completed 88 tasks (engine)
+- Development moved to `master`: the 3.x line continues on the `v3.0` branch and `develop` is retired; the contributing guide, the test workflow and the engine-repair procedure name the new branches.
+- The README is rewritten and shortened: a short description, installation (agent prompt, by hand, other options), updating (agent prompt, by hand) and a table of the user commands with links to their pages.
 
 ### Fixed
 

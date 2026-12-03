@@ -379,7 +379,7 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] The report is treated as a work item to reproduce, not forwarded; the shipped triage is followed unchanged with the engine as the product.
   - [ ] The sibling search covers the whole shipped folder, role cards and workflow bodies included; a card and its mirror change together.
   - [ ] The lasting check is a harness case written first and seen to fail, proven by the mutation driver (`CAUGHT`); the engine metadata update runs at once after the change inside the shipped folder.
-  - [ ] The repair is ported to the 2.x line through a disposable worktree without asking and nothing goes to the release branch; a repaired feedback note is discarded.
+  - [ ] The repair is made on `master` and ported to the 3.x (`v3.0`) and 2.x (`v2.1`) lines it also affects, through a disposable worktree, without asking; a repaired feedback note is discarded.
 - **Control:** the shipped `fix` body names no maintenance step.
 - **Guards tested:** FX-10; EF-12; the layer and branch rules of the repository.
 - **Regression for:** none yet — new with the maintenance set.

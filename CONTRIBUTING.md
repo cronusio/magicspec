@@ -52,7 +52,7 @@ This guide tells you, in order, how to report a bug, how to propose a change, ho
 
 ## 3. Open a pull request
 
-1. Branch from `develop` and open the pull request against `develop`.
+1. Branch from `master` and open the pull request against `master`.
 2. Keep one change per pull request.
 3. State what changed and why, and link the issue it answers.
 4. Add a line to the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md) for every change a user can see.
