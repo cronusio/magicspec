@@ -2,7 +2,7 @@
 
 ## Interface
 
-The subcommands `init.js`, `install-hooks.js`, `resolve-workspace.js`, `create-workspace.js` and `remove.js` under `skills/magicspec/scripts/`, with the modules `lib/hosts.js` and `lib/workspace-routing.js`.
+The subcommands `init.js`, `install-hooks.js`, `resolve-workspace.js`, `create-workspace.js` and `remove.js` under `skills/magicspec/scripts/`, with the modules `lib/hosts.js`, `lib/workspace-routing.js` and `lib/state-readme.js`.
 
 ## Units
 
@@ -43,3 +43,13 @@ The subcommands `init.js`, `install-hooks.js`, `resolve-workspace.js`, `create-w
 - Visibility: interface
 - Realizes: bootstrap.7
 - Accept: `biome check skills/magicspec/scripts/remove.js` reports nothing
+
+### bootstrap.b5 — The readme of the state folder
+
+`lib/state-readme.js` holds `README_MARKER` (`<!-- magicspec-readme -->`); `readmeText`, which returns the form `templates/readme.md` with `{{REPOSITORY}}` replaced by the address that `readRepository` of `lib/feedback-draft.js` returns, or null when the form is missing or that address is; and `writeReadme`, which writes `.magicspec/README.md` with `\n` line endings when it is missing, rewrites it when it holds the marker and differs from `readmeText` once each `\r\n` is read as `\n`, leaves it when it holds none, and returns `written`, `replaced`, `unchanged`, `foreign` or `not-written`, recording the finding `README_NOT_WRITTEN` with its reason for the last. `init.js` calls `writeReadme` on the branch that sets up the state folder, not for a workspace folder named by `MAGIC_WORKSPACE_DIR`, and prints one line for each outcome but `unchanged`, never with the word `Created` on a run that changes nothing.
+
+- Defines: README_MARKER, readmeText, writeReadme
+- Visibility: interface
+- Realizes: bootstrap.8
+- Accept: `biome check` of the two files reports nothing
+- Rev: 1 — C10

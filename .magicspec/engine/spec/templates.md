@@ -32,3 +32,10 @@ Beside the forms the engine ships the table that turns a stack's concept into th
 The form of the registry of workspaces carries the default workspace, the workspaces with their scopes, and the settings a subcommand reads — finalization, its version and changelog paths — and no setting that no subcommand reads.
 
 - Accept: every key of the form outside the registry of workspaces has a subcommand that reads it
+
+### templates.5 — The form of the state folder's readme
+
+Beside the forms of the two layouts the engine ships the form of the readme that bootstrap.8 describes: it carries the readme marker once and one placeholder, the address of the engine's repository, and nothing that a project fills in.
+
+- Accept: filling the form's one placeholder leaves no placeholder, and the marker occurs in the result exactly once
+- Rev: 1 — C10

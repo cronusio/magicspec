@@ -133,6 +133,15 @@
 - Revises: maintenance — the release waits for the test run and checks its tag (C9); ci — the release job checks the tag and publishes the changelog section (C9); community — the duplicate feature form withdrawn and the pull request template stated (C9); dev_skill — the seventh command (C9); router — the two routers bounded at 26 commands (C9)
 - Closes: steward
 
+## M17 — The state folder says what it is
+
+- Priority: should
+- Works after it: a person who obtains a project's files finds in its state folder a readme that says what the folder is, which engine keeps it, what the records are for, and where to get and how to install that engine; `init` writes it, `sync` brings it to a project set up by an earlier engine and keeps it in step with the installed one, the move from the earlier layout writes it, and a readme of the project's own is left as it is
+- Observed by: in an empty temporary folder, `init` for one host writes the readme into the state folder beside the registry of workspaces and the first workspace, with the marker and the repository address of the engine folder, and a second run changes no byte; a readme without the marker is left byte-identical and reported, a marked one with another text is rewritten to the form's, one that differs only by a carriage return before each line feed is left byte-identical, and with the address taken out of the engine folder no readme is written and one finding is recorded; after `remove` the readme is still there (bootstrap); filling the form's one placeholder leaves no placeholder and one marker (templates); on a project without the readme, `sync --dry-run` lists it and changes no byte, `sync` writes it and a second `sync` writes nothing, and a readme without the marker is byte-identical and absent from the report (sync); the dry run of the move from the earlier layout lists the readme and its apply writes it into the renamed state folder, and the move of a workspace to the document set leaves it byte-identical (migration); the harness modules of these components pass with these cases, the case that pinned the contents of a fresh state folder listing the readme too
+- Needs: M5
+- Extends: bootstrap — `init` writes the readme of the state folder (C10); templates — the form of the readme (C10); sync — the readme in the projections area (C10)
+- Revises: bootstrap — the state folder `init` creates holds the readme too (C10); migration — the move from the earlier layout writes the readme and names it in its plan, and the move to the document set leaves it in place (C10)
+
 ## Backlog
 
 - none

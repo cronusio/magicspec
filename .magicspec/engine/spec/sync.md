@@ -40,3 +40,10 @@ On a document set, `sync` recomputes the `Next` line of its live state and lists
 `sync` prints one report of what each area wrote, what it left for a judgement and what it kept; it raises no project version and writes no changelog entry.
 
 - Accept: after a `sync` that wrote files the project version and the changelog are unchanged
+
+### sync.6 — The readme of the state folder
+
+In its projections area, which writes what the installed engine folder generates, after the integrity check, `sync` writes the readme of the state folder (bootstrap.8) when it is missing and rewrites a readme that carries the marker and differs from the form's text, compared as bootstrap.8 states, so a project set up by an earlier engine has the readme after its first `sync` on a newer one. A readme without the marker is the project's own file (P22): `sync` leaves it as it is and does not list it. Without a repository address in the engine folder, no readme is written, as bootstrap.8 states.
+
+- Accept: on a project without the readme, `sync --dry-run` lists it and changes no byte, `sync` writes it and a second `sync` writes nothing; a readme without the marker is byte-identical after `sync` and absent from its report
+- Rev: 1 — C10

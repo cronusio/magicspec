@@ -10,10 +10,10 @@ Brings a project onto the engine — the state folder, its first workspace, what
 
 ### bootstrap.1 — Initialization creates only what is missing
 
-`init` creates the state folder with the registry of workspaces, from its form, and the folder of the first workspace, registered in the document set format and holding only its live state — written from its form with the one line `- Next: none`, so version control keeps the folder — for the first `spec` to write its documents; it creates no global registry, no global constitution and no context file. A file that already exists is left as it is, so a second run writes nothing.
+`init` creates the state folder with the registry of workspaces, from its form, the readme of bootstrap.8 and the folder of the first workspace, registered in the document set format and holding only its live state — written from its form with the one line `- Next: none`, so version control keeps the folder — for the first `spec` to write its documents; it creates no global registry, no global constitution and no context file. A file that already exists is left as it is — the readme is rewritten only as bootstrap.8 states —, so a second run writes nothing.
 
-- Accept: `init` in an empty folder creates the registry of workspaces and the folder of the first workspace with the format set and only its live state, and nothing else in the state folder; a second run reports nothing created and changes no byte; on that project the pre-flight, `status`, `sync` and the graph run with no finding about a missing registry or constitution
-- Rev: 2 — C4
+- Accept: `init` in an empty folder creates the registry of workspaces, the readme and the folder of the first workspace with the format set and only its live state, and nothing else in the state folder; a second run reports nothing created and changes no byte; on that project the pre-flight, `status`, `sync` and the graph run with no finding about a missing registry or constitution
+- Rev: 3 — C10
 
 ### bootstrap.2 — What a host needs to find the engine
 
@@ -48,6 +48,17 @@ In a project under version control, `init` installs a pre-commit hook that runs 
 
 ### bootstrap.7 — Taking the engine out
 
-`remove` deletes exactly the projections that carry the engine's marker, the hook it wrote and, when it lies inside the project, the engine folder; the state folder and every file without the marker stay. A dry run lists what would go and deletes nothing.
+`remove` deletes exactly the projections that carry the engine's marker, the hook it wrote and, when it lies inside the project, the engine folder; the state folder — its readme (bootstrap.8) included — and every file without the marker stay. A dry run lists what would go and deletes nothing.
 
-- Accept: after `remove`, the state folder and an unmarked file at a projection path are unchanged, and the dry run changes no byte
+- Accept: after `remove`, the state folder with its readme and an unmarked file at a projection path are unchanged, and the dry run changes no byte
+- Rev: 2 — C10
+
+### bootstrap.8 — The readme of the state folder
+
+`init` writes at the root of the state folder a readme, from its form, for a person who meets the folder without knowing the engine — someone who has just obtained the project's files. It says that the folder holds the records of the project's specification-driven development, kept by the engine, which it names and describes in one sentence; what the records are for, and that the product's build, tests and packaging do not use them; that the records are changed through the engine's commands; where the engine is published — the one address of its repository that the engine folder states, which diagnostics.6 also uses; and how to begin: an installation in one sentence — the release to download, its folder placed with the host's skills, the command that sets the project up and keeps these records as they are — with a link to the installation guide of the repository's readme (community.1) for each host's details instead of a copy of it, and the commands that brief a session and list the others. It names no engine version, no workspace and nothing of the project, so every project on one engine holds the same text. Unlike a projection, the readme lies in the state folder and is kept under version control with the records. It carries the engine's readme marker: a readme without it belongs to the project and is left byte-identical and reported, and a readme with it whose text differs from the form's is rewritten, so the text follows the installed engine; the readme says how to keep a text of one's own in its place. In that comparison a line ends at a line feed, or at a carriage return followed by a line feed, so a copy whose line endings version control changed on checkout is not rewritten; every line written ends with a line feed. When the engine folder states no repository address, no readme is written and a finding says so.
+
+- Accept: `init` in an empty folder writes the readme with the marker and the repository address of the engine folder, and a second run changes no byte; a readme without the marker is left byte-identical and reported; a marked readme whose text differs from the form's is rewritten to it, and one that differs only by a carriage return before each line feed is left byte-identical; with the address taken out of the engine folder no readme is written and one finding is recorded
+- Assumption: the readme is in English, as every text the engine ships, whatever the language of the project — if wrong: the form gains one translation per language and a setting of the registry of workspaces chooses it
+- Assumption: the engine keeps the readme in step with the installed engine instead of writing it once — if wrong: `init` and `sync` write it only when it is missing, and a project keeps the text it was first given
+- Assumption: every project gets the readme and no setting turns it off; a project that wants another text keeps its own file in its place, without the marker — if wrong: the registry of workspaces gains a setting that `init` and `sync` read
+- Rev: 1 — C10

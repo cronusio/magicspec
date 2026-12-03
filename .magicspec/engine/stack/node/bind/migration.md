@@ -8,12 +8,13 @@ The subcommand `migrate.js` under `skills/magicspec/scripts/`, with `lib/migrate
 
 ### migration.b1 — The move from the earlier layout
 
-`migrate.js` detects the earlier layout (`detect`: the old engine folder `OLD_ENGINE_DIR`, the old state folder, the old per-command entries `OLD_COMMANDS`), classifies every file (`classify`) and prints the plan; with `--apply` it copies every file it will remove to `magicspec-migration-backup-{date}/`, projects the hosts named, renames the state folder, rewrites the earlier names through `lib/vocabulary-sweep.js` (`planSweep`, `applySweep`: specifications, plan, tasks, registries and live memory only, raising each specification's patch with a history row; history, archives, retrospectives, changelogs and the constitution untouched; product files reported) and removes the old engine last, only files of its old manifest whose hash is unchanged. Each step reads the files, never a log.
+`migrate.js` detects the earlier layout (`detect`: the old engine folder `OLD_ENGINE_DIR`, the old state folder, the old per-command entries `OLD_COMMANDS`), classifies every file (`classify`) and prints the plan; with `--apply` it copies every file it will remove to `magicspec-migration-backup-{date}/`, projects the hosts named, renames the state folder and, when there is one, writes its readme through `writeReadme` of `lib/state-readme.js` and names it in step 3 of the printed plan, rewrites the earlier names through `lib/vocabulary-sweep.js` (`planSweep`, `applySweep`: specifications, plan, tasks, registries and live memory only, raising each specification's patch with a history row; history, archives, retrospectives, changelogs and the constitution untouched; product files reported) and removes the old engine last, only files of its old manifest whose hash is unchanged. Each step reads the files, never a log.
 
 - Defines: detect, classify, OLD_ENGINE_DIR, OLD_COMMANDS, planSweep, applySweep
 - Visibility: interface
 - Realizes: migration.1, migration.2, migration.3
 - Accept: `biome check` of the two files reports nothing
+- Rev: 2 — C10
 
 ### migration.b2 — The move of a workspace to the document set
 

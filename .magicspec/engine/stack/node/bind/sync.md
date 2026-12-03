@@ -24,3 +24,13 @@ The subcommand `sync.js` under `skills/magicspec/scripts/`, with one module per 
 - Realizes: sync.2, sync.3, sync.4
 - Accept: `biome check skills/magicspec/scripts/lib` reports nothing
 - Rev: 3 — C4
+
+### sync.b3 — The readme in the projections area
+
+After the integrity check, `lib/sync-projections.js` gives `.magicspec/README.md` the text of `readmeText` of `lib/state-readme.js` through `writeIfChanged` when the file is missing, or holds `README_MARKER` and differs from that text once each `\r\n` is read as `\n` (an equal one counts as in sync), and passes over a file without the marker with no line in the report; when `readmeText` returns null it records the finding `README_NOT_WRITTEN` and writes nothing.
+
+- Defines: —
+- Visibility: internal
+- Realizes: sync.6
+- Accept: `biome check skills/magicspec/scripts/lib/sync-projections.js` reports nothing
+- Rev: 1 — C10

@@ -23,3 +23,13 @@ The Markdown and JSON forms under `skills/magicspec/templates/`; no code.
 - Visibility: interface
 - Realizes: templates.2, templates.3
 - Accept: the folder holds exactly those fourteen files
+
+### templates.b3 — The form of the readme
+
+`skills/magicspec/templates/readme.md`, in English: its heading ends with `<!-- magicspec-readme -->`, the one place the marker occurs — the sentence on keeping one's own text speaks of the comment after the heading without spelling it —, and `{{REPOSITORY}}` is its only placeholder. Its one-sentence installation — the archive of the latest release at `{{REPOSITORY}}/releases/latest`, its `skills/magicspec/` folder placed in the agent's skills folder, `init --host` run through `executor.js` from the project root — follows the manual installation of the repository readme and links `{{REPOSITORY}}`, whose readme holds the installation guide, for each host's folder, the runtime and the other ways to install; then `/magicspec status` and `/magicspec help`, typed `$magicspec` in Codex.
+
+- Defines: —
+- Visibility: interface
+- Realizes: templates.5
+- Accept: the file exists, the marker occurs in it once, and `{{REPOSITORY}}` is its only placeholder
+- Rev: 1 — C10

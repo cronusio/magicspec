@@ -29,7 +29,7 @@ A specification-driven development engine for AI coding agents, shipped as one s
 - term:workspace — a named area of the state folder with its own specifications, plan, tasks and live memory, and a scope of project paths
 - term:state-folder — the folder at the project root that holds the workspaces, the registry of workspaces and the project's constitution
 - term:engine-folder — the skill folder that holds the engine; read-only in a project that installed it
-- term:projection — a file outside the engine folder generated from it, carrying a marker that names its generator
+- term:projection — a file outside the engine folder and the state folder, generated from the engine folder and carrying a marker that names its generator (rev 2, C10)
 - term:subcommand — an operation of the engine's runner, named first on its command line
 - term:finding — a non-fatal observation recorded during a run, kept until a digest shows it
 - term:stage — one step of the pipeline, run by one invocation, which ends by naming the next command
