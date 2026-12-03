@@ -14,7 +14,7 @@
 # Usage: scripts/steward/prune-branches.sh [branch]
 #   without an argument: checks every branch; with one: checks only that branch
 #
-# Carried from the sibling project godot-mcp, where it lives under .github/scripts/.
+# Carried from a sibling project, where it lives under .github/scripts/.
 set -euo pipefail
 # Git for Windows' bash rewrites arguments that look like paths ("ref:dir/file") unless told not to.
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'

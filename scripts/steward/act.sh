@@ -24,7 +24,7 @@
 #   act.sh open-pr <base> <head> <title> <body>
 #   act.sh delete-branch <branch>   delete a branch whose pull request is merged (checks below)
 #
-# Carried from the repo-steward skill of the sibling project godot-mcp and adapted to this
+# Carried from the repo-steward skill of a sibling project and adapted to this
 # repository: the dependency files are package.json and pnpm-lock.yaml, the test workflow is
 # test.yml, and the shipped engine folder skills/magicspec/ must match its manifest.
 #

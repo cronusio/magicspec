@@ -20,7 +20,7 @@
 # `status-update` check their arguments, append them to it and touch nothing else; a later run
 # that holds STEWARD_PROJECT_TOKEN carries them out with `apply`.
 #
-# Carried from the repo-steward skill of the sibling project godot-mcp; the board's description
+# Carried from the repo-steward skill of a sibling project; the board's description
 # is skills/magicspec-dev/references/steward/board-readme.md.
 set -euo pipefail
 # Git for Windows' bash rewrites arguments that look like paths ("ref:dir/file") unless told not to.

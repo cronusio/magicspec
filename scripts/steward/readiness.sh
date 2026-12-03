@@ -12,7 +12,7 @@
 # it, replaces its text, comments when the state rises, closes it once nothing is waiting. It
 # never tags or publishes a release.
 #
-# Carried from the repo-steward skill of the sibling project godot-mcp; its release targets are
+# Carried from the repo-steward skill of a sibling project; its release targets are
 # replaced here by the maintained lines (profile release.lines).
 #
 # STEWARD_OFFLINE=1 makes no network call: no priority look-up and no publishing.
