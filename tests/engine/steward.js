@@ -1092,6 +1092,23 @@ module.exports = () => {
                 trigger,
                 'the readiness runs on a push, weekly and after a release',
             );
+        // The release workflow publishes with GITHUB_TOKEN, whose events start no other workflow,
+        // so the readiness follows the release workflow itself, by its name.
+        const releaseName = /^name: (.+)$/m.exec(read('workflows/release.yml'))?.[1];
+        assert.ok(releaseName, 'the release workflow has a name');
+        assert.match(
+            readiness,
+            new RegExp(
+                `^ {2}workflow_run:\\n {4}workflows: \\[${releaseName}\\]\\n {4}types: \\[completed\\]$`,
+                'm',
+            ),
+            'the readiness runs when the release workflow completes',
+        );
+        assert.match(
+            readiness,
+            /^ {4}if: github\.event_name != 'workflow_run' \|\| github\.event\.workflow_run\.conclusion == 'success'$/m,
+            'a failed release changes no notice',
+        );
 
         const stale = read('workflows/steward-stale.yml');
         const onlyLabels = /only-labels: "([^"]+)"/.exec(stale);

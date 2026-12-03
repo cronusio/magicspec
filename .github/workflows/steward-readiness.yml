@@ -11,6 +11,11 @@ on:
     - cron: "17 6 * * 1"
   release:
     types: [published]
+  # The release workflow publishes with GITHUB_TOKEN, and an event that token causes starts no
+  # other workflow: the published release above fires only for a release made by a person.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +28,8 @@ concurrency:
 
 jobs:
   readiness:
+    # A failed release workflow published nothing, so the notice stays as it is.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
