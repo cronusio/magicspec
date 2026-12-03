@@ -2,47 +2,54 @@
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.0.34] - 2026-12-03
+
+The first published release of the 4.0 line: it also carries the changes listed under 4.0.0 in `CHANGELOG.md`, a version that was never tagged.
+
 ### Changed
 
-- Updated 5 specifications (engine)
-- Updated global project rules (engine)
-- Updated implementation plan (engine)
-- Updated task index (engine)
-- Completed task (engine)
 - Resolved all 57 thresholded Fallow complexity findings and the duplicated 5-line graph-node selector; the final Fallow 3.51.0 run has no dead code, duplicate groups or above-threshold functions.
-- Added regression coverage for inherited option-validator keys and corrected the stale RULES version recorded in TASKS.md.
-- Updated 2 specifications (engine)
-- Ran the user scenarios of 5 areas (engine)
-- `/magicspec goal` with no argument on a 4.0 workspace whose milestones are all done reads the chain of remaining work (changes not built, Backlog entries, derived state out of line, scenarios not run or failing) and asks one stage question at the start instead of ending on one line; with the chain empty it keeps its one line (engine 4.0.1; change C1, milestone M8).
-- `generate-checksums` orders the manifest by the byte order of the UTF-8 paths instead of `localeCompare`, so the order is the same in every locale and stack; the manifest of the engine folder changed its line order once (change C2, milestone M9).
-- `/magicspec sync` writes the number of component files under `spec/` into the global registry row of a 4.0 workspace; the `engine` row read the 3.x count of 59 and now reads 21 (engine 4.0.2; change C3, milestone M10).
+- Added regression coverage for inherited option-validator keys.
+- `/magicspec goal` with no argument on a 4.0 workspace whose milestones are all done reads the chain of remaining work (changes not built, Backlog entries, derived state out of line, scenarios not run or failing) and asks one stage question at the start instead of ending on one line; with the chain empty it keeps its one line (engine 4.0.1).
+- `generate-checksums` orders the manifest by the byte order of the UTF-8 paths instead of `localeCompare`, so the order is the same in every locale and stack; the manifest of the engine folder changed its line order once.
+- `/magicspec sync` writes the number of component files under `spec/` into the global registry row of a 4.0 workspace; the `engine` row read the 3.x count of 59 and now reads 21 (engine 4.0.2).
 - The 22 scenarios of the engine workspace are rewritten for the 4.0 set (units by address, a `Milestone` line) and traced once; the harness no longer reads the 3.x specification mirrors that moved to `archives/3x/`: the word-for-word role-card mirror checks, the registry-row check and the concept table check are replaced by checks of the shipped card and table themselves.
-- Updated task execution state (engine)
-- The pre-flight `check-prerequisites` no longer requires a global `RULES.md` of a 4.0 workspace, as it already did not require `INDEX.md`, `PLAN.md` or `TASKS.md`: a project fresh from `init` passes it with `ok: true`, the one warning being the first document the set still lacks (engine 4.0.23; change C4, milestone M11).
-- Completed 88 tasks (engine)
+- The pre-flight `check-prerequisites` no longer requires a global `RULES.md` of a 4.0 workspace, as it already did not require `INDEX.md`, `PLAN.md` or `TASKS.md`: a project fresh from `init` passes it with `ok: true`, the one warning being the first document the set still lacks (engine 4.0.23).
 - Development moved to `master`: the 3.x line continues on the `v3.0` branch and `develop` is retired; the contributing guide, the test workflow and the engine-repair procedure name the new branches.
 - The README is rewritten and shortened: a short description, installation (agent prompt, by hand, other options), updating (agent prompt, by hand) and a table of the user commands with links to their pages.
-- Updated spec registry (engine)
-- `scripts/release.js --yes` pushes the branch, waits for the `test.yml` run of the pushed commit and tags only after it succeeded; `scripts/release-set.js` checks the tag (it names the engine version, it is free here and on origin, the commit is the pushed tip, the changelog holds its section) before tagging and again in the release job with `--tagged`; the GitHub release publishes the changelog section of its version through `scripts/release-notes.js` instead of a fixed text (change C9, milestone M16).
+- `scripts/release.js --yes` pushes the branch, waits for the `test.yml` run of the pushed commit and tags only after it succeeded; `scripts/release-set.js` checks the tag (it names the engine version, it is free here and on origin, the commit is the pushed tip, the changelog holds its section) before tagging and again in the release job with `--tagged`; the GitHub release publishes the changelog section of its version through `scripts/release-notes.js` instead of a fixed text.
 - The pull request template asks for what and why, the engine folder and the checks, and states that an AI assistant reviews on behalf of the maintainers; the duplicate feature-request form, which held Markdown after its YAML, is removed; the contributing guide and the repository settings page describe the steward and its manual settings.
 - The harness check that shipped text cites no specification of the engine workspace ran again: since the workspace moved to the 4.0 document set it looked for the 3.x folder and was skipped; it now reads the 4.0 components (cited by their `spec/` path) and the archived 3.x names.
 - `docs/repository-steward.md` is the maintainers' guide to the steward: what the housekeeping workflows do, the one-time GitHub setup with the exact ruleset, board and role values and a check for each step, how to run the steward and cut a release, and what to do when something goes wrong.
+- The changelog form of the engine (`templates/changelog.md`) is a neutral Keep a Changelog section instead of a sample of an early engine release (engine 4.0.32).
+- The guides of `run`, `spec` and `task` describe one stage per command instead of the retired session hard stop; the guides index, the document-set guide, the security policy and the bug-report form describe the 4.0 layout and the skill folder of each host.
+- The maintenance wrapper `scripts/executor.js`, asked for a script only the engine has, names the engine command to run instead.
+- Leftovers removed before the 4.0 release: generated bookkeeping lines of this changelog, the suite case of a removed generator, 2.x paths and a downstream project name in the suite, stale citations of specifications in code comments, duplicate and stale ignore entries, and lapsed exclusions of the package manager; the engine workspace no longer appends generated lines to this changelog.
+- The variable through which the executor hands a script its workspace folder is `MAGIC_WORKSPACE_DIR`, formerly `MAGIC_DESIGN_DIR` after the old state folder; a finding recorded under the former name keeps its workspace when it is checked again (engine 4.0.33).
+- Every command guide has a section on its route on a 4.0 workspace, and the conception, graph and retrospective guides describe the 4.0 document set, with the 3.x layout as a note.
+- `validate-hardlinks` skips a host that is not set up, with neither its instruction file nor its folder, instead of reporting its file missing; this repository links `CLAUDE.md` and `CODEX.md`.
 
 ### Added
 
-- `/magicspec-dev steward`, the seventh maintenance command: it triages issues, answers them, reviews and merges pull requests, keeps the project board and reports the release readiness, through the bash scripts of `scripts/steward/` (every outgoing text passes `guard.sh`, every write passes `act.sh`, which refuses the locked paths, a lock-file package with a foreign integrity and an engine change without its version event) and the profile `.github/steward.yml`; the routers are bounded at 26 commands (change C9, milestone M16).
+- `/magicspec-dev steward`, the seventh maintenance command: it triages issues, answers them, reviews and merges pull requests, keeps the project board and reports the release readiness, through the bash scripts of `scripts/steward/` (every outgoing text passes `guard.sh`, every write passes `act.sh`, which refuses the locked paths, a lock-file package with a foreign integrity and an engine change without its version event) and the profile `.github/steward.yml`; the routers are bounded at 26 commands.
 - Housekeeping without an agent: the readiness report (`steward-readiness.yml`), the reminders on issues waiting for their author (`steward-stale.yml`), the branch cleanup after a merge (`branch-cleanup.yml`) and Dependabot updates of the workflow actions and the npm tools with a cooldown of 14 days.
 
 ### Fixed
 
 - The release notes of the release job no longer lose their install command: the unescaped backticks in the unquoted heredoc of `release.yml` ran it as a command substitution.
-- Recorded and placed a defect of the next step on a 4.0 workspace: finalization ignored `- Open:` lines and named the repeated observation of a milestone recorded as not holding; the repair is built by a later milestone (engine; change C7).
-- Repaired 89 reported defects (engine)
+- On a 4.0 workspace finalization ignored `- Open:` lines and named again the observation of a milestone recorded as not holding. An `- Open:` line that ends with a command is now the next step, finalization of that command moves the line on to the stage that follows, and recording a milestone as built removes its `- Open:` lines (engine 4.0.27).
+- The init reference of the engine and its guide described the 3.x scaffold (`INDEX.md`, `RULES.md`, `specifications/`, `tasks/`); they now describe what `init` creates: `.magicspec/workspace.json` with the first workspace `main` in the 4.0 format and its `memory/state.md` (engine 4.0.32).
+- The always-on rule sent a question about a mechanic only to the 3.x `specifications/` folder; it now names `spec/` for a 4.0 workspace (engine 4.0.32).
+- The install text of the release notes named the layout before the skill folder; it now names the `magicspec` skill folder, the skills folder of each host and `init --host`.
+- The release commit is `chore(release): vX.Y.Z`, the subject the readiness report of the steward skips, and the link to the release build is read from the `origin` remote instead of a fixed address.
+- The forward-gate simulation of the engine workspace linked two specifications that moved to `archives/3x/`.
+- The rules template of the engine named the maintenance command `/magicspec-dev:test`, which a project that installs the engine does not have; it names `/magicspec simulate` (engine 4.0.33).
+- On a 4.0 workspace `review` and `ship` named the plan `PLAN.md`: `review` reads `plan.md`, and `ship` warns of the tasks of the task files that `memory/state.md` does not record as done (engine 4.0.34).
 
 ## [4.0.0] - 2026-11-26
 
@@ -76,7 +83,6 @@ Field reports against engine 2.1.144 (MAGICSPEC ENGINE BUG REPORTs from consumer
 - **`analyze-coverage` counted the SDD state as uncovered product code.** Every file under `.magicspec/` (specifications, registries, `workspace.json`, `.version`, the active phase workbook) is now EXEMPT and out of the denominator; a symbolic link or junction met during the scan is skipped instead of being reported as one file.
 - **A workspace without `scope` reported 0% coverage and Jaccard 0** (`build-spec-graph`, `detect-communities`), although `context.md` defines it as the whole project. Coverage is now measured against the project's top-level entries, and a whole-project workspace is reported as `alignment not applicable` instead of `LOW ALIGNMENT`. The `detect-communities` header counts the communities its labels mark `OVERSIZED` (the split-suggestion count is printed apart), where it printed `Oversized: 0` beside an `OVERSIZED` label.
 - **`finalize` recorded `/magicspec run` as the next step of a plan with nothing to run**, overwriting the Stalled Plan's next step after `/magicspec task` and contradicting the *Stalled* halt of `/magicspec run` itself. After either workflow a plan of blocked tasks now ends "then re-run /magicspec task {workspace}". The reserved-command guard on `Next Action` still matched the retired `/magic.` spelling and matched nothing; it now matches `/magicspec spec` and `/magicspec analyze`.
-
 - **`remove --help`, `remove -n` and `remove --dry-run=true` deleted the engine folder, every projection and the hook.** The executor now holds one command table (`lib/commands.js`): `--help` on any command prints its usage and writes nothing, and an unknown command, option, missing value or stray argument is refused before the project is opened. Each script started by hand answers the same (`guardArgv`); the maintenance scripts have the same guard (`scripts/cli-guard.js`). Before, only `release-changelog` honored either: `archive-phases --help` moved a phase, `update-state --help` rewrote `STATE.md`, `init --help` created the scaffold and the hook. An unknown command no longer falls through to a PowerShell call, a library name (`utils`) is no longer a command, and a child ended by a signal is no longer a success. A drift check in the harness holds the tables to the scripts' source.
 - **`scripts/release.js --help` published a release** (it read no arguments: QA gate, `git add .`, tag, push). It now prints the plan by default, publishes only with `--yes`, needs a clean tree and the changelog entry, stops on an existing tag and pushes the current branch (it pushed `master`) and the tag. `/magicspec-dev:release` shows the plan and asks once.
 - **A line-endings-only difference from the manifest is no longer integrity drift.** A teammate whose Git converts line endings (`core.autocrlf=true`) was blocked at every commit of a project that vendors the engine. One advisory finding (`ENGINE_LINE_ENDINGS`) and one information line replace the failure; a content change is still drift whatever its line endings. `init` and the README name the `.gitattributes` line (`/{engine folder}/** -text`).
@@ -93,9 +99,6 @@ Field reports against engine 2.1.144 (MAGICSPEC ENGINE BUG REPORTs from consumer
 - **A missing engine file ended in the loader's stack trace** (`Cannot find module`, a require stack), read as an engine bug. The executor now names the damaged folder and the remedy before the script starts.
 - **`init`** now prints the `.gitignore` lines it promised and records the hook installer's own reason when a hook was not installed. **`check-prerequisites`** prints a line when nothing is wrong. **`/magicspec:status`** has a branch for an owner's note as a `Next Action`; two bodies no longer tell the reader to read the file they are in.
 - **The regression harness is green on a fresh clone** (two cases read a gitignored projection) and a new workflow, `.github/workflows/test.yml`, runs it on every push and pull request.
-- Repaired a reported defect (engine)
-- Repaired 2 reported defects (engine)
-- Repaired 3 reported defects (engine)
 
 ### Added
 
@@ -141,31 +144,13 @@ Field reports against engine 2.1.144 (MAGICSPEC ENGINE BUG REPORTs from consumer
 - **`task` decomposes a plan that stands.** On a missing or stale plan it stops naming `/magicspec plan` and why, writing nothing; a decomposition finding it cannot repair (a specification too large for a phase, a dependency the plan does not state) is recorded in the ledger as a replan directive that `plan` reads, and that retires when the plan is rewritten. After a run the one next step is `/magicspec plan`.
 - `finalize` accepts `--workflow=plan` and computes the next step across the four stages; a plan that holds a phase with no tasks is no longer reported complete; every remedy of the pre-flight names `/magicspec plan`, and a plan written against an older constitution is reported. The constitution is 1.19.0: C2 lists the ten commands, C9 says each stage runs autonomously and only `goal` chains them, C24 puts the planner on `plan`.
 - The README's install prompt carries the seven steps of the agent-assisted installation contract (intent only, runtime check, installed-engine and 2.x detection, fetch commands for both shells, placement with the integrity check, `init`, finish on `/magicspec help`).
-
 - `lib/commit-suggester.js` is `lib/changelog-bullets.js` (it no longer has anything to do with commit messages).
-- Eleven specifications amended together with the code (see the registry): `l2-engine-automation` 1.26.0, `l2-release-pipeline` 2.3.0, `l2-skill-distribution` 1.6.0, `l2-spec-graph-memory` 1.4.1, `l2-update-state-structure` 1.2.0, `l2-finalize-state-accuracy` 2.4.0, `l2-finalize-output-contract` 2.2.0, `l2-engine-finalization` 3.7.0, `l2-status-command` 1.5.0, `l1-session-continuity` 2.5.3, `l2-test-suite` 1.37.0.
-- Completed 47 tasks (engine)
 - Formatting and optional chains of the scripts and the harness were brought in line with `biome check`, and `fallow` reports no dead code.
 - The root `package.json` describes this repository; its `description` had been copied from another project.
 - Documentation matches the 3.0 layout: `docs/init.md` and `docs/retrospective.md` follow their reference modules (per-workspace layout, `STATE.md` created on the first mutating command, archival owned by `finalize`), `CONTRIBUTING.md` links the workspace registry through `.magicspec/`, and `tests/suite.md` uses the `/magicspec:*` commands and the skill folder paths.
 - **Context economy** (a turn re-reads the whole context, so what the engine makes an agent load is paid every turn): `check-bloat` also flags a working document (`INDEX.md`, `PLAN.md`, `TASKS.md`, `RULES.md`, workspace and global) over 30 KB (`DOC_BLOAT`) or 60 KB (`DOC_DECOMPOSE`), overridable under `bloat.doc`; `CONSTITUTION.md` is a kernel of about 4 300 tokens instead of 7 600, with the sections that have a trigger (finalization and archival, replan, containment, bug reporting) moved verbatim to `references/rules/` and read when the trigger fires; `build-spec-graph --json --out` writes the graph to `graph/query.json` and prints one line instead of about 35 000 tokens. New page `docs/context-economy.md`, and `scripts/token-audit.js` (maintenance only) reports per-session usage from the host's transcripts and can run as a `UserPromptSubmit` hook.
 - `references/init.md` no longer claims the initial `RULES.md` is versioned at 1.0.0; it carries the version of `templates/rules.md`.
-- Updated 19 specifications (engine)
-- Updated 6 specifications (engine)
-- Updated task plan and task index (engine)
-- Completed task (engine)
 - **`CONTRIBUTING.md` is hand-written** in the five sections of the contribution contract and links the constitution instead of copying it. `scripts/sync-docs.js` refills only its marked blocks (the command table from the router, the workspace table from the registry, the engine version); a guide without markers receives them once, and the guide template left the shipped engine folder for `scripts/templates/` (engine 3.0.31).
-- Completed 2 tasks (engine)
-- Updated task index (engine)
-- Updated implementation plan (engine)
-- Completed 4 tasks (engine)
-- Updated 2 specifications (engine)
-- Updated 3 specifications (engine)
-- Updated 5 specifications (engine)
-- Added 2 specifications (engine)
-- Updated global project rules (engine)
-- Completed 3 tasks (engine)
-- Updated 9 specifications (engine)
 
 ## [3.0.0] - 2026-10-28
 

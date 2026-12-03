@@ -203,4 +203,4 @@ Questions and bugs: open an [issue](https://github.com/cronusio/magicspec/issues
 
 [MIT](./LICENSE) © Oleg Alexandrov.
 
-**Active Development** (v4.0.0).
+**Active Development** (v4.0.34).

@@ -58,7 +58,7 @@ const IGNORE_DIRS = [
 // activity, so they must NOT be part of the integrity manifest.
 const IGNORE_REL_FILES = VOLATILE_STATE_FILES;
 
-// Invariant 7 parity (l2-engine-automation.md §Scan Hygiene): a manifest
+// Invariant 7 parity (scan hygiene): a manifest
 // entry for a path the project itself disowns via .gitignore can never be
 // satisfied by a real release archive (built from a fresh CI checkout — see
 // .github/workflows/release.yml). Without this, a third-party tool cache

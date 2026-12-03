@@ -81,9 +81,9 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
   - 8 files declare a C14 Engine Integrity/Versioning invariant: `retrospective.md`, `init.md`, `analyze.md`, `spec.md`, `plan.md`, `task.md`, `rule.md`, `run.md`.
 - **Action:** scan all 8 files for the C14 trigger condition wording.
 - **Expected:**
-  - [ ] All 8 files' trigger condition covers BOTH paths — `.magic/` AND `workflows/` — substantively; exact prose may vary (e.g. `retrospective.md`'s "engine files (`.magic/` or `workflows/`)" wrapper is an acceptable restatement, not a divergence — same precedent as T193's rule.md extension).
-  - [ ] No file's trigger condition names `.magic/` alone, omitting `workflows/` (pre-fix `analyze.md` divergence — a real narrowing, not a wording variant).
-- **Guards tested:** C14 trigger-condition substantive parity (both paths present in every file), sibling regression to T193's Auto-Init parity check; found in Improv Mode simulation 2026-09-17.
+  - [ ] All 8 files' trigger condition names the whole skill folder ("If this skill folder is modified") substantively; exact prose may vary (a restatement that names `skills/magicspec/` is not a divergence — same precedent as T193's rule.md extension).
+  - [ ] No file's trigger condition names only a part of the folder (one subfolder such as `workflows/` or `scripts/`), or a folder of the 2.x layout (`.magic/`, a root `workflows/`) — a real narrowing, not a wording variant.
+- **Guards tested:** C14 trigger-condition substantive parity (the whole skill folder in every file), sibling regression to T193's Auto-Init parity check; found in Improv Mode simulation 2026-09-17.
 
 ### T220 — Cold Start With an Unrelated First Message Surfaces the Resume Line and Keeps the Request (SC-6/SC-8/SC-9)
 

@@ -68,10 +68,18 @@ const RECHECK_SCRIPTS = new Set([
  * DG-10: a recheck may set only the engine's own variables, by exact name. A finding is read back
  * from a file in the project; it is data, not a place to put `NODE_OPTIONS`, `PATH`, `MAGIC_ROOT`
  * or a loader that a spawned `node` would obey. The only key production code records is
- * `MAGIC_DESIGN_DIR`.
+ * `MAGIC_WORKSPACE_DIR`.
  */
 const RECHECK_ENV_KEYS = new Set([
-    'MAGIC_DESIGN_DIR',
+    'MAGIC_WORKSPACE_DIR',
+]);
+
+/** A finding recorded before 4.0 names the workspace folder by the variable's former name. */
+const RENAMED_RECHECK_KEYS = new Map([
+    [
+        'MAGIC_DESIGN_DIR',
+        'MAGIC_WORKSPACE_DIR',
+    ],
 ]);
 
 /**
@@ -80,7 +88,7 @@ const RECHECK_ENV_KEYS = new Set([
  * @returns {boolean} False for a state-folder path that is absolute or climbs out of the project.
  */
 function isSafeRecheckValue(key, value) {
-    if (key !== 'MAGIC_DESIGN_DIR') return true;
+    if (key !== 'MAGIC_WORKSPACE_DIR') return true;
     const posix = value.replace(/\\/g, '/');
     return !path.isAbsolute(value) && !/^[A-Za-z]:/.test(posix) && !posix.split('/').includes('..');
 }
@@ -94,7 +102,8 @@ function isSafeRecheckValue(key, value) {
 function safeRecheckEnv(env) {
     const out = {};
     if (!env || typeof env !== 'object') return out;
-    for (const [key, value] of Object.entries(env)) {
+    for (const [recorded, value] of Object.entries(env)) {
+        const key = RENAMED_RECHECK_KEYS.get(recorded) || recorded;
         if (
             RECHECK_ENV_KEYS.has(key) &&
             typeof value === 'string' &&
@@ -308,7 +317,7 @@ function drain() {
  * rendering the finding as recorded (DG-9 extends: fail toward showing more,
  * never less). Spawns the L1 script directly, never through `executor.js`
  * (`executor.js` re-resolves
- * `MAGIC_DESIGN_DIR` from ambient `--workspace`/`workspace.json`, which can
+ * `MAGIC_WORKSPACE_DIR` from ambient `--workspace`/`workspace.json`, which can
  * diverge from the workspace `recheck.env` captured at record time). Forces
  * `MAGIC_DIAGNOSTICS_SUPPRESS=1` on the child so its own findings are never
  * recorded back into the sink revalidation is reading (DG-10 self-reference

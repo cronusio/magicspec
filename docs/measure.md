@@ -33,6 +33,10 @@ Each kind is scored from 0 to 100, with its deductions, its change since the las
 | **Simulate** (`simulate.md`) | Runs the product's user scenarios; `measure` scores, it runs no scenario |
 | **Ship** (`ship.md`) | `watch` probes against the last measurement |
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) the figures of `performance` are the ones the units of the set state, cited by address in the report. A finding that needs a unit changed is handed to `fix`.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

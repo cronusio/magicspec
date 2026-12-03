@@ -2443,7 +2443,7 @@ function checkDocSet(set, budget = DEFAULT_BUDGET) {
 function locateSet() {
     const projectRoot = resolveProjectRoot();
     const { designAbs } = resolveDesignRoot(projectRoot);
-    const envDir = process.env.MAGIC_DESIGN_DIR;
+    const envDir = process.env.MAGIC_WORKSPACE_DIR;
     const dir = envDir ? path.resolve(projectRoot, envDir) : designAbs;
     const name =
         path.dirname(dir) === designAbs && WORKSPACE_NAME_RE.test(path.basename(dir))

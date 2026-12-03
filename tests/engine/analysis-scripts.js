@@ -224,7 +224,7 @@ module.exports = () => {
                 encoding: 'utf8',
                 env: {
                     ...process.env,
-                    MAGIC_DESIGN_DIR: '.magicspec/main',
+                    MAGIC_WORKSPACE_DIR: '.magicspec/main',
                     MAGIC_WORKSPACE: 'main',
                 },
             },
@@ -577,6 +577,19 @@ module.exports = () => {
                 'the link table must run, not be silently absent',
             );
             assert.match(intact.output, /2\/2 linked/);
+
+            // A host with neither its instruction file nor its folder is not set up: skipped, not missing.
+            assert.match(intact.output, /GEMINI\.md: host not set up/);
+            assert.doesNotMatch(intact.output, /Missing: GEMINI\.md/);
+            // A host folder without its instruction file is a missing sibling.
+            fs.mkdirSync(path.join(tempDir, '.gemini'));
+            const unlinked = run();
+            assert.strictEqual(unlinked.failed, false, 'a missing sibling is a warning');
+            assert.match(unlinked.output, /Missing: GEMINI\.md/);
+            fs.rmSync(path.join(tempDir, '.gemini'), {
+                recursive: true,
+                force: true,
+            });
 
             // A link that leads elsewhere is drift.
             removeLink(link);

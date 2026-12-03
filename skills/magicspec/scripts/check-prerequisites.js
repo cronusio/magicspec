@@ -101,7 +101,7 @@ function warn(type, message, fix) {
         message,
     };
     if (fix) finding.remedy = fix;
-    // DG-10 recheck reference. MAGIC_DESIGN_DIR is re-read here rather than
+    // DG-10 recheck reference. MAGIC_WORKSPACE_DIR is re-read here rather than
     // closing over the module-scope `designDir` const declared below — the
     // ENGINE_INTEGRITY checks above call warn() before that line runs, and a
     // closure over it would throw a TDZ ReferenceError on this script's very
@@ -110,7 +110,7 @@ function warn(type, message, fix) {
         script: 'check-prerequisites',
         args: RECHECK_ARGS,
         env: {
-            MAGIC_DESIGN_DIR: process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME,
+            MAGIC_WORKSPACE_DIR: process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME,
         },
     };
     diagnostics.record(finding);
@@ -221,7 +221,7 @@ if (fs.existsSync(checksumsFile)) {
 // PROJECT INTEGRITY (Artifact Scan)
 // ═══════════════════════════════════════════════════════════════════════════
 
-const designDir = process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME;
+const designDir = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
 const indexPath = path.join(designDir, 'INDEX.md');
 const planPath = path.join(designDir, 'PLAN.md');
 const tasksPath = path.join(designDir, 'TASKS.md');

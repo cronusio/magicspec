@@ -2,6 +2,8 @@
 
 This document explains the system's self-improvement mechanism and metrics collection process.
 
+> **Layout:** the two-level retrospective below runs on a workspace in the 3.x layout, where `/magicspec run` takes it at the end of a phase and of the plan. On a 4.0 workspace the retrospective is `/magicspec status retro [{range}] [save]`: it renders what a range of days, dates, git references or a milestone delivered, decided, found and was held up by, and writes `RETROSPECTIVE.md` only with `save` ([Status](status.md)).
+
 ## 1. Overview
 
 The Retrospective Workflow is the "heartbeat" of Magic SDD. It analyzes usage history, task metrics, and registry health to generate actionable recommendations for improving workflows and project rules.
@@ -25,7 +27,7 @@ The engine enforces 6 mandatory invariants:
 | 3 | **Auto-Init** | Silently creates `.magicspec/` structure if missing |
 | 4 | **Actionable Output** | Recommendations must be concrete (e.g., "Add guard X", "Remove step Y") |
 | 5 | **Level Separation** | L1 (Snapshot) is silent and fast; L2 (Full) is deep and analytical |
-| 6 | **Engine Integrity (C14)** | Checksums validated and updated after any `skills/magicspec/` modification |
+| 6 | **Engine Integrity (C14)** | The engine version and checksums are updated after any change to the `magicspec` skill folder, which only the engine's own repository makes |
 
 ## 3. The Two-Level System
 
@@ -90,9 +92,9 @@ Each run saves `build-spec-graph --json` to `.magicspec/graph/snapshot.json`. Wh
 
 Retrospective output feeds back into the system:
 
-1. **Refine `skills/magicspec/` workflows**: Remove high-friction steps.
-2. **Optimize `.agents/` instructions**: Improve prompt clarity.
-3. **Evolve `.magicspec/RULES.md`**: Formalize patterns that work well into standing rules.
+1. **Evolve the project's rules** (`RULES.md`): formalize patterns that work well into standing rules with `/magicspec rule`.
+2. **Refine the specifications**: a recurring blocker or shadow logic points at the specification to revise with `/magicspec spec`.
+3. **Report engine friction**: a step of the engine that gets in the way is reported to its maintainers as a feedback note or an engine bug report; the skill folder itself is read-only in a project.
 
 ## 9. Safety & Scope
 
@@ -102,4 +104,4 @@ Retrospective output feeds back into the system:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-10-29 (v3.0.0).
+Synchronized with engine workflows on 2026-12-03 (v4.0.33).

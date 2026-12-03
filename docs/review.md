@@ -44,6 +44,10 @@ The record is `.magicspec/{workspace}/reviews/R{n}.md`. It is the one write: the
 | **Measure** (`measure.md`) | Scores the project against outside yardsticks; `review` judges a target on its own terms |
 | **Ship** (`ship.md`) | Reads the review records before a pull request |
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) a specification is a component's file under `spec/` or one unit of it, cited by its address, and the plan is `plan.md`. A recommendation names the unit it changes, and it is applied through `spec` and `plan`, never by the review itself.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

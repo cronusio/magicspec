@@ -3,7 +3,7 @@
   "finalization": {
     "enabled": true,
     "autoBump": true,
-    "autoChangelog": true,
+    "autoChangelog": false,
     "changelogPath": "CHANGELOG.md",
     "versionPath": ".magicspec/.version"
   },
@@ -28,5 +28,5 @@
       "format": "4"
     }
   },
-  "engineVersion": "4.0.28"
+  "engineVersion": "4.0.34"
 }

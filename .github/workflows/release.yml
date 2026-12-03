@@ -78,15 +78,15 @@ jobs:
 
           ## Installation
 
-          Download \`${ZIP}\` and extract into your project root:
+          Download \`${ZIP}\`, extract it outside your project and copy its \`skills/magicspec/\` folder into your host's skills folder: \`.claude/skills/\` for Claude Code, \`.agents/skills/\` for Codex and Qwen Code.
 
           \`\`\`
           your-project/
-          └── skills/
+          └── .agents/skills/
               └── magicspec/
           \`\`\`
 
-          Then run \`node skills/magicspec/scripts/executor.js init --host=<claude,codex,qwen>\` from the project root — see the install section of the README.
+          Then run \`node .agents/skills/magicspec/scripts/executor.js init --host=<claude,codex,qwen>\` from the project root, with the skills folder you chose — see the install section of the README.
 
           Full changelog: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/master/CHANGELOG.md)
           EOF

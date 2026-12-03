@@ -21,7 +21,7 @@ Set up junctions, hardlinks, and symlinks so agent-facing directories mirror the
 > [!WARNING]
 > **Never run it bare on a working checkout.** With no agent arguments the script rebuilds only the `.agents/` structure, but its cleanup phase still removes the managed links of **every** agent listed in `agents.json` — not just the ones you name — and recreates only the named ones. On Windows a bare run therefore deletes `CLAUDE.md`, `QWEN.md` and `CODEX.md` (hardlinks to `AGENTS.md`) and the `.claude/`, `.qwen/` and `.codex/` junctions and puts none of them back: an agent session running in the checkout loses its skills, commands, rules and instruction file until the script is re-run with agent names.
 >
-> To repair drift in an existing setup, name **every** agent already in use. For this repository that is `/magicspec-dev:init claude gemini qwen codex`, which restores the five names `fsutil hardlink list AGENTS.md` should show (`AGENTS.md` plus the four agent files).
+> To repair drift in an existing setup, name **every** agent already in use. For this repository that is `/magicspec-dev:init claude codex`, which restores the three names `fsutil hardlink list AGENTS.md` should show (`AGENTS.md`, `CLAUDE.md` and `CODEX.md`).
 
 Valid agent names: `claude`, `gemini`, `qwen`, `codex`
 

@@ -62,3 +62,12 @@ A change to code, or to a configuration file a program reads, passes every check
 - From: M1
 - Checked by: the stack's checkers, run locally and in continuous integration
 - Why: findings left on new code accumulate and hide the next real one
+
+## R8 — One project language
+
+Write everything in the project in English (code, comments, strings, test data, file names, specifications, plans, rules, histories and documentation) unless the owner names another language by amending this rule. Text in any other language lives only in the `.drafts/` folder or in a documentation file of its own whose name carries the language suffix (`*.{lang}.md` or `*-{lang}.md`, for example `README.ru.md`), and a request quoted from another language is quoted in translation, marked as translated.
+
+- Applies to: all
+- From: M1
+- Checked by: review
+- Why: every contributor and agent reads one language, and a translation lives beside the original instead of inside it

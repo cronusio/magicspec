@@ -541,7 +541,7 @@ module.exports = () => {
 
             // executor.js consumes --workspace and substitutes the registry
             // default when it is absent, handing the result on only as
-            // MAGIC_DESIGN_DIR — so "no flag" can mean "the default", never "all".
+            // MAGIC_WORKSPACE_DIR — so "no flag" can mean "the default", never "all".
             const byDefault = runResumeState(tempDir).stdout.trim().split('\n');
             assert.strictEqual(byDefault.length, 1, 'no flag: exactly the default workspace');
             assert.match(byDefault[0], /^▶ Resume \[alpha\]: /);

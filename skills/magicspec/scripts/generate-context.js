@@ -26,7 +26,7 @@ process.chdir(resolveProjectRoot());
 // CONFIGURATION AND PATHS
 // ═══════════════════════════════════════════════════════════════════════════
 
-const designDir = process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME;
+const designDir = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
 const changelogPath = path.join(designDir, 'CHANGELOG.md');
 const contextPath = path.join(designDir, 'CONTEXT.md');
 

@@ -17,7 +17,7 @@ Node.js 18 or newer is required (development and CI use the current LTS). Nothin
 ```bash
 git clone https://github.com/cronusio/magicspec.git
 cd magicspec
-npm test        # node --test tests/engine.js — about two minutes
+npm test        # node --test tests/engine.js — about ten minutes
 ```
 
 To work with the engine's own commands in an agent session, create the host links and projections once (the Windows script makes junctions and hardlinks, the Unix script symbolic links; pass the hosts you use):

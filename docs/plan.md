@@ -100,6 +100,15 @@ After every planning session, the engine verifies:
 - STATE.md updated; CONTEXT.md regenerated; the wiki refreshed
 - The next command was named, not started
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) the plan is `plan.md` of the workspace: milestones and a backlog instead of `PLAN.md` and its phases.
+
+- **Pre-flight**: `check-docs`. A finding another stage owns, or a set with no stack layer, ends the run naming `/magicspec spec`, with nothing written.
+- **First plan**: milestones from the components, the scope items and their priorities. The first milestone is observed by running the product, and every rule of `rules.md` gains its `From` line.
+- **Replan**: a milestone recorded as done is never edited. Each placed change gets a milestone appended at the end and named under its `Built by`.
+- `@role:planner` reviews the draft before it is written, and the stage names `/magicspec task`.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

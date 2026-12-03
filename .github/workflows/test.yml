@@ -65,7 +65,7 @@ jobs:
     needs: toolchain
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    # The floor entry is advisory until its first run is classified (l2-engine-toolchain.md §2).
+    # The floor entry is advisory until its first run is classified.
     continue-on-error: ${{ matrix.node == 18 }}
     strategy:
       fail-fast: false

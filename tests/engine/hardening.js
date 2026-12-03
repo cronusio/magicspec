@@ -127,25 +127,37 @@ module.exports = () => {
             diagnostics.revalidate([
                 planted('revalidate-fixture', {
                     MAGIC_ROOT: tempDir,
-                    MAGIC_DESIGN_DIR: '../../elsewhere',
+                    MAGIC_WORKSPACE_DIR: '../../elsewhere',
                     MAGIC_FIXTURE_WARNINGS: '[]',
                 }),
             ]);
             assert.strictEqual(revalidateFixtureCount(tempDir), 1, 'an admitted script still runs');
             const stored = diagnostics.RECHECK_ENV_KEYS;
             assert.ok(
-                !stored.has('MAGIC_ROOT') && stored.has('MAGIC_DESIGN_DIR'),
+                !stored.has('MAGIC_ROOT') && stored.has('MAGIC_WORKSPACE_DIR'),
                 'only exact names are allowed',
             );
             diagnostics.record(
                 planted('revalidate-fixture', {
                     MAGIC_ROOT: 'x',
-                    MAGIC_DESIGN_DIR: '../../elsewhere',
+                    MAGIC_WORKSPACE_DIR: '../../elsewhere',
                     MAGIC_FIXTURE_WARNINGS: '[]',
                 }),
             );
             assert.deepStrictEqual(diagnostics.read()[0].recheck.env, {
                 MAGIC_FIXTURE_WARNINGS: '[]',
+            });
+
+            // a finding recorded before the rename keeps its workspace folder under the current name
+            diagnostics.record({
+                ...planted('revalidate-fixture', {
+                    MAGIC_DESIGN_DIR: '.magicspec/ws',
+                }),
+                code: 'PLANTED_BEFORE_RENAME',
+            });
+            const renamed = diagnostics.read().find((d) => d.code === 'PLANTED_BEFORE_RENAME');
+            assert.deepStrictEqual(renamed?.recheck.env, {
+                MAGIC_WORKSPACE_DIR: '.magicspec/ws',
             });
         } finally {
             cleanup(tempDir);

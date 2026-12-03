@@ -60,13 +60,15 @@ graph TD
 | **Fix** | `fix.md` | Takes a reported defect, reproduces it, classifies it against the specifications by a closed rule, repairs it and leaves a check that fails without the repair. | [Detailed Guide](fix.md) |
 | **Simulate** | `simulate.md` | Runs the product's user-interaction scenarios live where the product can be driven and traced where it cannot, labels every result and hands each failed step to `fix`. | [Detailed Guide](simulate.md) |
 | **Goal** | `goal.md` | Pursues a goal in words, a phase or a number of tasks through the pipeline without pausing between steps, queues what needs consent and stops on a closed list of conditions. | [Detailed Guide](goal.md) |
-| **Rule** | `rule.md` | Manages the project constitution (`RULES.md`). Add/Amend/Remove project conventions. | [Detailed Guide](rule.md) |
-| **Retrospective** | `retrospective.md` | Collects metrics and generates recommendations. Level 1 (Snapshot) vs Level 2 (Full). | [Detailed Guide](retrospective.md) |
+| **Rule** | `rule.md` | Manages the project's rules (`rules.md` of a 4.0 workspace, the constitution `RULES.md` in the 3.x layout). Add/Amend/Remove project conventions. | [Detailed Guide](rule.md) |
+| **Retrospective** | `status.md` (`retro`) | Collects metrics and generates recommendations. Level 1 (Snapshot) vs Level 2 (Full). | [Detailed Guide](retrospective.md) |
 | **Analyze** | `analyze.md` | Audits project health (Ventilation); bootstraps specs from code; detects coverage gaps and drift. | [Detailed Guide](analyze.md) |
 | **Status** | `status.md` | Read-only resume briefing: position, progress, blockers, and the one next command; `retro` renders a retrospective, written only with `save`. | [Detailed Guide](status.md) |
 | **Resume** | `resume.md` | Continues what a session left unfinished: an interrupted command from its last checkpoint, a task in flight or a recorded goal; `save`, `list` and `show` keep session notes. | [Detailed Guide](resume.md) |
 | **Graph** | `analyze.md` (Graph Mode) | The graph mode of `analyze`, with `/magicspec graph` as its alias. Builds the Specification Knowledge Graph: god nodes, orphaned files, community detection, wiki export, and the artifact index (`memory-query`) that finds the sections bearing on a question, with their lines and size. | [Detailed Guide](graph.md) |
 | **Sync** | `sync.md` | Brings derived state back in line with its sources — registry counts, rule projections, the graph and wiki, progress counters, declared version anchors and registered documentation blocks — and reports what needs a judgement instead of settling it. | [Detailed Guide](sync.md) |
+| **Migrate** | `migrate.md` | Moves a 2.x project to the skill folder, or one 3.x workspace to the 4.0 document set: a dry run, one consent question, then the apply step. | [Detailed Guide](migration.md) |
+| **Help** | `help.md` | Lists the commands, explains one and offers to run it; a bare `/magicspec` opens it. | — |
 
 ## 🏗️ Architecture & Directory Structure
 
@@ -79,21 +81,20 @@ your-project/
 │   ├── workflows/          #    One body per command (spec, task, run, ...)
 │   └── scripts/            #    Initialization & health-check scripts
 └── .magicspec/             # 📦 Project State & Artifacts (Generated)
-    ├── workspace.json      #    Workspace routing config
-    ├── INDEX.md            #    Global registry (lists the workspaces)
-    ├── RULES.md            #    Global constitution (The Rules)
+    ├── workspace.json      #    Registry of workspaces ("format": "4" marks a document set)
     └── {workspace}/        #    One folder per workspace (default name: main)
-        ├── INDEX.md        #    Specification registry
-        ├── RULES.md        #    (Optional) Workspace conventions
-        ├── STATE.md        #    Live memory (session continuity)
-        ├── PLAN.md         #    The implementation roadmap
-        ├── TASKS.md        #    Task ledger, with tasks/phase-N.md workbooks
-        └── specifications/ #    Directory for all .md spec files
+        ├── product.md      #    What the product is: purpose, scope, components
+        ├── rules.md        #    How work is done on any stack
+        ├── spec/           #    The behaviour of each component
+        ├── stack/{stack}/  #    How one stack realizes it: profile, rules, bindings, tasks
+        ├── plan.md         #    Milestones and the backlog
+        ├── changes.md      #    Every change after the first version
+        └── memory/         #    Live state, decisions, the map of what was built
 ```
 
-> **Two layouts**: the tree above is the 3.x layout. A workspace can instead hold a [4.0 document set](document-set.md): small addressed units from which each task's reading is computed. Each workspace is in one layout, and an existing one is moved by `/magicspec migrate --to 4` ([Migrating](migration.md#from-3x-to-40)).
+> **Two layouts**: the tree above is the [4.0 document set](document-set.md), which `init` gives every new workspace: small addressed units from which each task's reading is computed. A workspace created by an earlier engine keeps the 3.x layout (`INDEX.md`, `RULES.md`, `STATE.md`, `PLAN.md`, `TASKS.md`, `specifications/`) until `/magicspec migrate --to 4` moves it ([Migrating](migration.md#from-3x-to-40)). Each workspace is in one layout.
 
-> **Advanced Routing**: For large mono-repos, MagicSpec supports **Magic Workspaces**. By defining a `workspace.json`, you can host multiple isolated design environments (e.g. `.magicspec/core/`, `.magicspec/web/`) that all share the same `skills/magicspec/` engine without colliding.
+> **Advanced Routing**: For large mono-repos, MagicSpec supports **Magic Workspaces**. By defining a `workspace.json`, you can host multiple isolated design environments (e.g. `.magicspec/core/`, `.magicspec/web/`) that all share the same engine without colliding.
 >
 > ```json
 > {
@@ -111,17 +112,17 @@ your-project/
 
 ## 🚀 Usage Guide
 
-Talk to your AI agent (Cursor, Windsurf, Claude, etc.) using the following natural language triggers:
+Talk to your AI agent (Claude Code, Codex, Qwen Code) using the following natural language triggers:
 
 ### 1. Authoring Specifications
 >
 > *"Analyze this idea and create a new specification."*
-The agent will run the **Specification** workflow, creating a file in `.magicspec/specifications/` and updating the `INDEX.md`.
+The agent will run the **Specification** workflow, writing the workspace's documents (`product.md`, `rules.md` and `spec/` of a document set; a file in `specifications/` and its `INDEX.md` row in the 3.x layout).
 
 ### 2. Planning Implementation
 >
 > *"Build an implementation plan for the stable specs."*
-The agent will run the **Plan** workflow, generating a phased `PLAN.md`; the **Task** workflow then decomposes the active phase into atomic units in `TASKS.md`. Each stage ends by naming the next command and how much reasoning it takes, so you can switch the model between stages.
+The agent will run the **Plan** workflow, writing the milestones to `plan.md` (`PLAN.md` in the 3.x layout); the **Task** workflow then decomposes the next milestone into atomic tasks. Each stage ends by naming the next command and how much reasoning it takes, so you can switch the model between stages.
 
 ### 3. Executing Tasks
 >
@@ -145,9 +146,9 @@ MagicSpec includes built-in "Pre-flight" checks:
 
 - **Consistency Check**: Before planning, the engine verifies that specifications match the actual file structure and project configuration. **After updating the engine, it is highly recommended to run the `/magicspec analyze` command to ensure full synchronization.**
 - **Engine Integrity**: All core logic files are validated against their stored hashes before execution.
-- **Quarantine Cascade (C12)**: Implementation tasks are automatically halted if their conceptual foundation (L1 Spec) is no longer stable.
-- **Session Isolation (Phase Gates - C17)**: To prevent context bleed-over and hallucinations, major workflow transitions enforce a **Hard Stop**. You must physically open a "New Chat" in your IDE to proceed between Spec → Plan → Task → Run. Simply telling the AI to "forget" does not reliably clear its memory.
-- **Agent Memory (STATE.md)**: A live project state digest read first in every session. Tracks position, decisions, blockers, and constraints. Checkpointed automatically after every workflow: when a workflow reports `checkpoint saved`, ending the session loses nothing. Work left in flight (a task marked `In Progress`) is reported in one line at the start of the next session, with the dead ends already recorded against it.
+- **Quarantine Cascade (C12, 3.x layout)**: Implementation tasks are automatically halted if their conceptual foundation (L1 Spec) is no longer stable.
+- **One Stage per Command**: Spec → Plan → Task → Run runs one stage per command; each stage writes what the next needs and names it without starting it, so you can open a new chat or switch the model between stages and lose nothing. `/magicspec goal` runs the stages without pausing.
+- **Agent Memory (`memory/state.md`, `STATE.md` in the 3.x layout)**: A live project state digest read first in every session. Tracks position, decisions, blockers, and constraints. Checkpointed automatically after every workflow: when a workflow reports `checkpoint saved`, ending the session loses nothing. Work left in flight (a task marked `In Progress`) is reported in one line at the start of the next session, with the dead ends already recorded against it.
 - **Task Verification**: No task is marked complete without a confirmed completion checklist.
 
 ## 🔍 Self-Improving Engine (Retrospective)

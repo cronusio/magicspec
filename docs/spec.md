@@ -148,9 +148,9 @@ If `VERSION_DRIFT` is detected on the target spec, the engine **HALTs** before w
 
 If a Layer 1 spec drops status (e.g., Stable → RFC), all dependent Layer 2 specs are automatically quarantined and their tasks blocked.
 
-### 6.4 Session Isolation (Phase Gates — C17)
+### 6.4 One Stage per Command
 
-The transition from Specification to Planning is protected by a **Hard Stop**. You must physically open a **New Chat** before running `/magicspec plan` to prevent context bleed-over. Specification ends by naming `/magicspec plan` and how much reasoning it takes; it does not start it.
+Specification ends by naming `/magicspec plan` and how much reasoning it takes; it does not start it. What it decided is written to the workspace, so you may open a new chat or switch the model before running `/magicspec plan`. `/magicspec goal` runs the stages without pausing.
 
 ### 6.5 T4 Rule Capture with Tier Routing
 
@@ -169,6 +169,15 @@ If the update halts first (version drift, cross-workspace parity, or a missing f
 - **Delta Edits**: Large specs updated surgically to minimize context overhead.
 - **Structural Refactor**: When merging or splitting specs, the agent performs a Refactoring Sweep updating all T-IDs in `TASKS.md`.
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) there is no registry, no Layer 1 and Layer 2 and no status lifecycle; each document is written from its template in `templates/set/`.
+
+- **First version** (no `product.md` yet): the neutral layer (`product.md`, `rules.md`, one `spec/{key}.md` per component), then a review by a reader of another stack until no concept of one technology is left in it, then the stack layer (`stack/{stack}/`: profile, stack rules, pinned libraries, one `bind/{key}.md` per component) once the stack is named.
+- **Every later input** is a change in `changes.md`, never an edit in place: it is recorded `open` (or `satisfied` when the units already say it), then placed: the units are edited at a new revision, and the text of the built revision is kept beside them until the change is built.
+- A premise only you can confirm is an `- Assumption:` line on its unit; a question left open is an `- Open:` line.
+- `check-docs` runs after each layer and each step, and `@role:spec-critic` reviews what was written. The stage ends by naming `/magicspec plan`, or `/magicspec spec` with what is still missing.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

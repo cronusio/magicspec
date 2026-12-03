@@ -1164,7 +1164,7 @@ function executeRunCliPatch(values, parsed, opts) {
     // the bare workspace name that executor.js validates. Absent → ambient env.
     // Relative design directories are relative to the project root, wherever the caller stands.
     process.chdir(resolveProjectRoot());
-    const workspaceArg = values['--workspace'] || process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME;
+    const workspaceArg = values['--workspace'] || process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
     const wsDir = registeredWorkspaceDir(workspaceArg);
     const write = isDocSetWorkspace(wsDir) ? updateDocSet : updateState;
     try {

@@ -90,6 +90,29 @@ function gitOk(args) {
     }
 }
 
+/**
+ * Where to watch the release workflow: the Actions page of origin when origin is a GitHub
+ * repository, otherwise the GitHub CLI command that lists the run.
+ *
+ * @returns {string} A web address or a command.
+ */
+function releaseRunHint() {
+    let remote = '';
+    try {
+        remote = git([
+            'remote',
+            'get-url',
+            'origin',
+        ]);
+    } catch {
+        /* no origin: the command below still works where gh knows the repository */
+    }
+    const repo = /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/.exec(remote)?.[1];
+    return repo
+        ? `https://github.com/${repo}/actions/workflows/release.yml`
+        : 'gh run list --workflow release.yml --limit 1';
+}
+
 // ───────────────────────────────────────────────────────────────────────────
 // The Test Run of the Pushed Commit
 // ───────────────────────────────────────────────────────────────────────────
@@ -391,7 +414,7 @@ try {
         git([
             'commit',
             '-m',
-            `chore: release ${tagName}`,
+            `chore(release): ${tagName}`,
         ]);
     } else {
         log('Working tree clean. No new changes to commit.');
@@ -464,4 +487,4 @@ try {
 }
 
 success(`${tagName} release initiated successfully!`);
-log('Verify the build at: https://github.com/cronusio/magicspec/actions');
+log(`Verify the build: ${releaseRunHint()}`);

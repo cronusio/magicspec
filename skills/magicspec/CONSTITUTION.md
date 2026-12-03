@@ -76,7 +76,8 @@ The Specification Knowledge Graph is managed by `/magicspec graph`.
 - If `.magicspec/graph/wiki/index.md` exists, navigate it instead of raw spec files for
   structure. The graph and the wiki hold no specification text: a question that
   names a mechanic ("what covers Z", "where is P defined") is answered by searching
-  `.magicspec/{workspace}/specifications/` for it and reading the matching section.
+  `.magicspec/{workspace}/specifications/` (`spec/` on 4.0) for it and reading the
+  matching section.
 - After creating or modifying any file in `.magicspec/` during this session, run
   `node scripts/executor.js export-wiki` to refresh the graph.
 

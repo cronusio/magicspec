@@ -8,7 +8,7 @@ Silent pre-flight check for `.magicspec/` setup. Auto-called by Step 0 of all wo
 2. **Engine Integrity**: HALT if `check-prerequisites --json` returns integrity warnings (Checksums / Ghost Registry).
 3. **Silent Default**: Run autonomously. Report only brief status or fatal failure.
 4. **Non-Overwriting**: Skip existing files. Never mutate user state.
-5. **Versioning (C14)**: If this skill folder is modified → `node scripts/executor.js update-engine-meta`. Initial `RULES.md` carries the version of `templates/rules.md`.
+5. **Versioning (C14)**: If this skill folder is modified → `node scripts/executor.js update-engine-meta`.
 
 ## Workflow: Setup & Verification
 
@@ -44,34 +44,31 @@ Run `node scripts/executor.js check-prerequisites --json --workspace={active-wor
 
 #### 2. Init
 
-Run `node scripts/executor.js init`. Provisions the global registry (`.magicspec/INDEX.md`, `.magicspec/RULES.md`, `.magicspec/workspace.json`) and the workspace subtree (`{workspace}/INDEX.md`, `specifications/`, `tasks/`, `archives/tasks/`).
+Run `node scripts/executor.js init`. It creates the registry of workspaces (`.magicspec/workspace.json`, from `templates/workspace.json`), which registers the first workspace, `main`, in the 4.0 document set format (`"format": "4"`), and that workspace's live state, `.magicspec/main/memory/state.md` — the one file the workspace holds until the first `/magicspec spec` writes its documents. It creates no global registry, no global constitution and no context file. With `--host` it also writes each named host's always-on rule and skill link, and in a git repository it installs the pre-commit hook.
 
-`STATE.md` is **not** created here. It is bootstrapped lazily by `update-state.js`, from `templates/state.md`, the first time a mutating workflow runs its post-command state update — that step already owns template instantiation (placeholder substitution, default field values), and duplicating it here would be two code paths doing one job. Nothing downstream assumes `STATE.md` exists immediately after `init`.
+`STATE.md` is **not** created here. On a workspace still in the 3.x layout it is bootstrapped lazily by `update-state.js`, from `templates/state.md`, the first time a mutating workflow runs its post-command state update — that step already owns template instantiation (placeholder substitution, default field values), and duplicating it here would be two code paths doing one job. Nothing downstream assumes `STATE.md` exists immediately after `init`.
 
 #### 3. Verify
 
-Ensure the artifacts listed in Step 2 exist. HALT on failure. `STATE.md` is not among them — its absence directly after `init` is the expected state, not a failure.
+Ensure the artifacts listed in Step 2 exist: `.magicspec/workspace.json` and the live state of the default workspace. HALT on failure. `STATE.md` is not among them — its absence directly after `init` is the expected state, not a failure.
 
 #### 4. Hint
 
-If `package.json`, `pyproject.toml`, `src/`, or `lib/` detected AND `INDEX.md` is empty/new → suggest *"Analyze project"*. **Suppress this hint when `init` runs as a sub-step of an execution workflow (`/magicspec run`)**: per `run.md` and `CONSTITUTION.md` §5, `/magicspec analyze` is never named as a next step in the run context.
+If `package.json`, `pyproject.toml`, `src/`, or `lib/` detected AND the workspace holds no specification yet (no unit under `spec/` of a document set, an empty or missing `INDEX.md` of a 3.x workspace) → suggest *"Analyze project"*. **Suppress this hint when `init` runs as a sub-step of an execution workflow (`/magicspec run`)**: per `run.md` and `CONSTITUTION.md` §5, `/magicspec analyze` is never named as a next step in the run context.
 
 ### Structure Created
 
-`init` provisions a per-workspace layout, never a flat root. The first run also creates the global aggregate registry alongside the default workspace directory.
+`init` provisions a per-workspace layout, never a flat root: the registry of workspaces and the folder of the default workspace, in the 4.0 document set format.
 
 ```plaintext
 .magicspec/
-├── INDEX.md            (Global aggregate registry — lists workspaces)
-├── RULES.md            (Global constitution — universal conventions)
-├── workspace.json      (Workspace config registry)
+├── workspace.json      (Registry of workspaces — the first one registered with "format": "4")
 └── {workspace}/        (Per-workspace artifacts; default name: main)
-    ├── INDEX.md        (Workspace-local spec registry)
-    ├── STATE.md        (Live memory — created on the first mutating command, not by init)
-    ├── specifications/
-    ├── tasks/
-    └── archives/tasks/
+    └── memory/
+        └── state.md    (Live state — "- Next: none" until the first spec writes the set)
 ```
+
+The rest of the document set is written by the stages: the first `/magicspec spec` writes `product.md`, `rules.md`, `spec/` and, once the stack is named, `stack/{stack}/`; `/magicspec plan` writes `plan.md` and `/magicspec task` the tasks under `stack/{stack}/tasks/`.
 
 > **WI-10 (Workspace Intent Routing)**: every claim this file makes about what `init` produces — the diagram, the Steps narrative, and the Completion Checklist — is authoritative, and any deviation is a release blocker. A claim about *when* an artifact appears is bound exactly as a claim about *whether* it appears: an agent deciding what to verify after `init` acts on both. New projects always bootstrap into `.magicspec/{default}/`, never directly under `.magicspec/`. Additional workspaces are added via `create-workspace` (below), not by re-running `init`.
 
@@ -83,7 +80,7 @@ For projects that already have `.magicspec/`:
 node scripts/executor.js create-workspace --name={name} [--description="..."] [--default]
 ```
 
-Per Workspace Intent Routing WI-6 the script atomically: (1) validates `{name}` against the workspace name regex; (2) adds an entry under `workspace.json#workspaces.{name}`; (3) provisions `.magicspec/{name}/` with the standard subtree above; (4) leaves `default` unchanged unless `--default` is passed.
+Per Workspace Intent Routing WI-6 the script atomically: (1) validates `{name}` against the workspace name regex; (2) provisions `.magicspec/{name}/` with only its live state, as `init` writes it; (3) adds an entry under `workspace.json#workspaces.{name}` in the document set format; (4) leaves `default` unchanged unless `--default` is passed. When a step fails, the earlier ones are undone.
 
 `/magicspec spec` invokes this automatically when `context.md` Step 0 emits `create:{name}` (per WI-2 signal classes). Manual invocation is reserved for users who prefer to author the workspace config explicitly before authoring specs.
 
@@ -91,9 +88,8 @@ Per Workspace Intent Routing WI-6 the script atomically: (1) validates `{name}` 
 
 ```
 Init Checklist
-  ☐ .magicspec/ structure, registry, and workspace.json validated
+  ☐ .magicspec/workspace.json present and valid
   ☐ Engine integrity verified (no checksum mismatch)
-  ☐ RULES.md & INDEX.md headers present
-  ☐ Workspace subtree provisioned (specifications/, tasks/, archives/tasks/)
+  ☐ Default workspace provisioned (memory/state.md)
   ☐ Existing codebase check performed; analyzer suggested if applicable
 ```

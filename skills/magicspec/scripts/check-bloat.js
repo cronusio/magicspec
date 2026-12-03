@@ -34,7 +34,7 @@ const { isDocSetWorkspace } = require('./lib/doc-set-state');
  * its cost is its size, not its line count.
  *
  * Environment:
- *   MAGIC_DESIGN_DIR   Set by executor.js; determines the active workspace dir.
+ *   MAGIC_WORKSPACE_DIR   Set by executor.js; determines the active workspace dir.
  *
  * Flags:
  *   --json   Emit JSON instead of human-readable text.
@@ -305,7 +305,7 @@ function scanDocuments(wsDir, globalDir, designDir, issues, limits) {
 function main() {
     const opts = parseArgs();
     const projectRoot = resolveProjectRoot();
-    const designDir = process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME;
+    const designDir = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
     const wsDir = path.resolve(projectRoot, designDir);
 
     const issues = [];

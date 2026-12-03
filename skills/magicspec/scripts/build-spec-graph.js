@@ -41,7 +41,7 @@ const { docSetGraph } = require('./lib/doc-set-graph');
 // the state folder) and prints one line, so an agent reads only the part it needs.
 //
 // Environment:
-//   MAGIC_DESIGN_DIR — workspace design directory (default: .magicspec)
+//   MAGIC_WORKSPACE_DIR — workspace design directory (default: .magicspec)
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CONFIGURATION & ARGUMENTS
@@ -58,7 +58,7 @@ const htmlFlag = htmlIdx !== -1;
 const htmlPath =
     htmlFlag && args[htmlIdx + 1] && !args[htmlIdx + 1].startsWith('--') ? args[htmlIdx + 1] : null;
 
-/** When true, per-file extraction cache is bypassed (see l2-spec-graph-memory §4.1). */
+/** When true, per-file extraction cache is bypassed. */
 const noCacheFlag = args.includes('--no-cache');
 
 const rootDir = resolveProjectRoot();

@@ -21,7 +21,6 @@ env/
 venv/
 ENV/
 build/
-dist/
 *.egg-info/
 .hatch/
 uv.lock
@@ -70,8 +69,6 @@ copilot-instructions.md
 .*/rules/
 !.agents/rules/
 .agents/rules/magic*.md
-.agents/rules/MAGIC.md
-
 
 # Dev-only state cache (sync-docs.js)
 .cache/

@@ -125,9 +125,9 @@ Tasks are organized into Execution Tracks (Track A, Track B, etc.):
 - **STATE.md Update**: After the write-back, STATE.md is updated with the phase and next action.
 - **Context Regeneration**: `CONTEXT.md` is regenerated after every ledger write.
 
-## 9. Session Isolation (Phase Gates — C17)
+## 9. One Stage per Command
 
-The transition from Task Decomposition to Execution is protected by a **Hard Stop**. You must physically open a **New Chat** before running `/magicspec run` to ensure the agent reads the generated tasks as the sole source of truth. Each stage ends by naming the next command and how much reasoning it takes, so the new chat may also use a different model.
+Task decomposition ends by naming `/magicspec run` and how much reasoning it takes; it does not start it. The tasks are written to the workspace and are the run's only source of truth, so you may open a new chat or switch the model before running `/magicspec run`. `/magicspec goal` runs the stages without pausing.
 
 ## 10. Task Completion Checklist
 
@@ -143,6 +143,15 @@ After every task session, the engine verifies:
 - STATE.md updated; CONTEXT.md regenerated
 - The next command was named, not started
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) the tasks of a milestone are one file, `stack/{stack}/tasks/M{n}.md`, instead of `TASKS.md` and the phase workbooks.
+
+- **Select**: every milestone that builds a placed change, every milestone a replan extended, and the next milestone of the highest priority whose `Needs` are done.
+- **Write**: every binding unit of the milestone is built by exactly one task. A task names its tests under `Creates` and states each observation with its expected result under `Done when`.
+- **Pack**: `pack {task}` computes what the builder of each task will read. A task over the budget is split, and a task whose pack holds an `- Open:` question is reported not ready.
+- The stage names `/magicspec run` while a task is ready, otherwise `/magicspec spec` for the open question.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

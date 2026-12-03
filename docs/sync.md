@@ -86,6 +86,10 @@ A version written in several places, and a block of documentation copied from an
 
 The maintenance command of the same name runs this pass as its project-state step and adds the steps only that repository has: the engine metadata, the version anchor in the README, the link check and the documentation sync. See [development.md](development.md).
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) the derived state is the `Next` line of `memory/state.md`, which the `state` area recomputes, and the checker's report: each finding is listed with the command of the stage that owns it. The workspace's row of the global registry holds the number of its component files under `spec/`. The map is written by `mark-built` alone and is not recomputed here.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

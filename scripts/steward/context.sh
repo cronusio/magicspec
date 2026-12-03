@@ -68,7 +68,7 @@ detect_ecosystem() {
 		name=magicspec used=yes paths=".magicspec"
 		[ -f "$top/skills/magicspec/SKILL.md" ] && available=yes
 	elif [ -d "$top/.design" ]; then
-		# The earlier MagicSpec layout (before 4.0), kept for repositories that still use it.
+		# The 2.x MagicSpec layout (before the skill folder), kept for repositories that still use it.
 		name=magic-spec used=yes paths=".design"
 		[ -d "$top/.magic" ] && available=yes
 	elif [ -d "$top/.specify" ]; then

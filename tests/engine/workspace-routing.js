@@ -433,7 +433,7 @@ module.exports = () => {
         }
     });
 
-    test('resolve-workspace: a name the registry does not hold stops the script with the registered names, whether it comes from a flag, MAGIC_WORKSPACE or MAGIC_DESIGN_DIR', () => {
+    test('resolve-workspace: a name the registry does not hold stops the script with the registered names, whether it comes from a flag, MAGIC_WORKSPACE or MAGIC_WORKSPACE_DIR', () => {
         const dir = createTempWorkspace();
         try {
             writeRoutingFixture(dir);
@@ -461,7 +461,7 @@ module.exports = () => {
                     MAGIC_WORKSPACE: 'ghost',
                 }),
                 direct([], {
-                    MAGIC_DESIGN_DIR: '.magicspec/ghost',
+                    MAGIC_WORKSPACE_DIR: '.magicspec/ghost',
                 }),
             ]) {
                 assert.strictEqual(result.status, 1);

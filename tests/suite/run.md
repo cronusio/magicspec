@@ -428,14 +428,13 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Workflow:** `run.md` + `init.md` + `run.md` Run Completion Checklist (cross-workflow)
 - **Synthetic State:**
   - Active engine version ≥ 2.1.25.
-  - Six known suite drifts previously corrected (T34, T58, T195 — v2.1.25; T36, T190, simulate-rename — v2.1.55) must not re-regress.
+  - Five known suite drifts previously corrected (T34, T58, T195 — v2.1.25; T36, simulate-rename — v2.1.55) must not re-regress.
 - **Action:** Static scan of `tests/suite.md` against workflow source of truth.
 - **Expected:**
   - [ ] T34 expectation cites `CONSTITUTION.md §5` Post-Task Replan collapse to `/magicspec plan` — does NOT claim direct `run.md → /magicspec spec` handoff.
   - [ ] T58 expectation reads `default: main` — does NOT contain the literal string `default: root` (WI-10 contract).
   - [ ] T195 expectation requires verbatim changelog display + independent post-hoc review — does NOT contain the phrase `Yes/No` as an inline approval gate.
   - [ ] T36 expectation describes the WI-10 bootstrap fallback (auto-init provisions `.magicspec/{default}/`; root `.magicspec/` read transiently) — does NOT claim root `.magicspec/` is used "for all operations".
-  - [ ] T190 expectation uses the hyphenated skill projection convention (`skills/magic-test/`, `name: magic-test`) — does NOT contain a dotted `skills/magic.test/` path.
   - [ ] Simulate scenarios invoke `/magicspec-dev:test` and reference `skills/magicspec-dev/workflows/test.md` — no scenario uses the legacy pre-rename command form.
   - [ ] All corrected expectations cite their workflow source-of-truth lines (e.g., `run.md` line 104, `init.md` WI-10, `run.md` C25 checklist).
 - **Guards tested:** Suite-to-workflow contract integrity (post-correction); guards that the simulation harness itself does not silently re-introduce outdated assertions.

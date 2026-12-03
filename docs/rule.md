@@ -117,6 +117,14 @@ Rules are captured via multiple triggers:
 - **Document History**: Every change logged in the Document History table.
 - **Engine Meta**: Modification to engine logic triggers C14 version bump.
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) a workspace rule is a unit `R{n}` of the workspace's `rules.md`, and a convention of one stack is a unit `S{n}` of `stack/{stack}/rules.md`. The global `.magicspec/RULES.md` is used as before when the project has one; without it, a rule meant for every workspace is written into the `rules.md` of each 4.0 workspace.
+
+- A new rule has no `From` line: the plan stage writes it.
+- After the first version, adding, amending or removing a rule is also a change in `changes.md`. An amendment raises the unit's revision, and a removal marks it `Withdrawn`; no address is ever reused.
+- Admission, the guards, the constitutional review and the one confirmation of a removal apply as in the 3.x layout. The set's files carry no version and no Document History.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

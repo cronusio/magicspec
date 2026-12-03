@@ -100,6 +100,13 @@ The next step is `/magicspec fix` while any scenario still records a failed or i
 - `Last run` written for every scenario that ran; nothing else edited
 - Report printed; next command named, not started
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) scenarios are written from the scope items of `product.md` and the `Accept` lines of the units, cite them by address under `Verifies`, and name the milestone that writes them on a `**Milestone:** M{n}` line.
+
+- An expected outcome is judged against what a unit states; an expectation no unit states is a specification gap.
+- Each failed or inconclusive step is handed to `fix`. The coverage report lists, by address, the scope items and the requirements that no scenario verifies.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

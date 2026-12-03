@@ -88,6 +88,14 @@ Next: /magicspec run — standard reasoning
 - Each repair a task with its `Verify` line; no repair `Done` without a check that fails without it
 - Report printed; next command named, not started
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) a repair is a change of kind `fix` in `changes.md`, built by its milestone. This stage writes no product code and no task.
+
+- The triage reads the units of the set. A unit that states the broken behaviour makes it an implementation defect, silent units a specification gap, and a unit that prescribes the reported behaviour a specification defect.
+- The change records its source and its reproduction under `Evidence` and ends `placed`. A report the units and the code already answer is `satisfied` and repairs nothing.
+- The regression check is the `Observe` of the task that builds the change; `plan`, `task` and `run` do the rest.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

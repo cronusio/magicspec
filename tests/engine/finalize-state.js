@@ -91,46 +91,46 @@ module.exports = () => {
         }
     });
 
-    test('finalize.js resolveWorkspaceDir: an explicit --workspace or MAGIC_WORKSPACE always outranks MAGIC_DESIGN_DIR (workspace-scoping defect)', () => {
+    test('finalize.js resolveWorkspaceDir: an explicit --workspace or MAGIC_WORKSPACE always outranks MAGIC_WORKSPACE_DIR (workspace-scoping defect)', () => {
         const tempDir = createTempWorkspace();
         try {
             const { finalize } = requireFinalizeWorkspace(tempDir);
             const designAbs = path.join(tempDir, '.magicspec');
-            const savedDesignDir = process.env.MAGIC_DESIGN_DIR;
+            const savedDesignDir = process.env.MAGIC_WORKSPACE_DIR;
             const savedWorkspaceEnv = process.env.MAGIC_WORKSPACE;
             try {
-                // A stale MAGIC_DESIGN_DIR naming a different workspace must never
+                // A stale MAGIC_WORKSPACE_DIR naming a different workspace must never
                 // win over an explicit --workspace flag.
-                process.env.MAGIC_DESIGN_DIR = '.magicspec/other';
+                process.env.MAGIC_WORKSPACE_DIR = '.magicspec/other';
                 delete process.env.MAGIC_WORKSPACE;
                 assert.strictEqual(
                     finalize.resolveWorkspaceDir('engine', 'engine', designAbs),
                     path.join(designAbs, 'engine'),
-                    'an explicit --workspace must win over a disagreeing MAGIC_DESIGN_DIR',
+                    'an explicit --workspace must win over a disagreeing MAGIC_WORKSPACE_DIR',
                 );
 
                 // Same precedence for MAGIC_WORKSPACE (no CLI flag, but the env
-                // var that named `workspace` still outranks MAGIC_DESIGN_DIR).
+                // var that named `workspace` still outranks MAGIC_WORKSPACE_DIR).
                 process.env.MAGIC_WORKSPACE = 'engine';
                 assert.strictEqual(
                     finalize.resolveWorkspaceDir(null, 'engine', designAbs),
                     path.join(designAbs, 'engine'),
-                    'MAGIC_WORKSPACE must win over a disagreeing MAGIC_DESIGN_DIR',
+                    'MAGIC_WORKSPACE must win over a disagreeing MAGIC_WORKSPACE_DIR',
                 );
 
                 // Legitimate case: neither a flag nor MAGIC_WORKSPACE was given,
-                // so MAGIC_DESIGN_DIR was itself the signal resolveWorkspace()
+                // so MAGIC_WORKSPACE_DIR was itself the signal resolveWorkspace()
                 // used to name `workspace` — it is trusted as the literal directory.
                 delete process.env.MAGIC_WORKSPACE;
-                process.env.MAGIC_DESIGN_DIR = '.magicspec/engine';
+                process.env.MAGIC_WORKSPACE_DIR = '.magicspec/engine';
                 assert.strictEqual(
                     finalize.resolveWorkspaceDir(null, 'engine', designAbs),
                     path.resolve(tempDir, '.magicspec/engine'),
-                    'MAGIC_DESIGN_DIR is authoritative only when it is the sole naming signal',
+                    'MAGIC_WORKSPACE_DIR is authoritative only when it is the sole naming signal',
                 );
             } finally {
-                if (savedDesignDir === undefined) delete process.env.MAGIC_DESIGN_DIR;
-                else process.env.MAGIC_DESIGN_DIR = savedDesignDir;
+                if (savedDesignDir === undefined) delete process.env.MAGIC_WORKSPACE_DIR;
+                else process.env.MAGIC_WORKSPACE_DIR = savedDesignDir;
                 if (savedWorkspaceEnv === undefined) delete process.env.MAGIC_WORKSPACE;
                 else process.env.MAGIC_WORKSPACE = savedWorkspaceEnv;
             }
@@ -139,7 +139,7 @@ module.exports = () => {
         }
     });
 
-    test('finalize.js does not let a stale MAGIC_DESIGN_DIR redirect STATE.md away from an explicit --workspace (workspace-scoping defect)', () => {
+    test('finalize.js does not let a stale MAGIC_WORKSPACE_DIR redirect STATE.md away from an explicit --workspace (workspace-scoping defect)', () => {
         const tempDir = createTempWorkspace(true);
         try {
             const { wsDir, finalizePath } = createFinalizeFixture(tempDir, {
@@ -151,7 +151,7 @@ module.exports = () => {
             );
 
             // A second, unrelated workspace with its own STATE.md — never named
-            // by this invocation's --workspace, only by a stale MAGIC_DESIGN_DIR
+            // by this invocation's --workspace, only by a stale MAGIC_WORKSPACE_DIR
             // left in the environment (e.g. from an earlier command in the same
             // shell/session targeting a different workspace).
             const otherWsDir = makeWorkspace(tempDir, 'other');
@@ -187,7 +187,7 @@ module.exports = () => {
                 encoding: 'utf8',
                 env: {
                     ...process.env,
-                    MAGIC_DESIGN_DIR: '.magicspec/other',
+                    MAGIC_WORKSPACE_DIR: '.magicspec/other',
                 },
             });
 
@@ -204,7 +204,7 @@ module.exports = () => {
             assert.match(
                 out,
                 /\.magicspec[\\/]main[\\/]STATE\.md/,
-                'STATE.md update must target the main workspace explicitly, not one named by MAGIC_DESIGN_DIR',
+                'STATE.md update must target the main workspace explicitly, not one named by MAGIC_WORKSPACE_DIR',
             );
             const mainStatePath = path.join(wsDir, 'STATE.md');
             assert.ok(
@@ -226,7 +226,7 @@ module.exports = () => {
             assert.strictEqual(
                 fs.readFileSync(otherStatePath, 'utf8'),
                 sentinel,
-                'the unrelated workspace named only by a stale MAGIC_DESIGN_DIR must be left byte-for-byte untouched',
+                'the unrelated workspace named only by a stale MAGIC_WORKSPACE_DIR must be left byte-for-byte untouched',
             );
         } finally {
             cleanup(tempDir);

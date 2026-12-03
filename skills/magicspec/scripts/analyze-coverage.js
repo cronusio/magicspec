@@ -36,7 +36,7 @@ const { setCoverage } = require('./lib/doc-set-coverage');
 
 const args = process.argv.slice(2);
 const jsonOutput = args.includes('--json');
-const designDir = process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME;
+const designDir = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
 const workspaceScope =
     readOptionValue(args, '--scope') || process.env.MAGIC_WORKSPACE_SCOPE || null;
 

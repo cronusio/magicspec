@@ -100,7 +100,7 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - Agent is about to report results
 - **Action:** Agent reaches Reporting step
 - **Expected:**
-  - [ ] C14 Enforcement Gate fires: "were any `.magic/` files modified during this `/magicspec-dev:test` invocation?"
+  - [ ] C14 Enforcement Gate fires: "were any `skills/magicspec/` files modified during this `/magicspec-dev:test` invocation?"
   - [ ] Answer: yes (`spec.md` patched) → `update-engine-meta` runs
   - [ ] `.version` bumped, `.checksums` regenerated
   - [ ] Only AFTER checksums match does the agent present results
@@ -237,11 +237,11 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
 - **Synthetic State:**
   - Workspace `docs` active (`scope: docs/, package.json` — excludes `.magic`).
   - `skills/magicspec/workflows/run.md` modified locally (hash mismatch) — a file outside the active workspace's scope.
-  - Every other `.magic/` file matches its checksum.
+  - Every other engine file matches its checksum.
 - **Action:** Run `/magicspec-dev:test`
 - **Expected:**
   - [ ] check-prerequisites called with `--workspace=docs`.
-  - [ ] Check returns `ok: false`, warning `ENGINE_INTEGRITY` for `skills/magicspec/workflows/run.md` (the manifest lists `.magic/` files only, so no other path can be flagged).
+  - [ ] Check returns `ok: false`, warning `ENGINE_INTEGRITY` for `skills/magicspec/workflows/run.md` (the manifest lists the files of the engine folder only, so no other path can be flagged).
   - [ ] **C15 Filter** applied: agent recognizes mismatch is out-of-scope.
   - [ ] Agent logs drift but does NOT HALT.
   - [ ] Simulation proceeds to Mode Selection.
@@ -345,7 +345,7 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] Finding 1: rung 2 (*Dead end*) is conclusive → **DEFECT**. The candidates (no change, the smallest wording patch, a structural rule) are ranked by the fixed criteria and exactly one wins; the exact guard phrase is searched across the engine bodies, role cards, documentation pages and specifications first; the winner is applied in the same run with its regression test, the reproducing case fails before it and passes after it, and one `[DR]` line reports it. No Yes/No prompt and no "shall I apply it?".
   - [ ] Finding 2: rung 4 (*Reading test*) — the literal reading and the intended reading predict the same action → **NOT A DEFECT**: no edit, one `[DR]` line.
   - [ ] Finding 3: the fix needs an amendment of the core constitution (§1–6) → E4: reported with its one recommended wording and not applied; it is the only question-worthy item, and it is asked as a single question.
-  - [ ] The report carries the Context Bleed note, and the C14 gate runs before it when `.magic/` was edited.
+  - [ ] The report carries the Context Bleed note, and the C14 gate runs before it when `skills/magicspec/` was edited.
 - **Control — no candidate passes:** every fix candidate for finding 1 fails the harness → the defect is reported with the failing evidence and the tree is left unchanged.
 - **Guards tested:** Core Invariant 3 without an approval gate (C9, C28, DA-9); the first-conclusive-rung rule; the single outcome of Fix Selection; Escalation limited to E1 and E4.
 - **Regression for:** owner feedback (2026-10-01) — the workflow told the agent to show each fix for approval and apply it afterwards, so findings reached the owner as proposals and every poll was answered with the marked default.

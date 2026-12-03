@@ -34,6 +34,10 @@ Only pages: every fact is checked against the code before it is written, and a p
 | **Goal** (`goal.md`) | Hands a named document, or a breaking change with no migration guide, to `docs` |
 | **Ship** (`ship.md`) | Carries the pages out; owns `CHANGELOG.md` |
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) the features are read from the units of the set. A page never cites a unit by its address or a file of the set.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

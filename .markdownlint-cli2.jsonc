@@ -4,7 +4,6 @@
     "LICENSE",
     "CHANGELOG.md",
     "node_modules/**",
-    "docs/generated/**",
     "skills/magicspec/templates/changelog.md"
   ],
   "config": {

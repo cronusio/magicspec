@@ -680,7 +680,7 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
   - `workspace.json` registers `engine` (default) and `docs`; `MAGIC_WORKSPACE` is unset. `/magicspec plan docs` has just written the `docs` plan.
 - **Action A:** the agent runs the Finalization Protocol.
 - **Expected A:**
-  - [ ] The command is `finalize --workflow=plan --workspace=docs`: `executor.js` consumes the flag and exports `MAGIC_DESIGN_DIR=.magicspec/docs`, so `finalize.js` judges significance against the `docs` whitelist and writes the `docs` `STATE.md`.
+  - [ ] The command is `finalize --workflow=plan --workspace=docs`: `executor.js` consumes the flag and exports `MAGIC_WORKSPACE_DIR=.magicspec/docs`, so `finalize.js` judges significance against the `docs` whitelist and writes the `docs` `STATE.md`.
   - [ ] The `engine` workspace's `STATE.md` is untouched; a bare command would have finalized `engine` and reported "No significant changes" for the `docs` plan.
 - **Synthetic State (Test B — static scan):** shipped text.
 - **Action B:** list every `executor.js finalize` command in `skills/magicspec/workflows/*.md`, `CONSTITUTION.md` and `references/rules/*.md`.

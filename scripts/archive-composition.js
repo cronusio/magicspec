@@ -12,7 +12,7 @@ const { ENGINE_DIR, repoRoot } = require('./engine-path');
 //
 // What the release archive holds is decided here and nowhere else: the builder reads
 // the list this prints, and the smoke step checks the finished archive against the
-// same rule, so the two cannot disagree (l2-skill-distribution.md §5.5).
+// same rule, so the two cannot disagree.
 //
 //   node scripts/archive-composition.js list
 //       prints the repository-relative files that go into the archive, one per line.

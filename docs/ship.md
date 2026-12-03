@@ -35,6 +35,10 @@ Consent is asked only before publishing and deploying; naming a stage is the req
 | **Measure** (`measure.md`) | `watch` compares with the last measurement |
 | **Docs** (`docs.md`) | Release notes and migration guides; `CHANGELOG.md` belongs to `ship release` |
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) `memory/state.md` takes the place of `STATE.md`, and the open tasks `pr` warns of are the tasks of the milestones that it does not record as done, named by address. A commit message or a pull request may name an address; the changelog and the product files may not.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

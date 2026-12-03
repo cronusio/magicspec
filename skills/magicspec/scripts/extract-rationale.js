@@ -32,7 +32,7 @@ const jsonOutput = args.includes('--json');
 
 const scopeOverride = readOptionValue(args, '--scope');
 
-const designDir = process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME;
+const designDir = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
 
 // ───────────────────────────────────────────────────────────────────────────
 // Constants

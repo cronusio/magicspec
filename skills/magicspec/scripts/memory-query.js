@@ -405,8 +405,8 @@ function parseRequest(argv, env = process.env) {
         ([
             'argument',
             'environment',
-        ].includes(env.MAGIC_WORKSPACE_SOURCE) && env.MAGIC_DESIGN_DIR
-            ? path.basename(env.MAGIC_DESIGN_DIR)
+        ].includes(env.MAGIC_WORKSPACE_SOURCE) && env.MAGIC_WORKSPACE_DIR
+            ? path.basename(env.MAGIC_WORKSPACE_DIR)
             : undefined);
     return {
         json: flags['--json'] === true,

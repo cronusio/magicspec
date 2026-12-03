@@ -168,7 +168,7 @@ For a diff the second line is `Passes: security {s}, correctness {c}, scope {p},
 
 Taken when the resolved workspace's entry in `workspace.json` carries `"format": "4"`; the notes below refine the steps above, and every other section of this body applies unchanged. On any other workspace this section is skipped.
 
-A specification is a document of the set: a component's file under `spec/` or one unit of it, cited by its address, and the plan is the set's `PLAN.md`. The lenses judge them as above, and a recommendation names the unit it changes by address. A set has no registry and no `STATE.md`: `memory/state.md` takes the place of `STATE.md`, and the record is written to `reviews/` of the workspace folder as above. Recommendations are applied through the 4.0 route of `spec` and `plan`, never by this stage.
+A specification is a document of the set: a component's file under `spec/` or one unit of it, cited by its address, and the plan is the set's `plan.md`. The lenses judge them as above, and a recommendation names the unit it changes by address. A set has no registry and no `STATE.md`: `memory/state.md` takes the place of `STATE.md`, and the record is written to `reviews/` of the workspace folder as above. Recommendations are applied through the 4.0 route of `spec` and `plan`, never by this stage.
 
 ## Finalization Protocol (Mandatory)
 

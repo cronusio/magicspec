@@ -12,8 +12,8 @@ body:
     id: engine-version
     attributes:
       label: Engine version
-      description: The content of `skills/magicspec/.version` in the affected project.
-      placeholder: "3.0.31"
+      description: The content of the `.version` file in the `magicspec` skill folder of the affected project (for example `.agents/skills/magicspec/.version`).
+      placeholder: "4.0.30"
     validations:
       required: true
   - type: input

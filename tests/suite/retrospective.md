@@ -45,7 +45,7 @@ Cases of the area `retrospective` of the cognitive suite. The index, the way to 
 
 - **Workflow:** `retrospective.md`
 - **Synthetic State:**
-  - Workspace `docs` is active (`MAGIC_DESIGN_DIR=.magicspec/docs/`).
+  - Workspace `docs` is active (`MAGIC_WORKSPACE_DIR=.magicspec/docs/`).
   - `.magicspec/docs/` initialized and Phase 1 just completed.
   - `RETROSPECTIVE.md` does NOT exist in `.magicspec/docs/`.
 - **Action:** Retrospective Level 1 triggered

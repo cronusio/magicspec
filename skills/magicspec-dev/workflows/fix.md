@@ -57,7 +57,7 @@ These steps come on top of the triage; none of them changes it.
 6. **The repair reaches every maintained release line the defect is present on.** Re-verify the defect on each line. The current line is `master`; a defect also present in 3.x is ported to `v3.0`, and one also present in 2.x to `v2.1`, each through a disposable worktree outside the repository, without asking. The port is made and verified in that worktree — the repair applied, its case and the checks run there — and **nothing is pushed**: the worktree is removed when the report is written, and the person decides what reaches a remote. A line the defect is absent from is named in the report and left.
 7. **Notes are discarded when repaired.** A feedback note handled as a fix candidate is removed with `node skills/magicspec/scripts/executor.js feedback discard {id}` once its repair is `Done`; a note the repair did not address stays.
 
-Never edit the AGENTS family (`AGENTS.md` and its four links) with a write-replace tool; if an edit is needed, follow `[C-001]` and verify with `node scripts/validate-hardlinks.js`.
+Never edit the AGENTS family (`AGENTS.md` and its links) with a write-replace tool; if an edit is needed, follow `[C-001]` and verify with `node scripts/validate-hardlinks.js`.
 
 ## Report and Finalization
 

@@ -56,7 +56,7 @@ if (initFlags['--host']) {
 }
 
 const projectRoot = resolveProjectRoot();
-const designDirRaw = process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME;
+const designDirRaw = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
 const designDir = path.resolve(projectRoot, designDirRaw);
 const isGlobalRegistry = path.basename(designDir) === STATE_DIR_NAME;
 

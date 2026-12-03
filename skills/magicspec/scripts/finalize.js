@@ -132,7 +132,7 @@ function parseArgs() {
 
     const workspace = values['--workspace'] || null;
     // Reaches `path.join(designAbs, workspace)` on direct invocation (no
-    // MAGIC_DESIGN_DIR), so it must satisfy the same guard executor.js applies.
+    // MAGIC_WORKSPACE_DIR), so it must satisfy the same guard executor.js applies.
     if (workspace && !WORKSPACE_NAME_RE.test(workspace)) {
         console.error(`❌ Invalid workspace name '${workspace}'. Must match ${WORKSPACE_NAME_RE}.`);
         process.exit(1);
@@ -162,7 +162,7 @@ function resolveWorkspace(cliWorkspace) {
     if (cliWorkspace) return cliWorkspace;
     if (process.env.MAGIC_WORKSPACE) return process.env.MAGIC_WORKSPACE;
 
-    const envDir = process.env.MAGIC_DESIGN_DIR;
+    const envDir = process.env.MAGIC_WORKSPACE_DIR;
     if (envDir && envDir !== STATE_DIR_NAME) return path.basename(envDir);
 
     const workspaceJson = statePath(projectRoot, 'workspace.json');
@@ -865,9 +865,9 @@ function reconcileStatus(plan, current) {
 /**
  * Resolves the workspace's design directory, honoring the exact precedence
  * {@link resolveWorkspace} already used to name `workspace`: an explicit
- * `--workspace` flag or `MAGIC_WORKSPACE` always outranks `MAGIC_DESIGN_DIR`.
+ * `--workspace` flag or `MAGIC_WORKSPACE` always outranks `MAGIC_WORKSPACE_DIR`.
  *
- * `MAGIC_DESIGN_DIR` is trusted as the literal directory only in the one case
+ * `MAGIC_WORKSPACE_DIR` is trusted as the literal directory only in the one case
  * where it was itself the signal that produced `workspace` (no flag, no
  * `MAGIC_WORKSPACE`) — the case where a custom design root legitimately
  * doesn't sit at `.magicspec/{workspace}`. In every other case it may be left
@@ -881,7 +881,7 @@ function reconcileStatus(plan, current) {
  * @returns {string} Absolute path to the workspace's design directory.
  */
 function resolveWorkspaceDir(cliWorkspace, workspace, designAbs) {
-    const envDir = process.env.MAGIC_DESIGN_DIR;
+    const envDir = process.env.MAGIC_WORKSPACE_DIR;
     const envNamedThisWorkspace = !cliWorkspace && !process.env.MAGIC_WORKSPACE && envDir;
     return envNamedThisWorkspace
         ? path.resolve(projectRoot, envDir)
@@ -1798,7 +1798,7 @@ function reportSkippedArchive(count) {
     });
 }
 
-// Exported for the regression harness (l2-test-suite §finalize coverage).
+// Exported for the regression harness.
 // computeNextAction carries the SC-2.1 plan-state logic and is unit-tested
 // in isolation; main() is the CLI entrypoint.
 module.exports = {

@@ -1231,13 +1231,13 @@ function compilePathSet(entries) {
 
 /**
  * Resolves the root .magicspec/ directory that contains workspace.json.
- * If MAGIC_DESIGN_DIR points to a workspace subdirectory, walks up one level.
+ * If MAGIC_WORKSPACE_DIR points to a workspace subdirectory, walks up one level.
  *
  * @param {string} rootDir - Project root (process.cwd()).
  * @returns {{designDir: string, designAbs: string}}
  */
 function resolveDesignRoot(rootDir) {
-    const envDir = process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME;
+    const envDir = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
     const candidate = path.resolve(rootDir, envDir);
     if (fs.existsSync(path.join(candidate, 'workspace.json'))) {
         return {

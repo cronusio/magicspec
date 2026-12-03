@@ -39,7 +39,7 @@ const { isDocSetWorkspace, nothingWritten } = require('./lib/doc-set-state');
  *               (exits 0 even when candidates are found, only prints a notice).
  *
  * Environment:
- *   MAGIC_DESIGN_DIR   Set by executor.js; determines the active workspace dir.
+ *   MAGIC_WORKSPACE_DIR   Set by executor.js; determines the active workspace dir.
  *   MAGIC_DRY_RUN=1    Alternative dry-run activation.
  */
 
@@ -168,7 +168,7 @@ function main() {
     if (opts.dryRun) process.env.MAGIC_DRY_RUN = '1';
 
     const projectRoot = resolveProjectRoot();
-    const designDir = process.env.MAGIC_DESIGN_DIR || STATE_DIR_NAME;
+    const designDir = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
     const wsDir = path.resolve(projectRoot, designDir);
 
     const stop = nothingToArchive(wsDir, opts.check);

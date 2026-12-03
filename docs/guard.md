@@ -28,6 +28,10 @@ The guard is written into the workspace's live memory (`STATE.md`) and nothing e
 | **Run** and **Fix** (`run.md`, `fix.md`) | `--scope {path}` limits one invocation; `guard freeze` limits the session |
 | **Ship** (`ship.md`) | Its stages obey `careful` like any other command |
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) the guard is kept in `memory/state.md` as the lines `- Guard: careful` and `- Guard: freeze {path}`, after the last `Open` line; `off` removes them.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

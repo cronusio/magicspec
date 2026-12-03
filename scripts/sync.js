@@ -18,8 +18,8 @@ const { enginePath } = require('./engine-path');
  *                                (engine scripts/ — also used by user hook)
  *   2. sync-manifests         — propagates version into anchored README markers
  *                                (scripts/)
- *   3. validate-hardlinks     — ensures CLAUDE/GEMINI/QWEN/CODEX share
- *                                AGENTS.md inode (non-fatal by default;
+ *   3. validate-hardlinks     — ensures the instruction file of each host
+ *                                set up here shares the AGENTS.md inode (non-fatal by default;
  *                                use --strict-links to fail on missing)
  *                                (scripts/)
  *   4. sync (the shipped pass) — brings the derived state of the project

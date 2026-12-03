@@ -198,7 +198,7 @@ module.exports = () => {
                                 cwd: dir,
                                 encoding: 'utf8',
                                 env: routingEnv({
-                                    MAGIC_DESIGN_DIR: `.magicspec/${workspace}`,
+                                    MAGIC_WORKSPACE_DIR: `.magicspec/${workspace}`,
                                 }),
                             },
                         );
@@ -340,7 +340,7 @@ module.exports = () => {
         }
     });
 
-    test('every engine script that reads MAGIC_DESIGN_DIR is classified, and every one that writes into a workspace folder makes the registered-folder check', () => {
+    test('every engine script that reads MAGIC_WORKSPACE_DIR is classified, and every one that writes into a workspace folder makes the registered-folder check', () => {
         const writers = [
             'archive-phases.js',
             'finalize.js',
@@ -382,7 +382,7 @@ module.exports = () => {
                     walk(path.join(folder, entry.name), path.join(prefix, entry.name));
                 else if (entry.name.endsWith('.js')) {
                     const text = fs.readFileSync(path.join(folder, entry.name), 'utf8');
-                    if (text.includes('MAGIC_DESIGN_DIR'))
+                    if (text.includes('MAGIC_WORKSPACE_DIR'))
                         found.push(path.join(prefix, entry.name));
                 }
             }
@@ -392,7 +392,7 @@ module.exports = () => {
         assert.deepStrictEqual(
             unclassified,
             [],
-            `classify the script(s) that read MAGIC_DESIGN_DIR: ${unclassified.join(', ')}`,
+            `classify the script(s) that read MAGIC_WORKSPACE_DIR: ${unclassified.join(', ')}`,
         );
         const vanished = [
             ...classified,
@@ -400,7 +400,7 @@ module.exports = () => {
         assert.deepStrictEqual(
             vanished,
             [],
-            `scripts listed here no longer read MAGIC_DESIGN_DIR: ${vanished.join(', ')}`,
+            `scripts listed here no longer read MAGIC_WORKSPACE_DIR: ${vanished.join(', ')}`,
         );
         for (const file of writers) {
             assert.ok(

@@ -38,7 +38,20 @@ if (scriptName === 'executor') {
 const scriptPath = path.join(__dirname, `${scriptName}.js`);
 
 if (!fs.existsSync(scriptPath)) {
-    console.error(`Dev script not found: scripts/${scriptName}.js`);
+    // The engine's bodies write `node scripts/executor.js <command>` relative to the skill folder;
+    // run from this repository's root, that path reaches this wrapper instead.
+    const engineScript = path.join(
+        __dirname,
+        '..',
+        'skills',
+        'magicspec',
+        'scripts',
+        `${scriptName}.js`,
+    );
+    const hint = fs.existsSync(engineScript)
+        ? ` It is an engine command: node skills/magicspec/scripts/executor.js ${scriptName}`
+        : '';
+    console.error(`Dev script not found: scripts/${scriptName}.js.${hint}`);
     process.exit(1);
 }
 

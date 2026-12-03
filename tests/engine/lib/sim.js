@@ -532,8 +532,8 @@ const runScript = (
         ...process.env,
     };
     delete env.MAGIC_ROOT;
-    if (designDir) env.MAGIC_DESIGN_DIR = designDir;
-    else delete env.MAGIC_DESIGN_DIR;
+    if (designDir) env.MAGIC_WORKSPACE_DIR = designDir;
+    else delete env.MAGIC_WORKSPACE_DIR;
     return spawnSync(
         process.execPath,
         [
@@ -1015,7 +1015,7 @@ const routingEnv = (extra = {}) => {
     for (const key of [
         'MAGIC_WORKSPACE',
         'MAGIC_WORKSPACE_SOURCE',
-        'MAGIC_DESIGN_DIR',
+        'MAGIC_WORKSPACE_DIR',
         'MAGIC_ROOT',
     ]) {
         delete env[key];

@@ -1,6 +1,6 @@
 # Forward Gate: the 4.0 Document Set
 
-The record of the run that gates the release of the 4.0 document set ([l1-sdd-document-set.md](../specifications/l1-sdd-document-set.md) C-3; [l2-sdd-document-set-engine.md](../specifications/l2-sdd-document-set-engine.md) §5.6 step 2). It is a run record, not a scenario file: it holds no scenario and no step line, and the scenario readers ignore it. The detail (prompts, inputs, every agent's report, the built code and the evaluation) is kept in the documentation lab's run folder, `D:\Projects\src\github.com\cronusio\sdd-lab\runs\run-25-state\`, not in this repository.
+The record of the run that gates the release of the 4.0 document set ([l1-sdd-document-set.md](../archives/3x/specifications/l1-sdd-document-set.md) C-3; [l2-sdd-document-set-engine.md](../archives/3x/specifications/l2-sdd-document-set-engine.md) §5.6 step 2). It is a run record, not a scenario file: it holds no scenario and no step line, and the scenario readers ignore it. The detail (prompts, inputs, every agent's report, the built code and the evaluation) is kept in the documentation lab's run folder, `D:\Projects\src\github.com\cronusio\sdd-lab\runs\run-25-state\`, not in this repository.
 
 ## The run
 

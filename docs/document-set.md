@@ -15,7 +15,7 @@ A workspace can keep its design in one of two layouts. The 3.x layout holds spec
 ```plaintext
 .magicspec/
 ├── workspace.json               # the workspaces; "format": "4" marks a document set
-├── INDEX.md                     # one row per workspace
+├── INDEX.md                     # one row per workspace; only while a workspace is still on 3.x
 └── {workspace}/
     ├── product.md               # purpose, scope, glossary, components, decisions, external needs
     ├── rules.md                 # how work is done on any stack
@@ -66,6 +66,8 @@ The other commands work on the same files:
 | `migrate --to 4` | moves a 3.x workspace to this layout ([Migrating](migration.md#from-3x-to-40)) |
 
 ## Starting a workspace on 4.0
+
+A new project needs no step of its own: `init` registers its first workspace, `main`, in this format, and `create-workspace --name={name}` does the same for another. To register one by hand:
 
 1. Add the workspace to `.magicspec/workspace.json` with the format set. Its folder needs nothing in it yet:
 

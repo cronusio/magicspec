@@ -57,7 +57,7 @@ module.exports = () => {
                 encoding: 'utf8',
                 env: {
                     ...process.env,
-                    MAGIC_DESIGN_DIR: '.magicspec/ws',
+                    MAGIC_WORKSPACE_DIR: '.magicspec/ws',
                 },
             },
         );
@@ -225,7 +225,7 @@ module.exports = () => {
                         encoding: 'utf8',
                         env: {
                             ...process.env,
-                            MAGIC_DESIGN_DIR: '.magicspec/ws',
+                            MAGIC_WORKSPACE_DIR: '.magicspec/ws',
                         },
                     },
                 );
@@ -597,7 +597,7 @@ module.exports = () => {
                     encoding: 'utf8',
                     env: {
                         ...process.env,
-                        MAGIC_DESIGN_DIR: '.magicspec/docs',
+                        MAGIC_WORKSPACE_DIR: '.magicspec/docs',
                     },
                 }),
             );
@@ -864,7 +864,7 @@ module.exports = () => {
                         encoding: 'utf8',
                         env: {
                             ...process.env,
-                            MAGIC_DESIGN_DIR: '.magicspec/docs',
+                            MAGIC_WORKSPACE_DIR: '.magicspec/docs',
                         },
                     }),
                 )

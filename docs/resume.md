@@ -52,6 +52,10 @@ Session notes are kept on request: `/magicspec resume save ["{note}"]` saves the
 | **Run** (`run.md`) | A task left in flight is resumed by running it |
 | **Goal** (`goal.md`) | A recorded goal is resumed by continuing it |
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) the task in flight is the `- Now:` line of `memory/state.md` and a recorded goal is `memory/goal.md`. An interrupted command is continued by its own 4.0 route; with nothing recorded, the next step is the `- Next:` line.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

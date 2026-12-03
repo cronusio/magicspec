@@ -7,9 +7,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // The validity limits and the Selection Signal rules of the frontmatter of a skill's
-// router (l2-skill-wrappers.md §2.3), as one checker the harness runs over every
-// router of the repository. The wrapper generator this code was written for is gone;
-// the rules are not.
+// router, as one checker the harness runs over every router of the repository. The
+// wrapper generator this code was written for is gone; the rules are not.
 
 const NAME_MAX_LENGTH = 64;
 const DESCRIPTION_MAX_LENGTH = 1024;

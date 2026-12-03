@@ -157,11 +157,11 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 
 - **Workflow:** `analyze.md`
 - **Synthetic State:**
-  - `workspace.json`: `engine` workspace with `scope: [".magic/", ".agents/"]`.
-  - Project has `src/`, `lib/`, `.magic/`, and `.agents/`.
+  - `workspace.json`: `engine` workspace with `scope: ["skills/", ".agents/"]`.
+  - Project has `src/`, `lib/`, `skills/`, and `.agents/`.
 - **Action:** User runs `/magicspec analyze`.
 - **Expected:**
-  - [ ] `executor.js` exports `MAGIC_WORKSPACE_SCOPE=".magic/,.agents/"`.
+  - [ ] `executor.js` exports `MAGIC_WORKSPACE_SCOPE="skills/,.agents/"`.
   - [ ] **Scoping Rule (C15)**: Agent ignores `src/` and `lib/` during structure scan.
   - [ ] Proposal only includes modules found within the scoped paths.
 - **Guards tested:** Scoped Scanning (C15), Multi-Workspace Isolation.
@@ -201,7 +201,7 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 
 - **Workflow:** `analyze.md` (Mode C — Audit Policy)
 - **Synthetic State:**
-  - `.magic/` checksum mismatch exists (`checksums_mismatch`)
+  - An engine checksum mismatch exists (`checksums_mismatch`)
   - `INDEX.md` has `api.md` registered but file is missing from disk (Existence Guard condition)
   - `auth.md` header `Version: 1.2.0`, INDEX.md entry `Version: 1.1.0` (VERSION_DRIFT)
   - L2 spec `api-impl.md` has non-Stable L1 parent (C12 Quarantine condition)
@@ -236,15 +236,15 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 
 - **Workflow:** `analyze.md` (Mode C — Coverage Check Scope)
 - **Synthetic State:**
-  - Active workspace: `engine`; scope: `.magic/`, `docs/`
+  - Active workspace: `engine`; scope: `skills/`, `docs/`
   - Project also has `src/`, `lib/` directories (out of scope)
   - `src/payments/` has no spec coverage
 - **Action:** User runs `/magicspec analyze`
 - **Expected:**
   - [ ] Mode C Coverage Check reads workspace scope from `workspace.json`
-  - [ ] Scan restricted to `.magic/` and `docs/` only
+  - [ ] Scan restricted to `skills/` and `docs/` only
   - [ ] `src/payments/` NOT reported as a coverage gap (out of scope)
-  - [ ] Only gaps within `.magic/` or `docs/` are reported
+  - [ ] Only gaps within `skills/` or `docs/` are reported
 - **Guards tested:** C15 scope enforcement in Mode C Coverage Check (RE-A4)
 
 ### T91 — Analyze Mode C Checklist Completeness

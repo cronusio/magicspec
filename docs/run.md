@@ -133,13 +133,13 @@ If a task encounters ambiguous instructions or missing details, the agent marks 
 ### Plan Completion
 
 - **Retro L2**: Auto-run Level 2 (Full) retrospective.
-- **Changelog L2**: Present compiled release entry. **Only manual step: Yes/No approval.**
-- **Version Bump**: Bump `skills/magicspec/.version` and release-facing documentation per changelog (Major/Minor/Patch).
+- **Changelog L2**: Compile and write the release entry, then display it verbatim. You review it afterwards; there is no inline Yes/No prompt.
+- **Version Bump**: Bump the project's own release version file (`package.json`, `pyproject.toml`, `Cargo.toml` or the like) per the changelog (Major/Minor/Patch). The engine's `.version` is never touched.
 - **Finalize**: Regenerate `CONTEXT.md`.
 
-## 7. Session Isolation (Phase Gates — C17)
+## 7. One Stage per Command
 
-Major transitions within or out of the Run Workflow are protected by a **Hard Stop**. You must physically open a **New Chat** before starting a new phase or returning to Specification/Planning to eliminate context bleed-over. Because state is checkpointed after every workflow, a new chat loses nothing: if work was left in flight, the next session opens with a one-line resume report.
+The run ends by naming the next command and how much reasoning it takes; it does not start it. Because state is checkpointed after every workflow, you may open a new chat or switch the model before the next phase or before returning to specification or planning, and lose nothing: if work was left in flight, the next session opens with a one-line resume report. `/magicspec goal` runs the stages without pausing.
 
 ## 8. Run Completion Checklist
 
@@ -154,6 +154,16 @@ After every execution cycle, the engine verifies:
 - Blockers: all Blocked tasks have notes explaining handoff
 - Conclusion: Retro L1/L2 run, Changelog L1/L2 written, manifests bumped, CONTEXT.md updated
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) `memory/state.md` takes the place of `STATE.md`; the ledger, the phase workbooks, the specification-status guards and phase archival are 3.x only.
+
+- **Pre-flight**: `check-docs`. A set with findings is not handed to a builder.
+- **Select**: the task you name, otherwise the `- Now:` task an earlier session left, otherwise the next ready task (not done, its `After` tasks done, highest priority first).
+- **Build**: the builder receives the pack of the task and reads nothing else of the documents. The task is done only when every `Observe` of its `Done when` holds.
+- **Record**: `- Done: {task} — {outcome}` in `memory/state.md`, decisions in `memory/decisions.md`. A task that cannot be done is an `- Open:` line that ends with the command that resolves it.
+- **Milestone end**: when every `must` and `should` task is done and the milestone's `Observed by` holds, `mark-built` records it, adds the new components to `memory/map.md` and sets its changes `built`.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

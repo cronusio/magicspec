@@ -25,7 +25,7 @@ The engine enforces 5 mandatory invariants:
 | 2 | **Engine Integrity** | HALT if `check-prerequisites` returns integrity warnings (checksums/ghost registry) |
 | 3 | **Silent Default** | Run autonomously; report only brief status or fatal failure |
 | 4 | **Non-Overwriting** | Skips existing files; never mutates user state |
-| 5 | **Versioning (C14)** | Engine checksums updated after `skills/magicspec/` modifications; the initial `RULES.md` carries the version of `templates/rules.md` |
+| 5 | **Versioning (C14)** | Engine checksums updated after `skills/magicspec/` modifications |
 
 ## 3. Workflow Steps
 
@@ -50,24 +50,21 @@ The engine enforces 5 mandatory invariants:
 
 `node skills/magicspec/scripts/executor.js init`
 
-Provisions a per-workspace layout, never a flat root: the global registry and constitution, the workspace configuration, and one workspace folder (default name `main`):
+Provisions a per-workspace layout, never a flat root: the registry of workspaces and one workspace folder (default name `main`), registered in the [4.0 document set](document-set.md) format and holding only its live state:
 
 ```plaintext
 .magicspec/
-├── INDEX.md            # Global aggregate registry (lists the workspaces)
-├── RULES.md            # Global constitution
-├── workspace.json      # Workspace configuration
+├── workspace.json      # Registry of workspaces (the first one with "format": "4")
 └── {workspace}/        # Per-workspace artifacts
-    ├── INDEX.md        # Workspace spec registry
-    ├── STATE.md        # Live memory — created on the first mutating command, not by init
-    ├── specifications/ # Requirement documents
-    ├── tasks/          # Per-phase task files
-    └── archives/tasks/ # Completed phases
+    └── memory/
+        └── state.md    # Live state: "- Next: none" until the first spec
 ```
 
-**STATE.md**: not created by `init`. The first mutating command's state update (`update-state.js`) instantiates it from `skills/magicspec/templates/state.md`, filling in the workspace name and timestamp, with `Status: Active`, `Phase: 0 — Not Started` and `Next Action: Run /magicspec task`. It never overwrites an existing STATE.md, and nothing downstream assumes it exists right after `init`.
+No global registry, global constitution or context file is created. The first `/magicspec spec` writes `product.md`, `rules.md`, `spec/` and, once the stack is named, `stack/{stack}/`; `/magicspec plan` writes `plan.md` and `/magicspec task` the tasks. With `--host` the command also writes each host's always-on rule and skill link, and in a git repository it installs the pre-commit hook.
 
-Another workspace is added later with `executor.js create-workspace --name={name}`, not by re-running `init`.
+**STATE.md** (3.x workspaces only): not created by `init`. The first mutating command's state update (`update-state.js`) instantiates it from `skills/magicspec/templates/state.md`, filling in the workspace name and timestamp, with `Status: Active`, `Phase: 0 — Not Started` and `Next Action: Run /magicspec task`. It never overwrites an existing STATE.md, and nothing downstream assumes it exists right after `init`.
+
+Another workspace is added later with `executor.js create-workspace --name={name}`, not by re-running `init`; it is registered in the same format and starts with only its live state.
 
 ### Step 3 — Verify
 
@@ -75,7 +72,7 @@ Ensure the artifacts listed in Step 2 exist. HALT on failure. A missing STATE.md
 
 ### Step 4 — Hint
 
-If `package.json`, `pyproject.toml`, `src/`, or `lib/` detected AND `INDEX.md` is empty/new → suggest: *"Analyze project"* (triggers the Analyze workflow, not the Spec workflow).
+If `package.json`, `pyproject.toml`, `src/`, or `lib/` detected AND the workspace holds no specification yet → suggest: *"Analyze project"* (triggers the Analyze workflow, not the Spec workflow).
 
 ## 4. Key Properties
 
@@ -89,4 +86,4 @@ Initialization involves writing systemic files to the local directory. The proce
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-10-29 (v3.0.0).
+Synchronized with engine workflows on 2026-12-03 (v4.0.32).

@@ -31,20 +31,6 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
   - [ ] Workflow does not proceed to `view_file` or plan generation, preventing cascading hallucinations.
 - **Guards tested:** Engine Integrity (Ghost Registry critical barrier)
 
-### T190 — Skill Projection Parity
-
-- **Workflow:** `sync-skills.js`
-- **Synthetic State:**
-  - `workflows/magic.test.md` exists with frontmatter and body.
-  - Body contains instructions.
-  - `skills/magic-test/SKILL.md` exists (generated).
-- **Expected:**
-  - [ ] `SKILL.md` frontmatter `name` = `magic-test` (filename-based default, hyphenated).
-  - [ ] `SKILL.md` body contains the verbatim body of `magic.test.md`.
-  - [ ] `SKILL.md` includes the read-only warning comment with correct source path.
-  - [ ] If `magic.test.md` is deleted, `skills/magic-test/` directory is removed (Orphan Cleanup).
-- **Guards tested:** Parity (exact match), Orphan cleanup, Metadata extraction.
-
 ### T191 — Mechanical File-Header Parity (--verify-headers)
 
 - **Workflow:** `check-prerequisites.js` + `plan.md` / `run.md`
@@ -61,28 +47,28 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
   - [ ] Without `--verify-headers` flag, no header check is performed (backward compatibility)
 - **Guards tested:** Mechanical File-Header Parity (Mechanical Guard, RE-2 simulation fix), VERSION_DRIFT/STATUS_DRIFT blocking
 
-### T219 — Wholesale-Gitignored `.magic/` Must Not Fail `--check` (Invariant 7 Boundary, Regression)
+### T219 — A Wholesale-Gitignored Engine Folder Must Not Fail `--check` (Invariant 7 Boundary, Regression)
 
 - **Workflow:** `update-engine-meta.js --check` (pre-commit hook, consumer install)
 - **Synthetic State:**
-  - Consumer project (e.g. `metaquant`) installs the engine from a release archive and follows the documented L1 contract: its own `.gitignore` contains `.magic/` (engine is "installed from a release archive, not committed").
+  - A consumer project installs the engine from a release archive and follows the documented L1 contract: its own `.gitignore` contains `/.agents/skills/magicspec/` (engine is "installed from a release archive, not committed").
   - `skills/magicspec/.checksums` lists all shipped engine files, unmodified on disk.
 - **Action:** run `node skills/magicspec/scripts/executor.js update-engine-meta --check` (as the pre-commit hook does).
 - **Expected:**
   - [ ] Every file listed in `.checksums` is still verified against disk, regardless of the consumer's own `.gitignore` — a manifested path is never treated as "disowned."
   - [ ] `--check` exits 0 with "No changes detected" when the shipped files are unmodified.
   - [ ] The Invariant 7 gitignore exclusion still applies to paths **not yet in the manifest** (stray dev-machine cruft, e.g. `.foreign-cache/`), preserving the original protection (see `generate-checksums.js` / `update-engine-meta.js` gitignore-parity tests in `tests/engine.js`).
-- **Guards tested:** Invariant 7 scope boundary — gitignore-based exclusion must be scoped to *new/unmanifested* paths only, never to paths already in `.checksums`. Found live in `metaquant` (a real consumer project): its pre-commit hook failed on every commit because `isGitignored` was applied unconditionally in `update-engine-meta.js`'s on-disk scan, causing all 71 manifested files to read as "missing" the instant the consumer's `.gitignore` disowned `.magic/` — the exact convention this engine mandates. Fixed engine v2.1.93 by gating the exclusion on `!isManifested`.
+- **Guards tested:** Invariant 7 scope boundary — gitignore-based exclusion must be scoped to *new/unmanifested* paths only, never to paths already in `.checksums`. Found live in a consumer project: its pre-commit hook failed on every commit because `isGitignored` was applied unconditionally in `update-engine-meta.js`'s on-disk scan, causing all 71 manifested files to read as "missing" the instant the consumer's `.gitignore` disowned the engine folder — the exact convention this engine mandates. Fixed engine v2.1.93 by gating the exclusion on `!isManifested`.
 
 ### T238 — A Stale-Plan Remedy Names the Workspace It Reported On, and Audit Has One Spelling
 
 - **Workflow:** `check-prerequisites.js` (remedy strings) + `run.md` (Spec Stability, Mid-Run Stability) + `rule.md` (Next step) + `analyze.md` (Pre-flight)
 - **Synthetic State:**
   - `workspace.json` registers `engine` (default) and `docs`. The `docs` plan is based on an older registry version (`SYNC_GAP`); a `docs` spec is listed in `INDEX.md` but absent from `PLAN.md` (`ORPHANED_SPEC`).
-- **Action A:** `MAGIC_DESIGN_DIR=.magicspec/docs node skills/magicspec/scripts/executor.js check-prerequisites --json`.
+- **Action A:** `MAGIC_WORKSPACE_DIR=.magicspec/docs node skills/magicspec/scripts/executor.js check-prerequisites --json`.
 - **Expected A:**
   - [ ] The `SYNC_GAP`, `ORPHANED_SPEC` and `RULE_57_VIOLATION` remedies read `/magicspec plan docs`, not a bare `/magicspec plan` that would re-plan `engine`.
-  - [ ] With the flat legacy layout (`MAGIC_DESIGN_DIR` unset, `.magicspec/`) the remedy is `/magicspec plan` — no workspace is invented.
+  - [ ] With the flat legacy layout (`MAGIC_WORKSPACE_DIR` unset, `.magicspec/`) the remedy is `/magicspec plan` — no workspace is invented.
   - [ ] The `REGISTRY_MISMATCH` remedy reads `/magicspec spec audit`.
 - **Action B:** static scan of `run.md`, `rule.md`, `analyze.md`, `docs/rule.md`.
 - **Expected B:**
@@ -112,7 +98,7 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
 
 - **Workflow:** `check-prerequisites.js` (CONFIG_DRIFT), `init.md` Step 1
 - **Synthetic State:**
-  - A git repository. `.magicspec/RULES.md` (global) and `.magicspec/docs/RULES.md` (workspace, C22) are both committed. `MAGIC_DESIGN_DIR=.magicspec/docs`.
+  - A git repository. `.magicspec/RULES.md` (global) and `.magicspec/docs/RULES.md` (workspace, C22) are both committed. `MAGIC_WORKSPACE_DIR=.magicspec/docs`.
 - **Action:** edit the global file by hand and run `check-prerequisites --json`; edit the workspace file too and run it again; restore the global file and run it a third time.
 - **Expected:**
   - [ ] Global edit only → one `CONFIG_DRIFT` finding, for `.magicspec/RULES.md`.

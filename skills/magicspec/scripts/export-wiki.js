@@ -46,7 +46,7 @@ const {
 //   node skills/magicspec/scripts/executor.js export-wiki --out <wiki-dir>
 //
 // Environment:
-//   MAGIC_DESIGN_DIR — workspace design directory (default: .magicspec)
+//   MAGIC_WORKSPACE_DIR — workspace design directory (default: .magicspec)
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CONFIGURATION

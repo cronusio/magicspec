@@ -69,7 +69,7 @@ Cases of the area `init` of the cognitive suite. The index, the way to run it an
 - **Test B — Empty project (no code):**
   - **Synthetic State:**
     - `.magicspec/` does NOT exist
-    - Project root has only `.magic/` (freshly installed magicspec, no user code)
+    - Project root has only `.agents/skills/magicspec/` (freshly installed magicspec, no user code)
   - **Action:** Any workflow triggers init
   - **Expected:**
     - [ ] Init runs: `.magicspec/` created with all 6 artifacts

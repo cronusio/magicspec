@@ -46,7 +46,7 @@ const { readInvocation, ownerOf } = require('./lib/invocation');
  *
  * By default one workspace is read: the one the executor resolved (its
  * `--workspace` flag, or the registry default), which reaches this script as
- * `MAGIC_DESIGN_DIR` — the executor consumes `--workspace` itself and does not
+ * `MAGIC_WORKSPACE_DIR` — the executor consumes `--workspace` itself and does not
  * forward it, so "flag omitted" and "flag defaulted" look identical from here.
  * That is why reading every registered workspace needs its own explicit flag,
  * `--all`, rather than the absence of another: a caller that has resolved a
@@ -101,13 +101,13 @@ function readRegistry(designAbs) {
 }
 
 /**
- * Names the workspace the executor resolved, from `MAGIC_DESIGN_DIR`.
+ * Names the workspace the executor resolved, from `MAGIC_WORKSPACE_DIR`.
  *
  * @param {string} designAbs - Absolute path of the design root (`.magicspec/`).
  * @returns {string|null} `null` when the variable is unset or names the root itself.
  */
 function workspaceFromEnv(designAbs) {
-    const envDir = process.env.MAGIC_DESIGN_DIR;
+    const envDir = process.env.MAGIC_WORKSPACE_DIR;
     if (!envDir) return null;
     const abs = path.resolve(projectRoot, envDir);
     if (abs === designAbs || path.dirname(abs) !== designAbs) return null;

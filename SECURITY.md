@@ -20,7 +20,7 @@ If you use a line that is not supported, upgrade to the supported line before yo
 
 1. Do not open a public issue.
 2. Open the repository's **Security** tab and choose **Report a vulnerability**. The direct address is `https://github.com/cronusio/magicspec/security/advisories/new`.
-3. State the affected version. It is the content of `skills/magicspec/.version` in your project.
+3. State the affected version. It is the content of the `.version` file in the `magicspec` skill folder of your project (for example `.agents/skills/magicspec/.version`).
 4. Describe the steps to reproduce the problem, one numbered step at a time.
 5. Describe the impact: what an attacker can read, write, run or delete.
 

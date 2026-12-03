@@ -183,7 +183,7 @@ A stage that stopped says what stopped it as its first line. The `Next:` line is
 
 Taken when the resolved workspace's entry in `workspace.json` carries `"format": "4"`; the notes below refine the stages above, and every other section of this body applies unchanged. On any other workspace this section is skipped.
 
-A set has no registry and no `STATE.md`: `memory/state.md` takes the place of `STATE.md`. The open tasks that `pr` warns of are those of the set's `PLAN.md` that are not done, named by address; the review records are read from `reviews/` of the workspace folder as above. A commit message and a pull request description may name an address (git metadata); the changelog and the product files may not, and the short forms and the files of the set are forbidden there as `CONSTITUTION.md` §6 states for a project that holds one.
+A set has no registry and no `STATE.md`: `memory/state.md` takes the place of `STATE.md`. The open tasks that `pr` warns of are the tasks of the set's task files (`stack/{stack}/tasks/`) that `memory/state.md` does not record as done, named by address; the review records are read from `reviews/` of the workspace folder as above. A commit message and a pull request description may name an address (git metadata); the changelog and the product files may not, and the short forms and the files of the set are forbidden there as `CONSTITUTION.md` §6 states for a project that holds one.
 
 ## Finalization Protocol (Mandatory)
 

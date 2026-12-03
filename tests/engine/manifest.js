@@ -284,7 +284,7 @@ module.exports = () => {
         }
     });
 
-    // Real-world regression: a consumer project (e.g. metaquant) follows the
+    // Real-world regression: a consumer project follows the
     // documented L1 contract and gitignores `skills/magicspec/` wholesale ("installed
     // from a release archive, not committed"). Before this
     // fix, the Invariant 7 exclusion applied unconditionally, so every single

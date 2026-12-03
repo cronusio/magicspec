@@ -89,7 +89,7 @@ function projectRelative(projectRoot, entry) {
  */
 function workspaceName(designAbs, flag) {
     if (flag) return flag;
-    const envDir = process.env.MAGIC_DESIGN_DIR;
+    const envDir = process.env.MAGIC_WORKSPACE_DIR;
     if (envDir && envDir !== STATE_DIR_NAME) return path.basename(envDir);
     try {
         const data = JSON.parse(fs.readFileSync(path.join(designAbs, 'workspace.json'), 'utf8'));

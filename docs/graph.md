@@ -25,6 +25,9 @@ The graph is built from `.magicspec/` and the files specifications claim:
 | **File** | Paths listed in a spec's `Canonical References` |
 | **Convention** | `C{n}` headings in `RULES.md`, linked to the specs that cite them |
 | **Phase** | Phase entries from the plan |
+| **Unit** | On a 4.0 workspace: each addressed unit of the document set (product items, rules, stack rules, components and their requirements, bindings, milestones, tasks, changes, decisions, terms, map entries), contained in its workspace and linked by the references between units |
+
+Spec, File, Convention and Phase nodes come from a workspace in the 3.x layout. A 4.0 workspace contributes Unit nodes instead, and coverage, orphaned files, Missing Implements and orphaned conventions are computed for 3.x workspaces only; the checker (`check-docs`) reports what a 4.0 set lacks.
 
 ## 3. Analysis
 
@@ -167,4 +170,4 @@ Output: `.magicspec/graph/graph.html`, a self-contained interactive view with co
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-11-27 (v4.0.2).
+Synchronized with engine workflows on 2026-12-03 (v4.0.33).

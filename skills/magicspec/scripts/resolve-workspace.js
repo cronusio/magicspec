@@ -24,7 +24,7 @@ const { RoutingError, resolveWorkspace } = require('./lib/workspace-routing');
  *   node skills/magicspec/scripts/executor.js resolve-workspace [--command <name>] [--text <request>]
  *       [--paths a,b] [--json] [--workspace <name>]
  *
- * The executor consumes `--workspace` and forwards the result as `MAGIC_DESIGN_DIR`, so a script
+ * The executor consumes `--workspace` and forwards the result as `MAGIC_WORKSPACE_DIR`, so a script
  * cannot tell a name the caller typed from the registry default by that variable alone. The
  * executor therefore adds `MAGIC_WORKSPACE_SOURCE` (`argument`, `environment` or `default`), and
  * only a name that arrived by one of the first two counts here as explicit.
@@ -37,10 +37,10 @@ const { RoutingError, resolveWorkspace } = require('./lib/workspace-routing');
 /**
  * @param {string} projectRoot - Absolute project root.
  * @param {string} designAbs - Absolute state folder.
- * @returns {string|null} The workspace named by `MAGIC_DESIGN_DIR`, when it names one.
+ * @returns {string|null} The workspace named by `MAGIC_WORKSPACE_DIR`, when it names one.
  */
 function workspaceFromDesignDir(projectRoot, designAbs) {
-    const envDir = process.env.MAGIC_DESIGN_DIR;
+    const envDir = process.env.MAGIC_WORKSPACE_DIR;
     if (!envDir) return null;
     const abs = path.resolve(projectRoot, envDir);
     if (abs === designAbs || path.dirname(abs) !== designAbs) return null;

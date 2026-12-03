@@ -195,7 +195,7 @@ if (workspaceName && !WORKSPACE_NAME_RE.test(workspaceName)) {
     process.exit(1);
 }
 
-let magicDesignDir = STATE_DIR_NAME;
+let magicWorkspaceDir = STATE_DIR_NAME;
 const workspaceJsonPath = path.join(projectRoot, STATE_DIR_NAME, 'workspace.json');
 let workspaceData = null;
 
@@ -248,7 +248,7 @@ if (fs.existsSync(workspaceJsonPath)) {
                         process.exit(1);
                     }
                 }
-                magicDesignDir = `${STATE_DIR_NAME}/${workspaceName}`;
+                magicWorkspaceDir = `${STATE_DIR_NAME}/${workspaceName}`;
             } else {
                 console.error(`HALT: ${unknownWorkspaceMessage(workspaceName, registered)}`);
                 process.exit(1);
@@ -290,10 +290,10 @@ if (
     process.exit(1);
 }
 
-// Expose MAGIC_ROOT, MAGIC_DESIGN_DIR and optional MAGIC_WORKSPACE_SCOPE to child
+// Expose MAGIC_ROOT, MAGIC_WORKSPACE_DIR and optional MAGIC_WORKSPACE_SCOPE to child
 const envVars = {
     MAGIC_ROOT: projectRoot,
-    MAGIC_DESIGN_DIR: magicDesignDir,
+    MAGIC_WORKSPACE_DIR: magicWorkspaceDir,
     // The engine folder by the path this executor was started through (a link keeps its name).
     MAGIC_ENGINE_DIR:
         process.env.MAGIC_ENGINE_DIR || path.resolve(path.dirname(process.argv[1]), '..'),

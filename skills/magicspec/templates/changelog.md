@@ -1,10 +1,15 @@
-## [{{version}}] - {{date}}
+## [{version}] - {date}
+
+<!-- One section per release, newest first. Use the categories of Keep a Changelog in this order, each only when it has an entry: Added, Changed, Deprecated, Removed, Fixed, Security. One line per change, written for the person who uses the product. -->
 
 ### Added
 
-- **Doc-Sync Engine**: Automated generation and synchronization of `CONTRIBUTING.md` based on project metadata.
-- **Documentation Templates**: New blueprints for `CHANGELOG.md` entries in `templates/`.
+- {what a user can now do}
 
-### Meta
+### Changed
 
-- **Automated Update**: Engine version bumped to `{{version}}`, history updated, and checksums regenerated (C14).
+- {what behaves differently, and how}
+
+### Fixed
+
+- {what was wrong, and that it now works}

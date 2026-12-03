@@ -154,6 +154,16 @@ Pass a workspace name as an argument to scope analysis. If no argument given, th
 | **Task** (`task.md`) | Successor — once specs are created, tasks can be planned |
 | **Rule** (`rule.md`) | Consumer — analysis writes no rules; it only links `/magicspec rule` for a candidate that passed the admission gate, and reports retirement candidates |
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) there is no registry and no coverage by Canonical References, so those checks do not apply. The audit writes no document of the set:
+
+- `check-docs` reports what the set lacks, each finding with the stage that owns it (`spec`, `plan` or `task`).
+- `analyze-coverage` compares the map and the code: a requirement no task observes, a mapped file that is missing, a file with no map row.
+- The containment scan and the rule check run over the rule units of `rules.md` and of the stack rules, besides the global constitution.
+
+`/magicspec analyze first-time` on a workspace with code and no `product.md` writes the set from the code, plans it and replays every task's `Done when` against the existing code instead of building. What holds is recorded as done, and what fails or cannot be observed is an `- Open:` line. No product file is changed.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).

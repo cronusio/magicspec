@@ -30,7 +30,7 @@ module.exports = () => {
                         encoding: 'utf8',
                         env: {
                             ...process.env,
-                            MAGIC_DESIGN_DIR: designDir,
+                            MAGIC_WORKSPACE_DIR: designDir,
                         },
                     },
                 );
@@ -84,7 +84,7 @@ module.exports = () => {
             assert.ok(!second.includes('Created'), second);
             assert.deepStrictEqual(snapshot(state), before, 'a second run changes no byte');
 
-            // 3. Workspace init via MAGIC_DESIGN_DIR (as executor.js would do) gives the live state
+            // 3. Workspace init via MAGIC_WORKSPACE_DIR (as executor.js would do) gives the live state
             const wsPath = path.join('.magicspec', 'test-ws');
             run(wsPath);
             assert.ok(fs.existsSync(path.join(tempDir, wsPath, 'memory', 'state.md')));

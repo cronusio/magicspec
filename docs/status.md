@@ -79,6 +79,16 @@ With no argument the workspace resolves through the standard priority chain. Pas
 | **Analyze** (`analyze.md`) | Referenced — the engine line points at analysis when the snapshot has drifted |
 | **Resume** (`resume.md`) | Status reports; `/magicspec resume` continues what a session left unfinished ([Resume](resume.md)) |
 
+## On a 4.0 Workspace
+
+On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) the briefing reads `memory/state.md` (the `Now` and `Next` lines), `memory/goal.md`, `plan.md`, `memory/decisions.md` and the checker's findings, and still writes nothing.
+
+- **Progress** counts the milestones that have a `- Done:` line.
+- **Blockers** lists the `Open` lines, then the checker's findings, each with the command of the stage that owns it.
+- **Next** is `/magicspec goal` while a recorded goal is not met. Otherwise it is the first stage the set is waiting for: `spec` with no `product.md`, `plan` with no milestone or a placed change without one, `task` for a milestone without its task file, `run` while a task is ready.
+
+`retro` takes a milestone `M{n}` as its range as well, and reads `memory/` instead of the task ledger.
+
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.27).
+Synchronized with engine workflows on 2026-12-03 (v4.0.34).
