@@ -26,7 +26,7 @@ The subcommands `checkpoint.js`, `resume-state.js` and `generate-context.js` und
 
 ### session.b3 — The goal block
 
-`lib/goal-block.js` reads and writes the `## Goal` section of `STATE.md`: `normalizeGoal` validates a goal (statement, scope of a phase, a range, the plan or a task count, an optional bound, the two counters, criteria with their states, queued consents) and throws `GoalError`; `renderGoalSection` and `parseGoalSection` are inverse.
+`lib/goal-block.js` reads and writes the `## Goal` section of `STATE.md`, and the same section under `# Goal` in `memory/goal.md` of a 4.0 workspace, whose reader also takes a file an earlier engine opened with `## Goal`: `normalizeGoal` validates a goal (statement, scope of a phase, a range, the plan or a task count, an optional bound, the two counters, criteria with their states, queued consents) and throws `GoalError`; `renderGoalSection` and `parseGoalSection` are inverse.
 
 - Defines: GOAL_HEADING, normalizeGoal, renderGoalSection, parseGoalSection, GoalError
 - Visibility: interface

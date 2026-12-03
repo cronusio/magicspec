@@ -1,8 +1,8 @@
-## Goal
+# Goal
 
 <!-- Written by update-state only; this section is absent when no goal is recorded. -->
 
-- **Goal:** GitHub stewardship of godot-mcp as maintenance tooling: /magicspec-dev steward with bash scripts in scripts/steward/, a release that waits for green checks and publishes its changelog section, and the GitHub plumbing (PR template, forms, dependabot, branch cleanup, reminders, readiness)
+- **Goal:** GitHub stewardship carried from a sibling project as maintenance tooling: /magicspec-dev steward with bash scripts in scripts/steward/, a release that waits for green checks and publishes its changelog section, and the GitHub plumbing (PR template, forms, dependabot, branch cleanup, reminders, readiness)
 - **Without progress:** 0
 - **Tasks done:** 6
 - **Iterations:** 6

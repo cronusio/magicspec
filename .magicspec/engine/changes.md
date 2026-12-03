@@ -90,7 +90,7 @@
 
 ## C9 — The repository steward, a release that waits for its checks, and the tracker's housekeeping
 
-- Source: a request of 2026-12-03: carry the GitHub stewardship of the sibling project `godot-mcp` (its `repo-steward` and `release` skills and its `.github/` folder, read on 2026-12-03) into this repository as maintenance tooling, adapted; decided with the owner: the steward, the release hardening and the housekeeping, no scheduled agent run, the scripts kept in bash under `scripts/steward/`, the command `/magicspec-dev steward`, the steward merging pull requests itself, a trusted contributor given the maintain permission, the owner's direct pushes to the main line unchanged
+- Source: a request of 2026-12-03: carry the GitHub stewardship of a sibling project (its `repo-steward` and `release` skills and its `.github/` folder, read on 2026-12-03) into this repository as maintenance tooling, adapted; decided with the owner: the steward, the release hardening and the housekeeping, no scheduled agent run, the scripts kept in bash under `scripts/steward/`, the command `/magicspec-dev steward`, the steward merging pull requests itself, a trusted contributor given the maintain permission, the owner's direct pushes to the main line unchanged
 - Kind: addition
 - Status: built
 - Affects: steward, maintenance.3, maintenance.b4, ci.2, ci.3, ci.b2, ci.b3, community.4, community.b2, community.b3, dev_skill.1, dev_skill.b1, router.1
