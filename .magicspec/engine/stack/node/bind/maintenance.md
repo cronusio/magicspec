@@ -37,12 +37,13 @@ The maintenance scripts under `scripts/`, run directly or through `scripts/execu
 
 ### maintenance.b4 — The release
 
-`scripts/release.js` without `--yes` prints the plan and every blocker; with `--yes` it runs the quality gate, the version event and the sync, commits, tags `v{version}` and pushes the branch and the tag. `scripts/archive-composition.js` holds the one list of what the release archive holds (`ROOT_FILES`, `REQUIRED`, `isAllowed`, `listRelease`, `check`), read by the release job and its smoke check; `scripts/check-security-policy.js` (`checkPolicy`) requires `SECURITY.md` to support exactly the minor line being released; `scripts/skill-frontmatter.js` (`checkProjection`) checks a skill header against the hosts' limits.
+`scripts/release.js` without `--yes` prints the plan and every blocker; with `--yes` it runs the quality gate, the version event and the sync, commits, pushes the branch, polls `gh run list --workflow test.yml --commit {sha}` until that run completes or its time limit passes, and only after a `success` conclusion runs `scripts/release-set.js v{version}` and tags and pushes `v{version}`. `scripts/release-set.js` (`checkReleaseTag`) checks that the tag equals `v` and the content of `skills/magicspec/.version`, does not exist locally or on `origin`, and points at the tip of the branch on `origin`, and that the notes can be extracted; with `--tagged`, in the release job, it checks instead that the tag exists and that a branch of `origin` holds its commit, and `--root {dir}` names the repository it reads; `scripts/release-notes.js` (`extractSection`) prints the section `## [{version}]` of `CHANGELOG.md` without its heading, up to the next `## [` heading, and exits non-zero when it is missing or empty. `scripts/archive-composition.js` holds the one list of what the release archive holds (`ROOT_FILES`, `REQUIRED`, `isAllowed`, `listRelease`, `check`), read by the release job and its smoke check; `scripts/check-security-policy.js` (`checkPolicy`) requires `SECURITY.md` to support exactly the minor line being released; `scripts/skill-frontmatter.js` (`checkProjection`) checks a skill header against the hosts' limits.
 
-- Defines: ROOT_FILES, REQUIRED, isAllowed, listRelease, checkPolicy, checkProjection
+- Defines: ROOT_FILES, REQUIRED, isAllowed, listRelease, checkPolicy, checkProjection, checkReleaseTag, extractSection
 - Visibility: interface
 - Realizes: maintenance.3
-- Accept: `node scripts/release.js` without `--yes` changes no file and no git reference
+- Accept: `node scripts/release.js` without `--yes` changes no file and no git reference; `node scripts/release-notes.js {version}` prints the section of a version the changelog holds and exits non-zero for one it lacks
+- Rev: 2 — C9
 
 ### maintenance.b5 — Negative controls and measurements
 

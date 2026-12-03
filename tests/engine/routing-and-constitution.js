@@ -439,7 +439,7 @@ module.exports = () => {
         );
     });
 
-    test('the maintenance router has the space grammar, reads the colon spelling as text, lists six commands in the three-column shape the projection reads, and names no printed colon form itself (CS-15)', () => {
+    test('the maintenance router has the space grammar, reads the colon spelling as text, lists seven commands in the three-column shape the projection reads, and names no printed colon form itself (CS-15)', () => {
         const router = readShipped('skills/magicspec-dev/SKILL.md');
         const projection = require(
             path.join(TESTS_DIR, '..', 'scripts', 'init', 'project-dev-skill.js'),
@@ -453,10 +453,11 @@ module.exports = () => {
                 'release',
                 'fix',
                 'reverse',
+                'steward',
             ],
-            'the projection reads the six rows in table order',
+            'the projection reads the seven rows in table order',
         );
-        assert.ok(router.includes('One skill, six commands, for the developer repository only.'));
+        assert.ok(router.includes('One skill, seven commands, for the developer repository only.'));
         assert.ok(
             router.includes(
                 'The grammar is `/magicspec-dev <command> [argument]`. The colon spelling `/magicspec-dev:<command>`, typed as text, is read as that command too and is never printed by this router.',
@@ -477,10 +478,11 @@ module.exports = () => {
             'release',
             'fix',
             'reverse',
+            'steward',
         ])
             assert.ok(description.includes(`\`${command}\``), `the description names ${command}`);
         const rows = router.split('\n').filter((line) => /^\| `[a-z]+` \|/.test(line));
-        assert.strictEqual(rows.length, 6, 'six rows');
+        assert.strictEqual(rows.length, 7, 'seven rows');
         for (const row of rows) {
             const name = /^\| `([a-z]+)`/.exec(row)[1];
             assert.ok(
@@ -528,7 +530,7 @@ module.exports = () => {
         );
         assert.ok(
             readShipped('docs/distribution.md').includes(
-                'the maintenance commands `init`, `test`, `sync`, `release`, `fix` and `reverse`',
+                'the maintenance commands `init`, `test`, `sync`, `release`, `fix`, `reverse` and `steward`',
             ),
             'the distribution page lists the set',
         );
@@ -540,6 +542,75 @@ module.exports = () => {
                 !readShipped(rel).includes('magicspec-dev'),
                 `${rel} names no maintenance command`,
             );
+    });
+
+    test('the steward body and its references name only scripts and references that exist, and the references folder holds exactly the ones the body loads (steward.b2)', () => {
+        const root = path.resolve(TESTS_DIR, '..');
+        const skill = path.join(root, 'skills', 'magicspec-dev');
+        const body = readShipped('skills/magicspec-dev/workflows/steward.md');
+        assert.ok(
+            body.startsWith('# Steward Workflow\n\n**Command:** `/magicspec-dev steward'),
+            'the body opens with its command',
+        );
+        const referenceDir = path.join(skill, 'references', 'steward');
+        const loaded = [
+            ...new Set(body.match(/references\/steward\/[a-z-]+\.md/g)),
+        ].sort();
+        assert.deepStrictEqual(
+            loaded,
+            [
+                'board',
+                'changes',
+                'profile',
+                'pull-requests',
+                'readiness',
+                'replies',
+                'setup',
+                'triage',
+            ].map((name) => `references/steward/${name}.md`),
+            'the body loads the eight references',
+        );
+        assert.deepStrictEqual(
+            fs.readdirSync(referenceDir).sort(),
+            [
+                'board-readme.md',
+                ...loaded.map((rel) => path.basename(rel)),
+            ].sort(),
+            'the folder holds the eight references and the board description',
+        );
+        const texts = [
+            body,
+            ...fs
+                .readdirSync(referenceDir)
+                .map((name) => fs.readFileSync(path.join(referenceDir, name), 'utf8')),
+        ];
+        const named = new Set(
+            texts.flatMap((text) => text.match(/scripts\/steward\/[a-z-]+\.sh/g) || []),
+        );
+        assert.ok(
+            named.size >= 8,
+            `the texts name the scripts: ${[
+                ...named,
+            ].join(', ')}`,
+        );
+        for (const rel of named)
+            assert.ok(fs.existsSync(path.join(root, rel)), `${rel} is named and exists`);
+        for (const text of texts) {
+            for (const rel of text.match(/references\/steward\/[a-z-]+\.md/g) || [])
+                assert.ok(fs.existsSync(path.join(skill, rel)), `${rel} is named and exists`);
+            assert.ok(
+                !/(^|[^/])\breference\/[a-z-]+\.md/.test(text),
+                'no path of the sibling layout is left',
+            );
+            assert.ok(!/\bunattended\b/.test(text), 'no unattended run is described');
+        }
+        // The board script reads its description from this folder.
+        assert.ok(
+            fs
+                .readFileSync(path.join(root, 'scripts', 'steward', 'board.sh'), 'utf8')
+                .includes('"$here/../../skills/magicspec-dev/references/steward/board-readme.md"'),
+            'board.sh reads the board description from the references',
+        );
     });
 
     test('the maintenance reverse body fixes the criteria before the first agent, keeps the orchestrator out of every agent, holds a gate case back, saves reports on arrival, stops on a closed list and changes no file of the repository (RV-3, RV-4, RV-7, RV-11, RV-12, RV-13)', () => {
@@ -585,7 +656,7 @@ module.exports = () => {
         const c11 = template.slice(start, end === -1 ? undefined : end);
         for (const needle of [
             '### C11 — Maintenance Commands (C2 Exception)',
-            "The commands of `/magicspec-dev` — `init`, `test`, `sync`, `release`, `fix` and `reverse` — are explicitly authorized as developer-facing tools of the engine's own repository",
+            "The commands of `/magicspec-dev` — `init`, `test`, `sync`, `release`, `fix`, `reverse` and `steward` — are explicitly authorized as developer-facing tools of the engine's own repository",
             'They are exceptions to C2. Not intended for use in regular project workflows.',
         ]) {
             assert.ok(c11.includes(needle), `C11 states: ${needle}`);
@@ -2155,7 +2226,7 @@ module.exports = () => {
             path.join(TESTS_DIR, '..', 'scripts', 'init', 'project-dev-skill.js'),
         );
         const commands = projection.readCommands(path.resolve(TESTS_DIR, '..'));
-        assert.strictEqual(commands.length, 6, 'still six commands');
+        assert.strictEqual(commands.length, 7, 'seven commands');
         const summary = (name) => commands.find((c) => c.name === name)?.summary ?? '';
         assert.ok(
             summary('test').includes("not for running the engine's scenarios") &&

@@ -19,7 +19,7 @@ A specification-driven development engine for AI coding agents, shipped as one s
 - P11 In (must): the 4.0 document set: the checker, the computed context of a task and the record of built milestones → doc_set
 - P12 In (must): moving a project from the earlier layout, and a workspace to the 4.0 document set → migration
 - P13 In (must): bringing derived state back in line with its sources → sync
-- P14 In (should): maintaining the engine's repository: the manifest builder, the release, the link and mutation checks, the maintenance commands and continuous integration → maintenance, dev_skill, ci
+- P14 In (should): maintaining the engine's repository: the manifest builder, the release, the link and mutation checks, the maintenance commands, continuous integration and the stewardship of its issues and pull requests → maintenance, dev_skill, ci, steward
 - P15 In (should): community health files and user documentation → community
 - P16 Out: running or hosting a model; the engine works through whichever agent loads it
 - P17 Out: changing the engine folder inside a project that installed it; that project restores the folder from a release instead
@@ -60,8 +60,9 @@ A specification-driven development engine for AI coding agents, shipped as one s
 | router | asset | The one entry of the skill: the command table, the dispatch rules and the argument contract | workflows |
 | maintenance | code | The repository's own tools: the manifest builder, the documentation and manifest sync, the release, the link check, the mutation driver and their guards | kernel, integrity, sync |
 | dev_skill | asset | The maintenance skill and its commands, the cognitive test suite, and the repository's own agent skills | maintenance |
-| ci | asset | The continuous integration jobs that run the checks and build a release | maintenance |
+| ci | asset | The continuous integration jobs that run the checks and build a release, and the housekeeping of the tracker | maintenance |
 | community | asset | The user documentation, the readme, the contribution guide, the security policy, the code of conduct and the issue forms | — |
+| steward | code | Works the repository's issues and pull requests for its maintainer: triage, replies, reviews, merges, the board and the release readiness | maintenance, ci, community |
 
 ## Cross-cutting decisions
 

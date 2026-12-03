@@ -345,4 +345,162 @@ module.exports = () => {
             cleanup(dir);
         }
     });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // The Release Notes and the Tag Check
+    // ───────────────────────────────────────────────────────────────────────────
+    test('release-notes.js prints the section of its version and nothing of the next, and refuses a version the changelog lacks (maintenance.b4)', () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-notes-'));
+        try {
+            const changelog = path.join(dir, 'CHANGELOG.md');
+            fs.writeFileSync(
+                changelog,
+                [
+                    '# Changelog',
+                    '',
+                    '## [Unreleased]',
+                    '',
+                    '## [4.0.10] - 2026-12-03',
+                    '',
+                    '### Added',
+                    '- The steward.',
+                    '',
+                    '## [4.0.1] - 2026-12-01',
+                    '',
+                    '### Fixed',
+                    '- The older fix.',
+                    '',
+                    '## [4.0.0] - 2026-11-26',
+                    '',
+                    '[4.0.0]: https://example.invalid/v4.0.0',
+                    '',
+                ].join('\n'),
+            );
+            const notes = (version) =>
+                spawnSync(
+                    process.execPath,
+                    [
+                        path.join(devScriptsDir, 'release-notes.js'),
+                        version,
+                        '--changelog',
+                        changelog,
+                    ],
+                    {
+                        encoding: 'utf8',
+                    },
+                );
+            const newest = notes('4.0.10');
+            assert.strictEqual(newest.status, 0, newest.stderr);
+            assert.strictEqual(newest.stdout, '### Added\n- The steward.\n');
+            const older = notes('v4.0.1');
+            assert.strictEqual(older.status, 0, older.stderr);
+            assert.strictEqual(older.stdout, '### Fixed\n- The older fix.\n', 'a v prefix is read');
+            const empty = notes('4.0.0');
+            assert.strictEqual(empty.status, 1, 'an empty section is no notes');
+            const missing = notes('4.0.2');
+            assert.strictEqual(missing.status, 1, 'a version the changelog lacks has no notes');
+            assert.match(missing.stderr, /has no notes for 4\.0\.2/);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('release-set.js takes only a free tag of the engine version at the pushed tip with its notes, and in the release job only a pushed tag (maintenance.b4, ci.b2)', () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-tag-'));
+        const remote = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-tag-remote-'));
+        try {
+            const git = (cwd, ...args) => {
+                const result = spawnSync('git', args, {
+                    cwd,
+                    encoding: 'utf8',
+                });
+                assert.strictEqual(result.status, 0, `git ${args.join(' ')}: ${result.stderr}`);
+                return result.stdout.trim();
+            };
+            git(remote, 'init', '-q', '--bare');
+            git(dir, 'init', '-q', '-b', 'master');
+            git(dir, 'config', 'user.email', 't@example.com');
+            git(dir, 'config', 'user.name', 'T');
+            git(dir, 'config', 'commit.gpgsign', 'false');
+            git(dir, 'config', 'tag.gpgsign', 'false');
+            git(dir, 'remote', 'add', 'origin', remote);
+            fs.mkdirSync(path.join(dir, 'skills', 'magicspec'), {
+                recursive: true,
+            });
+            fs.writeFileSync(path.join(dir, 'skills', 'magicspec', '.version'), '4.0.1\n');
+            fs.writeFileSync(
+                path.join(dir, 'CHANGELOG.md'),
+                '# Changelog\n\n## [4.0.1] - 2026-12-03\n\n- The steward.\n',
+            );
+            git(dir, 'add', '-A');
+            git(dir, 'commit', '-q', '-m', 'chore: release v4.0.1');
+            git(dir, 'push', '-q', 'origin', 'master');
+
+            const check = (...args) =>
+                spawnSync(
+                    process.execPath,
+                    [
+                        path.join(devScriptsDir, 'release-set.js'),
+                        ...args,
+                        '--root',
+                        dir,
+                    ],
+                    {
+                        encoding: 'utf8',
+                    },
+                );
+            const good = check('v4.0.1');
+            assert.strictEqual(good.status, 0, good.stderr);
+            assert.strictEqual(good.stdout.trim(), 'version=4.0.1');
+
+            const other = check('v4.0.2');
+            assert.strictEqual(other.status, 1, 'a tag other than the engine version is refused');
+            assert.match(other.stderr, /does not name the engine version 4\.0\.1/);
+            const shape = check('v4.0');
+            assert.strictEqual(shape.status, 1, 'a tag that is not vX.Y.Z is refused');
+            assert.match(shape.stderr, /v4\.0 is not a release tag/);
+
+            fs.writeFileSync(path.join(dir, 'skills', 'magicspec', '.version'), '4.0.2\n');
+            git(dir, 'commit', '-q', '-am', 'chore: release v4.0.2');
+            const unpushed = check('v4.0.2');
+            assert.strictEqual(
+                unpushed.status,
+                1,
+                'a commit that is not the pushed tip is refused',
+            );
+            assert.match(unpushed.stderr, /not the pushed tip of origin\/master/);
+            assert.match(unpushed.stderr, /CHANGELOG\.md has no notes for 4\.0\.2/);
+            git(dir, 'reset', '-q', '--hard', 'HEAD~1');
+
+            git(dir, 'tag', '-a', 'v4.0.1', '-m', 'v4.0.1');
+            const local = check('v4.0.1');
+            assert.strictEqual(local.status, 1, 'a tag that exists is refused');
+            assert.match(local.stderr, /v4\.0\.1 already exists here/);
+
+            // In the release job the tag exists and was pushed with its branch.
+            git(dir, 'push', '-q', 'origin', 'v4.0.1');
+            const job = check('v4.0.1', '--tagged');
+            assert.strictEqual(job.status, 0, job.stderr);
+            assert.strictEqual(job.stdout.trim(), 'version=4.0.1');
+            git(dir, 'tag', '-d', 'v4.0.1');
+            const onOrigin = check('v4.0.1');
+            assert.strictEqual(onOrigin.status, 1, 'a tag origin holds is refused');
+            assert.match(onOrigin.stderr, /already exists on origin/);
+
+            git(dir, 'switch', '-q', '-c', 'stray');
+            fs.writeFileSync(path.join(dir, 'skills', 'magicspec', '.version'), '4.0.3\n');
+            fs.writeFileSync(
+                path.join(dir, 'CHANGELOG.md'),
+                '# Changelog\n\n## [4.0.3] - 2026-12-03\n\n- A stray change.\n',
+            );
+            git(dir, 'commit', '-q', '-am', 'chore: stray v4.0.3');
+            git(dir, 'tag', '-a', 'v4.0.3', '-m', 'v4.0.3');
+            const stray = check('v4.0.3', '--tagged');
+            assert.strictEqual(stray.status, 1, 'a tag on no branch of origin is refused');
+            assert.match(stray.stderr, /is on no branch of origin/);
+        } finally {
+            cleanup(dir);
+            cleanup(remote);
+        }
+    });
 };

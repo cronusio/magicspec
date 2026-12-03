@@ -1,5 +1,5 @@
 // @ts-check
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -13,7 +13,9 @@ const path = require('path');
  *
  *   node scripts/release.js          prints the plan and the blockers; changes nothing
  *   node scripts/release.js --yes    runs the QA gate, C14 and the sync, commits what they
- *                                    changed, tags, and pushes the branch and the tag
+ *                                    changed, pushes the branch, waits for the test run of the
+ *                                    pushed commit, and only after it succeeded checks the tag
+ *                                    (scripts/release-set.js), tags and pushes the tag
  *   node scripts/release.js --help   this text
  */
 
@@ -21,8 +23,11 @@ const USAGE = `Usage: node scripts/release.js [--yes]
 
   (no option)  Print the release plan and what blocks it; change nothing.
   --yes        Publish: QA gate, C14 and sync, one release commit of what they changed,
-               the tag, and a push of the current branch and the tag. The tag push starts
-               the GitHub Release workflow and cannot be recalled.
+               a push of the current branch, a wait for the test run of that commit,
+               the tag check, the tag and its push. The tag push starts the GitHub
+               Release workflow and cannot be recalled. A failed or unfinished test run
+               stops with the branch pushed and no tag; a later --yes on the same commit
+               tags it once its run has succeeded.
   --help       Show this text.`;
 
 function log(msg) {
@@ -82,6 +87,108 @@ function gitOk(args) {
         return true;
     } catch {
         return false;
+    }
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// The Test Run of the Pushed Commit
+// ───────────────────────────────────────────────────────────────────────────
+
+/** How long the release waits for the test run, and for that run to appear at all. */
+const WAIT_LIMIT_MS = 60 * 60 * 1000;
+const NO_RUN_LIMIT_MS = 10 * 60 * 1000;
+const POLL_MS = 30 * 1000;
+
+/**
+ * Blocks the process for a while; the release is a sequential script with nothing else to do.
+ *
+ * @param {number} ms - Milliseconds.
+ */
+function sleep(ms) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/**
+ * @typedef {{status: string, conclusion: string, url: string}} TestRun
+ */
+
+/**
+ * Asks the GitHub CLI for the newest test.yml run of a pushed commit.
+ *
+ * @param {string} sha - The pushed commit.
+ * @returns {{ error: string } | { run: TestRun | null }} The run (null before one started), or why
+ *   the CLI could not say.
+ */
+function listTestRun(sha) {
+    const answer = spawnSync(
+        'gh',
+        [
+            'run',
+            'list',
+            '--workflow',
+            'test.yml',
+            '--commit',
+            sha,
+            '--event',
+            'push',
+            '--limit',
+            '1',
+            '--json',
+            'status,conclusion,url',
+        ],
+        {
+            cwd: ROOT_DIR,
+            encoding: 'utf8',
+        },
+    );
+    if (answer.status !== 0) {
+        return {
+            error: `The GitHub CLI could not list the test runs (${String(answer.stderr || answer.error).trim()})`,
+        };
+    }
+    /** @type {TestRun[]} */
+    const runs = JSON.parse(answer.stdout || '[]');
+    return {
+        run: runs[0] ?? null,
+    };
+}
+
+/**
+ * What one look at the test run says: a verdict, or null to keep waiting.
+ *
+ * @param {TestRun | null} run - The newest run, null before one started.
+ * @param {number} elapsed - Milliseconds since the wait began.
+ * @returns {string | null} `success`, why the release must not be tagged, or null.
+ */
+function testRunVerdict(run, elapsed) {
+    if (run?.status === 'completed') {
+        return run.conclusion === 'success'
+            ? 'success'
+            : `The test run ended with '${run.conclusion}' (${run.url})`;
+    }
+    if (!run && elapsed > NO_RUN_LIMIT_MS) {
+        return 'No test run started for the pushed commit (test.yml runs on pushes to master)';
+    }
+    if (elapsed > WAIT_LIMIT_MS) {
+        return `The test run did not finish within ${WAIT_LIMIT_MS / 60000} minutes`;
+    }
+    return null;
+}
+
+/**
+ * Waits for the test.yml run of a pushed commit to complete, asking the GitHub CLI.
+ *
+ * @param {string} sha - The pushed commit.
+ * @returns {string} `success`, or why the release must not be tagged.
+ */
+function waitForTestRun(sha) {
+    const started = Date.now();
+    for (;;) {
+        const listed = listTestRun(sha);
+        if ('error' in listed) return listed.error;
+        const verdict = testRunVerdict(listed.run, Date.now() - started);
+        if (verdict !== null) return verdict;
+        sleep(POLL_MS);
     }
 }
 
@@ -169,6 +276,24 @@ if (
     );
 }
 
+// The release waits for the test run of the pushed commit through the GitHub CLI.
+if (
+    publish &&
+    spawnSync(
+        'gh',
+        [
+            '--version',
+        ],
+        {
+            encoding: 'utf8',
+        },
+    ).status !== 0
+) {
+    blockers.push(
+        'the GitHub CLI `gh` is not available: the release waits for the test run of the pushed commit through it',
+    );
+}
+
 // ───────────────────────────────────────────────────────────────────────────
 // 2. Plan (the default) or refusal
 // ───────────────────────────────────────────────────────────────────────────
@@ -180,7 +305,7 @@ log(
     '  checked:   CHANGELOG.md entry, supported-versions table of SECURITY.md, clean tree, free tag',
 );
 log(
-    '  steps:     QA gate (node tests/engine.js) → C14 + sync → release commit of what they changed → tag → push branch and tag',
+    '  steps:     QA gate (node tests/engine.js) → C14 + sync → release commit of what they changed → push branch → wait for its test.yml run → tag check → tag → push tag',
 );
 for (const b of blockers) console.error(`\x1b[31m[BLOCKED]\x1b[0m ${b}`);
 
@@ -275,6 +400,45 @@ try {
     error(`Could not commit the release artifacts: ${e.message}`);
 }
 
+log(`Pushing ${branch} to origin...`);
+try {
+    git([
+        'push',
+        'origin',
+        branch,
+    ]);
+} catch {
+    error('Failed to push to origin. Verify git configuration and network.');
+}
+
+const sha = git([
+    'rev-parse',
+    'HEAD',
+]);
+log(`Waiting for the test run of ${sha.slice(0, 12)} (test.yml)...`);
+const outcome = waitForTestRun(sha);
+if (outcome !== 'success') {
+    error(
+        `${outcome}. ${branch} is pushed and nothing is tagged; once the run of ${sha.slice(0, 12)} has succeeded, run this release again to tag it.`,
+    );
+}
+
+log(`Checking the tag ${tagName}...`);
+const tagCheck = spawnSync(
+    process.execPath,
+    [
+        path.join(__dirname, 'release-set.js'),
+        tagName,
+    ],
+    {
+        cwd: ROOT_DIR,
+        encoding: 'utf8',
+    },
+);
+if (tagCheck.status !== 0) {
+    error(`The tag check refused ${tagName}:\n${tagCheck.stderr.trim()}\nNothing was tagged.`);
+}
+
 log(`Creating tag ${tagName}...`);
 try {
     git([
@@ -288,20 +452,15 @@ try {
     error(`Could not create tag ${tagName}: ${e.message}`);
 }
 
-log(`Pushing ${branch} and ${tagName} to origin...`);
+log(`Pushing ${tagName} to origin...`);
 try {
-    git([
-        'push',
-        'origin',
-        branch,
-    ]);
     git([
         'push',
         'origin',
         tagName,
     ]);
 } catch {
-    error('Failed to push to origin. Verify git configuration and network.');
+    error(`Failed to push ${tagName} to origin. Verify git configuration and network.`);
 }
 
 success(`${tagName} release initiated successfully!`);

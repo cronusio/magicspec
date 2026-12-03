@@ -34,3 +34,10 @@
 - Why: the harness case of WI-14 reads a workspace name of this repository in a code span inside a table cell as an example and spares a bare registry row; the block is the registry's own listing, so it writes the name as the global registry wrote it, bare, and the guide passes the case without an exemption for the block
 - Affects: M15.T1
 - Moves to: maintenance.b3
+
+## D6 — The steward's scripts stay in bash
+
+- Layer: stack
+- Why: the owner chose on 2026-12-03 to carry the sibling project's steward scripts as bash and adapt only what names that project, so a repair in either repository reaches the other; bash is outside Biome and the type check (S1, S2 cover JavaScript), so the scripts are checked by `bash -n` and by their harness module, which runs them with the bash Git for Windows provides
+- Affects: steward.b1, steward.b3
+- Moves to: stays

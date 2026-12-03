@@ -10,10 +10,10 @@ The skill's single surface: the person types `/magicspec <command> [argument]`, 
 
 ### router.1 — The command table
 
-The router lists every command once with its group, what it does, its argument, what happens when the argument is missing and its reasoning demand; each command runs the body of its own name, and every body has a row. Where two commands are near, each row says what its command is not for, so that one request is claimed by one row. `audit` is an alias of `analyze` and `graph` an alias of its graph mode; an alias is not a command. The routers of the user skill and of the maintenance skill hold together at most 16200 characters and 25 commands, an alias not counted.
+The router lists every command once with its group, what it does, its argument, what happens when the argument is missing and its reasoning demand; each command runs the body of its own name, and every body has a row. Where two commands are near, each row says what its command is not for, so that one request is claimed by one row. `audit` is an alias of `analyze` and `graph` an alias of its graph mode; an alias is not a command. The routers of the user skill and of the maintenance skill hold together at most 16200 characters and 26 commands, an alias not counted.
 
-- Accept: the set of commands in the table equals the set of bodies; an invocation with `audit` runs the analyze body with no narration and one with `graph` runs its graph mode; a request near two commands is claimed by one row and set aside by the other; the two routers measure at most 16200 characters and 25 commands
-- Rev: 2 — C5
+- Accept: the set of commands in the table equals the set of bodies; an invocation with `audit` runs the analyze body with no narration and one with `graph` runs its graph mode; a request near two commands is claimed by one row and set aside by the other; the two routers measure at most 16200 characters and 26 commands
+- Rev: 3 — C9
 
 ### router.2 — Naming the command
 

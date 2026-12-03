@@ -1322,6 +1322,42 @@ module.exports = () => {
         assert.ok(check !== -1 && build !== -1 && check < build, 'the policy check runs first');
     });
 
+    test('the release job checks its tag before the build and publishes the changelog section as its notes; the release script tags only after the test run of the pushed commit (ci.b2, maintenance.b4)', () => {
+        const root = path.resolve(TESTS_DIR, '..');
+        const workflow = fs.readFileSync(
+            path.join(root, '.github', 'workflows', 'release.yml'),
+            'utf8',
+        );
+        const tagCheck = workflow.search(
+            /node scripts\/release-set\.js "\$\{GITHUB_REF_NAME\}" --tagged/,
+        );
+        const build = workflow.indexOf('- name: Build release archive');
+        assert.ok(tagCheck !== -1 && tagCheck < build, 'the tag check runs before the build');
+        assert.match(workflow, /fetch-depth: 0/, 'with the branches of origin to check against');
+        const notes = workflow.search(
+            /node scripts\/release-notes\.js "\$\{VERSION\}" > release-notes\.md/,
+        );
+        const create = workflow.indexOf('gh release create');
+        assert.ok(notes !== -1 && notes < create, 'the notes are written before the release');
+        assert.match(workflow, /--notes-file release-notes\.md/);
+        assert.ok(
+            !/^ {10}Then run `node/m.test(workflow),
+            'no unescaped command substitution is left in the installation text',
+        );
+
+        const release = fs.readFileSync(path.join(root, 'scripts', 'release.js'), 'utf8');
+        const push = release.search(/log\(`Pushing \$\{branch\} to origin\.\.\.`\);/);
+        const wait = release.indexOf('const outcome = waitForTestRun(sha);');
+        const setCheck = release.indexOf("path.join(__dirname, 'release-set.js')");
+        const tag = release.search(/log\(`Creating tag \$\{tagName\}\.\.\.`\);/);
+        assert.ok(
+            push !== -1 && push < wait && wait < setCheck && setCheck < tag,
+            'push, wait for the run, check the tag, then tag',
+        );
+        assert.match(release, /'--workflow',\s*'test\.yml',\s*'--commit',\s*sha,/);
+        assert.match(release, /run\.conclusion === 'success'/);
+    });
+
     test('the maintenance scripts answer --help and refuse an unknown option before they write, and their table names exactly what each reads', () => {
         const devRoot = path.resolve(TESTS_DIR, '..');
         const { MAINTENANCE_COMMANDS } = require(path.join(devRoot, 'scripts', 'cli-guard.js'));

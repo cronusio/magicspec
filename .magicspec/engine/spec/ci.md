@@ -16,6 +16,14 @@ On every push and pull request a toolchain job installs the exact versions of th
 
 ### ci.2 — The release job
 
-A pushed version tag starts the release job: it reads the engine version, checks the security policy against it, builds the release archive from the one composition list, smoke-checks the archive against the same list and publishes the release with the archive attached.
+A pushed version tag starts the release job: it reads the engine version, runs the tag check and the security policy check against it, builds the release archive from the one composition list, smoke-checks the archive against the same list and publishes the release with the archive attached, its notes being the changelog section of the version followed by the installation text.
 
-- Accept: the release job definition runs the security policy check before building, and its smoke check reads the composition list
+- Accept: the release job definition runs the tag check and the security policy check before building, its smoke check reads the composition list, and its notes come from the notes script
+- Rev: 2 — C9
+
+### ci.3 — Housekeeping of the tracker
+
+Beside the checks and the release job, the repository runs automations that hold no agent: the release readiness of steward.8, on a push to the main line, weekly and after a published release; the reminders, which remind an issue waiting for information from its author after 14 days and close it as not planned 7 days later, and remind a pull request waiting for its author without ever closing it; the branch cleanup, which deletes the branch of a merged pull request of this repository and sweeps weekly for finished branches, never the main line, a release line, a protected branch or a branch with open or unmerged work, its manual run printing what it would delete; and the dependency updates, which propose weekly the new versions of the automation's actions and of the development tools, each release at least 14 days old.
+
+- Accept: each definition parses as YAML; the reminders watch the waiting-for-information label the steward's setup creates; the cleanup script never lists the main line or a release line; the dependency updates cover the actions and the package manifest with a cooldown of 14 days
+- Rev: 1 — C9

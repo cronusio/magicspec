@@ -1,0 +1,32 @@
+# Profile of the repository steward (/magicspec-dev steward) for MagicSpec.
+# It sets the keys this repository relies on; `bash scripts/steward/profile.sh list`
+# shows all. The planning ecosystem and the paths the readiness ignores are detected.
+
+project:
+  guides: AGENTS.md CONTRIBUTING.md SECURITY.md
+
+board:
+  title: MagicSpec issues and pull requests
+
+triage:
+  priority_examples: .github/steward-priorities.md
+
+review:
+  # Places where a contributor's change runs code while the checks run or the engine installs.
+  sensitive_paths: .github/ scripts/ skills/magicspec/scripts/ package.json pnpm-lock.yaml
+
+limits:
+  allowed_bots: dependabot[bot]
+
+autonomy:
+  # The steward merges or declines a contributor's pull request itself, after reading the whole
+  # diff with green checks; a trusted contributor gets the maintain role instead. The hard limits
+  # stay: no release, no force push, no settings or secrets, never a locked path, and the engine
+  # folder only with its version event.
+  merge_external: allowed
+
+release:
+  procedure: skills/magicspec-dev/workflows/release.md
+  skip_subjects: chore(release)
+  # The main line and the release lines of the 3.x and 2.x engines.
+  lines: master v3.0 v2.1

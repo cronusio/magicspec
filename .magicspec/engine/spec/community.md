@@ -28,6 +28,7 @@ The security policy states the supported versions as a table, names the reposito
 
 ### community.4 — The issue forms
 
-The forms folder holds the bug report, the change proposal, the feature request and the agent-feedback forms, and a chooser with blank issues disabled; each form's fields are labelled and the agent-feedback form matches the engine's bug-report format.
+The forms folder holds the bug report, the change proposal and the agent-feedback forms — a feature is proposed through the change proposal —, and a chooser with blank issues disabled; each form's fields are labelled and the agent-feedback form matches the engine's bug-report format. The pull request template asks what changed and why with the issue it resolves, which checks were run and whether the engine folder changed, and says that an AI reviews pull requests on the maintainers' behalf and that the maintainers decide.
 
-- Accept: the chooser disables blank issues and every form parses as YAML with the hosting service's issue-form keys (`name`, `description`, `body`) and a label on every field
+- Accept: the chooser disables blank issues, every form parses as YAML with the hosting service's issue-form keys (`name`, `description`, `body`) and a label on every field, no feature request form is left, and the pull request template is not empty and holds the AI notice
+- Rev: 2 — C9

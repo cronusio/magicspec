@@ -45,5 +45,6 @@ describe('Magic Engine Scripts', () => {
     require('./engine/artifact-search')();
     require('./engine/sync-command')();
     require('./engine/toolchain-and-runtime')();
+    require('./engine/steward')();
     require('./engine/layout')();
 });

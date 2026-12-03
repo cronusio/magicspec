@@ -1,0 +1,52 @@
+# steward — binding for node
+
+## Interface
+
+The bash scripts under `scripts/steward/`, run as `bash scripts/steward/{name}.sh` with the GitHub command-line client `gh`; the body `skills/magicspec-dev/workflows/steward.md` with its references under `skills/magicspec-dev/references/steward/`; the profile `.github/steward.yml` and the priority examples `.github/steward-priorities.md`. Nothing here ships.
+
+## Units
+
+### steward.b1 — The reading scripts and the guard
+
+`scripts/steward/` holds, carried from the sibling project's `repo-steward` skill and adapted to this repository: `context.sh` (the repository, the permission and the token scopes, the guides, the planning ecosystem — `magicspec` when `.magicspec/workspace.json` exists, available when `skills/magicspec/SKILL.md` exists too, its planning path `.magicspec` —), `profile.sh` (the profile's keys with their defaults, read without a YAML library, the profile `.github/steward.yml` or the file `STEWARD_PROFILE` names), `api.sh` (the read calls: timeline, permission, pull-request commits without merge commits, required checks, the release that holds a commit), `guard.sh` (the disclosure, the marker and the credential check every outgoing text passes) and `labels.sh` (the labels of steward.5, the planning-owed label among them). The scripts are bash, outside Biome and the type check, by the owner's choice (D6).
+
+- Defines: —
+- Visibility: interface
+- Realizes: steward.1, steward.4, steward.5, steward.7
+- Accept: `bash -n` passes on each of the five scripts
+
+### steward.b2 — The body, the references and the profile
+
+`skills/magicspec-dev/workflows/steward.md` is the body of the command — the model, the arguments, the autonomy table with the hard limits, the run of twelve steps, the rules and the report — and `skills/magicspec-dev/references/steward/` holds `profile.md`, `triage.md`, `replies.md`, `pull-requests.md`, `changes.md`, `board.md`, `readiness.md`, `setup.md` and the board's description `board-readme.md`, each naming the scripts of the steward by their path from the repository root. `.github/steward.yml` sets only the keys that differ from the defaults (the guides `AGENTS.md CONTRIBUTING.md SECURITY.md`, the board title, the priority examples, the sensitive paths, the allowed dependency bot, the release procedure `skills/magicspec-dev/workflows/release.md`, the skipped release subjects, the maintained lines); `.github/steward-priorities.md` gives this repository's examples of each priority.
+
+- Defines: —
+- Visibility: interface
+- Realizes: steward.1, steward.2, steward.4, steward.5, steward.6, steward.7, steward.9
+- Accept: every script path the body and its references name exists, and `profile.sh list` reads the profile without an unknown key
+
+### steward.b3 — The harness module of the steward
+
+`tests/engine/steward.js` runs the scripts with bash against fixture repositories and a stub `gh` on the path: the refusals of `guard.sh` and `act.sh` (no disclosure, no marker, a token-shaped string, a locked path, a lock-file package whose integrity differs, a contributor's engine change with a stale manifest, a branch that is not finished), the planning ecosystem `context.sh` reports, the readiness of a fixture with a tag and later commits, the branch cleanup, and the automation definitions of ci.3; it skips with a reason where no bash is found.
+
+- Defines: —
+- Visibility: internal
+- Realizes: —
+- Accept: `node -e "require('./tests/engine/steward')()"` exits 0 with every case passing
+
+### steward.b4 — The writing script
+
+`scripts/steward/act.sh` performs every write — comment, close, reopen, label, review, merge, approve a run, open a pull request, delete a branch — after `guard.sh` passed its text; `act.sh locked {path}…` lists the locked paths of steward.3 (`scripts/steward/`, `skills/magicspec-dev/`, `scripts/release.js`, `scripts/release-set.js`, `scripts/release-notes.js`, `scripts/archive-composition.js`, `scripts/check-security-policy.js`, `scripts/generate-checksums.js`, `.github/` but `.github/workflows/test.yml`, `.agents/`, `.claude/`); `merge` refuses a locked path, a protected file (`package.json`, `pnpm-lock.yaml`, `.github/workflows/test.yml`) with a changed line outside its shapes — a `devDependencies` version line, a lock package whose `integrity` equals the npm registry's `dist.integrity` for that name and version, a `uses:` pin moved within one major version by an allowed bot (`act.sh pins-only`) —, a contributor's change under `skills/magicspec/` whose `.checksums` does not match the folder at the head commit, and a pull request whose checks are failing or pending; `delete-branch` refuses `master`, a `v*` line, a protected branch and a branch with an open pull request or commits no merged pull request holds, before calling the hosting service.
+
+- Defines: —
+- Visibility: interface
+- Realizes: steward.2, steward.3, steward.6
+- Accept: `bash -n scripts/steward/act.sh` passes
+
+### steward.b5 — The board, the readiness and the cleanup
+
+`scripts/steward/board.sh` keeps a GitHub Projects board (`ensure`, `ids`, `set`, a queue applied by `apply` that takes only this repository's items and the known fields); `scripts/steward/readiness.sh` computes the readiness of steward.8 — the version read from `skills/magicspec/.version` on the default branch, the maintained lines from the profile (`master`, `v3.0`, `v2.1`), commits under `.magicspec/` alone and `chore(release)` subjects left out — and keeps the `release-readiness` issue with `--publish`; `scripts/steward/prune-branches.sh` lists and deletes the finished branches of merged pull requests, never `master`, a `v*` line, a protected branch or one with open or unmerged work, and only prints with `DRY_RUN=true`.
+
+- Defines: —
+- Visibility: interface
+- Realizes: steward.5, steward.8, steward.9
+- Accept: `bash -n` passes on the three scripts

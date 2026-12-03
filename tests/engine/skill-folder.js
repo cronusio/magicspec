@@ -1381,7 +1381,7 @@ module.exports = () => {
         }
     });
 
-    test('the router lists nineteen commands in the four groups of the help, a near command says what it is not for, audit and graph are aliases of analyze, and the two routers hold at most 16200 characters and 25 commands (router.1, router.b1)', () => {
+    test('the router lists nineteen commands in the four groups of the help, a near command says what it is not for, audit and graph are aliases of analyze, and the two routers hold at most 16200 characters and 26 commands (router.1, router.b1)', () => {
         const text = fs.readFileSync(path.join(skillSrc, 'SKILL.md'), 'utf8');
         const rows = routerRows();
         const byName = Object.fromEntries(
@@ -1565,10 +1565,10 @@ module.exports = () => {
             path.join(devScriptsDir, 'init', 'project-dev-skill.js'),
         ).readCommands(path.resolve(skillSrc, '..', '..'));
         assert.strictEqual(rows.length, 19);
-        assert.strictEqual(devCommands.length, 6);
+        assert.strictEqual(devCommands.length, 7);
         assert.ok(
-            rows.length + devCommands.length <= 25,
-            'at most 25 commands, an alias not counted',
+            rows.length + devCommands.length <= 26,
+            'at most 26 commands, an alias not counted',
         );
     });
 

@@ -38,6 +38,35 @@ const MAINTENANCE_COMMANDS = {
             },
         },
     },
+    'release-notes': {
+        summary: 'Print the CHANGELOG.md section of a version; exit 1 when it has none.',
+        positional: [
+            'version',
+        ],
+        options: {
+            '--changelog': {
+                kind: 'space',
+                help: 'Changelog file (default: CHANGELOG.md)',
+            },
+        },
+    },
+    'release-set': {
+        summary:
+            'Check that a release tag names the engine version, is free (or, with --tagged, pushed from a branch of origin) and has its notes.',
+        positional: [
+            'tag',
+        ],
+        options: {
+            '--tagged': {
+                kind: 'bool',
+                help: 'Check a tag that already exists, as the release job does',
+            },
+            '--root': {
+                kind: 'space',
+                help: 'Repository to check (default: this one)',
+            },
+        },
+    },
     'sync-manifests': {
         summary: 'Align the version in README.md and package.json with the engine version.',
     },
@@ -88,7 +117,8 @@ const MAINTENANCE_COMMANDS = {
  * script is loaded by another module.
  *
  * @param {string} name - The script, as in the table above.
- * @param {NodeModule} scriptModule - The calling script's `module`.
+ * @param {{ exports: unknown }} scriptModule - The calling script's `module`, compared with
+ *     `require.main` only (a script that assigns `module.exports` narrows its `module` type).
  * @returns {void}
  */
 function guardCli(name, scriptModule) {

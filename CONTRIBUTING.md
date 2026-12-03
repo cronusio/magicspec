@@ -59,6 +59,7 @@ This guide tells you, in order, how to report a bug, how to propose a change, ho
 5. Add or update a harness case for every change in behaviour. A case that does not fail without your change does not prove it.
 6. Update the documentation a user reads when the change alters a command, an option or a file.
 7. Confirm that every check of section 2 passes before you request a review.
+8. Expect the first review from an AI assistant that works the repository on behalf of the maintainers. It says so in each comment, and it merges a pull request only after the checks pass; a change to the shipped engine folder, the workflows or the release scripts always waits for a maintainer.
 
 ## 4. Follow the conventions
 

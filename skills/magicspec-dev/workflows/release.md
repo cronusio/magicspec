@@ -16,7 +16,7 @@ Publishing is an external, irreversible act (a pushed tag starts the public rele
 2. **Consent before publishing**: ask once, with one question and at most three fixed options (publish / not now / other), the recommended one marked. Run `node scripts/release.js --yes` only after the user chose to publish.
 3. **Prerequisites**: `skills/magicspec/.version` is incremented, `CHANGELOG.md` has a corresponding entry, and the working tree is clean (the release commit holds only what the release steps change).
 4. **QA Gate**: the script runs the tests and updates metadata. Do not attempt to bypass this.
-5. **Automation**: distribution is handled by the `Release` GitHub Action triggered by the tag push.
+5. **Automation**: distribution is handled by the `Release` GitHub Action triggered by the tag push, which happens only after the test run of the pushed commit succeeded.
 
 ## Workflow Steps
 
@@ -40,7 +40,9 @@ After the user agreed to publish:
 node scripts/release.js --yes
 ```
 
-The script pushes the current branch and the tag, and stops without publishing when the tag already exists.
+The script pushes the current branch, waits for the `test.yml` run of the pushed commit (through the GitHub CLI `gh`, up to an hour), and only after that run succeeded checks the tag with `node scripts/release-set.js v{version}` — the tag names the engine version, exists neither here nor on origin, the commit is the pushed tip of the branch, and `CHANGELOG.md` holds the version's section — then tags and pushes the tag. A failed or unfinished run, or a refused tag, stops with the branch pushed and nothing tagged: fix the cause, and once the run of that commit has succeeded, `node scripts/release.js --yes` again tags it (it changes nothing before the push).
+
+The release job checks the tag again (`node scripts/release-set.js v{version} --tagged`) and publishes the changelog section of the version (`node scripts/release-notes.js {version}`) followed by the installation text, so the section is the release's notes: write it for the person who installs the release.
 
 ### 4. Verification
 
@@ -65,9 +67,12 @@ Execution
   ☐ Command 'node scripts/release.js --yes' executed
   ☐ Engine tests passed (automated)
   ☐ Metadata (C14) updated (automated)
+  ☐ Branch pushed and its test.yml run succeeded (automated wait)
+  ☐ Tag check passed (scripts/release-set.js, automated)
   ☐ Git tag vX.Y.Z created and pushed (automated)
 
 Verification
   ☐ GitHub Action 'Release' started
   ☐ Release archive correctly generated
+  ☐ Release notes are the CHANGELOG.md section of vX.Y.Z
 ```

@@ -4,16 +4,16 @@ Depends on: maintenance
 
 ## Purpose
 
-The skill an agent uses in the engine's own repository — `init`, `test`, `sync`, `release`, `fix` and `reverse` — and the cognitive test suite that checks the workflow bodies by simulation; together with the repository's own agent skills for prompt evaluation, reference mining and simulation quality.
+The skill an agent uses in the engine's own repository — `init`, `test`, `sync`, `release`, `fix`, `reverse` and `steward` — and the cognitive test suite that checks the workflow bodies by simulation; together with the repository's own agent skills for prompt evaluation, reference mining and simulation quality.
 
 ## Requirements
 
 ### dev_skill.1 — The maintenance commands
 
-The maintenance skill routes `init` (rebuild the agent links and projections for the hosts named), `test` (check the engine: the cognitive suite and the regression run; not for running scenarios), `sync` (versions, metadata and documentation), `release` (validate and trigger a release), `fix` (carry engine feedback — a bug report, a feedback note, a failing harness case, lint findings, a failure seen in another platform's build log, a failed step of the engine's scenarios — to a verified repair, ported to each maintained release line) and `reverse` (perfect an area by experiment against reference projects), each to its body. In the engine's own repository, where both skills are present, the maintenance router decides between them: an engine defect is its `fix` whichever skill was typed, the engine's scenarios run through the user skill's `simulate`, and a new feature is never `reverse`.
+The maintenance skill routes `init` (rebuild the agent links and projections for the hosts named), `test` (check the engine: the cognitive suite and the regression run; not for running scenarios), `sync` (versions, metadata and documentation), `release` (validate and trigger a release), `fix` (carry engine feedback — a bug report, a feedback note, a failing harness case, lint findings, a failure seen in another platform's build log, a failed step of the engine's scenarios — to a verified repair, ported to each maintained release line) `reverse` (perfect an area by experiment against reference projects) and `steward` (work the repository's issues and pull requests, its board and its release readiness), each to its body. In the engine's own repository, where both skills are present, the maintenance router decides between them: an engine defect is its `fix` whichever skill was typed, the engine's scenarios run through the user skill's `simulate`, and a new feature is never `reverse`.
 
-- Accept: the skill's command table and its bodies name the same six commands, and its precedence names the defect, scenario and feature rules
-- Rev: 2 — C5
+- Accept: the skill's command table and its bodies name the same seven commands, and its precedence names the defect, scenario and feature rules
+- Rev: 3 — C9
 
 ### dev_skill.2 — The cognitive suite
 

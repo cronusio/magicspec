@@ -24,9 +24,10 @@ The repository's `sync` runs, in order, the engine version event, the version sy
 
 ### maintenance.3 — The release
 
-`release` without `--yes` prints the plan and every blocker and changes nothing; with `--yes` it runs the quality gate, the version event and the sync, commits what they changed, tags the version and pushes the branch and the tag, which starts the release job; the content of the release archive is decided by one list that both the builder and its smoke check read, and the security policy must support exactly the line being released.
+`release` without `--yes` prints the plan and every blocker and changes nothing; with `--yes` it runs the quality gate, the version event and the sync, commits what they changed and pushes the branch, then waits for the test run of the pushed commit and tags the version only when that run succeeded and the tag check passes — the tag names the engine version, does not exist yet, points at the pushed tip of the branch, and the changelog holds a section for the version that the notes script can extract —, and pushes the tag, which starts the release job. A run that fails, or does not finish within the release's time limit, stops with the branch pushed and no tag; a later `release --yes` on the same commit, which changes nothing before the push, tags it once its run has succeeded. The content of the release archive is decided by one list that both the builder and its smoke check read, and the security policy must support exactly the line being released.
 
-- Accept: `release` without `--yes` changes no file and no reference; the security policy check refuses a table that still supports an earlier minor line
+- Accept: `release` without `--yes` changes no file and no reference; the security policy check refuses a table that still supports an earlier minor line; the tag check refuses a tag that differs from the engine version or that already exists, and a changelog without the version's section; the notes script prints the version's section and nothing of the next one
+- Rev: 2 — C9
 
 ### maintenance.4 — The link inventory
 

@@ -1,0 +1,37 @@
+name: Steward release readiness
+
+# Keeps one issue labelled release-readiness current: whether the unreleased changes on master
+# call for a release, which version (the engine version on master), and what each maintained
+# line has gained since its own last tag. No agent runs here; it never tags or publishes.
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: "17 6 * * 1"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: steward-readiness
+  cancel-in-progress: false
+
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The tags and the branches of every maintained line are needed.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Update the readiness notice
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/steward/readiness.sh --default-branch master --publish

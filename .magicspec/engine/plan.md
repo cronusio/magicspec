@@ -123,6 +123,16 @@
 - Needs: M7
 - Revises: maintenance — the documentation sync reads the registry of workspaces for the guide's workspaces block (C8)
 
+## M16 — The repository steward and the tracker's housekeeping
+
+- Priority: should
+- Works after it: the maintainer runs `/magicspec-dev steward` to triage, answer, review and merge, keep the board and see the release readiness; a release tags only a commit whose checks passed and publishes its changelog section; the reminders, the branch cleanup, the readiness and the dependency updates run without an agent
+- Observed by: the harness module of the steward passes, running the scripts against fixture repositories with a stub of the hosting service's client — the readiness with the engine version and one section per maintained line, the refusals of a message without disclosure or marker or with a credential, of a locked path, of a lock-file package with a foreign integrity and of an engine change with a stale manifest, the ecosystem reported as used and available —, and its negative controls are caught (steward); the release cases pass — the tag check refuses a tag other than the engine version and a changelog without its section, the notes script prints one section — and the release without `--yes` changes nothing (maintenance); the release job runs the tag check and takes its notes from the notes script, and the housekeeping definitions parse and name their script or label (ci); no feature request form is left and the pull request template holds its sections and the AI notice (community); the maintenance skill's table and workflow folder name the same seven commands (dev_skill)
+- Needs: M6, M7
+- Extends: ci — the housekeeping of the tracker (C9)
+- Revises: maintenance — the release waits for the test run and checks its tag (C9); ci — the release job checks the tag and publishes the changelog section (C9); community — the duplicate feature form withdrawn and the pull request template stated (C9); dev_skill — the seventh command (C9); router — the two routers bounded at 26 commands (C9)
+- Closes: steward
+
 ## Backlog
 
 - none

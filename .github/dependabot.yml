@@ -1,0 +1,28 @@
+# Keeps the pinned workflow actions and the development tools current. Each update arrives as a
+# pull request that the checks and the repository steward review; a major version needs a person.
+# A release must be 14 days old before it is proposed, so that a compromised release is usually
+# noticed and withdrawn before it reaches the workflows or the tools.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]

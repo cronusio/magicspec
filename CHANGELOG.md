@@ -27,9 +27,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Completed 88 tasks (engine)
 - Development moved to `master`: the 3.x line continues on the `v3.0` branch and `develop` is retired; the contributing guide, the test workflow and the engine-repair procedure name the new branches.
 - The README is rewritten and shortened: a short description, installation (agent prompt, by hand, other options), updating (agent prompt, by hand) and a table of the user commands with links to their pages.
+- Updated spec registry (engine)
+- `scripts/release.js --yes` pushes the branch, waits for the `test.yml` run of the pushed commit and tags only after it succeeded; `scripts/release-set.js` checks the tag (it names the engine version, it is free here and on origin, the commit is the pushed tip, the changelog holds its section) before tagging and again in the release job with `--tagged`; the GitHub release publishes the changelog section of its version through `scripts/release-notes.js` instead of a fixed text (change C9, milestone M16).
+- The pull request template asks for what and why, the engine folder and the checks, and states that an AI assistant reviews on behalf of the maintainers; the duplicate feature-request form, which held Markdown after its YAML, is removed; the contributing guide and the repository settings page describe the steward and its manual settings.
+
+### Added
+
+- `/magicspec-dev steward`, the seventh maintenance command: it triages issues, answers them, reviews and merges pull requests, keeps the project board and reports the release readiness, through the bash scripts of `scripts/steward/` (every outgoing text passes `guard.sh`, every write passes `act.sh`, which refuses the locked paths, a lock-file package with a foreign integrity and an engine change without its version event) and the profile `.github/steward.yml`; the routers are bounded at 26 commands (change C9, milestone M16).
+- Housekeeping without an agent: the readiness report (`steward-readiness.yml`), the reminders on issues waiting for their author (`steward-stale.yml`), the branch cleanup after a merge (`branch-cleanup.yml`) and Dependabot updates of the workflow actions and the npm tools with a cooldown of 14 days.
 
 ### Fixed
 
+- The release notes of the release job no longer lose their install command: the unescaped backticks in the unquoted heredoc of `release.yml` ran it as a command substitution.
 - Recorded and placed a defect of the next step on a 4.0 workspace: finalization ignored `- Open:` lines and named the repeated observation of a milestone recorded as not holding; the repair is built by a later milestone (engine; change C7).
 - Repaired 89 reported defects (engine)
 

@@ -1243,4 +1243,49 @@ module.exports = () => {
             assert.ok(section.includes(needle), `the guide states: ${needle}`);
         }
     });
+
+    test('the issue chooser holds the three forms and no duplicate feature form, and the pull request template asks for what, the engine folder and the checks with the AI notice (community.b2, community.b3)', () => {
+        const repo = path.resolve(TESTS_DIR, '..');
+        assert.deepStrictEqual(
+            fs
+                .readdirSync(path.join(repo, '.github', 'ISSUE_TEMPLATE'))
+                .filter((name) => name !== 'config.yml')
+                .sort(),
+            [
+                'agent-feedback.yml',
+                'bug-report.yml',
+                'change-proposal.yml',
+            ],
+            'a change is proposed through the change proposal form only',
+        );
+        const template = fs.readFileSync(
+            path.join(repo, '.github', 'PULL_REQUEST_TEMPLATE.md'),
+            'utf8',
+        );
+        const headings = [
+            ...template.matchAll(/^## (.+)$/gm),
+        ].map((m) => m[1]);
+        assert.deepStrictEqual(headings, [
+            'What and why',
+            'Engine folder',
+            'Checks',
+        ]);
+        const section = (name) => {
+            const start = template.indexOf(`## ${name}`);
+            const next = template.indexOf('\n## ', start + 3);
+            return template.slice(start, next === -1 ? undefined : next);
+        };
+        assert.match(section('What and why'), /Fixes #/, 'the issue it resolves is linked');
+        assert.match(
+            section('Engine folder'),
+            /update-engine-meta/,
+            'an engine change carries its version event',
+        );
+        assert.match(section('Checks'), /node --test tests\/engine\.js/);
+        assert.match(
+            template,
+            /<!-- An AI assistant reviews pull requests on behalf of the maintainers[^>]*-->\s*$/,
+            'the AI notice closes the template as a comment',
+        );
+    });
 };
