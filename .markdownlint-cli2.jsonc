@@ -4,6 +4,7 @@
     "LICENSE",
     "CHANGELOG.md",
     "node_modules/**",
+    ".magicspec/.cache/**", // rebuildable caches (task packs and the like), not sources
     "skills/magicspec/templates/changelog.md"
   ],
   "config": {
