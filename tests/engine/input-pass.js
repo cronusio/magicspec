@@ -70,7 +70,7 @@ module.exports = () => {
             .filter((f) => f.endsWith('.md'))
             .map((f) => f.slice(0, -3))
             .sort();
-        assert.strictEqual(bodies.length, 15, 'fifteen shipped bodies');
+        assert.strictEqual(bodies.length, 19, 'nineteen shipped bodies');
         const triggered = [
             ...card.matchAll(/- workflow: (\S+)\.md\n {4}gate: "Input Pass"/g),
         ]
@@ -120,10 +120,6 @@ module.exports = () => {
                 '## Entry',
                 '## Core Invariants (Mandatory)',
             ],
-            'skills/magicspec/workflows/graph.md': [
-                '## Steps',
-                '### 1. Build the Specification Knowledge Graph',
-            ],
             'skills/magicspec/workflows/fix.md': [
                 '**Trigger:** `/magicspec fix [defect]`',
                 '**Scope:**',
@@ -133,6 +129,26 @@ module.exports = () => {
                 '## Core Invariants (Mandatory)',
             ],
             'skills/magicspec/workflows/goal.md': [
+                '## Argument Routing',
+                '## Core Invariants (Mandatory)',
+            ],
+            'skills/magicspec/workflows/review.md': [
+                '## Argument Routing',
+                '## Core Invariants (Mandatory)',
+            ],
+            'skills/magicspec/workflows/measure.md': [
+                '## Argument Routing',
+                '## Core Invariants (Mandatory)',
+            ],
+            'skills/magicspec/workflows/ship.md': [
+                '## Argument Routing',
+                '## Core Invariants (Mandatory)',
+            ],
+            'skills/magicspec/workflows/guard.md': [
+                '## Argument Routing',
+                '## Core Invariants (Mandatory)',
+            ],
+            'skills/magicspec/workflows/docs.md': [
                 '## Argument Routing',
                 '## Core Invariants (Mandatory)',
             ],

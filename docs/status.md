@@ -10,6 +10,8 @@ After a break — a new session, a context reset, a week away — the question i
 
 **Slash command:** `/magicspec status [workspace]`
 
+`/magicspec status retro [{range}] [save]` renders a retrospective over a range (`14d` by default) from the version-control history, the task state and the records; with `save` it is also appended to the workspace's `RETROSPECTIVE.md`.
+
 > **Full implementation:** `skills/magicspec/workflows/status.md` — the engine reads this file before executing any steps.
 
 Key Goals:
@@ -17,11 +19,11 @@ Key Goals:
 - **Position**: what was last done, which spec is active, what phase the plan is in.
 - **Obstruction**: blockers and blocking constraints surfaced before you resume, not after you hit them.
 - **Direction**: exactly one recommended next command — `/magicspec goal` first while a recorded goal still has a criterion that is not met — with the reason it was chosen — or, when the plan is complete and no work is waiting, a one-clause statement that nothing is pending and no command.
-- **Purity**: the command changes nothing — no writes, no version bump, no finalize.
+- **Purity**: the command changes nothing — no writes, no version bump, no finalize — except a retrospective the person asks to save.
 
 ## 2. Read-Only Guarantee
 
-Status is the only workflow with no write path at all. It does not touch `.magicspec/`, `skills/magicspec/`, or any project file; it suggests no commit; it never creates `STATE.md` even when one is missing.
+The briefing has no write path at all: it does not touch `.magicspec/`, `skills/magicspec/`, or any project file; it suggests no commit; it never creates `STATE.md` even when one is missing. The one write of the workflow is `retro … save`, which appends the retrospective to `RETROSPECTIVE.md` and writes nothing else.
 
 Two consequences follow from that purity:
 

@@ -189,7 +189,7 @@ module.exports = () => {
                 `${row.name}: the description names the command`,
             );
         }
-        assert.strictEqual(rows.length, 15);
+        assert.strictEqual(rows.length, 19);
         assert.ok(
             !fs.existsSync(path.join(skillSrc, 'workflows', 'context.md')),
             'a shared module is not a command',
@@ -212,10 +212,14 @@ module.exports = () => {
             simulate: 'standard',
             goal: 'per step',
             resume: 'per step',
+            review: 'deep',
+            measure: 'standard',
+            guard: 'light',
+            ship: 'standard',
+            docs: 'standard',
             analyze: 'deep',
             rule: 'standard',
             status: 'light',
-            graph: 'light',
             migrate: 'light',
             sync: 'light',
             help: 'light',
@@ -239,15 +243,19 @@ module.exports = () => {
 
         // An alias is read as its command and is never the name of another one.
         const names = new Set(rows.map((r) => r.name));
-        const aliases = rows
-            .filter((r) => r.alias)
-            .map((r) => [
-                r.alias,
+        const aliases = rows.flatMap((r) =>
+            r.aliases.map((alias) => [
+                alias,
                 r.name,
-            ]);
+            ]),
+        );
         assert.deepStrictEqual(aliases, [
             [
                 'audit',
+                'analyze',
+            ],
+            [
+                'graph',
                 'analyze',
             ],
         ]);
@@ -264,11 +272,7 @@ module.exports = () => {
             rows.map((r) => [
                 r.name,
                 r.demand,
-                r.alias
-                    ? [
-                          r.alias,
-                      ]
-                    : [],
+                r.aliases,
                 `${r.file}.md`,
             ]),
             'the one parser and the harness agree on every row',
@@ -277,34 +281,40 @@ module.exports = () => {
             parsed.map((r) => r.summary),
             rows.map((r) => r.summary),
         );
-        // A row that is not seven columns, has no known demand or an alias that is not backticked is not a row.
+        // A row that is not six columns (the body column is gone), has no known demand or an alias that is not backticked is not a row.
         assert.strictEqual(
-            hosts.parseCommandRow('| `x` | pipeline | s | a | m | `workflows/x.md` |'),
+            hosts.parseCommandRow('| `x` | pipeline | s | a | m | light | `workflows/x.md` |'),
             null,
-            'six columns',
+            'seven columns: the earlier table with its body column',
         );
         assert.strictEqual(
-            hosts.parseCommandRow('| `x` | pipeline | s | a | m | fast | `workflows/x.md` |'),
+            hosts.parseCommandRow('| `x` | pipeline | s | a | light |'),
+            null,
+            'five columns',
+        );
+        assert.strictEqual(
+            hosts.parseCommandRow('| `x` | pipeline | s | a | m | light |').body,
+            'x.md',
+            'a command runs the body of its own name',
+        );
+        assert.strictEqual(
+            hosts.parseCommandRow('| `x` | pipeline | s | a | m | fast |'),
             null,
             'an unknown demand',
         );
         assert.strictEqual(
-            hosts.parseCommandRow('| `x` | pipeline | s | a | m | per step | `workflows/x.md` |')
-                .demand,
+            hosts.parseCommandRow('| `x` | pipeline | s | a | m | per step |').demand,
             'per step',
             'the demand of a command that runs other commands',
         );
         assert.strictEqual(
-            hosts.parseCommandRow(
-                '| `x` (alias y) | pipeline | s | a | m | light | `workflows/x.md` |',
-            ),
+            hosts.parseCommandRow('| `x` (alias y) | pipeline | s | a | m | light |'),
             null,
             'an alias with no backticks',
         );
         assert.deepStrictEqual(
-            hosts.parseCommandRow(
-                '| `x` (aliases `y`, `z`) | pipeline | s | a | m | light | `workflows/x.md` |',
-            ).aliases,
+            hosts.parseCommandRow('| `x` (aliases `y`, `z`) | pipeline | s | a | m | light |')
+                .aliases,
             [
                 'y',
                 'z',
@@ -312,7 +322,10 @@ module.exports = () => {
         );
 
         // The dispatch reads an alias as its command, with no narration, and the pipeline reads plan between spec and task.
-        assert.match(text, /or an alias in its row \(`audit` is `analyze`\) → that command/);
+        assert.match(
+            text,
+            /or an alias in its row \(`audit` is `analyze`, `graph` is `analyze graph`\) → that command/,
+        );
         assert.match(text, /An alias runs the command with no narration/);
         assert.match(text, /Pipeline: `spec` → `plan` → `task` → `run`/);
     });
@@ -331,7 +344,7 @@ module.exports = () => {
                 file: row.file,
             },
             {
-                group: 'quality & automation',
+                group: 'pipeline',
                 demand: 'per step',
                 file: 'goal',
             },
@@ -354,9 +367,10 @@ module.exports = () => {
         assert.ok(!row.missing.includes('required'), 'the missing cell no longer says required');
         const order = rows.map((r) => r.name);
         assert.ok(
-            order.indexOf('simulate') < order.indexOf('goal') &&
-                order.indexOf('goal') < order.indexOf('analyze'),
-            'the goal row follows simulate, in its group, in the order of the specification',
+            order.indexOf('run') < order.indexOf('goal') &&
+                order.indexOf('goal') < order.indexOf('resume') &&
+                order.indexOf('resume') < order.indexOf('fix'),
+            'the goal row follows run and precedes resume, the last rows of the pipeline group',
         );
         assert.ok(
             hosts.readCommands().some((c) => c.name === 'goal' && c.demand === 'per step'),
@@ -629,9 +643,9 @@ module.exports = () => {
         // The table: every row carries a group, an argument and a when-missing value.
         const groups = new Set([
             'pipeline',
-            'quality & automation',
-            'health',
-            'maintenance',
+            'quality',
+            'delivery',
+            'project',
             '—',
         ]);
         const rows = routerRows();
@@ -666,7 +680,7 @@ module.exports = () => {
             ]),
         );
         assert.strictEqual(byName.help.group, '—', 'help belongs to no group');
-        assert.strictEqual(byName.migrate.group, 'maintenance', 'migrate is maintenance');
+        assert.strictEqual(byName.migrate.group, 'project', 'migrate is a project command');
         assert.match(byName.spec.missing, /^\*\*required\*\* — up to three suggested topics/);
 
         // The grammar and the dispatch branches.
@@ -721,7 +735,7 @@ module.exports = () => {
             const init = skillExec(link, nested, 'init');
             assert.strictEqual(init.status, 0, init.stdout + init.stderr);
             assert.ok(
-                fs.existsSync(path.join(dir, '.magicspec', 'main', 'specifications')),
+                fs.existsSync(path.join(dir, '.magicspec', 'main', 'memory', 'state.md')),
                 'state at the root',
             );
             assert.ok(!fs.existsSync(path.join(nested, '.magicspec')), 'nothing beside the caller');
@@ -1365,6 +1379,197 @@ module.exports = () => {
         } finally {
             cleanup(dir);
         }
+    });
+
+    test('the router lists nineteen commands in the four groups of the help, a near command says what it is not for, audit and graph are aliases of analyze, and the two routers hold at most 16200 characters and 25 commands (router.1, router.b1)', () => {
+        const text = fs.readFileSync(path.join(skillSrc, 'SKILL.md'), 'utf8');
+        const rows = routerRows();
+        const byName = Object.fromEntries(
+            rows.map((r) => [
+                r.name,
+                r,
+            ]),
+        );
+
+        // The table: six columns, no body column; each command runs the body of its own name.
+        assert.ok(
+            text.includes(
+                '| Command | Group | What it does, and what it is not for | Argument | When it is missing | Demand |',
+            ),
+            'the header names the six columns',
+        );
+        assert.ok(!/\| Body \|/.test(text), 'no body column');
+        assert.ok(
+            text.includes('Every command runs its body, `workflows/<command>.md`'),
+            'the body is derived from the name',
+        );
+
+        // The groups, contiguous and in the order the help renders them.
+        const groups = [];
+        for (const row of rows) {
+            const last = groups[groups.length - 1];
+            if (last && last[0] === row.group) last[1].push(row.name);
+            else
+                groups.push([
+                    row.group,
+                    [
+                        row.name,
+                    ],
+                ]);
+        }
+        assert.deepStrictEqual(groups, [
+            [
+                'pipeline',
+                [
+                    'spec',
+                    'plan',
+                    'task',
+                    'run',
+                    'goal',
+                    'resume',
+                ],
+            ],
+            [
+                'quality',
+                [
+                    'fix',
+                    'simulate',
+                    'review',
+                    'measure',
+                    'guard',
+                ],
+            ],
+            [
+                'delivery',
+                [
+                    'ship',
+                    'docs',
+                ],
+            ],
+            [
+                'project',
+                [
+                    'analyze',
+                    'rule',
+                    'status',
+                    'migrate',
+                    'sync',
+                ],
+            ],
+            [
+                '—',
+                [
+                    'help',
+                ],
+            ],
+        ]);
+        const help = fs.readFileSync(path.join(skillSrc, 'workflows', 'help.md'), 'utf8');
+        assert.ok(
+            help.includes(
+                'four groups, **Pipeline**, **Quality**, **Delivery** and **Project**, and they appear in the order of the table',
+            ),
+            'the help names the same four groups',
+        );
+
+        // Where two commands are near, each row sets the request aside for the other.
+        for (const [name, other] of [
+            [
+                'spec',
+                'goal',
+            ],
+            [
+                'resume',
+                'status',
+            ],
+            [
+                'fix',
+                'ship',
+            ],
+            [
+                'simulate',
+                'measure',
+            ],
+            [
+                'measure',
+                'simulate',
+            ],
+            [
+                'review',
+                'analyze',
+            ],
+            [
+                'analyze',
+                'review',
+            ],
+            [
+                'ship',
+                'fix',
+            ],
+            [
+                'docs',
+                'sync',
+            ],
+        ]) {
+            const summary = byName[name].summary;
+            assert.ok(
+                new RegExp(`(not for|and building it is) [^;]*\`${other}`).test(summary),
+                `${name}: the row sets a request aside for ${other}`,
+            );
+        }
+        assert.ok(
+            byName.run.summary.includes('alters no specified behaviour'),
+            'run: the chore lane',
+        );
+        assert.ok(byName.goal.summary.includes('the command for a change to behaviour'));
+
+        // The aliases: read as analyze, never commands, never bodies; graph reaches the graph mode.
+        assert.deepStrictEqual(byName.analyze.aliases, [
+            'audit',
+            'graph',
+        ]);
+        for (const alias of byName.analyze.aliases) {
+            assert.ok(!byName[alias], `${alias} has no row`);
+            assert.ok(
+                !fs.existsSync(path.join(skillSrc, 'workflows', `${alias}.md`)),
+                `${alias} has no body`,
+            );
+        }
+        assert.ok(
+            text.includes("an alias reads its command's body"),
+            'step 4 reads the body of the command',
+        );
+        const analyze = fs.readFileSync(path.join(skillSrc, 'workflows', 'analyze.md'), 'utf8');
+        assert.ok(
+            analyze.includes('`graph` | Reserved keyword') &&
+                analyze.includes('`/magicspec graph` arrives here as this form'),
+            'the analyze body takes the alias as its graph mode',
+        );
+
+        // The bound on both routers: characters as Unicode code points, commands without their aliases.
+        const devRouter = fs.readFileSync(
+            path.join(skillSrc, '..', 'magicspec-dev', 'SKILL.md'),
+            'utf8',
+        );
+        const characters =
+            [
+                ...text,
+            ].length +
+            [
+                ...devRouter,
+            ].length;
+        assert.ok(
+            characters <= 16200,
+            `the two routers hold ${characters} characters, limit 16200`,
+        );
+        const devCommands = require(
+            path.join(devScriptsDir, 'init', 'project-dev-skill.js'),
+        ).readCommands(path.resolve(skillSrc, '..', '..'));
+        assert.strictEqual(rows.length, 19);
+        assert.strictEqual(devCommands.length, 6);
+        assert.ok(
+            rows.length + devCommands.length <= 25,
+            'at most 25 commands, an alias not counted',
+        );
     });
 
     test('the plugin channel is gone: no builder script, no executor command, no shipped text that offers one (skill folder)', () => {

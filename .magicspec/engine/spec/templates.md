@@ -10,9 +10,11 @@ Every artifact a workflow or a subcommand creates is written from a form in the 
 
 ### templates.1 — A form for every artifact of the 3.x layout
 
-The engine ships one form each for the registry of workspaces, the global and the workspace registry of specifications, the constitution, a specification, a short specification, the plan, the task ledger, a phase workbook, the live memory, the changelog, a retrospective, a scenario file, a role card and a design system; a form's placeholders are replaced when it is instantiated.
+The engine ships one form each for the registry of workspaces, the global and the workspace registry of specifications, the constitution, a specification, a short specification, the plan, the task ledger, a phase workbook, the live memory, the changelog, a retrospective, a scenario file, a role card and a design system; a form's placeholders are replaced when it is instantiated. The forms of the 3.x layout serve the workspaces still on it; a new project and a new workspace are given none of them.
 
-- Accept: initializing a fresh project produces the registry of workspaces, the global registry and the constitution from their forms with no placeholder left
+- Accept: initializing a fresh project produces the registry of workspaces from its form with no placeholder left and instantiates no form of the global registry, the constitution or a workspace registry
+- Rev: 2 — C4
+- Was (rev 1): Accept: initializing a fresh project produces the registry of workspaces, the global registry and the constitution from their forms with no placeholder left
 
 ### templates.2 — The thirteen forms of the document set
 

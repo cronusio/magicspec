@@ -71,6 +71,14 @@ function buildChangelogBullet(workflow, workspace, files) {
             return simulationBullet(workspace, files);
         case 'rule':
             return ruleBullet(workspace, files);
+        case 'review':
+            return reviewBullet(workspace, files);
+        case 'measure':
+            return measureBullet(workspace, files);
+        case 'ship':
+            return `Carried finished work out (${workspace})`;
+        case 'docs':
+            return `Updated the documentation (${workspace})`;
         default:
             return `Updated ${workspace} workspace`;
     }
@@ -158,6 +166,38 @@ function ruleBullet(workspace, files) {
     return global
         ? `Updated global project rules (${workspace})`
         : `Updated workspace rules (${workspace})`;
+}
+
+/**
+ * @param {string} workspace
+ * @param {Array<{path: string, status: string}>} files
+ * @returns {string}
+ */
+function reviewBullet(workspace, files) {
+    const records = files.filter((f) => f.path.includes('/reviews/'));
+    return records.length > 1
+        ? `Recorded ${records.length} reviews (${workspace})`
+        : `Recorded a review (${workspace})`;
+}
+
+/**
+ * Names the kinds a measurement reported (`measures/{kind}.md`); the debt register is no kind.
+ *
+ * @param {string} workspace
+ * @param {Array<{path: string, status: string}>} files
+ * @returns {string}
+ */
+function measureBullet(workspace, files) {
+    const kinds = files
+        .map((f) => /\/measures\/([^/]+)\.md$/.exec(f.path)?.[1])
+        .filter((kind) => kind && kind !== 'debt');
+    return `Measured ${
+        kinds.length
+            ? [
+                  ...new Set(kinds),
+              ].join(', ')
+            : 'the project'
+    } (${workspace})`;
 }
 
 module.exports = {

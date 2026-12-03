@@ -372,7 +372,8 @@ function reportUnregisteredSpecFiles(workspace, registered, report) {
 }
 
 /**
- * Applies the computed cells to the global registry's workspace table.
+ * Applies the computed cells to the global registry's workspace table. A project with no global
+ * registry gets none written: the area keeps the row of a set only while the registry exists.
  *
  * @param {{designAbs: string, workspaces: {name: string, dir: string, description?: string}[], scoped: boolean, registeredNames: string[]}} ctx
  * @param {Map<string, number|null>} counts - Registered specifications per workspace name.
@@ -381,6 +382,7 @@ function reportUnregisteredSpecFiles(workspace, registered, report) {
 function syncGlobalRegistry(ctx, counts, report) {
     const indexPath = path.join(ctx.designAbs, 'INDEX.md');
     const read = readLines(indexPath);
+    // A project on the document set format keeps no global registry: sync creates none.
     if (!read) return;
     const table = workspaceTable(read.lines);
     if (!table) return;

@@ -17,12 +17,13 @@ One Markdown body per command under `skills/magicspec/workflows/` and the shared
 
 ### workflows.b2 — The other bodies
 
-`fix.md`, `simulate.md`, `goal.md`, `resume.md`, `analyze.md`, `rule.md`, `status.md`, `graph.md`, `migrate.md`, `sync.md` and `help.md` under `skills/magicspec/workflows/`, in the same shape.
+`fix.md`, `simulate.md`, `goal.md`, `resume.md`, `review.md`, `measure.md`, `ship.md`, `docs.md`, `guard.md`, `analyze.md` (its graph mode included), `rule.md`, `status.md`, `migrate.md`, `sync.md` and `help.md` under `skills/magicspec/workflows/`, in the same shape; the graph body is a section of `analyze.md`.
 
 - Defines: —
 - Visibility: interface
-- Realizes: workflows.6, workflows.7, workflows.8, workflows.9, workflows.10, workflows.11
-- Accept: every link between bodies and modules resolves to a file of the skill folder
+- Realizes: workflows.6, workflows.7, workflows.8, workflows.9, workflows.10, workflows.11, workflows.12, workflows.13, workflows.14, workflows.15, workflows.16
+- Accept: every link between bodies and modules resolves to a file of the skill folder, and no body exists without a row of the router
+- Rev: 2 — C5
 
 ### workflows.b3 — The shared modules
 

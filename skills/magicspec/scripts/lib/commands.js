@@ -341,7 +341,7 @@ const COMMANDS = {
         options: {
             '--workflow': {
                 kind: 'value',
-                help: 'spec | plan | task | run | rule | fix | simulate (required)',
+                help: 'spec | plan | task | run | rule | fix | simulate | review | measure | ship | docs (required)',
             },
             '--dry-run': {
                 kind: 'bool',

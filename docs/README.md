@@ -14,7 +14,7 @@ MagicSpec is an agentic, Specification-Driven Development (SDD) workflow system.
 
 ## 🔗 The Workflow Pipeline
 
-Magic operates through **4 core workflows** and **10 auxiliary workflows**, forming a complete lifecycle from raw idea to implemented code.
+Magic operates through **4 core workflows** and **15 auxiliary workflows**, forming a complete lifecycle from raw idea to implemented code.
 
 ```mermaid
 graph TD
@@ -52,15 +52,20 @@ graph TD
 
 | Workflow | Primary File | Purpose | Documentation |
 | --- | --- | --- | --- |
+| **Review** | `review.md` | Judges an idea, a specification, the plan or a diff without changing it, and writes only its record; `spec`, `plan` and `fix` apply what is accepted. | [Detailed Guide](review.md) |
+| **Measure** | `measure.md` | Scores health, security and performance against a baseline and keeps the debt register. | [Detailed Guide](measure.md) |
+| **Guard** | `guard.md` | Sets the limits of a session: warns before a destructive command, keeps edits inside a path. | [Detailed Guide](guard.md) |
+| **Ship** | `ship.md` | Delivers finished work one stage per call — commit, push, pull request, land, watch, release, revert — and asks consent only before publishing or deploying. | [Detailed Guide](ship.md) |
+| **Docs** | `docs.md` | Writes and checks the product's documentation: sync, write, diagram, notes, migration, onboarding. | [Detailed Guide](docs.md) |
 | **Fix** | `fix.md` | Takes a reported defect, reproduces it, classifies it against the specifications by a closed rule, repairs it and leaves a check that fails without the repair. | [Detailed Guide](fix.md) |
 | **Simulate** | `simulate.md` | Runs the product's user-interaction scenarios live where the product can be driven and traced where it cannot, labels every result and hands each failed step to `fix`. | [Detailed Guide](simulate.md) |
 | **Goal** | `goal.md` | Pursues a goal in words, a phase or a number of tasks through the pipeline without pausing between steps, queues what needs consent and stops on a closed list of conditions. | [Detailed Guide](goal.md) |
 | **Rule** | `rule.md` | Manages the project constitution (`RULES.md`). Add/Amend/Remove project conventions. | [Detailed Guide](rule.md) |
 | **Retrospective** | `retrospective.md` | Collects metrics and generates recommendations. Level 1 (Snapshot) vs Level 2 (Full). | [Detailed Guide](retrospective.md) |
 | **Analyze** | `analyze.md` | Audits project health (Ventilation); bootstraps specs from code; detects coverage gaps and drift. | [Detailed Guide](analyze.md) |
-| **Status** | `status.md` | Read-only resume briefing: position, progress, blockers, and the one next command. Writes nothing. | [Detailed Guide](status.md) |
-| **Resume** | `resume.md` | Continues what a session left unfinished: an interrupted command from its last checkpoint, a task in flight or a recorded goal. | [Detailed Guide](resume.md) |
-| **Graph** | `graph.md` | Builds the Specification Knowledge Graph: god nodes, orphaned files, community detection, wiki export, and the artifact index (`memory-query`) that finds the sections bearing on a question, with their lines and size. | [Detailed Guide](graph.md) |
+| **Status** | `status.md` | Read-only resume briefing: position, progress, blockers, and the one next command; `retro` renders a retrospective, written only with `save`. | [Detailed Guide](status.md) |
+| **Resume** | `resume.md` | Continues what a session left unfinished: an interrupted command from its last checkpoint, a task in flight or a recorded goal; `save`, `list` and `show` keep session notes. | [Detailed Guide](resume.md) |
+| **Graph** | `analyze.md` (Graph Mode) | The graph mode of `analyze`, with `/magicspec graph` as its alias. Builds the Specification Knowledge Graph: god nodes, orphaned files, community detection, wiki export, and the artifact index (`memory-query`) that finds the sections bearing on a question, with their lines and size. | [Detailed Guide](graph.md) |
 | **Sync** | `sync.md` | Brings derived state back in line with its sources — registry counts, rule projections, the graph and wiki, progress counters, declared version anchors and registered documentation blocks — and reports what needs a judgement instead of settling it. | [Detailed Guide](sync.md) |
 
 ## 🏗️ Architecture & Directory Structure

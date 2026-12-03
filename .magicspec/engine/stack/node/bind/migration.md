@@ -17,9 +17,11 @@ The subcommand `migrate.js` under `skills/magicspec/scripts/`, with `lib/migrate
 
 ### migration.b2 — The move of a workspace to the document set
 
-`lib/migrate-to-4.js` (`moveTo4`) runs under `migrate --to 4 --workspace={name}`: the dry run prints the place of each 3.x file and the state of `next/` — absent, the checker's findings on it, or clean; `--apply` runs only on a clean set, moves the 3.x files under `archives/3x/`, then the set out of `next/` with `product.md` first, writes `"format": "4"` into the workspace's entry last and takes the workspace link out of the global registry's row. A move under way is read from the files: the dry run says so, and every other subcommand on the workspace stops and names it.
+`lib/migrate-to-4.js` (`moveTo4`) runs under `migrate --to 4 --workspace={name}`: the dry run prints the place of each 3.x file and the state of `next/` — absent, the checker's findings on it, or clean; `--apply` runs only on a clean set, moves the 3.x files under `archives/3x/` — the earlier `archives/tasks/` as `archives/3x/archives/tasks/` —, then the set out of `next/` with `product.md` first, writes `"format": "4"` into the workspace's entry last and takes the workspace link out of the global registry's row. When no workspace of `workspace.json` is left without `"format": "4"`, it writes the `**Engine Version:**` of `.magicspec/INDEX.md` into the `engineVersion` key of `workspace.json` and moves `.magicspec/INDEX.md`, `RULES.md` and `CONTEXT.md` into `.magicspec/archives/3x/`; on a workspace already in the format the dry run plans and `--apply` makes only those moves that remain. A move under way is read from the files: the dry run says so, and every other subcommand on the workspace stops and names it.
 
 - Defines: moveTo4
 - Visibility: interface
 - Realizes: migration.4, migration.5
 - Accept: `biome check skills/magicspec/scripts/lib/migrate-to-4.js` reports nothing
+- Rev: 2 — C4
+- Was (rev 1): `--apply` runs only on a clean set, moves the 3.x files under `archives/3x/`, then the set out of `next/` with `product.md` first, writes `"format": "4"` into the workspace's entry last and takes the workspace link out of the global registry's row.

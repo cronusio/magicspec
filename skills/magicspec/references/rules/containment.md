@@ -67,6 +67,33 @@ self-containment test — if the sentence stops making sense once `.magicspec/` 
 absent, it denotes the plan's phase and is a leak; if it reads fine, it is
 domain vocabulary and is not. Every other class above is unconditional.
 
+### The One Exception: a Product About a Specification-Driven Process
+
+A product whose subject is itself a specification-driven process — a tool, an
+engine or a service that specifies, plans or builds work in steps — may name that
+process's **commands and concepts** in its pages as its features: the commands a
+person types, and the kinds of thing the process works with (a specification, a
+plan, a task, a phase, a workspace). Its README, its guides and its help text then
+say what the product does, and the words survive once the scaffold is gone.
+
+- **The subject is read from the product**, from what its specifications and its
+  README say it is, never from a page's wish to cite. A product that merely *uses*
+  an SDD is not one: its pages stay under the Reference Rule in full.
+- **Never the project's own records.** The exception covers the *kind* of record,
+  not an instance of this project's: a task ID, a phase designator of this
+  project's plan, a specification file name, a path into its state folder and a
+  system file named as this project's own (`PLAN.md`, `TASKS.md`, `INDEX.md`,
+  `RULES.md`) remain forbidden, on a 4.0 workspace the addresses of the set too.
+  The test is the one above: a sentence that describes what the product does for
+  its users reads the same once `.magicspec/` is gone; a sentence that points at
+  this project's own record does not.
+- **The Structural Rule is untouched.** Naming a command in a page is not wiring
+  the engine into the build; no manifest, CI step, runtime read or release artifact
+  may depend on the scaffold, whatever the product is about.
+- **The scans follow the exception.** The Coder role does not refuse such a page,
+  the Code-reviewer role does not FAIL it, and `/magicspec analyze` does not report
+  it as `SDD_REFERENCE_LEAK`; every class that stays forbidden is still reported.
+
 ### On a 4.0 Workspace
 
 A workspace whose entry in `workspace.json` carries `"format": "4"` names its

@@ -17,10 +17,11 @@ The subcommand `sync.js` under `skills/magicspec/scripts/`, with one module per 
 
 ### sync.b2 — The areas
 
-`lib/sync-registry.js` and `lib/sync-state.js` bring the registries and the live memory's progress in line, the first writing into the row of a document set the number of the files under its `spec/` folder (`countSetSpecs`); `lib/sync-projections.js` refreshes the host projections; `lib/sync-versions.js` and `lib/sync-docs.js` rewrite the version anchors and the documentation blocks registered under `sync.versions` and `sync.docs` of `workspace.json` (`readSyncConfig`), only between their markers (`markersOf`, `replaceRange`); `lib/sync-graph.js` rebuilds the graph and the wiki last. On a document set `lib/doc-set-sync.js` (`syncDocSet`) recomputes the `Next` line of `memory/state.md` and lists each checker finding with the stage that owns it (`ownerOf`).
+`lib/sync-registry.js` and `lib/sync-state.js` bring the registries and the live memory's progress in line, the first writing into the row of a document set the number of the files under its `spec/` folder (`countSetSpecs`) when `.magicspec/INDEX.md` exists, and creating no such file; `lib/sync-projections.js` refreshes the host projections; `lib/sync-versions.js` and `lib/sync-docs.js` rewrite the version anchors and the documentation blocks registered under `sync.versions` and `sync.docs` of `workspace.json` (`readSyncConfig`), only between their markers (`markersOf`, `replaceRange`); `lib/sync-graph.js` rebuilds the graph and the wiki last. On a document set `lib/doc-set-sync.js` (`syncDocSet`) recomputes the `Next` line of `memory/state.md` and lists each checker finding with the stage that owns it (`ownerOf`).
 
 - Defines: syncRegistry, syncState, syncProjections, syncVersions, syncDocs, syncGraph, readSyncConfig, markersOf, replaceRange, syncDocSet, countSetSpecs
 - Visibility: internal
 - Realizes: sync.2, sync.3, sync.4
 - Accept: `biome check skills/magicspec/scripts/lib` reports nothing
-- Rev: 2 — C3
+- Rev: 3 — C4
+- Was (rev 2): the first writing into the row of a document set the number of the files under its `spec/` folder (`countSetSpecs`);

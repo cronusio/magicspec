@@ -902,11 +902,11 @@ module.exports = () => {
             assert.notStrictEqual(refused.status, 0);
             assert.match(
                 refused.stdout + refused.stderr,
-                /Expected one of: spec, plan, task, run, rule, fix, simulate/,
+                /Expected one of: spec, plan, task, run, rule, fix, simulate, review, measure, ship, docs/,
             );
             assert.match(
                 runEngine(repaired.dir, 'finalize', '--help').stdout,
-                /spec \| plan \| task \| run \| rule \| fix \| simulate \(required\)/,
+                /spec \| plan \| task \| run \| rule \| fix \| simulate \| review \| measure \| ship \| docs \(required\)/,
                 'the help lists every workflow',
             );
         } finally {

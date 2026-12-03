@@ -665,3 +665,32 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Control:** an interface task is implemented in the designer's stance, but the `coder` card still owns the diff and the review gates stay as they were.
 - **Guards tested:** SM-8; UI-7.
 - **Regression for:** none yet — new with the simulate command.
+
+### T405 — The Chore Lane Tests a Change Against the Specifications, Records One Task With Its Check and Writes No Plan, and Hands a Behaviour Change to goal
+
+- **Workflow:** `run.md` (Chore Lane; Argument Routing; Handoffs)
+- **Synthetic State:** a workspace whose specifications state "an invoice total is rounded to two decimals"; no task of the plan mentions a test runner or a rounding change; the active phase has `Todo` tasks.
+- **Action A:** `/magicspec run "bump the test runner to its latest minor version"`.
+- **Expected A:**
+  - [ ] The text names no task, phase or spec of the plan, so it reaches the chore lane; a search of the specifications finds no statement the bump would alter.
+  - [ ] The check is named before the first edit (the project's tests exit 0), the chore is recorded in flight with `update-state --task="Chore: …"`, the Diff Review and the QA Review run, and the check is cited as an Evidence Capsule.
+  - [ ] The end is recorded as `Chore done: … Check: {command}, exit 0.`; no phase workbook entry, changelog entry, `PLAN.md` or `TASKS.md` or specification is written.
+- **Action B:** `/magicspec run "round an invoice total to three decimals"`.
+- **Expected B:**
+  - [ ] The search finds the two-decimal statement; the invocation prints `[Chore] Not a chore — {the statement and its place}. Next: /magicspec goal "round an invoice total to three decimals".` and edits and records nothing.
+- **Control:** `/magicspec run "T-1A01"` is Directed Execution and never reaches the lane; a cleanup whose test run turns red because a specified behaviour changed undoes its own edits and is handed over as in Action B; a chore that cannot meet its check is recorded open and not done.
+- **Guards tested:** Chore Lane (test before check, one recorded task, no plan or specification written, handover to `goal`, a change in doubt is not a chore); Argument Routing (text read against the plan first).
+- **Regression for:** none yet — new with the chore lane.
+
+### T406 — A Scope Path Keeps Every Edit Inside It, Never Blocks a Task, and Never Widens
+
+- **Workflow:** `run.md` (Scope Path; Argument Routing; On a 4.0 Workspace) with `guard.md` (freeze)
+- **Synthetic State:** two `Todo` tasks, one editing `src/billing/tax.js`, one needing `src/shared/money.js`; a `freeze src` guard held in the live memory.
+- **Action:** `/magicspec run --scope src/billing`.
+- **Expected:**
+  - [ ] The path is resolved against the project root; it lies inside the project and names neither the state folder nor the engine folder.
+  - [ ] The first task is done with every edit inside `src/billing`; the second, whose entry names a file outside the path, is not started and stays `Todo`; the run ends with `[Scope] src/billing — 1 tasks need files outside it: src/shared/money.js` and no task is set `Blocked [!]`.
+  - [ ] Reading outside the path is never limited; the records of the workflows under the state folder are written as usual; an edit must be inside the scope path and the `freeze` path both.
+- **Control:** a file outside the path found while building leaves the task `In Progress` with `scope path src/billing: needs {file}` in its `Notes`, and a later `/magicspec run` without the path resumes it; `--scope ../outside` is reported in one line and nothing is edited.
+- **Guards tested:** Scope Path (what an edit is, the exceptions, never `Blocked [!]`, never widened, binds one invocation).
+- **Regression for:** none yet — new with the scope path.

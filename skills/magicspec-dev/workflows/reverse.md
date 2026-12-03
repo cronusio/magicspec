@@ -77,16 +77,16 @@ Narrate one line when a stage starts and when it ends; ask nothing between them.
 
 1. Write `criteria.md`:
 
-```markdown
-# Criteria, revision 1 — written before the first agent ({date})
+    ```markdown
+    # Criteria, revision 1 — written before the first agent ({date})
 
-| Metric | How measured | Unit | Threshold |
-| --- | --- | --- | --- |
+    | Metric | How measured | Unit | Threshold |
+    | --- | --- | --- | --- |
 
-- Verdict rule: PASS when {every threshold holds, none worse than the baseline on quality}; otherwise FAIL.
-- Gate case: cases/{name}, seen by no agent before the gate.
-- Budget: {runs} runs, {tokens} tokens.
-```
+    - Verdict rule: PASS when {every threshold holds, none worse than the baseline on quality}; otherwise FAIL.
+    - Gate case: cases/{name}, seen by no agent before the gate.
+    - Budget: {runs} runs, {tokens} tokens.
+    ```
 
 2. Run the present mechanism on the development cases and measure it. The gate case is not run here. A baseline that already meets the goal ends the study at the report: nothing to perfect.
 

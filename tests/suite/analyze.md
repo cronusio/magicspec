@@ -706,3 +706,19 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Control:** a Shadow Logic file gets `→ /magicspec spec create {module}`, as before.
 - **Guards tested:** verb-to-interface parity (the engine's own remedies name forms its commands accept, as T232 holds for `plan` and `task`).
 - **Regression for:** "The Fresh-Start Detour" crisis (Improv Mode 2026-11-18) — the Actionable rule gave `/magicspec spec auto-spec` as its example Sync Path.
+
+### T412 — `graph` Is an Alias of `analyze graph`: It Builds, Analyzes and Visualizes the Graph With No Workspace Resolved and Leaves the Engine Snapshot Alone
+
+- **Workflow:** `analyze.md` (Entry; Argument Routing; Graph Mode, Steps 1 to 4; Engine Snapshot Update) with the router `SKILL.md` (the `graph` alias)
+- **Synthetic State:** a project of two workspaces whose registry of workspaces holds `engineVersion: 4.0.3` while the installed engine is 4.0.18; no `workflows/graph.md` exists.
+- **Action A:** `/magicspec graph` and, in a second run, `/magicspec analyze graph visualize`.
+- **Expected A:**
+  - [ ] Both run the same Graph Mode: no workspace is resolved and no Mode A to D step runs; the graph is built with `build-spec-graph`, communities are detected with `detect-communities --include-md`, and an advisory ends the report.
+  - [ ] With `visualize` the page `.magicspec/graph/graph.html` is also written; nothing but the derived graph files under `.magicspec/graph/` is written.
+  - [ ] `engineVersion` in the registry of workspaces still reads `4.0.3`: Graph Mode is not one of the four modes after which the snapshot is updated.
+- **Action B:** `/magicspec analyze` on the same project.
+- **Expected B:**
+  - [ ] A mode of the four runs and the snapshot becomes `4.0.18`.
+- **Control:** `/magicspec help graph` explains the alias and shows the graph forms of `analyze` first.
+- **Guards tested:** the snapshot contract (the four modes are its only writer); one body per command, no body for an alias.
+- **Regression for:** none yet — new with the fold of the graph command into analyze.

@@ -1,13 +1,13 @@
 ---
-description: Workflow for analyzing existing projects and generating initial specifications.
+description: Workflow for analyzing existing projects, generating initial specifications and mapping the specification knowledge graph.
 ---
 
 # Project Analysis & Ventilation Workflow
 
-Audits project health, syncs registries, and reverse-engineers code into `.magicspec/` spec proposals.
+Audits project health, syncs registries, and reverse-engineers code into `.magicspec/` spec proposals. Its graph mode builds, analyzes and visualizes the specification knowledge graph; `graph` is the alias of that mode.
 
-**Triggers**: `/magicspec analyze [arg]`, "Ventilate", "Analyze project", "Scan project", "Re-analyze".
-**Examples**: `/magicspec analyze`, `/magicspec analyze {workspace}`, `/magicspec analyze "check API coverage"`, `/magicspec analyze {workspace} "focus on tests"`.
+**Triggers**: `/magicspec analyze [arg]`, "Ventilate", "Analyze project", "Scan project", "Re-analyze"; for the graph mode `/magicspec analyze graph` and its alias `/magicspec graph`.
+**Examples**: `/magicspec analyze`, `/magicspec analyze {workspace}`, `/magicspec analyze "check API coverage"`, `/magicspec analyze {workspace} "focus on tests"`, `/magicspec analyze graph`.
 
 **Contents:**
 
@@ -23,6 +23,7 @@ Audits project health, syncs registries, and reverse-engineers code into `.magic
 - Engine Snapshot Update (Mandatory, All Modes)
 - Advisory Report — Recommendations Format
 - Reporting & Dispatch
+- Graph Mode
 - On a 4.0 Workspace
 - Task Completion Checklist
 - Handoffs
@@ -40,8 +41,10 @@ Performs a deep "Ventilation" scan: spec/code drift, missing coverage, engine me
 - `"text"` — focused analysis on a specific area/concern
 - `{workspace} "text"` — focused analysis within a workspace
 - `first-time` — first-time analysis of an existing codebase (Mode A); Mode C recommends it when the registry is empty. On a workspace being moved to 4.0 (its folder holds `next/`) it is The Reverse Mode of §On a 4.0 Workspace
+- `graph` — the specification knowledge graph of every workspace: its build, its communities and its advisory (Graph Mode); `/magicspec graph` is the alias of this form
+- `graph visualize` — the same, and the interactive page `.magicspec/graph/graph.html` besides
 
-Examples: `/magicspec analyze`, `/magicspec analyze {workspace}`, `/magicspec analyze "check API"`, `/magicspec analyze docs "focus on examples"`.
+Examples: `/magicspec analyze`, `/magicspec analyze {workspace}`, `/magicspec analyze "check API"`, `/magicspec analyze docs "focus on examples"`, `/magicspec analyze graph`, `/magicspec analyze graph visualize`.
 
 1. **Analyze & Ventilate**: run the steps below for the mode the arguments select.
 2. **Report**: provide a consolidated report of findings and suggested repairs.
@@ -69,13 +72,15 @@ Parse `[arg]` to determine analysis mode:
 | --- | --- | --- |
 | *(empty)* | No argument | **Full Analysis**: resolve workspace via §Workspace Resolution, then Mode C → A/B |
 | `first-time` | Reserved keyword, unquoted and not a workspace name (also `{workspace} first-time`) | **First-Time Analysis**: Mode A directly, without the Mode C precedence. If `INDEX.md` already lists specs, Mode B runs instead |
+| `graph` | Reserved keyword, unquoted and not a workspace name; `/magicspec graph` arrives here as this form | **Graph Mode**: no workspace is resolved and no Mode A to D step runs |
+| `graph visualize` | The keyword and the word `visualize` | **Graph Mode** with the interactive page |
 | `{workspace}` | Matches a workspace name in `workspace.json` | **Workspace Analysis**: Mode C (with Structural Integrity) → A/B scoped to that workspace |
 | `"check API coverage"` | Quoted text or text that does NOT match any workspace name | **Focused Analysis**: Mode D — interpret text as focus directive |
 | `{workspace} "focus on tests"` | First token is workspace + remaining is quoted text | **Workspace + Focus**: Mode D scoped to workspace |
 
-> **Disambiguation**: a single unquoted word that matches both a workspace name and a focus keyword → workspace takes priority. Force focus interpretation by quoting: `/magicspec analyze "{workspace}"`.
+> **Disambiguation**: a single unquoted word that matches both a workspace name and a focus keyword → workspace takes priority. Force focus interpretation by quoting: `/magicspec analyze "{workspace}"`. The same holds for `graph`: a workspace of that name is analyzed, and the graph mode is `/magicspec analyze graph` with the word unquoted and no such workspace, or the alias `/magicspec graph`.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5).
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5). `graph` and `visualize` are names and run none.
 
 ## Workspace Resolution
 
@@ -225,7 +230,7 @@ Both first-time analysis (A) and re-analysis (B) start with the same pre-flight 
    - Match classes (unconditional): `.magicspec/…` paths; task IDs `T-\d+[A-Z]\d+(\.\d+)?` — **bracketed and bare alike**, since checklists bracket the ID but prose and code do not, and phase numbers reach two digits; phase file references `phase-\d+(\.md)?`; SDD system file names (`PLAN.md`, `TASKS.md`, `INDEX.md`, `RULES.md`); spec file names registered in `INDEX.md`.
    - Match class (contextual): prose phase designators `[Pp]hase[-\s]\d+` (`Phase 20 Track B`, `Phase 22's closing validation`). Other domains own the word too, so apply the self-containment test before reporting: if the sentence stops making sense with `.magicspec/` absent, it denotes the plan's phase → leak; if it reads fine, it is domain vocabulary → skip. Report contextual hits in a separate sub-list so the user can triage them apart from unconditional ones.
    - **Do NOT bind the scan to a fixed-width or bracket-only literal.** Matching only `[T-XXXX]` misses every bare reference and every two-digit phase.
-   - Exemptions: git metadata and contributor-facing docs that document the SDD workflow itself (the reference IS the content).
+   - Exemptions: git metadata and contributor-facing docs that document the SDD workflow itself (the reference IS the content); and, in a product whose subject is itself a specification-driven process, the commands and concepts of that process named in its pages as features — never an instance of the project's own records (`references/rules/containment.md` §The One Exception).
    - Report each finding as `SDD_REFERENCE_LEAK {file}:{line} → "{matched token}"` — advisory severity (warning). Product files are NEVER auto-edited here: ventilation is read-only and owns detection, not repair.
    - **Remediation path** (state it whenever the finding count > 0): `→ /magicspec plan {ws}` to plan a containment-cleanup task, executed by `/magicspec run` under the Coder role — the same role that owns the write-time gate. A leak report without this path is incomplete: the finding is otherwise unowned and re-accumulates.
 6a. **Scaffold Boundary Check (`SDD_SCAFFOLD_COUPLING`)**: the SDD workspace and the engine directories are development-time scaffolding — erected around the work, never load-bearing for it. The falsifiable form is the **scaffold-removal test**: with `.magicspec/`, the engine folder (this skill) and the host copies generated from it deleted, the product must still build, test, run, and package. Step 6's token scan cannot see a failure of this kind, because structural coupling leaves no SDD identifier behind — a build script calling the engine names no task, no phase, no spec file. Inspect five points:
@@ -323,11 +328,13 @@ Only after this pass, proceed to generate the Advisory Report categories below.
 
 ## Engine Snapshot Update (Mandatory, All Modes)
 
-After every successful `/magicspec analyze` run (Modes A, B, C, and D — including read-only audits), update the `**Engine Version:**` field in `.magicspec/INDEX.md` to match the current value of `.version`. Add the field if missing.
+After every successful `/magicspec analyze` run (Modes A, B, C, and D — including read-only audits), set the `engineVersion` key of the registry of workspaces, `.magicspec/workspace.json`, to the current value of `.version`. Add the key if missing; change no other key of the file. A global registry's `**Engine Version:**` field is not written.
 
-This is the contract consumed by [`CONSTITUTION.md` §1](../CONSTITUTION.md): the rule **narrates one informational drift line** recommending `/magicspec analyze` whenever the `INDEX.md` snapshot diverges from `.version` (it never emits a `[y/n]` prompt). Skipping this step causes that drift line to re-narrate every session — by design, until `/magicspec analyze` runs.
+This is the contract consumed by [`CONSTITUTION.md` §1](../CONSTITUTION.md): the rule **narrates one informational drift line** recommending `/magicspec analyze` whenever the `engineVersion` snapshot diverges from `.version` (it never emits a `[y/n]` prompt). Skipping this step causes that drift line to re-narrate every session — by design, until `/magicspec analyze` runs.
 
 This is a `.magicspec/` write — it does NOT trigger C14 (engine meta bump).
+
+Graph Mode is not one of these modes: it revalidates nothing against the engine, so it leaves the snapshot as it is and the drift line keeps recommending `/magicspec analyze` until a mode above has run.
 
 ## Advisory Report — Recommendations Format
 
@@ -397,12 +404,72 @@ This is a `.magicspec/` write — it does NOT trigger C14 (engine meta bump).
 1. **Specs**: call `spec.md` "Creating a New Specification" (direct to Stable). Before the first write: `node scripts/executor.js checkpoint --workspace={active-workspace} --start --command=analyze` (with `--argument` when the invocation had one), then `Checkpoint: audited` with the report's findings as one decision; `Checkpoint: dispatched` after each batch, with the files.
 2. **Dispatch**:
    - Registry Sync: update `INDEX.md`. Bump Registry version.
-   - **Engine Snapshot**: update the `**Engine Version:**` field in `.magicspec/INDEX.md` to the value of `.version`. This snapshot is consumed by [`CONSTITUTION.md` §1](../CONSTITUTION.md) to detect when the engine has been upgraded since the last analysis. Add the field if missing.
+   - **Engine Snapshot**: set the `engineVersion` key of `.magicspec/workspace.json` to the value of `.version`. This snapshot is consumed by [`CONSTITUTION.md` §1](../CONSTITUTION.md) to detect when the engine has been upgraded since the last analysis. Add the key if missing.
    - Post-Update Review: run on all created specs before closing.
    - Context Regeneration: `node scripts/executor.js generate-context`.
    - **Graph Refresh**: `node scripts/executor.js export-wiki` once after all specs in this dispatch batch are written — spec mutations invalidate the graph and wiki. Best-effort — log `[Graph-Refresh] export-wiki failed: {err}. Wiki may be stale.` on failure and continue. Skip in Mode C/D when no dispatch occurred (read-only).
    - **Handoff (C9 / DA-6 / DA-9)**: after dispatch, compute the next step and narrate it as a Decision Record, then end the invocation — the next stage is named, never started: `[DR] Specs Stable — /magicspec plan is next. (Override: any /magicspec <command>)`. When the request's own words asked for the following stage too, run it and say in one line that the request asked for it. This is a Sequencing fork (DA-9): narrated, never posed as "Proceed to Plan/Run?". The sole pause condition is a **firing E3 hard-fork** (>1 incompatible architectural path with no objective DA-3 tiebreaker), surfaced as a DA-5 single question with a marked default.
    - `analyze` has no finalization: after the dispatch, and on any HALT after the record started, `node scripts/executor.js checkpoint --workspace={active-workspace} --clear`.
+
+## Graph Mode
+
+`/magicspec analyze graph [visualize]`, and `/magicspec graph [visualize]` as its alias, builds the specification knowledge graph of the whole project, analyzes its structure and, on request, renders it. It is read-only in the sense of Core Invariant 3: it writes nothing but the derived graph files under `.magicspec/graph/` and changes no specification, plan or rule. It resolves no workspace (one graph spans every registered workspace, so Core Invariant 1 does not apply), starts no checkpoint, finalizes nothing and runs no step of Modes A to D; it leaves the engine snapshot alone (Engine Snapshot Update).
+
+**Analysis triggers:** *"Build graph"*, *"Spec graph"*, *"Graph analysis"*, *"Knowledge graph"*, *"Community detection"*, *"Workspace discovery"*. **Visualization triggers:** *"Visualize graph"*, *"Graph HTML"*, *"Show graph"*, *"Open graph visualization"*, *"Generate graph visualization"*; the argument `visualize` says the same. Step 3 runs only for these.
+
+### Graph Step 1: Build the Specification Knowledge Graph
+
+Run the full extract, build, analyze and export pipeline over the SDD artifacts of `.magicspec/`:
+
+```bash
+node scripts/executor.js build-spec-graph
+```
+
+Report:
+
+- **Graph size**: total nodes and edges.
+- **God nodes** (top 5 by degree): architectural hotspots. Flag any god node whose `status` is not `Stable` as `PRIORITY_SPEC`.
+- **Coverage** per workspace: specifications, files covered, coverage percentage.
+- **Orphaned files**: scoped in `workspace.json` but covered by no specification's Canonical References; each is a gap candidate.
+- **Missing Implements**: L2 specifications without an explicit `Implements:` link to a parent specification, with workspace and name.
+- **Bridge specifications**: specifications that reference files across several workspaces, candidates for extraction into a cross-workspace specification.
+
+### Graph Step 2: Community Detection (Workspace Boundary Analysis)
+
+Run label propagation on the code and Markdown dependency graph:
+
+```bash
+node scripts/executor.js detect-communities --include-md
+```
+
+Report each community with its node count, cohesion and best-matching workspace (Jaccard score); per workspace the average Jaccard and the signal `LOW ALIGNMENT` or `WELL ALIGNED`; for an oversized community (more than 25% of the graph) the sub-clusters a breadth-first partition finds, with proposed workspace names. A community with a Jaccard score below 0.3 raises the `BOUNDARY_DRIFT` advisory.
+
+### Graph Step 3: Visualization (on request only)
+
+Only for the visualization triggers or `visualize`; never generated otherwise:
+
+```bash
+node scripts/executor.js build-spec-graph --html
+```
+
+The output is `.magicspec/graph/graph.html`, an interactive page with community coloring, a node inspector and search. Tell the person where it is saved and that a browser opens it.
+
+### Graph Step 4: Advisory
+
+One consolidated advisory with a signal:
+
+- 🟢 **Green**: no orphaned file, no missing `Implements`, every community with a Jaccard score of 0.5 or more.
+- 🟡 **Yellow**: one to three orphaned files, or one or two missing `Implements`, or a community with a score from 0.3 to 0.5.
+- 🔴 **Red**: a god node with no specification, a bridge specification, a community below 0.3, or an oversized community with a split suggestion.
+
+Findings hand over to `/magicspec spec` (orphaned files or missing `Implements`: create or amend specifications), to `/magicspec rule` (boundary drift or a split suggestion: workspace boundaries or conventions) and to `/magicspec analyze` (the full ventilation, which adds the registry, the coverage and the rationale audit to what the graph shows). The report ends with one next command, named and not started.
+
+**On a workspace in the 4.0 format**: Graph Steps 1 to 4 run for the 4.0 workspaces as follows and as written for the others.
+
+1. **Build**: `node scripts/executor.js build-spec-graph`. Every unit of a set is a node `unit:{workspace}:{address}`, contained by its workspace, with a `references` edge to each unit it names. Report the graph size, the count of units and the god nodes. A set has no specification status and no specification coverage: `PRIORITY_SPEC`, orphaned files, missing `Implements` and bridge specifications do not apply to it.
+2. **Wiki**: `node scripts/executor.js export-wiki` writes an article per document of a set, with the references each of its units makes and receives.
+3. **Communities and page**: Graph Steps 2 and 3 as written.
+4. **Advisory**: the signal of Graph Step 4, in which a set adds no orphaned file and no missing `Implements`. Whether a set's references resolve is the report of `check-docs`, not of the graph.
 
 ## On a 4.0 Workspace
 
@@ -414,7 +481,7 @@ A set has no registry, no specification layers and no coverage by Canonical Refe
 
 The audit writes no document of the set. A workspace with no `product.md` has nothing to audit: report it, narrate `[DR] Next: /magicspec analyze first-time — the workspace has no documents. (Override: stop here)` and stop.
 
-1. **Engine and project steps**: of Mode C, these apply as written: step 1 (self-check); the Router Parity, Phantom Commands and Setting Parity checks of step 2 and the Link Integrity check of step 3; step 6a (scaffold boundary); steps 7 and 7a (prompt quality and coherence, over the units and the plan of the set); steps 8 and 9 (graph and communities, as `workflows/graph.md` §On a 4.0 Workspace states); steps 10 and 11; and the wiki refresh of step 13.
+1. **Engine and project steps**: of Mode C, these apply as written: step 1 (self-check); the Router Parity, Phantom Commands and Setting Parity checks of step 2 and the Link Integrity check of step 3; step 6a (scaffold boundary); steps 7 and 7a (prompt quality and coherence, over the units and the plan of the set); steps 8 and 9 (graph and communities, as §Graph Mode states for a set); steps 10 and 11; and the wiki refresh of step 13.
 2. **The set**: `node scripts/executor.js check-docs --workspace={active-workspace}`. Each finding is reported with the stage that owns it: `plan` for `plan.md` and what a missing milestone causes, `task` for a task file and what a missing task causes, `spec` for the rest, an open question included.
 3. **The map and the code**: `node scripts/executor.js analyze-coverage --workspace={active-workspace}`. A requirement `unobserved` is owned by `task`, one `unchecked` by `spec`. A line `map:{key}: {path} is missing` or `{file}: no map row` is a finding owned by `spec`, which records what changed; the audit never edits `memory/map.md`.
 4. **Containment**: Mode C step 6 as written, over the product files, with the classes of `references/rules/containment.md` §On a 4.0 Workspace besides its own; each finding keeps its remediation path.
@@ -448,7 +515,7 @@ Analysis Checklist — Mode A/B
   ☐ Graph: export-wiki run after dispatch (skip if no dispatch occurred)
   ☐ Advisory Report appended to output
   ☐ Engine Meta: C14 bump if files of this skill folder were modified
-  ☐ Engine Snapshot: `**Engine Version:**` in `.magicspec/INDEX.md` updated to `.version`
+  ☐ Engine Snapshot: `engineVersion` in `.magicspec/workspace.json` set to `.version`
   ☐ Engineer Posture (C25): no inline approval menu; user adjusts via /magicspec spec amend or git restore; an absent optional argument runs the default and is never asked for (E7)
 
 Analysis Checklist — Mode C: Ventilation
@@ -480,7 +547,7 @@ Analysis Checklist — Mode C: Ventilation
   ☐ Report delivered: all findings consolidated before any HALT
   ☐ Advisory Report appended to output (with Confidence Breakdown + Shadow Logic + Graph Insights)
   ☐ Engine Meta: C14 not triggered (Mode C is read-only — C1 §7)
-  ☐ Engine Snapshot: `**Engine Version:**` in `.magicspec/INDEX.md` updated to `.version`
+  ☐ Engine Snapshot: `engineVersion` in `.magicspec/workspace.json` set to `.version`
   ☐ Engineer Posture (C25): findings narrated declaratively; advisory items as actionable links, not approval prompts; no option menus; an absent optional argument runs the default and is never asked for (E7)
 
 Analysis Checklist — Mode D: Focused
@@ -490,8 +557,15 @@ Analysis Checklist — Mode D: Focused
   ☐ Focused Gap Report generated for matched area only
   ☐ Advisory Report scoped to focus area
   ☐ Engine Meta: C14 not triggered (Mode D is read-only)
-  ☐ Engine Snapshot: `**Engine Version:**` in `.magicspec/INDEX.md` updated to `.version`
+  ☐ Engine Snapshot: `engineVersion` in `.magicspec/workspace.json` set to `.version`
   ☐ Engineer Posture (C25): focus area findings narrated; no approval menus; an absent optional argument runs the default and is never asked for (E7)
+
+Analysis Checklist — Graph Mode
+  ☐ No workspace resolved and no Mode A to D step run; nothing written but the derived files under `.magicspec/graph/`; the engine snapshot left as it was
+  ☐ Graph Step 1: `build-spec-graph` executed; size, god nodes, coverage, orphaned files, missing `Implements` and bridge specifications reported; `PRIORITY_SPEC` issued for an unstable god node
+  ☐ Graph Step 2: `detect-communities --include-md` executed; Jaccard alignment, `BOUNDARY_DRIFT` and the split suggestions of an oversized community reported
+  ☐ Graph Step 3: `graph.html` generated only for `visualize` or a visualization trigger, and its place told
+  ☐ Graph Step 4: the advisory signal issued; one next command named and not started
 ```
 
 *Examples*: `/magicspec analyze "check API coverage"`, `/magicspec analyze {workspace} "focus on tests"`.
@@ -502,3 +576,5 @@ Where this workflow may hand over, and when:
 
 - **Create specifications** → `/magicspec spec`: Proceed to create suggested specifications for uncovered areas. Condition: `gaps_detected`.
 - **Plan repairs** → `/magicspec plan`: Name it as the next step to plan the repairs and the synchronization of the plan for discovered issues. Condition: `repairs_needed`.
+- **Adjust workspace boundaries** → `/magicspec rule`: Graph Mode found boundary drift or a split suggestion; update `workspace.json` or the conventions. Condition: `boundary_drift`.
+- **Run the full ventilation** → `/magicspec analyze`: Graph Mode shows only the graph; Mode C adds the registry, the coverage and the rationale audit. Condition: `deep_audit_needed`.

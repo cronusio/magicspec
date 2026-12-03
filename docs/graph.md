@@ -1,16 +1,16 @@
 # Graph — Specification Knowledge Graph
 
-This document explains the Graph workflow, which turns the `.magicspec/` artifact set into a navigable graph and reports what the structure reveals.
+This document explains the graph mode of the Analyze workflow, which turns the `.magicspec/` artifact set into a navigable graph and reports what the structure reveals.
 
 ## 1. Overview
 
 Specifications accumulate relationships that no single file shows: which spec everything depends on, which files no spec claims, which Layer 2 spec lost its parent link, where the real module boundaries sit versus where the workspace config says they sit. The Graph workflow extracts those relationships and reports them.
 
-**Analysis triggers:** `/magicspec graph`, *"Build graph"*, *"Spec graph"*, *"Graph analysis"*, *"Knowledge graph"*, *"Community detection"*, *"Workspace discovery"*.
+**Analysis triggers:** `/magicspec analyze graph`, its alias `/magicspec graph`, *"Build graph"*, *"Spec graph"*, *"Graph analysis"*, *"Knowledge graph"*, *"Community detection"*, *"Workspace discovery"*.
 
-**Visualization triggers:** *"Visualize graph"*, *"Graph HTML"*, *"Show graph"*, *"Open graph visualization"*.
+**Visualization triggers:** `/magicspec analyze graph visualize`, *"Visualize graph"*, *"Graph HTML"*, *"Show graph"*, *"Open graph visualization"*.
 
-> **Self-contained workflow**: unlike the other commands, `workflows/graph.md` carries its own implementation rather than pointing at an engine body in `skills/magicspec/`.
+> **Full implementation:** `skills/magicspec/workflows/analyze.md`, section Graph Mode. `graph` is an alias of `analyze`, not a command of its own.
 >
 > **Read-only**: this workflow modifies no `.magicspec/` artifact. Findings hand off to the Spec or Rule workflows.
 

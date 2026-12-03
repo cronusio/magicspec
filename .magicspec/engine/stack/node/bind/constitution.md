@@ -17,9 +17,10 @@
 
 ### constitution.b2 — The rule modules
 
-`skills/magicspec/references/rules/` holds `finalization.md`, `replan.md`, `containment.md` and `bug-reporting.md`, which the constitution names for the detail of its finalization, replan, containment and bug-reporting sections.
+`skills/magicspec/references/rules/` holds `finalization.md`, `replan.md`, `containment.md` and `bug-reporting.md`, which the constitution names for the detail of its finalization, replan, containment and bug-reporting sections; `containment.md` states the forbidden classes and the one exception for a product whose subject is a specification-driven process.
 
 - Defines: —
 - Visibility: interface
 - Realizes: constitution.3, constitution.5
-- Accept: every link of the constitution into the folder resolves to one of the four files
+- Accept: every link of the constitution into the folder resolves to one of the four files, and `containment.md` states the exception
+- Rev: 2 — C5

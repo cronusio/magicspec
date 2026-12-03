@@ -27,8 +27,6 @@ triggers:
     gate: "Input Pass"
   - workflow: status.md
     gate: "Input Pass"
-  - workflow: graph.md
-    gate: "Input Pass"
   - workflow: migrate.md
     gate: "Input Pass"
   - workflow: help.md
@@ -42,6 +40,16 @@ triggers:
   - workflow: resume.md
     gate: "Input Pass"
   - workflow: sync.md
+    gate: "Input Pass"
+  - workflow: review.md
+    gate: "Input Pass"
+  - workflow: measure.md
+    gate: "Input Pass"
+  - workflow: ship.md
+    gate: "Input Pass"
+  - workflow: guard.md
+    gate: "Input Pass"
+  - workflow: docs.md
     gate: "Input Pass"
 outputs:
   - type: prompt-review

@@ -549,6 +549,51 @@ module.exports = () => {
         }
     });
 
+    test('sync: a project whose state folder holds no global registry ends its sync with none, in every area and in a preview, and a second run writes nothing', () => {
+        const dir = makeSimConsumer();
+        try {
+            const put = simPutter(dir);
+            put(
+                '.magicspec/workspace.json',
+                JSON.stringify({
+                    default: 'ws',
+                    workspaces: {
+                        ws: {
+                            description: 'A document set',
+                            format: '4',
+                        },
+                    },
+                }),
+            );
+            put('.magicspec/ws/spec/a.md', '# A\n');
+            put('.magicspec/ws/spec/b.md', '# B\n');
+            const registry = path.join(dir, '.magicspec', 'INDEX.md');
+            for (const args of [
+                [
+                    'registry',
+                ],
+                [
+                    '--dry-run',
+                ],
+                [],
+            ]) {
+                const result = syncRun(dir, args);
+                assert.strictEqual(result.status, 0, result.stdout + result.stderr);
+                assert.ok(
+                    !fs.existsSync(registry),
+                    `sync ${args.join(' ')} created a global registry`,
+                );
+                assert.ok(!/registry: \.magicspec\/INDEX\.md/.test(result.stdout), result.stdout);
+            }
+            const before = treeHashes(dir);
+            syncRun(dir);
+            assert.ok(sameTree(before, treeHashes(dir)), 'a second run writes nothing');
+            assert.ok(!fs.existsSync(registry), 'still no global registry');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     // ───────────────────────────────────────────────────────────────────────────
     // sync — the projections and graph areas (SY-1, SY-2, SY-3, SY-5, SY-7)
     // ───────────────────────────────────────────────────────────────────────────

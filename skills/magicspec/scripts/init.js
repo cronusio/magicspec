@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 'use strict';
 
 // Help and unknown options are answered before this script reads or writes anything.
@@ -15,6 +16,7 @@ const {
     STATE_DIR_NAME,
 } = require('./utils');
 const diagnostics = require('./lib/diagnostics');
+const { writeLiveState } = require('./lib/doc-set-state');
 const hosts = require('./lib/hosts');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -66,13 +68,6 @@ if (!fs.existsSync(path.join(projectRoot, '.git'))) {
     console.log('Note: not a git repository. Proceeding with SDD initialization anyway.');
 }
 
-const date = new Date().toISOString().split('T')[0];
-
-const versionPath = path.join(engineRoot(), '.version');
-const engineVersion = fs.existsSync(versionPath)
-    ? fs.readFileSync(versionPath, 'utf8').trim()
-    : 'unknown';
-
 const templatesDir = path.join(engineRoot(), 'templates');
 
 /**
@@ -104,7 +99,12 @@ function getTemplate(name, placeholders = {}) {
 /** @param {string} p - Absolute path. @returns {string} The path as printed: project-relative, forward slashes. */
 const shown = (p) => normalizePath(path.relative(projectRoot, p));
 
-function createGlobalFiles() {
+/**
+ * Writes the registry of workspaces from its form, unless it is already there. The form registers
+ * the first workspace in the document set format; no global registry, constitution or context
+ * file is written.
+ */
+function createRegistry() {
     if (!fs.existsSync(designDir))
         fs.mkdirSync(designDir, {
             recursive: true,
@@ -116,58 +116,21 @@ function createGlobalFiles() {
         fs.writeFileSync(workspacePath, content);
         console.log(`✅ Created ${shown(workspacePath)}`);
     }
-
-    const indexPath = path.join(designDir, 'INDEX.md');
-    if (!fs.existsSync(indexPath)) {
-        const content = getTemplate('global-index.md', {
-            DATE: date,
-            ENGINE_VERSION: engineVersion,
-        });
-        fs.writeFileSync(indexPath, content);
-        console.log(`✅ Created ${shown(indexPath)}`);
-    }
-
-    const rulesPath = path.join(designDir, 'RULES.md');
-    if (!fs.existsSync(rulesPath)) {
-        const content = getTemplate('rules.md', {
-            DATE: date,
-        });
-        fs.writeFileSync(rulesPath, content);
-        console.log(`✅ Created ${shown(rulesPath)}`);
-    }
 }
 
+/**
+ * Gives a workspace folder its live state, the one file a workspace in the document set format
+ * holds before its first `spec`.
+ *
+ * @param {string} workspaceDir - Absolute folder of the workspace.
+ */
 function initWorkspace(workspaceDir) {
-    if (!fs.existsSync(workspaceDir))
-        fs.mkdirSync(workspaceDir, {
-            recursive: true,
-        });
-
-    const dirsToCreate = [
-        path.join(workspaceDir, 'specifications'),
-        path.join(workspaceDir, 'tasks'),
-        path.join(workspaceDir, 'archives', 'tasks'),
-    ];
-
-    dirsToCreate.forEach((dir) => {
-        if (!fs.existsSync(dir))
-            fs.mkdirSync(dir, {
-                recursive: true,
-            });
-    });
-
-    const indexPath = path.join(workspaceDir, 'INDEX.md');
-    if (!fs.existsSync(indexPath)) {
-        const content = getTemplate('workspace-index.md', {
-            DATE: date,
-        });
-        fs.writeFileSync(indexPath, content);
-        console.log(`✅ Created ${shown(indexPath)}`);
-    }
+    const written = writeLiveState(workspaceDir, templatesDir);
+    if (written) console.log(`✅ Created ${shown(written)}`);
 }
 
 if (isGlobalRegistry) {
-    createGlobalFiles();
+    createRegistry();
     initWorkspace(path.join(designDir, 'main'));
 } else {
     initWorkspace(designDir);

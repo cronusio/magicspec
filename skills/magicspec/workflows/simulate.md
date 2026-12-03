@@ -12,6 +12,7 @@ Runs the written scenarios of users interacting with the product, acting as thos
 - Argument Routing
 - Core Invariants (Mandatory)
 - Workflow: Simulation
+- Explore Mode
 - Report
 - On a 4.0 Workspace
 - Finalization Protocol (Mandatory)
@@ -28,13 +29,14 @@ Runs the written scenarios of users interacting with the product, acting as thos
 - `{area}` — the scenarios of one file, `.magicspec/{workspace}/simulations/{area}.md`
 - `"{feature or specification}"` — the scenarios that verify it
 - `--live-only` — steps that cannot run live are skipped and listed, never traced
+- `explore ["{focus}"] [{url}]` — the explore mode: scenarios are derived where none are written, a local or disposable URL is driven when the host can, screenshots are kept as evidence and the run is scored (Explore Mode)
 - `{workspace} …` — any of the above in a specific workspace
 
-Examples: `/magicspec simulate`, `/magicspec simulate {area}`, `/magicspec simulate "checkout"`, `/magicspec simulate {workspace} --live-only`.
+Examples: `/magicspec simulate`, `/magicspec simulate {area}`, `/magicspec simulate "checkout"`, `/magicspec simulate {workspace} --live-only`, `/magicspec simulate explore`, `/magicspec simulate explore "checkout" http://localhost:3000`.
 
 **Scope:**
 
-- **Ownership**: this workflow writes scenario files, and only the `Last run` record of each scenario it ran. It never writes product code, specifications, `PLAN.md` or the task layer.
+- **Ownership**: this workflow writes scenario files, and only the `Last run` record of each scenario it ran. It never writes product code, specifications, `PLAN.md` or the task layer. The explore mode also writes the scenarios it derives, appended to a file and never changing a scenario that exists, and the screenshots it keeps under `simulations/evidence/`.
 - **Reads**: the scenarios, the specification statements they verify and the statements about user-facing behaviour no scenario covers, and — when a step is traced — the code that implements it. A missing record of an earlier stage is reported as a finding and never guessed.
 - **Asks nothing**, except one consent question before a step with an external side effect runs live (Core Invariant 4, E1).
 - **Pipeline**: `simulate` feeds back into `/magicspec fix`. One stage per invocation: this workflow ends by recording its findings in the scenario files and naming one next command with its reasoning demand, and never starts it.
@@ -48,12 +50,13 @@ Examples: `/magicspec simulate`, `/magicspec simulate {area}`, `/magicspec simul
 | `{area}` | Matches the name of a file in the workspace's `simulations/` folder | **One area**: that file's scenarios |
 | `"{feature or specification}"` | Quoted text, or text that matches neither a workspace nor an area | **By topic**: the scenarios whose `Verifies` statements or titles match the text; none match → report it, run nothing |
 | `--live-only` | The flag | **Live only**: a step the session cannot drive live is `skipped` and listed |
+| `explore` | The keyword, unquoted, with an optional quoted focus and an optional URL | **Explore mode** (Explore Mode): the focus names the area, else the whole product |
 | `{workspace} …` | First token is a workspace | **Scoped**: the same, in that workspace |
 
-> **Disambiguation**: a single unquoted word that matches both a workspace and an area → workspace takes priority; force the area by naming its file (`{area}.md`) or the topic by quoting it.
+> **Disambiguation**: a single unquoted word that matches both a workspace and an area → workspace takes priority; force the area by naming its file (`{area}.md`) or the topic by quoting it. The same holds for `explore`: a workspace or an area of that name is taken as such, and the mode is forced by `explore` followed by a focus or a URL.
 > **A directive about order or membership** ("postpone", "plan the scenarios") is not this workflow's: name `/magicspec plan` with it as the one next step and write nothing.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5). A quoted feature or specification runs the pass; an area name, a workspace and `--live-only` are names and flags and run none.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5). A quoted feature or specification, and a quoted focus of `explore`, run the pass; an area name, a workspace, `explore`, a URL and `--live-only` are names and flags and run none.
 
 ## Core Invariants (Mandatory)
 
@@ -97,6 +100,16 @@ graph TD
    - **Coverage report**: list the specification statements about user-facing behaviour — found by searching the specifications' text for what a person sees or does, not read from the graph — that no scenario verifies, with the specification section of each.
    - Where the scenarios cite a statement a specification no longer makes, or a step contradicts a statement it cites, the finding is `scenario out of date`.
 
+## Explore Mode
+
+`explore` is the way to run the product as its users would where no scenario is written yet. It takes Steps 1 to 5 above with another Select, and the Safety guard, the two labelled modes and the findings-not-patches rule bind it as they bind every run.
+
+1. **Derive the scenarios**: the area is the focus, else the whole product. List the user-facing statements of the specifications that no scenario verifies, found as the coverage report finds them (by searching their text), and write one scenario for each statement or small group of related ones, in the layout of `templates/simulation.md`, appended to `simulations/{area}.md` (a new file when the area has none; a scenario that exists is never edited). Each names its actor, the statements it verifies, its preconditions, numbered steps whose expectations are taken from those statements, one variant at least (an edge input, an error path or a permission boundary) and the line `**Derived:** explore, {date}`. An expectation no specification states is never invented: it is a specification-gap finding. With no statement to derive from the area has nothing to be judged against: the report lists the screens and flows seen as specification-gap findings and no scenario is written.
+2. **Drive the URL when the host can**: with a URL, or the instance Step 2 starts, a host that can drive a browser or an application opens it and performs each step as its actor. The URL must be local or disposable (a loopback address, a preview instance the person names as disposable): any other — shared, staging, production — is never driven, and its steps are traced and say why. A host that cannot drive one traces every step, labelled `traced`, and the report says `no browser`.
+3. **Keep screenshots as evidence**: a host that can capture one keeps a screenshot of every failed or inconclusive step and of the last step of each scenario, saved as `.magicspec/{workspace}/simulations/evidence/{date}/{scenario}-{step}.png` and named at the end of its step line (`(screenshot: evidence/{date}/{scenario}-{step}.png)`). A screenshot that shows a credential, a token or a person's data is deleted and the line says `screenshot withheld: shows {kind}`. A screenshot is evidence of what was seen; a `pass` still rests on the expected outcome observed.
+4. **Score the run**: `score = round(100 × points ÷ steps counted)`, where a step that passed live earns 1 point, one that passed traced 0.5, a failed or inconclusive one 0, and a skipped step is not counted. The score judges this run, not the product: it is written on the scenario's `Last run` line as `· explore · score {n}/100`, and the report shows it with the figure of the previous explore run when the scenarios' lines hold one.
+5. **Findings and coverage**: Step 5 above, with the derived scenarios counted; each failed or inconclusive step is handed to `fix`.
+
 ## Report
 
 End the invocation with one report in this layout, then the finalization output:
@@ -108,7 +121,7 @@ End the invocation with one report in this layout, then the finalization output:
 Next: {one command}
 ```
 
-`{scenario}` is the scenario's identifier and its title. One line per finding; none → the line `No findings.` A traced pass is counted under `{t}` and never under `{l}`. The `Next:` line is the handoff line `finalize` prints: `/magicspec fix` with the findings when there are any, otherwise the command the pipeline state computes.
+An explore run adds one line after the findings, `Explore: {d} scenarios derived, {u} with a screenshot — Score: {n}/100 (previous {m})`, indented as the finding lines are and naming `no browser` or the URL that was not driven in its place when nothing was driven. `{scenario}` is the scenario's identifier and its title. One line per finding; none → the line `No findings.` A traced pass is counted under `{t}` and never under `{l}`. The `Next:` line is the handoff line `finalize` prints: `/magicspec fix` with the findings when there are any, otherwise the command the pipeline state computes.
 
 ## On a 4.0 Workspace
 
@@ -120,6 +133,8 @@ Scenarios stay in `simulations/{area}.md` of the workspace, in the layout of `te
 2. **Select** the scenarios the scope names; a topic matches their titles and the units they cite. None → nothing runs: print the coverage report and name the command the finalization computes.
 3. **Mode and run**: Steps 2 to 4 above, with `@role:simulator-tester`; an expected outcome is judged against what a unit states, and an expectation no unit states is a specification gap. One `Checkpoint: scenario {identifier}` per scenario run, as Step 4 above states.
 4. **Findings and coverage**: each failed or inconclusive step is handed to `fix`. The coverage report lists, by address, the scope items and the requirements with an `Accept` line that no scenario verifies.
+
+The explore mode derives its scenarios from those scope items and `Accept` lines, cites them by address under `Verifies` and names the milestone that builds each on its `**Milestone:** M{n}` line; the rest of Explore Mode applies as written.
 
 ## Finalization Protocol (Mandatory)
 
@@ -143,6 +158,7 @@ Simulate Workflow Checklist — {operation}
   ☐ `Last run` written for every scenario that ran (date, product version, one line per step); nothing else of a scenario edited
   ☐ Findings, not patches: no product file, specification or test changed
   ☐ Coverage report: the user-facing statements no scenario verifies, with their sections
+  ☐ Explore: scenarios derived only from specification statements and appended, none edited; a URL driven only when local or disposable and the host can drive it, else traced and said so; screenshots of failed or inconclusive steps and of each last step kept without a credential or a person's data; the run scored and the score written on `Last run`
   ☐ Report printed in the layout above; the handoff line printed once, by finalization
   ☐ Engine Meta: C14 bump performed if files of this skill folder were modified
   ☐ One stage: the next command was named with its reasoning demand and not started
@@ -156,4 +172,6 @@ Where this workflow may hand over, and when:
 
 - **Repair what failed** → `/magicspec fix`: name it, with the workspace, when the run has findings; the findings are read from the scenarios' `Last run` records. Condition: `findings`.
 - **Plan the scenarios** → `/magicspec plan`: name it, with the workspace, when no scenario exists or a phase with user-facing behaviour has none. Condition: `no_scenarios`.
+- **Derive the scenarios** → `/magicspec simulate explore`: name it when user-facing statements no scenario verifies and the product can be started. Condition: `no_scenarios`.
+- **State what a step expects** → `/magicspec spec`: name it when a finding is a specification gap that one statement closes.
 - **Nothing to repair** → name the command the pipeline state computes (`finalize` prints it).

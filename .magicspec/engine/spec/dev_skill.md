@@ -10,9 +10,10 @@ The skill an agent uses in the engine's own repository — `init`, `test`, `sync
 
 ### dev_skill.1 — The maintenance commands
 
-The maintenance skill routes `init` (rebuild the agent links and projections for the hosts named), `test` (the cognitive suite and the regression run), `sync` (versions, metadata and documentation), `release` (validate and trigger a release), `fix` (carry engine feedback to a verified repair) and `reverse` (perfect an area by experiment against reference projects), each to its body.
+The maintenance skill routes `init` (rebuild the agent links and projections for the hosts named), `test` (check the engine: the cognitive suite and the regression run; not for running scenarios), `sync` (versions, metadata and documentation), `release` (validate and trigger a release), `fix` (carry engine feedback — a bug report, a feedback note, a failing harness case, lint findings, a failure seen in another platform's build log, a failed step of the engine's scenarios — to a verified repair, ported to each maintained release line) and `reverse` (perfect an area by experiment against reference projects), each to its body. In the engine's own repository, where both skills are present, the maintenance router decides between them: an engine defect is its `fix` whichever skill was typed, the engine's scenarios run through the user skill's `simulate`, and a new feature is never `reverse`.
 
-- Accept: the skill's command table and its bodies name the same six commands
+- Accept: the skill's command table and its bodies name the same six commands, and its precedence names the defect, scenario and feature rules
+- Rev: 2 — C5
 
 ### dev_skill.2 — The cognitive suite
 

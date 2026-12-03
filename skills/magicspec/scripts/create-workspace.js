@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 'use strict';
 
 // Help and unknown options are answered before this script reads or writes anything.
@@ -6,28 +7,24 @@ require('./lib/commands').guardArgv('create-workspace', module);
 
 const fs = require('fs');
 const path = require('path');
-const {
-    normalizePath,
-    engineRoot,
-    resolveProjectRoot,
-    statePath,
-    STATE_DIR_NAME,
-} = require('./utils');
+const { engineRoot, resolveProjectRoot, statePath, STATE_DIR_NAME } = require('./utils');
+const { writeLiveState } = require('./lib/doc-set-state');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CREATE-WORKSPACE (WI-6)
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Atomically registers a new workspace and provisions its directory tree.
+ * Atomically registers a new workspace in the document set format and gives it its live state.
  *
  * Usage:
  *   node skills/magicspec/scripts/executor.js create-workspace --name=<name>
  *     [--description="<text>"] [--default]
  *
- * Per WI-6 atomicity: validates name → mutates workspace.json →
- * provisions .magicspec/{name}/ subtree. Failure of any step rolls back
- * the prior steps so the project state remains consistent.
+ * Per WI-6 atomicity: validates name → provisions .magicspec/{name}/memory/state.md →
+ * registers the workspace in workspace.json with `"format": "4"`. Failure of any step rolls
+ * back the prior steps so the project state remains consistent. The folder holds only its
+ * live state: the documents are written by the first `spec`.
  *
  * @returns {void} Exits process with non-zero on failure.
  */
@@ -117,22 +114,13 @@ if (fs.existsSync(targetDir)) {
 // Atomic Mutation (Stages 2-3 with rollback)
 // ───────────────────────────────────────────────────────────────────────────
 
-const subtree = [
-    path.join(targetDir, 'specifications'),
-    path.join(targetDir, 'tasks'),
-    path.join(targetDir, 'archives', 'tasks'),
-];
-
-const indexPath = path.join(targetDir, 'INDEX.md');
-const templatePath = path.join(engineRoot(), 'templates', 'workspace-index.md');
-
-const date = new Date().toISOString().split('T')[0];
+const templatesDir = path.join(engineRoot(), 'templates');
+const statePathShown = `${STATE_DIR_NAME}/${name}/memory/state.md`;
 
 if (dryRun) {
-    console.log(`[Dry-Run] Would register workspace '${name}' in workspace.json.`);
-    console.log(`[Dry-Run] Would create:`);
-    for (const dir of subtree) console.log(`  - ${normalizePath(dir)}`);
-    console.log(`  - ${normalizePath(indexPath)}`);
+    console.log(`[Dry-Run] Would register workspace '${name}' in workspace.json with format 4.`);
+    console.log('[Dry-Run] Would create:');
+    console.log(`  - ${statePathShown}`);
     if (makeDefault) console.log(`[Dry-Run] Would set default to '${name}'.`);
     process.exit(0);
 }
@@ -158,22 +146,12 @@ function rollback(reason) {
 }
 
 try {
-    // Stage 2: provision directory tree
-    for (const dir of subtree) {
-        fs.mkdirSync(dir, {
-            recursive: true,
-        });
-        created.push(dir);
-    }
-
-    // Stage 2b: write workspace INDEX.md from template
-    if (fs.existsSync(templatePath)) {
-        const tpl = fs.readFileSync(templatePath, 'utf8').replace(/\{\{DATE\}\}/g, date);
-        fs.writeFileSync(indexPath, tpl);
-        created.push(indexPath);
-    }
+    // Stage 2: provision the workspace folder with its live state (the folder is new, so
+    // removing it on rollback removes everything written into it)
+    created.push(targetDir);
+    writeLiveState(targetDir, templatesDir);
 } catch (err) {
-    rollback(`Failed to provision directory tree: ${err.message}`);
+    rollback(`Failed to provision the workspace folder: ${err.message}`);
 }
 
 // Stage 3: register in workspace.json (last — easiest to roll back)
@@ -181,6 +159,7 @@ const inferredDescription =
     description || `Workspace '${name}' (auto-created via create-workspace).`;
 workspaceData.workspaces[name] = {
     description: inferredDescription,
+    format: '4',
 };
 
 if (makeDefault) {
@@ -199,11 +178,8 @@ try {
 // ───────────────────────────────────────────────────────────────────────────
 
 console.log(`✅ Created workspace '${name}'`);
-console.log(`   - ${STATE_DIR_NAME}/${name}/specifications/`);
-console.log(`   - ${STATE_DIR_NAME}/${name}/tasks/`);
-console.log(`   - ${STATE_DIR_NAME}/${name}/archives/tasks/`);
-console.log(`   - ${STATE_DIR_NAME}/${name}/INDEX.md`);
-console.log(`   - registered in ${STATE_DIR_NAME}/workspace.json`);
+console.log(`   - ${statePathShown}`);
+console.log(`   - registered in ${STATE_DIR_NAME}/workspace.json (format 4)`);
 if (makeDefault) {
     console.log(`   - set as default workspace`);
 }

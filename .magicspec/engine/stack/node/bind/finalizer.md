@@ -8,12 +8,13 @@ The subcommands `finalize.js`, `update-state.js`, `archive-phases.js` and `relea
 
 ### finalizer.b1 — Significance
 
-`lib/significance.js` holds `WHITELIST`, the glob patterns per workflow, and `computeSignificance`, which compares the content hashes of the working tree's changed paths with the snapshot stored in `.magicspec/.cache/finalize-state.json` and matches them with `compileGlob` (`*` within a segment, `**` across, `?` one character but `/`).
+`lib/significance.js` holds `WHITELIST`, the glob patterns per workflow — for each mutating workflow the router names, the paths of a 3.x workspace and those of a document set it writes (`product.md`, `rules.md`, `spec/**`, `stack/**`, `changes.md`, `plan.md`, `memory/**`, `simulations/**`) — and `computeSignificance`, which compares the content hashes of the working tree's changed paths with the snapshot stored in `.magicspec/.cache/finalize-state.json` and matches them with `compileGlob` (`*` within a segment, `**` across, `?` one character but `/`).
 
 - Defines: WHITELIST, compileGlob, computeSignificance
 - Visibility: internal
 - Realizes: finalizer.1
-- Accept: `biome check skills/magicspec/scripts/lib/significance.js` reports nothing
+- Accept: `biome check skills/magicspec/scripts/lib/significance.js` reports nothing, and a `spec` finalization on a document set whose only change is `changes.md` is significant
+- Rev: 2 — C6
 
 ### finalizer.b2 — Version and changelog
 

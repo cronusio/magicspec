@@ -29,7 +29,16 @@ const { QUIET, fileStatus, fileNumstat: gitFileNumstat } = require('./git-utils'
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Workflow → list of glob patterns that count as significant.
+ * The documents of a document set (4.0) a workflow writes, as patterns inside the workspace folder.
+ *
+ * @param {...string} documents - Paths relative to the workspace folder.
+ * @returns {string[]}
+ */
+const setDocuments = (...documents) => documents.map((d) => `${STATE_DIR_NAME}/{ws}/${d}`);
+
+/**
+ * Workflow → list of glob patterns that count as significant: the paths of a 3.x workspace, then the
+ * documents of a document set the workflow writes.
  * `{ws}` is replaced with the resolved workspace name at match-time.
  * `.magicspec/` paths are workspace-rooted; `.magicspec/RULES.md` is global.
  */
@@ -39,19 +48,23 @@ const WHITELIST = {
         `${STATE_DIR_NAME}/{ws}/INDEX.md`,
         `${STATE_DIR_NAME}/RULES.md`,
         `${STATE_DIR_NAME}/{ws}/RULES.md`,
+        ...setDocuments('product.md', 'rules.md', 'spec/**/*.md', 'stack/**/*.md', 'changes.md'),
     ],
     'magic.plan': [
         `${STATE_DIR_NAME}/{ws}/PLAN.md`,
+        ...setDocuments('plan.md', 'changes.md'),
     ],
     'magic.task': [
         `${STATE_DIR_NAME}/{ws}/TASKS.md`,
         `${STATE_DIR_NAME}/{ws}/tasks/**/*.md`,
+        ...setDocuments('stack/*/tasks/*.md'),
     ],
     'magic.run': [
         `${STATE_DIR_NAME}/{ws}/TASKS.md`,
         `${STATE_DIR_NAME}/{ws}/STATE.md`,
         `${STATE_DIR_NAME}/{ws}/archives/**/*`,
         `${STATE_DIR_NAME}/{ws}/tasks/**/*.md`,
+        ...setDocuments('memory/**/*.md', 'plan.md', 'changes.md'),
     ],
     // A repair is recorded like a run, and may amend a specification or open a maintenance phase.
     'magic.fix': [
@@ -62,15 +75,31 @@ const WHITELIST = {
         `${STATE_DIR_NAME}/{ws}/tasks/**/*.md`,
         `${STATE_DIR_NAME}/{ws}/specifications/**/*.md`,
         `${STATE_DIR_NAME}/{ws}/INDEX.md`,
+        ...setDocuments('memory/**/*.md', 'plan.md', 'changes.md', 'spec/**/*.md', 'stack/**/*.md'),
     ],
     'magic.rule': [
         `${STATE_DIR_NAME}/RULES.md`,
         `${STATE_DIR_NAME}/{ws}/RULES.md`,
+        ...setDocuments('rules.md', 'stack/*/rules.md'),
     ],
     // A simulation writes the `Last run` record of the scenario files and nothing else.
     'magic.simulate': [
         `${STATE_DIR_NAME}/{ws}/simulations/**/*.md`,
     ],
+    // A review writes its records `reviews/R{n}.md`, in a 3.x workspace and in a document set alike.
+    'magic.review': [
+        `${STATE_DIR_NAME}/{ws}/reviews/**/*.md`,
+    ],
+    // A measurement writes its reports `measures/{kind}.md` and the debt register, in both layouts.
+    'magic.measure': [
+        `${STATE_DIR_NAME}/{ws}/measures/**/*.md`,
+    ],
+    // A delivery stage writes nothing under the workspace folder: what it carries is committed, pushed
+    // or released, never left as a change in the working tree, so no path of it can count.
+    'magic.ship': [],
+    // A page is a product file in a place the project chooses, so no fixed path can name it, and no
+    // document of a set is one a docs run writes: its run is finalized for the state and the next step.
+    'magic.docs': [],
 };
 
 /**
@@ -86,6 +115,10 @@ const DEFAULT_CATEGORIES = {
     'magic.fix': 'Fixed',
     'magic.rule': 'Changed',
     'magic.simulate': 'Changed',
+    'magic.review': 'Changed',
+    'magic.measure': 'Changed',
+    'magic.ship': 'Changed',
+    'magic.docs': 'Changed',
 };
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -136,7 +169,7 @@ function matchAny(relPath, compiled) {
 /**
  * Resolves whitelist patterns for a workflow against a workspace name.
  *
- * @param {string} workflow - One of `/magicspec spec|plan|task|run|rule|fix|simulate`.
+ * @param {string} workflow - One of `/magicspec spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs`.
  * @param {string} workspace - Workspace name (no leading slash).
  * @returns {{patterns: string[], compiled: RegExp[]}}
  */
@@ -353,7 +386,7 @@ function tasksStatusActuallyChanged(cwd, relPath) {
  *
  * @param {Object} opts
  * @param {string} opts.cwd - Project root (typically `process.cwd()`).
- * @param {string} opts.workflow - `/magicspec spec|plan|task|run|rule|fix|simulate`.
+ * @param {string} opts.workflow - `/magicspec spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs`.
  * @param {string} opts.workspace - Workspace name.
  * @param {Object.<string, string|null>} [opts.lastSnapshot] - Prior hashes (fallback).
  * @returns {{

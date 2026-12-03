@@ -16,9 +16,10 @@ The rules state that the engine folder and its projections are read-only for eve
 
 ### constitution.2 — Engine upgrade detection
 
-Before every command except those it exempts, the agent compares the engine's version with the snapshot recorded by the last audit; on any difference it prints one informational line recommending the audit and carries on with the requested command, never asking and never diverting.
+Before every command except those it exempts, the agent compares the engine's version with the snapshot recorded by the last audit in the registry of workspaces; on any difference it prints one informational line recommending the audit and carries on with the requested command, never asking and never diverting. A project with no snapshot there reads the field of the global registry while one exists, and a project with neither has had no audit, so nothing has drifted.
 
-- Accept: the section names its exemptions (the audit itself, status, help, migrate, sync, an unreadable version, an environment switch) and its single drift line
+- Accept: the section names its exemptions (the audit itself, status, help, migrate, sync, an unreadable version, an environment switch), its single drift line, and the registry of workspaces as the place of the snapshot
+- Rev: 2 — C4
 
 ### constitution.3 — The rules of the work after a workflow
 
@@ -34,9 +35,10 @@ The rules keep the agent deciding by itself between commands: the next step is c
 
 ### constitution.5 — Containment of the records
 
-The rules forbid writing a reference to the records into a product file and wiring the engine into the product's build, and point to the reference module that lists the exact classes (R5).
+The rules forbid writing a reference to the records into a product file and wiring the engine into the product's build, and point to the reference module that lists the exact classes (R5). A product whose subject is itself a specification-driven process may name that process's commands and concepts in its pages as features, never the project's own records.
 
-- Accept: the section names the forbidden classes and the module to read before writing any product file
+- Accept: the section names the forbidden classes, the one exception and the module to read before writing any product file
+- Rev: 2 — C5
 
 ### constitution.6 — The cold-context resume check
 

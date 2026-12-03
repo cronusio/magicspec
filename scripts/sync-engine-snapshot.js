@@ -6,31 +6,60 @@ require('./cli-guard').guardCli('sync-engine-snapshot', module);
 
 const fs = require('fs');
 const path = require('path');
-const { enginePath } = require('./engine-path');
+const { enginePath, repoRoot } = require('./engine-path');
 const { writeFileSafe } = require(enginePath('scripts', 'utils'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SCRIPT: SYNC-ENGINE-SNAPSHOT
 // ═══════════════════════════════════════════════════════════════════════════
-// Dev-repo-only counterpart to /magicspec analyze's Engine Snapshot step
-// (l1-engine-core.md §Known Process Gaps — Dev-Repo Engine-Version Snapshot
-// Sync). Engine Upgrade Detection (CONSTITUTION.md §1) compares the engine .version
-// against the **Engine Version:** field in .magicspec/INDEX.md to catch an
-// *external* engine replacement; in this engine's own dev-repo every bump is
-// first-party, so the field is kept current directly by update-engine-meta.js
-// (guarded by the same scripts/ presence check already used for
-// checksum regeneration and skill sync — consumer installs never call this).
+// Dev-repo-only counterpart to the engine snapshot step of /magicspec analyze.
+// Engine Upgrade Detection (CONSTITUTION.md §1) compares the engine `.version`
+// against the `engineVersion` key of the registry of workspaces
+// (`.magicspec/workspace.json`) to catch an *external* engine replacement; in
+// this engine's own dev-repo every bump is first-party, so the key is kept
+// current directly by update-engine-meta.js (guarded by the same scripts/
+// presence check already used for checksum regeneration — consumer installs
+// never call this).
 
-const ROOT_DIR = path.resolve(__dirname, '../');
 const VERSION_PATH = enginePath('.version');
-const INDEX_PATH = path.join(ROOT_DIR, '.magicspec', 'INDEX.md');
-const FIELD_RE = /\*\*Engine Version:\*\* .*/;
+const REGISTRY_PATH = path.join(repoRoot(), '.magicspec', 'workspace.json');
+const SNAPSHOT_KEY = 'engineVersion';
+
+// ───────────────────────────────────────────────────────────────────────────
+// Snapshot Writer
+// ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Patches `.magicspec/INDEX.md`'s `**Engine Version:**` field to the current
- * the engine `.version`. Non-blocking by contract: called from inside a C14 bump
- * that must complete regardless of the state of this file, so a missing
- * index or a missing field warns and returns rather than throwing.
+ * Reads the registry of workspaces as a plain object.
+ *
+ * @returns {Record<string, unknown>|null} The parsed registry, or null (after a warning) when
+ *     the file is missing, unparseable or not an object.
+ */
+function readRegistry() {
+    if (!fs.existsSync(REGISTRY_PATH)) {
+        console.warn(
+            '⚠️  .magicspec/workspace.json not found — skipping Engine Version snapshot sync.',
+        );
+        return null;
+    }
+    try {
+        const parsed = JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8'));
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+    } catch {
+        // Falls through to the warning below.
+    }
+    console.warn(
+        '⚠️  .magicspec/workspace.json is not a JSON object — skipping Engine Version snapshot sync.',
+    );
+    return null;
+}
+
+/**
+ * Writes the current engine `.version` into the `engineVersion` key of
+ * `.magicspec/workspace.json`, adding the key when it is missing and touching no other key.
+ * Non-blocking by contract: called from inside a C14 bump that must complete regardless of
+ * the state of this file, so a missing or unreadable registry warns and returns rather than
+ * throwing.
  *
  * @returns {void}
  */
@@ -41,23 +70,12 @@ function sync() {
     }
     const version = fs.readFileSync(VERSION_PATH, 'utf8').trim();
 
-    if (!fs.existsSync(INDEX_PATH)) {
-        console.warn('⚠️  .magicspec/INDEX.md not found — skipping Engine Version snapshot sync.');
-        return;
-    }
-    const content = fs.readFileSync(INDEX_PATH, 'utf8');
+    const registry = readRegistry();
+    if (!registry) return;
+    if (registry[SNAPSHOT_KEY] === version) return;
 
-    if (!FIELD_RE.test(content)) {
-        console.warn(
-            '⚠️  .magicspec/INDEX.md has no **Engine Version:** field — skipping snapshot sync.',
-        );
-        return;
-    }
-
-    const next = content.replace(FIELD_RE, `**Engine Version:** ${version}`);
-    if (next === content) return;
-
-    if (writeFileSafe(INDEX_PATH, next)) {
+    registry[SNAPSHOT_KEY] = version;
+    if (writeFileSafe(REGISTRY_PATH, `${JSON.stringify(registry, null, 2)}\n`)) {
         console.log(` ✅ Engine Version snapshot synced: ${version}`);
     }
 }

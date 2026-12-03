@@ -273,7 +273,7 @@ module.exports = () => {
             ]);
             assert.strictEqual(ws.status, 0, ws.stdout + ws.stderr);
             assert.ok(
-                fs.existsSync(path.join(tempDir, '.magicspec', 'ws2', 'specifications')),
+                fs.existsSync(path.join(tempDir, '.magicspec', 'ws2', 'memory', 'state.md')),
                 mode,
             );
 
@@ -328,7 +328,7 @@ module.exports = () => {
                 });
                 assert.strictEqual(init.status, 0, init.stdout + init.stderr);
                 assert.ok(
-                    fs.existsSync(path.join(fresh, '.magicspec', 'main', 'specifications')),
+                    fs.existsSync(path.join(fresh, '.magicspec', 'main', 'memory', 'state.md')),
                     `${mode}: init creates the state tree at the repository root`,
                 );
                 assertNoStrayProject(nested, `${mode}: init`);

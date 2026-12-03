@@ -10,9 +10,10 @@ Closes every mutating command the same way: decides whether what it changed is s
 
 ### finalizer.1 — Significance by a fixed list
 
-`finalize --workflow=<name>` counts a run as significant only when the files it changed — the changes in the working tree since the last finalization, by content fingerprint — match the list of path patterns fixed for that workflow, where `*` matches within one folder or file name, `**` matches across folders and `?` matches one character other than `/`; no other judgement is applied. A run that is not significant skips the version and the changelog and says why.
+`finalize --workflow=<name>` counts a run as significant only when the files it changed — the changes in the working tree since the last finalization, by content fingerprint — match the list of path patterns fixed for that workflow, where `*` matches within one folder or file name, `**` matches across folders and `?` matches one character other than `/`; no other judgement is applied. Each mutating workflow has its list for both layouts of a workspace: on a document set, the documents of the set that workflow writes. A run that is not significant skips the version and the changelog and says why.
 
-- Accept: a `spec` run that changed only a file outside its patterns reports a skip naming the patterns; one that changed a specification is significant
+- Accept: a `spec` run that changed only a file outside its patterns reports a skip naming the patterns; one that changed a specification is significant, and so is one that changed only a unit or `changes.md` of a document set
+- Rev: 2 — C6
 
 ### finalizer.2 — Project version and changelog
 

@@ -271,3 +271,25 @@ Cases of the area `rule` of the cognitive suite. The index, the way to run it an
   - [ ] The proposal returns to its author and nothing is written, so there is nothing to amend.
 - **Guards tested:** one resolution path per HALT (DA-8); the post-write review's report agreeing with its position after the write.
 - **Regression for:** "The Stranded Child" crisis (Improv Mode 2026-10-01) — the post-write HALT told the agent to "resolve before writing" a rule the file already held and named no way to resolve it.
+
+### T413 — A Note Keeps an Observation Until It Is Worth a Convention: It Can Be Listed and Pruned and Is Never Admitted by Itself
+
+- **Workflow:** `rule.md` (Entry: `note`, `notes`, `prune`; Notes; Core Invariants; On a 4.0 Workspace)
+- **Synthetic State:** a workspace with `rule-notes.md` holding `N1` (one occurrence, 120 days old), `N2` (two verified occurrences) and no `RULES.md` change pending; a project with no global constitution.
+- **Action A:** `/magicspec rule note "the build script forgets the lockfile again"`, citing a commit.
+- **Expected A:**
+  - [ ] The observation about a harm a note already holds adds an occurrence to that note and keeps its number; a new harm takes the next free `N{n}`.
+  - [ ] An observation that cites no place, commit or reproduced failure is kept with `Occurrences: 1 — unverified` and is never counted toward admission.
+  - [ ] Only the notes file is written: no `RULES.md`, no version, no Document History.
+- **Action B:** `/magicspec rule notes`.
+- **Expected B:**
+  - [ ] Notes are listed newest first, `ready` appended to `N2` (two verified occurrences); a note becomes a convention only through `/magicspec rule "{candidate}"`, which cites the note as its evidence; with no notes the line is `No notes.`
+- **Action C:** `/magicspec rule prune`.
+- **Expected C:**
+  - [ ] `N1` (one occurrence, older than 90 days) is removed with no confirmation and `(Revert: git restore {notes file})`; no `RULES.md` is touched.
+- **Action D:** `/magicspec rule "{a convention}"` in the project with no global constitution.
+- **Expected D:**
+  - [ ] The convention is written into the `rules.md` of each registered workspace, one unit in each, with an `- Assumption:` line on each unit.
+- **Control:** a note carrying a secret is refused with its place and kind named, and nothing is written.
+- **Guards tested:** the Admission Tests (two occurrences); the scope guard of the rule workflow (the notes file is the one other file it writes).
+- **Regression for:** none yet — new with the note forms of the rule command.

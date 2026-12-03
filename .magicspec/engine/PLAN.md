@@ -82,6 +82,31 @@
 - Needs: M5
 - Revises: sync — the row of a document set is counted (C3)
 
+## M11 — A 4.0 project carries no 3.x root files
+
+- Priority: should
+- Works after it: a new project is set up with only the registry of workspaces and a first workspace in the document set format, the engine snapshot is kept in the registry of workspaces, and a project whose workspaces are all in the format moves its leftover 3.x files under the archive of its state folder
+- Observed by: in an empty temporary folder, `init` for one host leaves in the state folder only the registry of workspaces, with the first workspace in the format, and that workspace's live state, and on that project the pre-flight, `status`, `sync` and the graph report no missing registry or constitution (bootstrap, templates, sync); `migrate --to 4` on this repository plans the move of its global registry, constitution, context file and earlier task archives, and after its apply the state folder holds only the registry of workspaces with the engine snapshot, the project version, the caches, the graph, `archives/3x/` and the workspace folder (migration, integrity); the drift line of the always-on rules and the analysis read and write the snapshot in the registry of workspaces (constitution, workflows), and the repository sync writes it there (maintenance)
+- Needs: M6, M7
+- Revises: bootstrap — `init` and `create-workspace` write a workspace in the format and no 3.x root file (C4); templates — the 3.x forms serve only workspaces on that layout (C4); constitution — the snapshot is read from the registry of workspaces (C4); workflows — `analyze` writes the snapshot there (C4); integrity — the version event writes it there in this repository, and the pre-flight of a project in the format requires no global registry or constitution (C4, bootstrap.1); sync — no global registry is created (C4); migration — the move archives the 3.x root files and carries the snapshot over (C4); maintenance — the snapshot writer targets the registry of workspaces (C4)
+
+## M12 — Finalization counts the work on a document set
+
+- Priority: must
+- Works after it: a mutating command on a workspace in the document set format raises the project version and writes its changelog entry when it changed the documents of the set
+- Observed by: on this repository, after an edit of `changes.md` of the engine workspace, finalization of a `spec` run reports a significant change and raises the project version, and a run that changed only a file outside its patterns still reports the skip naming them (finalizer)
+- Needs: M3
+- Revises: finalizer — each mutating workflow has its patterns for the documents of a set (C6)
+
+## M13 — The command surface covers the lifecycle
+
+- Priority: should
+- Works after it: the person reaches review, measurement, delivery, documentation and session limits through one command each; a request that names no command is offered the command the plan names for it; in the engine's repository the maintenance skill takes every engine defect
+- Observed by: the router's table lists every command with its body, `audit` and `graph` as aliases, and the two routers measure at most 16200 characters and 25 commands; a request to change built behaviour that no planned task holds is offered `goal` first, and with a planned task that holds it `run` (router); `review`, `measure`, `ship`, `docs` and `guard` each run their body, which writes only its own records, and the shipped-text modules and the cognitive suite pass (workflows); the containment section states its one exception (constitution); the maintenance skill states the precedence of the engine's repository and its `fix` takes a lint finding (dev_skill); finalization of a `review`, `measure`, `ship` or `docs` run that changed its records is significant (finalizer)
+- Needs: M6, M7, M12
+- Extends: finalizer — the patterns of the new mutating workflows (C5)
+- Revises: router — five commands, the graph alias, the not-for cells and the reading against the plan (C5); workflows — the five new bodies and the revised spec, plan, run, fix, simulate, goal, resume, analyze, rule, status and help (C5); constitution — the containment exception (C5); dev_skill — the precedence of the engine's repository and the inputs and port of `fix` (C5)
+
 ## Backlog
 
 - none

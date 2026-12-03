@@ -651,13 +651,13 @@ module.exports = () => {
         // Step 2: two named, distinct outcomes.
         assert.match(
             section,
-            /Missing `\.magicspec\/INDEX\.md`[\s\S]*?treat as `fresh`/,
-            'step 2 must name `fresh` for a missing registry file',
+            /No snapshot in\s+either place and no global registry[\s\S]*?treat as `fresh`/,
+            'step 2 must name `fresh` for a project with no snapshot and no global registry',
         );
         assert.match(
             section,
-            /field missing[\s\S]*?treat as `unknown`/,
-            'step 2 must keep `unknown` for a present-but-fieldless registry',
+            /field is\s+missing[\s\S]*?treat as `unknown`/,
+            'step 2 must keep `unknown` for a present-but-fieldless global registry',
         );
 
         // Step 3: `fresh` joins the silent-proceed branch, not just an exact version match.

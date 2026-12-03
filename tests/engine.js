@@ -26,6 +26,7 @@ describe('Magic Engine Scripts', () => {
     require('./engine/resume-and-checkpoint')();
     require('./engine/checkpoint')();
     require('./engine/shipped-text-core')();
+    require('./engine/shipped-text-bodies')();
     require('./engine/input-pass')();
     require('./engine/feedback')();
     require('./engine/routing-and-constitution')();

@@ -4,7 +4,7 @@
 
 Debugs engine logic via synthetic "war games". Focus: logic gaps, friction, and AOP.
 
-**Triggers:** *"Simulate"*, *"Dry run"*, *"Test workflow"*, *"Check engine logic"*, *"Find rough edges"*, *"Run tests"*, *"test"*, *"improvise"*
+**Triggers:** *"Dry run"*, *"Test workflow"*, *"Check engine logic"*, *"Find rough edges"*, *"Run tests"*, *"test"*, *"improvise"*
 
 **Scope:**
 
@@ -12,6 +12,7 @@ Debugs engine logic via synthetic "war games". Focus: logic gaps, friction, and 
 - **Scenario Synthesis**: Generates synthetic project states to test edge cases in workflows.
 - **Engine Refinement**: Identifies "rough edges" in implementation files.
 - **Live Simulation (Improv Mode)**: Full-cycle end-to-end stress test triggered automatically on generic calls.
+- **Not for the engine's scenarios**: the user scenarios of the engine — the files under `.magicspec/{workspace}/simulations/` — are run by the user skill's `/magicspec simulate`, which acts as a user would and records each result in the scenario's `Last run`; this command checks the workflow text and the regression suite and runs no scenario. A request to run the scenarios, to walk the user journeys or to explore the engine as a user is handed over in one line naming `/magicspec simulate` (or `/magicspec simulate explore`), and a failed step it finds returns here through `/magicspec-dev fix`. The names of `simulate` and of `test` do not decide this: the object does.
 
 > **Anti-Hallucination Guard:** Simulation is a purely cognitive task for the AI. **DO NOT** create physical test scripts (like `simulate.js`, `simulate.ps1`, etc.). Evaluate test scenarios internally and report results directly to the chat.
 > **Executor:** Use `node skills/magicspec/scripts/executor.js <script>` for all automation.

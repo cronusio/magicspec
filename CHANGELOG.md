@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `generate-checksums` orders the manifest by the byte order of the UTF-8 paths instead of `localeCompare`, so the order is the same in every locale and stack; the manifest of the engine folder changed its line order once (change C2, milestone M9).
 - `/magicspec sync` writes the number of component files under `spec/` into the global registry row of a 4.0 workspace; the `engine` row read the 3.x count of 59 and now reads 21 (engine 4.0.2; change C3, milestone M10).
 - The 22 scenarios of the engine workspace are rewritten for the 4.0 set (units by address, a `Milestone` line) and traced once; the harness no longer reads the 3.x specification mirrors that moved to `archives/3x/`: the word-for-word role-card mirror checks, the registry-row check and the concept table check are replaced by checks of the shipped card and table themselves.
+- Updated task execution state (engine)
 
 ## [4.0.0] - 2026-11-26
 

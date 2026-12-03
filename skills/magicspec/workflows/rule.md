@@ -5,12 +5,15 @@ Manages project conventions across a two-tier rules system:
 - **Global**: `.magicspec/RULES.md` — Universal Constitution (§1–6) + cross-workspace §7 conventions.
 - **Workspace**: `.magicspec/{workspace}/RULES.md` — workspace-local §7 conventions only; inherits global, never overrides §1–6.
 
+It also keeps **notes**: observations that do not yet justify a convention, which it can list and prune (Notes).
+
 **Contents:**
 
 - Entry
 - Core Invariants (Mandatory)
 - Missing Rule Text
 - Rule Tier Routing
+- Notes
 - Workflow: Convention Management
 - On a 4.0 Workspace
 - Finalization Protocol (Mandatory)
@@ -19,7 +22,7 @@ Manages project conventions across a two-tier rules system:
 
 ## Entry
 
-**Triggers:** *"Add rule"*, *"Add convention"*, *"Amend rule"*, *"Remove rule"*.
+**Triggers:** *"Add rule"*, *"Add convention"*, *"Amend rule"*, *"Remove rule"*, *"Note this for later"*, *"List the rule notes"*, *"Prune the rule notes"*.
 
 **Trigger:** `/magicspec rule <argument>`. The argument is required. Arguments:
 
@@ -27,8 +30,11 @@ Manages project conventions across a two-tier rules system:
 - `{rule text}` — add the convention the text states
 - `amend {id}` — amend that convention (`C7`, `WC2`)
 - `remove {id}` — remove that convention, after the single confirmation
+- `note "{observation}"` — keep an observation as a note (Notes)
+- `notes` — list the notes of the workspace, with the ones ready for admission marked
+- `prune [{id}]` — remove the notes that have gone stale, or the one named (`N3`)
 
-Examples: `/magicspec rule`, `/magicspec rule "tests are written before the code they cover"`, `/magicspec rule amend C7`, `/magicspec rule remove WC2`.
+Examples: `/magicspec rule`, `/magicspec rule "tests are written before the code they cover"`, `/magicspec rule amend C7`, `/magicspec rule remove WC2`, `/magicspec rule note "the export step failed again when the folder had a space in its name"`, `/magicspec rule notes`, `/magicspec rule prune`.
 
 **Scope:** direct management of RULES.md §7 Project Conventions. Automatic rule capture during spec work is handled by `/magicspec spec`. Rule changes feed into `/magicspec plan` (plan updates) and `/magicspec run` (execution).
 
@@ -43,7 +49,7 @@ Examples: `/magicspec rule`, `/magicspec rule "tests are written before the code
 
 1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command rule [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
    - **Checkpoints**: this run's record starts in the context load (`context.md` §Post-Resolution step 5) and each `Checkpoint:` line below is one `checkpoint --step` call. A run that ends on a HALT, a refusal or a cancelled form ends with `node scripts/executor.js checkpoint --workspace={active-workspace} --clear`.
-2. **Scope Guard**: Only modify §7. Sections 1-6 are the **Universal Constitution**; amend ONLY if explicitly targeted by user.
+2. **Scope Guard**: Only modify §7. Sections 1-6 are the **Universal Constitution**; amend ONLY if explicitly targeted by user. The notes file is the one other file this workflow writes, and only for `note` and `prune` (Notes).
 3. **Narrate Writes (C25)**: Apply changes immediately and show the diff inline AS the write happens. Approval gates apply ONLY at C9 objective gates — Core-Amendment (§1–6), Constitutional Guard and Remove (a destructive action, gate 1). All other §7 operations are silent-but-narrated.
 4. **Auto-Init**: If `.magicspec/` or system files missing, silently execute `references/init.md`. If workspace RULES.md is needed but absent, auto-create from template (see Init action) before writing.
 5. **Versioning (C14)**: If this skill folder is modified → `node scripts/executor.js update-engine-meta`. **Rules**: bump Minor (add/amend), Major (remove), Patch (typos). Update Document History in target file. `.magicspec/` changes (including `.magicspec/{workspace}/RULES.md`) do NOT trigger C14 — they are project-manifest, not engine (C14 scope is the engine folder only).
@@ -63,6 +69,25 @@ Determine target tier on every add/amend/remove:
 - **Workspace tier** → `.magicspec/{workspace}/RULES.md`: rule names a workspace, references workspace-scoped paths/tools, or applies to one workspace's domain. Signal words: *"in engine"*, *"for this workspace"*, *"this workspace"*.
 - **Global tier** → `.magicspec/RULES.md`: rule applies uniformly regardless of active workspace, or no workspace is active.
 - **Ambiguous**: resolve autonomously (DA-6) — default to the **workspace tier** when a workspace is active, else **global**. Narrate `[DR] Routing rule to {tier} — {criterion}. (Override: re-run /magicspec rule with an explicit tier)`. No prompt: rule-tier routing is not an approval gate (gates are Core-Amendment §1–6, Constitutional Guard and Remove only, per Invariant 3).
+
+## Notes
+
+A convention needs evidence, and a first occurrence is often not enough: the Admission Tests of a repeated-pattern trigger ask for two. A **note** keeps an observation until it is, or is not, worth a convention. Notes are kept in `.magicspec/{workspace}/rule-notes.md` (created with the first note; a project with a single workspace uses that workspace's), one entry each:
+
+```markdown
+## N{n} — {title}
+
+- **Harm:** {what went wrong, or would go wrong, in one sentence}
+- **Occurrences:** {k} — {date} {place: a file and line, a commit, or a failure reproduced in the session}; …
+- **Candidate:** {the convention it might become, one sentence, or `none yet`}
+```
+
+- **`note "{observation}"`**: the text passes the Input Pass. An observation about a harm a note already holds adds an occurrence to that note and keeps its number; otherwise it is a new note at the next free `N{n}`. An observation that cites no place, commit or reproduced failure is kept with `Occurrences: 1 — unverified` and is never counted toward admission. A note never carries a secret: its place and kind are named. It writes the notes file and nothing else: no `RULES.md`, no version, no Document History. Reported as `[Rule] Note N{n}: {title} — {k} occurrence(s).`
+- **Ready**: a note with two verified occurrences, or one in the irreversible class (C9, Admission Tests), is *ready for admission*. This workflow never turns a note into a convention by itself: the list names `/magicspec rule "{candidate}"` as its next command, and the candidate then passes the Admission step in full as an agent-originated rule, the note cited as its evidence.
+- **`notes`**: lists every note, newest first — `N{n} — {title} — {k} occurrence(s) — {age} old`, `ready` appended where it holds — and `No notes.` when there are none. Read-only.
+- **`prune [{id}]`**: removes a note that has gone stale, one of: the file or component its places name no longer exists; a convention of either tier, a rule shipped in `CONSTITUTION.md` or a regulation in a specification now covers its harm; it holds one occurrence and is more than 90 days old. With an identifier it removes that note, whatever its state. Each removal is narrated with its reason and `(Revert: git restore {notes file})`, and the report is one line, `[Rule] Pruned {k} of {n} notes.` A note is not a convention: pruning asks no confirmation and never touches a `RULES.md`.
+
+None of these three runs the reviews, the graph refresh or the finalization of a convention, because none changes one. They end with `node scripts/executor.js checkpoint --workspace={active-workspace} --clear`, and the next command is the one `notes` or the report names, or none.
 
 ## Workflow: Convention Management
 
@@ -197,7 +222,7 @@ Practical conflict found → **HALT** before notifying user. Report: *"C24 Const
 
 Taken when the resolved workspace's entry in `workspace.json` carries `"format": "4"`; the steps below replace the workflow steps above, and every other section of this body applies unchanged. On any other workspace this section is skipped.
 
-The global constitution `.magicspec/RULES.md` is unchanged: a global-tier rule is written there as above. A workspace-tier rule is a unit of the set instead of an entry of a workspace `RULES.md`, which a set does not have. Tier Routing, Admission, the guards (duplication checked across the constitution and the set's rule units), `@role:constitutional-reviewer` before and after the write, the wording review and the one confirmation of Remove apply as written; the set's files carry no version and no Document History.
+The global constitution `.magicspec/RULES.md` is unchanged: a global-tier rule is written there as above. **A project with no global constitution** (`.magicspec/RULES.md` absent) has no global tier: a convention meant for every workspace is written into the `rules.md` of each registered workspace in the 4.0 format, one unit in each, each as its own change, narrated `[DR] Writing {rule} into every workspace — the project has no global constitution. (Override: /magicspec rule "{text}" with the workspace named)` and recorded as an `- Assumption:` line on each unit. The notes of Notes are kept per workspace as above. A workspace-tier rule is a unit of the set instead of an entry of a workspace `RULES.md`, which a set does not have. Tier Routing, Admission, the guards (duplication checked across the constitution and the set's rule units), `@role:constitutional-reviewer` before and after the write, the wording review and the one confirmation of Remove apply as written; the set's files carry no version and no Document History.
 
 1. **Write** the rule as the unit `R{n}` of `rules.md` of the workspace, at the next free number, in the form of `templates/set/rules.md`; an absent file is created from that template without its comment and placeholder unit. The unit gets no `From` line: the plan stage writes it. A convention only one stack has is `S{n}` of `stack/{stack}/rules.md` (`templates/set/stack-rules.md`), with `Realizes: —`. `Checkpoint: written`, with the file.
 2. **After the first version** (the workspace holds `product.md`) an added, amended or removed rule is also a change in `changes.md`, recorded and placed as step 3 of `workflows/spec.md` §On a 4.0 Workspace states: an amendment raises the unit's revision and keeps its `Was` line, a removal marks the unit `Withdrawn`. After the first version no unit is deleted, and an address is never reused.
@@ -229,6 +254,7 @@ Rule Checklist — {operation}
   ☐ Graph: export-wiki run after Add/Amend/Remove (skip for List and patch-only typo fixes)
   ☐ Engine Meta: C14 bump ONLY if files of this skill folder were modified (not for .magicspec/ changes)
   ☐ Admission (RA): origin recorded; an agent-originated candidate cited an occurrence and passed the with/without comparison, or was declined by one Decision Record; a user-stated rule written at its stated strength and scope; body within 10 non-empty lines
+  ☐ Notes: `note` kept one entry (a repeated harm added an occurrence), `notes` listed read-only with the ready ones marked, `prune` removed only stale notes or the one named, each with its reason; none of them wrote a `RULES.md`, ran a review or finalized, and no note became a convention by itself
   ☐ Command Intake (E7): a missing rule text was asked for once, through the argument form; a chosen suggestion passed Admission as agent-originated; a dismissed form wrote nothing
   ☐ Engineer Posture (C25): no clarifying prompts outside the command intake (E7) and C9 objective gates
 ```
@@ -240,3 +266,4 @@ Where this workflow may hand over, and when:
 - **Create spec** → `/magicspec spec`: Create a new specification document.
 - **Update the plan** → `/magicspec plan`: Revalidate the project plan after amending standing rules.
 - **Audit specs** → `/magicspec spec`: Audit specifications to ensure compliance with updated rules.
+- **Admit a ready note** → `/magicspec rule "{candidate}"`: a note with two verified occurrences names its candidate; the rule passes the Admission step with the note as its evidence.

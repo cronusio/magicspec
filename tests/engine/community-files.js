@@ -42,10 +42,10 @@ module.exports = () => {
         fs.writeFileSync(
             path.join(dir, 'skills', 'magicspec', 'SKILL.md'),
             [
-                '| Command | Group | What it does | Argument | When it is missing | Demand | Body |',
-                '| --- | --- | --- | --- | --- | --- | --- |',
-                '| `spec` | pipeline | Writes specifications | an idea | **required** | deep | `workflows/spec.md` |',
-                '| `run` (alias `go`) | pipeline | Runs the tasks | a workspace | optional | standard | `workflows/run.md` |',
+                '| Command | Group | What it does | Argument | When it is missing | Demand |',
+                '| --- | --- | --- | --- | --- | --- |',
+                '| `spec` | pipeline | Writes specifications | an idea | **required** | deep |',
+                '| `run` (alias `go`) | pipeline | Runs the tasks | a workspace | optional | standard |',
                 '',
             ].join('\n'),
         );
@@ -664,7 +664,7 @@ module.exports = () => {
                 file: row.file,
             },
             {
-                group: 'quality & automation',
+                group: 'quality',
                 demand: 'standard',
                 file: 'simulate',
             },

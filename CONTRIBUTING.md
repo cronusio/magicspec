@@ -75,18 +75,22 @@ The engine is used through one command. This table is generated from the router.
 <!-- generated:commands -->
 | Command | Description |
 | --- | --- |
-| `/magicspec spec` | Creates, amends and checks specifications and the registry, from a raw idea through status promotion |
+| `/magicspec spec` | Creates, amends and checks specifications and the registry, from a raw idea through status promotion; it ends at the specification, and building it is `goal` |
 | `/magicspec plan` | Plans and replans: which specifications are built in which phase, in what order, and what waits in the backlog |
 | `/magicspec task` | Turns a planned phase into atomic tasks, tracks and verify lines, and keeps their recorded state in step with the plan |
-| `/magicspec run` | Executes the planned tasks of the active phase, in parallel tracks when they are independent |
-| `/magicspec fix` | Triages and repairs reported defects: reproduces each, classifies it against the specifications by a closed rule, repairs it with a regression check left behind |
-| `/magicspec simulate` | Runs the product's user-interaction scenarios, live or traced and always labelled, and reports each failed step as a finding |
-| `/magicspec goal` | Pursues a goal through the pipeline without pausing between steps, stopping on a closed list of conditions and reporting once |
-| `/magicspec resume` | Continues interrupted work: a command a crash or an exhausted session cut off, from its last checkpoint, a task left in flight or a recorded goal |
-| `/magicspec analyze` | Audits the project against its registry, rules and engine integrity; reverse-engineers specifications from existing code |
-| `/magicspec rule` | Adds, amends or removes a project convention in the constitution, global or per workspace |
-| `/magicspec status` | Briefs a session on where the project stands, read-only |
-| `/magicspec graph` | Builds, analyzes and visualizes the specification knowledge graph |
+| `/magicspec run` | Executes the planned tasks of the active phase, in parallel tracks when they are independent; a quoted change that alters no specified behaviour runs as one chore with its check |
+| `/magicspec goal` | Pursues a goal through the pipeline without pausing between steps, stopping on a closed list of conditions and reporting once; the command for a change to behaviour |
+| `/magicspec resume` | Continues interrupted work — a command cut off, a task in flight, a recorded goal — from its last checkpoint, and keeps session notes; not for where the project stands (`status`) |
+| `/magicspec fix` | Triages and repairs reported defects: reproduces each, classifies it by a closed rule, repairs it with a regression check left behind; not for a revert (`ship revert`) |
+| `/magicspec simulate` | Runs the product's user scenarios, live or traced and always labelled, each failed step a finding; `explore` derives them where none are written; not for scores (`measure`) |
+| `/magicspec review` | Judges without changing: scores an idea, a specification or the plan through four lenses, or checks a diff through five passes, and writes only its record; not for auditing the records (`analyze`) |
+| `/magicspec measure` | Scores health, security and performance, each against its baseline, and keeps the debt register; not for user scenarios (`simulate`) |
+| `/magicspec guard` | Sets the advisory limits of a session: `careful` warns before a destructive command, `freeze` keeps edits inside a path, `off` clears them |
+| `/magicspec ship` | Delivers finished work, one stage per call: `commit`, `push`, `pr`, `land`, `watch`, `release`, and `revert`, the one way back; not for building or repairing (`run`, `fix`) |
+| `/magicspec docs` | Writes and checks the product's documentation, one kind per call: `sync`, `write`, `diagram`, `notes`, `migration`, `onboarding`; not for derived blocks (`sync`) |
+| `/magicspec analyze` | Audits the project against its registry, rules and engine integrity, reverse-engineers specifications from code, and in its `graph` mode maps the specification knowledge graph; not for judging one change (`review`) |
+| `/magicspec rule` | Adds, amends or removes a project convention in the constitution, global or per workspace, and keeps notes apart from the conventions |
+| `/magicspec status` | Briefs a session on where the project stands, read-only; `retro` renders a retrospective, written only with `save` |
 | `/magicspec migrate` | Moves a project from the earlier layout to this skill folder, or one 3.x workspace to the 4.0 document set: a dry run, one consent question, then the apply step |
 | `/magicspec sync` | Brings derived state — registries, projections, graph, version anchors, registered documentation blocks — back in line with its sources, and reports what needs a judgement instead of settling it |
 | `/magicspec help` | Lists the commands, explains one and offers to run one, in the host's choice form or in the chat |

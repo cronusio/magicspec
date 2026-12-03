@@ -27,12 +27,14 @@ The maintenance scripts under `scripts/`, run directly or through `scripts/execu
 
 ### maintenance.b3 — The repository sync
 
-`scripts/sync.js` runs `update-engine-meta`, `scripts/sync-manifests.js` (the engine version into the README badge markers and the package descriptions it lists), `scripts/validate-hardlinks.js` (tolerant unless `--strict-links`), the engine's `sync` and `scripts/sync-docs.js` (the marked blocks of `CONTRIBUTING.md` from `scripts/templates/contributing.md`, the router and the registry, and the Sync Note lines of `docs/`), each with `execFileSync` on `process.execPath`, stopping at the first failure. `scripts/sync-engine-snapshot.js` writes the engine version into the registry's `**Engine Version:**` field. `validate-hardlinks.js` (`validateAgentsLinks`, `validateDirectoryLinks`) checks that `CLAUDE.md`, `CODEX.md`, `GEMINI.md` and `QWEN.md` are hard links of `AGENTS.md` and that the skill links are junctions or directory symlinks.
+`scripts/sync.js` runs `update-engine-meta`, `scripts/sync-manifests.js` (the engine version into the README badge markers and the package descriptions it lists), `scripts/validate-hardlinks.js` (tolerant unless `--strict-links`), the engine's `sync` and `scripts/sync-docs.js` (the marked blocks of `CONTRIBUTING.md` from `scripts/templates/contributing.md`, the router and the registry, and the Sync Note lines of `docs/`), each with `execFileSync` on `process.execPath`, stopping at the first failure. `scripts/sync-engine-snapshot.js` writes the engine version into the `engineVersion` key of `.magicspec/workspace.json`. `validate-hardlinks.js` (`validateAgentsLinks`, `validateDirectoryLinks`) checks that `CLAUDE.md`, `CODEX.md`, `GEMINI.md` and `QWEN.md` are hard links of `AGENTS.md` and that the skill links are junctions or directory symlinks.
 
 - Defines: validateAgentsLinks, validateDirectoryLinks
 - Visibility: interface
 - Realizes: maintenance.2, maintenance.4
 - Accept: `node scripts/sync.js --dry-run` exits 0 and changes no file
+- Rev: 2 — C4
+- Was (rev 1): `scripts/sync-engine-snapshot.js` writes the engine version into the registry's `**Engine Version:**` field.
 
 ### maintenance.b4 — The release
 

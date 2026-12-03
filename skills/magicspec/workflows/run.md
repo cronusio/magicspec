@@ -9,6 +9,8 @@ Executes `TASKS.md` atomic tasks. Input: `.magicspec/TASKS.md`.
 - Core Invariants (Mandatory)
 - Execution Setup
 - Workflow: Task Execution
+- Chore Lane
+- Scope Path
 - On a 4.0 Workspace
 - Finalization Protocol (Mandatory)
 - Run Completion Checklist
@@ -24,10 +26,15 @@ Executes `TASKS.md` atomic tasks. Input: `.magicspec/TASKS.md`.
 - `{workspace}` — scoped execution within a workspace
 - `"text"` — directed execution (task ID, phase, or focus)
 - `{workspace} "text"` — scoped + directed execution
+- `"{change}"` — a change in words that no task of the plan states: the chore lane when it alters no specified behaviour, a handover to `goal` when it does (Chore Lane)
+- `--scope {path}` — with any form above: this invocation edits only inside the path (Scope Path)
 
-Examples: `/magicspec run`, `/magicspec run {workspace}`, `/magicspec run "T-1A01"`, `/magicspec run "phase-2"`, `/magicspec run docs "validation tasks only"`.
+Examples: `/magicspec run`, `/magicspec run {workspace}`, `/magicspec run "T-1A01"`, `/magicspec run "phase-2"`, `/magicspec run docs "validation tasks only"`, `/magicspec run "bump the test runner to its latest minor version"`, `/magicspec run --scope src/billing`.
 
 **Scope:** code execution, task state management, and changelog generation. The plan is `/magicspec plan`, decomposition into tasks `/magicspec task`. Specification authoring by `/magicspec spec`. Health auditing by `/magicspec analyze`.
+
+- **Chore lane**: a change that alters no specified behaviour — a test for behaviour that exists, tooling, the environment, a licence, a dependency bump, housekeeping, a cleanup that keeps behaviour — is carried here as one recorded task with its check, with no specification, no plan and no phase. A change that alters specified behaviour is `goal`'s. See `workflows/run.md §Chore Lane`.
+- **Scope path**: `--scope {path}` keeps the edits of the invocation inside the path. See `workflows/run.md §Scope Path`.
 
 - **Rules Parity**: always check for version mismatch between `RULES.md` and `TASKS.md` before starting.
 - **Reads**: the active phase workbook, the sections of the specifications its tasks cite, and the code. Not the plan unless a guard below sends the run back to it. A missing record of an earlier stage is reported as a finding and never guessed.
@@ -46,10 +53,13 @@ Parse `[arg]` to determine execution mode:
 | `"phase-2"` | Quoted text or non-workspace token matching `phase-N` pattern | **Targeted Phase**: execute all `Todo` tasks in the specified phase |
 | `"only tests"` | Quoted text or non-workspace token (general directive) | **Directed Execution**: interpret text as execution filter or focus |
 | `{workspace} "phase-1"` | First token is workspace + remaining is quoted text | **Scoped + Directed**: execution directive applied within workspace scope |
+| `"bump the linter"` | Quoted text that describes a change, matches no task ID, no phase and names or filters no task of the plan | **Chore Lane**: the change is tested against the specifications first (Chore Lane) |
+| `--scope {path}` | The flag followed by one path, with any form above | **Scope Path**: every edit of this invocation stays inside the path (Scope Path) |
 
 > **Workspace Fallback (Modes A, C)**: when no workspace specified, resolve via Core Invariant #1 (Zero-Prompt chain) before applying the directive.
 > **Disambiguation**: a single unquoted word that matches both a workspace name and a directive keyword → workspace takes priority. Force directive interpretation by quoting: `/magicspec run "{workspace}"`.
 > **Handoff Propagation**: when recommending `/magicspec plan` for re-planning, propagate the workspace context: `/magicspec plan {workspace}`.
+> **Text is read against the plan first**: a quoted text that names a task, a phase or a spec of the active phase, or filters them, is Directed Execution; only text that asks for a change no task of the plan states reaches the chore lane. A path is never read as text: a token that follows `--scope` is the scope path.
 
 **Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5).
 
@@ -197,6 +207,28 @@ Shape — a nested list on the entry, one physical line per dead end, created on
 3. **Version Bump**: bump the **project's** release version file (`package.json`, `pyproject.toml`, `Cargo.toml`, or equivalent) per the changelog (Major/Minor/Patch). Do NOT modify `.version` — engine version is managed by `update-engine-meta` (C14) and is not a per-plan artifact.
 4. **Finalize**: regenerate `CONTEXT.md`.
 
+## Chore Lane
+
+A change that alters no specified behaviour — a test for behaviour that exists, tooling, the environment, a licence, a dependency bump, housekeeping, a cleanup that keeps behaviour — is carried here as one recorded task with its check. It has no specification, no plan, no phase and no workbook entry, and it writes nothing of the plan or the specifications. It is reached by a quoted change that no task of the plan states (Argument Routing). The Pre-flight is `node scripts/executor.js check-prerequisites --json --workspace={active-workspace}` without `--require-tasks`: only the engine-integrity filter (C15) applies, since the guards that read a phase have nothing to read, and a project with no plan runs a chore.
+
+1. **Test it against the specifications.** Search their text for a statement of behaviour, interface, figure or rule that the change would alter, add to or contradict: `node scripts/executor.js memory-query "{topic}"`, then read the cited lines; search the text directly when the index is unavailable. The change is a chore only when no such statement exists, it adds no behaviour a person using the product would notice, and it does not repair a defect (a defect is `/magicspec fix`'s). A test for behaviour a specification states passes this test, because the statement exists; a cleanup passes only when its check shows the behaviour unchanged. A change in doubt is not a chore.
+2. **Hand it over when it fails the test.** Print `[Chore] Not a chore — {the statement it would alter, with its place, or the behaviour it adds}. Next: /magicspec goal "{change}".` Nothing is edited and nothing is recorded; the line is the whole result of the invocation.
+3. **Name the check, then record the start.** Before the first edit, name the one check that shows the change done — a command and the result it must give, as a task's `Verify` does: the project's tests exit 0, the new test passes, a dependency resolves and the build passes, the file is present. Then record the chore in flight: `node scripts/executor.js update-state --workspace={active-workspace} --task="Chore: {title}" --next-action="Finish the chore {title}, then run its check"`.
+4. **Do it.** `@role:coder` makes the smallest change that does it, with no scope creep. The Diff Review (3.4), the Instruction Diff Review (3.4b) when the diff touches AI-facing instruction text, and the QA Review (3.5) apply as written, the named check standing for `Verify`; one track, no orchestrator. A step that would apply only because behaviour changed (3.1 and 3.2) shows the change was not a chore: stop as in step 5.
+5. **Run the check.** Cite it as an Evidence Capsule (`context.md §Read Hygiene`). A check that fails because behaviour a specification states changed shows the change was not neutral: undo this chore's own edits and hand it over as in step 2. A check that fails for another reason is worked on within the chore; a chore that cannot meet its check is not done — record `--decision="Chore open: {title} — {what blocks}"`, leave the change as it stands and end the run with that line.
+6. **Record it done.** `node scripts/executor.js update-state --workspace={active-workspace} --task="Chore: {title}" --decision="Chore done: {title}. Check: {command}, exit {n}." --next-action="{the step the plan state computes}"`. No `Changes` field, phase frontmatter, changelog entry or archive is written for a chore, and `PLAN.md` and `TASKS.md` stay as they were. The Finalization Protocol applies as written.
+
+A chore left in flight — a `Next Action` that reads *Finish the chore*, or on a set a `- Now: chore:` line — is resumed in this lane: step 1 runs again against the tree as it stands, then the work goes on. On a set the record is `memory/state.md`: `- Now: chore: {title}` at step 3, replaced at step 6 by `- Done: chore: {title} — {outcome}`, and an open chore is `- Open: chore: {title} — {what blocks}`; Select (step 2 of On a 4.0 Workspace) never gives such a line to a builder.
+
+## Scope Path
+
+`--scope {path}` keeps every edit of one invocation inside a path, for planned tasks and for a chore alike. The path is resolved against the project's root, written relative to it with forward slashes, and must lie inside the project and name neither the state folder nor the engine folder: one that does not is reported in one line and the run ends before any edit. A path that does not exist yet is accepted, since files may be created inside it. A folder is scoped with everything under it; a file alone.
+
+- **What is an edit**: any change of a file by the agent — a write, an edit, a rename, a move, a deletion or a creation — by a tool or by a command. Reading is never limited. The exceptions, closed: the records of the engine's own workflows under the state folder (the workbooks, `STATE.md`, `memory/`), the ignored output of the project's own build and tests, and files outside the project's tree.
+- **A blocked edit** is not made and is reported in one line, `[Scope] {path} — not edited: {file}.`; the work goes on inside the path.
+- **A task that needs a file outside the path**: known at Select from the files its tracking entry names, it is not started and stays `Todo`, and the run goes on with the next task that fits. Found while building, the work done inside the path stays, the entry stays `In Progress` with one line in its `Notes`, `scope path {path}: needs {file}`, and the run ends. With no task that fits, the run ends with `[Scope] {path} — {N} tasks need files outside it: {files}`; a later `/magicspec run` without the path resumes them. The agent never widens the path, and a task is never set `Blocked [!]` because of it: the plan is not at fault.
+- **It binds one invocation and is written nowhere**. A `freeze` guard held in the live memory (`guard.md`) binds as well, and an edit must be inside both.
+
 ## On a 4.0 Workspace
 
 Taken when the resolved workspace's entry in `workspace.json` carries `"format": "4"`; the steps below replace the workflow steps above, and every other section of this body applies unchanged. On any other workspace this section is skipped.
@@ -211,6 +243,8 @@ Taken when the resolved workspace's entry in `workspace.json` carries `"format":
 6. **Record**: replace the `Now` line with `- Done: {task} — {outcome}`; a decision taken during the build is a `D{n}` of `memory/decisions.md`. A task that cannot be done is a `- Open: {task} — {what blocks}` line, and the run ends naming `/magicspec spec {workspace}` when the documents leave a question open, or `/magicspec plan {workspace}` when the plan no longer fits. This workflow changes no document of the set outside `memory/` except as step 7 states.
 7. **Milestone end**: when every `must` and `should` task of a milestone is done and its `Observed by` holds on what was built — run as the profile's `observe` row says — list its open `could` tasks in the Backlog of `plan.md`, then run `node scripts/executor.js mark-built M{n} --workspace={active-workspace}`, which records the milestone and the map, sets its changes `built` and removes their `Was` lines. When it reports a change built, run `node scripts/executor.js check-log --workspace={active-workspace}`. An `Observed by` that does not hold is recorded as in step 6.
 8. **Continue** with the next ready task of a milestone that has its task file. With none, the finalization names the next step.
+
+The Chore Lane and the Scope Path apply unchanged on a set. A `- Now:` line that names a chore goes to the chore lane at step 2, never to the pack of step 3. With `--scope {path}`, a task whose `Creates` lie outside the path is not ready for this invocation: it is skipped, stays as it was, and is listed in the `[Scope]` line the run ends with when no ready task fits.
 
 ## Finalization Protocol (Mandatory)
 
@@ -235,6 +269,8 @@ Checklist — {operation}
   ☐ Task Start: the selected task's tracking entry read `In Progress` before execution began; its checklist line stayed `- [ ]`
   ☐ Dead-End Record: every abandoned approach (Verify/QA failure, review return, discard/revert) recorded in `Attempts` when it occurred
   ☐ Verify Criterion: task-specific command/check/evidence satisfied before Done
+  ☐ Chore Lane: a quoted change no task states was tested against the specifications' text before any edit; one that alters, adds to or contradicts a specified behaviour, or is in doubt, was handed to `/magicspec goal` with nothing edited or recorded; a chore named its check before its first edit, recorded its start and its end in the live memory, wrote no phase, changelog, plan or specification
+  ☐ Scope Path: with `--scope {path}`, no edit outside the path (the exceptions of Scope Path aside); a blocked edit reported in one line; a task that needed a file outside it left `Todo` or `In Progress`, never `Blocked [!]`; the path never widened
   ☐ Scenario upkeep (SM-4): a task that changed user-facing behaviour updated its affected scenarios in the same task; an out-of-date scenario recorded as the finding `scenario out of date`
   ☐ Interface (UI-6, UI-7): an interface task was implemented in the `ui-ux-designer` stance and looked at as its `Verify` line names, the method recorded in `Changes`
   ☐ QA Review: @role:test-engineer audit performed before marking tasks as Done
@@ -253,3 +289,4 @@ Checklist — {operation}
 Where this workflow may hand over, and when:
 
 - **Replan** → `/magicspec plan`: Revalidate the plan against current specs; it names `/magicspec task` for the decomposition and starts nothing. Pre-Planning Stabilization auto-fixes mechanical drift; HALT with a single /magicspec spec recommendation only on substantive design gaps. Per `CONSTITUTION.md §5`, this is the SOLE user-visible next step after a phase — never propose /magicspec analyze or /magicspec spec proactively.
+- **A change that alters specified behaviour** → `/magicspec goal`: the chore lane hands over a change that fails its test against the specifications, with the change as the goal's statement; nothing is written by this workflow.

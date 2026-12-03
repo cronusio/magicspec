@@ -16,6 +16,7 @@ const {
     treeHashes,
     simPutter,
     sameTree,
+    seedLayout3,
 } = require('./lib/sim');
 
 module.exports = () => {
@@ -492,6 +493,7 @@ module.exports = () => {
                 ]).status,
                 0,
             );
+            seedLayout3(dir);
             const engine = path.join(dir, ...SIM_ENGINE_REL.split('/'));
             // a checkout that converts line endings does this to every text file
             for (const rel of [
@@ -555,6 +557,7 @@ module.exports = () => {
                 ]).status,
                 0,
             );
+            seedLayout3(dir);
             const result = simExec(dir, [
                 'check-prerequisites',
             ]);
@@ -745,6 +748,7 @@ module.exports = () => {
                 ]).status,
                 0,
             );
+            seedLayout3(dir);
             const executor = path.join(dir, ...SIM_ENGINE_REL.split('/'), 'scripts', 'executor.js');
             assert.strictEqual(
                 simExec(dir, [
@@ -1483,6 +1487,7 @@ module.exports = () => {
                 ]).status,
                 0,
             );
+            seedLayout3(dir);
             assert.strictEqual(
                 simExec(dir, [
                     'update-state',
@@ -1554,6 +1559,7 @@ module.exports = () => {
                 ]).status,
                 0,
             );
+            seedLayout3(dir);
             // One specification that references five thousand files: the graph JSON on stdout passes
             // the old default limit without a thousand fixtures.
             const specs = path.join(dir, '.magicspec', 'main', 'specifications');
@@ -1621,7 +1627,8 @@ module.exports = () => {
                 'init',
             ]);
             assert.match(init.stdout, /✅ Created \.magicspec\/workspace\.json\n/);
-            assert.match(init.stdout, /✅ Created \.magicspec\/main\/INDEX\.md\n/);
+            assert.match(init.stdout, /✅ Created \.magicspec\/main\/memory\/state\.md\n/);
+            seedLayout3(dir);
             const state = simExec(dir, [
                 'update-state',
                 '--workspace=main',

@@ -67,11 +67,13 @@ The repository has a second command, `/magicspec-dev <command> [argument]` (the 
 | Command | What it does |
 | --- | --- |
 | `init` | Rebuilds the agent-facing links and the projections of the engine skill, per agent. Name every agent you use: a bare run removes the managed links it does not recreate |
-| `test` | Validates the engine by cognitive simulation and the regression suite |
+| `test` | Validates the engine by cognitive simulation and the regression suite; not for running the engine's scenarios, which are `/magicspec simulate` |
 | `sync` | Runs `/magicspec sync`, then the engine-only stages: engine metadata, version anchors, links and documentation |
 | `release` | Validates, versions and triggers a GitHub Release |
-| `fix` | Carries error feedback about the engine — a pasted engine bug report, a pending feedback note, a failing harness case, a failed step of the engine's own scenarios — from report to a verified repair: the shipped `fix` triage with the engine as the product, a harness case shown to fail without the repair, C14, and every maintained release line |
-| `reverse` | Perfects one area of the engine by experiment: measures it as it is, studies reference projects in reverse, writes the pass criteria before any agent runs, replays the candidate with clean-context agents against a ground truth, gates it on a case never seen, and ends with a report and an input for the specification workflow. It changes no file of this repository; its studies live in the laboratory folder beside it |
+| `fix` | Carries error feedback about the engine — a pasted engine bug report, a pending feedback note, a failing harness case, lint findings, a failure seen in another platform's build log, a failed step of the engine's own scenarios — from report to a verified repair: the shipped `fix` triage with the engine as the product, a harness case shown to fail without the repair, C14, and a port to each maintained release line |
+| `reverse` | Perfects one area of the engine by experiment: measures it as it is, studies reference projects in reverse, writes the pass criteria before any agent runs, replays the candidate with clean-context agents against a ground truth, gates it on a case never seen, and ends with a report and an input for the specification workflow. It changes no file of this repository; its studies live in the laboratory folder beside it. Not for a new feature |
+
+Both skills are loaded here, so the maintenance router states a precedence that holds whichever skill or command was typed: an engine defect is `/magicspec-dev fix` (also when typed as `/magicspec fix`); the engine's own scenarios run through `/magicspec simulate`, and a failed step comes back to `/magicspec-dev fix`; a new feature goes through `/magicspec goal` or `/magicspec spec`, never `reverse`.
 
 ## Releasing
 

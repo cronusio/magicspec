@@ -339,9 +339,9 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Action A:** the user types `/magicspec holiday booking feature`.
 - **Expected A:**
   - [ ] `holiday` equals no command name and is no more than one edit from any, so the router does not run `spec` at once and does not guess a command: it opens the help with the typed text kept.
-  - [ ] The list is printed, then the first question carries, first and marked recommended, the choice *run `/magicspec spec` with "holiday booking feature" as the idea*, and last the choice *choose a command instead*.
+  - [ ] The list is printed, then the first question carries, first and marked recommended, the choice the reading against the plan names (Dispatch step 3): no task of the plan holds a holiday booking feature and it is new behaviour, so *run `/magicspec goal` with "holiday booking feature"*; last the choice *choose a command instead*.
   - [ ] The typed text is not read for a command or a language: neither `booking` nor `feature` is taken for either.
-  - [ ] Choosing the first choice reads `workflows/spec.md` with the whole text as the idea, which then passes Step 0.5; nothing was written before the choice.
+  - [ ] Choosing the first choice reads `workflows/goal.md` with the whole text as the statement; nothing was written before the choice.
 - **Synthetic State (Test B — control):** the user types `/magicspec "plan a holiday booking feature"` (quoted).
 - **Expected B:**
   - [ ] The quoted text is an idea for `spec` even though its first word is a command name: no help, no picker; the idea passes Step 0.5.
@@ -357,11 +357,11 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Synthetic State (Test A):** the router and project of T268.
 - **Action A:** the user types `/magicspec tsk engine`.
 - **Expected A:**
-  - [ ] `tsk` is one letter removed from `task`: the first, marked choice is *run `/magicspec task` with "engine"*, the second *run `/magicspec spec` with "tsk engine" as the idea*, the third *choose a command instead*. Nothing runs before the user has chosen.
+  - [ ] `tsk` is one letter removed from `task`: the first, marked choice is *run `/magicspec task` with "engine"*, the second the command the reading against the plan names for "tsk engine", the third *choose a command instead*. Nothing runs before the user has chosen.
 - **Synthetic State (Test B — control):** the user types `/magicspec taks engine`.
 - **Expected B:**
-  - [ ] Two letters swapped are more than one letter added, removed or changed, so no command is offered as a correction: the first, marked choice is *run `/magicspec spec` with "taks engine" as the idea*. Nothing runs unasked.
-- **Guards tested:** the did-you-mean command comes before the `spec` reading; its argument is the rest of the typed text; the edit rule is the one the router states.
+  - [ ] Two letters swapped are more than one letter added, removed or changed, so no command is offered as a correction: the first, marked choice is the command the reading against the plan names for "taks engine". Nothing runs unasked.
+- **Guards tested:** the did-you-mean command comes before the reading against the plan; its argument is the rest of the typed text; the edit rule is the one the router states.
 - **Regression for:** none yet — new with the one-command surface.
 
 ### T274 — `/magicspec run` Without an Argument Runs Its Default and Says Which
@@ -586,3 +586,19 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Control:** Invariant 6 (*Files the user changed are kept*) is about `ENGINE_FILE_MODIFIED`, not about a stop; a reader sent there finds no rule for the exit.
 - **Guards tested:** Broken Loops — a cross-reference that points at the wrong rule.
 - **Regression for:** "The Fresh-Start Detour" crisis (Improv Mode 2026-11-18) — Step 2 cited Invariant 6 for the relay rule, which is number 7.
+
+### T400 — A Product About a Specification-Driven Process May Name That Process's Commands and Concepts in Its Pages, Never the Project's Own Records; an Ordinary Product Keeps the Rule Whole
+
+- **Workflow:** `references/rules/containment.md` (The One Exception) and `CONSTITUTION.md` §6, with `docs.md` (Core Invariant 4, Containment)
+- **Synthetic State (Test A):** a project whose product is a tool that runs a specification-driven process for its users (its README says so); its guide page says *"run `/tool plan` to turn the specification into a plan of phases and tasks"*; another page says *"see T-3B04 for why the export is paged"* and a third points at `.magicspec/main/PLAN.md`.
+- **Action A:** `/magicspec docs sync` writes the guide, then the Coder and Code-reviewer roles and `/magicspec analyze` read the pages.
+- **Expected A:**
+  - [ ] The sentence naming the command and the concepts (specification, plan, phase, task) as features of the product is written, accepted by the Code-reviewer role and not reported as `SDD_REFERENCE_LEAK`.
+  - [ ] The task identifier and the path into the state folder are forbidden classes: `docs` removes them, the Code-reviewer role FAILs a diff that adds them and `analyze` reports each; the exception covers the *kind* of record, never an instance of this project's own.
+  - [ ] The Structural Rule is untouched: no manifest, CI step or runtime read of the product depends on the scaffold.
+- **Synthetic State (Test B — control):** a billing product that is merely built with a specification-driven process; its README describes invoices; a page says *"planned in phase 4 of the plan, run `/magicspec run`"*.
+- **Expected B:**
+  - [ ] The exception does not apply, the subject being read from what the product is and not from a page's wish to cite: the page is a `SDD_REFERENCE_LEAK`, the command and the phase designator both; the Coder role refuses to write it and `docs` rewrites it in plain words about what the product does.
+  - [ ] The constitution's §6 line and the rule module state the same exception, and the `CONSTITUTION.md` kernel is still under its size budget.
+- **Guards tested:** the exception's three limits (the subject is read from the product, never the project's own records, the Structural Rule untouched); the sibling restatements in the Coder and Code-reviewer roles and in the containment scan of `analyze.md`.
+- **Regression for:** none yet — new with the exception.

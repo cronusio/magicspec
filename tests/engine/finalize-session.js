@@ -16,6 +16,8 @@ const { execSync, spawnSync } = require('child_process');
 const {
     TESTS_DIR,
     commitAllInFixture,
+    commitFixture,
+    createFinalizeFixture,
     createTempWorkspace,
     requireFromFixture,
     cleanup,
@@ -26,6 +28,59 @@ const {
     phaseWorkbook,
 } = require('./lib/base');
 const { readShipped, simEnv } = require('./lib/sim');
+
+/**
+ * A git-backed document-set workspace `main` with finalization and the changelog on, its files
+ * written and committed, so that what a case changes afterwards is the only change.
+ *
+ * @param {string} tempDir - The temporary project.
+ * @param {Record<string, string>} files - Content by path relative to the project root.
+ * @returns {{
+ *   put: (rel: string, body: string) => void,
+ *   run: (workflow: string) => string,
+ *   version: () => string,
+ * }} Writes a file, finalizes a workflow and reads the project version.
+ */
+const createSetFinalizeFixture = (tempDir, files) => {
+    const { versionPath, finalizePath } = createFinalizeFixture(tempDir, {
+        workspace: 'main',
+        autoChangelog: true,
+    });
+    fs.writeFileSync(
+        path.join(tempDir, '.magicspec', 'workspace.json'),
+        JSON.stringify({
+            default: 'main',
+            workspaces: {
+                main: {
+                    format: '4',
+                },
+            },
+            finalization: {
+                enabled: true,
+                autoBump: true,
+                autoChangelog: true,
+                versionPath: '.magicspec/.version',
+            },
+        }),
+    );
+    const put = (rel, body) => {
+        fs.mkdirSync(path.dirname(path.join(tempDir, rel)), {
+            recursive: true,
+        });
+        fs.writeFileSync(path.join(tempDir, rel), body);
+    };
+    for (const [rel, body] of Object.entries(files)) put(rel, body);
+    commitFixture(tempDir);
+    return {
+        put,
+        run: (workflow) =>
+            execSync(`node "${finalizePath}" --workflow=${workflow} --workspace=main`, {
+                cwd: tempDir,
+                encoding: 'utf8',
+            }),
+        version: () => fs.readFileSync(versionPath, 'utf8').trim(),
+    };
+};
 
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
@@ -730,6 +785,8 @@ module.exports = () => {
             const { patterns } = significance.resolveWhitelist('magic.plan', 'engine');
             assert.deepStrictEqual(patterns, [
                 '.magicspec/engine/PLAN.md',
+                '.magicspec/engine/plan.md',
+                '.magicspec/engine/changes.md',
             ]);
             const taskPatterns = significance.resolveWhitelist('magic.task', 'engine').patterns;
             assert.ok(
@@ -752,21 +809,343 @@ module.exports = () => {
         }
     });
 
+    test('finalize on a document set counts the documents of the set a workflow writes: a spec run that changed only changes.md raises the version and writes its changelog entry, one that changed a file outside the patterns reports the skip naming them (C6)', () => {
+        const tempDir = createTempWorkspace(true);
+        try {
+            const { put, run, version } = createSetFinalizeFixture(tempDir, {
+                '.magicspec/main/changes.md': '# Changes\n',
+                '.magicspec/main/notes.txt': 'outside\n',
+            });
+
+            // A file outside the patterns of a set is no change that counts, and the skip names the patterns.
+            put('.magicspec/main/notes.txt', 'outside, edited\n');
+            const skipped = run('spec');
+            assert.match(skipped, /No significant changes detected for \/magicspec spec/);
+            assert.match(skipped, /Whitelist checked: .*\.magicspec\/main\/changes\.md/);
+            assert.strictEqual(version(), '0.1.0', 'a skipped run leaves the version');
+
+            // The record of a change is the whole change of a spec run on a set.
+            put('.magicspec/main/changes.md', '# Changes\n\n## C1 — A change\n');
+            const counted = run('spec');
+            assert.match(counted, /Finalization complete/);
+            assert.match(counted, /changes\.md/, 'the changed document is listed');
+            assert.strictEqual(version(), '0.1.1', 'the project version is raised');
+            assert.match(
+                fs.readFileSync(path.join(tempDir, 'CHANGELOG.md'), 'utf8'),
+                /\(main\)/,
+                'a changelog entry is written',
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('every mutating workflow lists the documents of a set it writes, and no document it does not write (C6)', () => {
+        const tempDir = createTempWorkspace(true);
+        try {
+            const significance = requireFromFixture(tempDir, 'lib', 'significance.js');
+            const counts = (workflow, rel) =>
+                significance
+                    .resolveWhitelist(`magic.${workflow}`, 'ws')
+                    .compiled.some((re) => re.test(`.magicspec/ws/${rel}`));
+            const writes = {
+                spec: [
+                    'product.md',
+                    'rules.md',
+                    'spec/kernel.md',
+                    'stack/node/bind/kernel.md',
+                    'changes.md',
+                ],
+                plan: [
+                    'plan.md',
+                    'changes.md',
+                ],
+                task: [
+                    'stack/node/tasks/M1.md',
+                ],
+                run: [
+                    'memory/state.md',
+                    'memory/decisions.md',
+                    'plan.md',
+                    'changes.md',
+                ],
+                fix: [
+                    'memory/state.md',
+                    'spec/kernel.md',
+                    'stack/node/bind/kernel.md',
+                    'changes.md',
+                ],
+                simulate: [
+                    'simulations/a.md',
+                ],
+                rule: [
+                    'rules.md',
+                    'stack/node/rules.md',
+                ],
+                review: [
+                    'reviews/R1.md',
+                    'reviews/R12.md',
+                ],
+                measure: [
+                    'measures/health.md',
+                    'measures/security.md',
+                    'measures/debt.md',
+                ],
+            };
+            for (const [workflow, documents] of Object.entries(writes)) {
+                for (const rel of documents) {
+                    assert.ok(counts(workflow, rel), `${workflow} counts ${rel}`);
+                }
+            }
+            // Controls: a stage does not count the documents of the stages that follow it.
+            for (const [workflow, rel] of [
+                [
+                    'plan',
+                    'spec/kernel.md',
+                ],
+                [
+                    'task',
+                    'changes.md',
+                ],
+                [
+                    'task',
+                    'plan.md',
+                ],
+                [
+                    'rule',
+                    'changes.md',
+                ],
+                [
+                    'spec',
+                    'memory/state.md',
+                ],
+                [
+                    'spec',
+                    'reviews/R1.md',
+                ],
+                [
+                    'simulate',
+                    'measures/health.md',
+                ],
+                [
+                    'review',
+                    'measures/health.md',
+                ],
+                [
+                    'review',
+                    'changes.md',
+                ],
+                [
+                    'review',
+                    'spec/kernel.md',
+                ],
+                [
+                    'measure',
+                    'reviews/R1.md',
+                ],
+                [
+                    'measure',
+                    'memory/state.md',
+                ],
+            ]) {
+                assert.ok(!counts(workflow, rel), `${workflow} does not count ${rel}`);
+            }
+            // The records of a review and of a measurement sit at the same place in both layouts of a workspace.
+            assert.deepStrictEqual(significance.resolveWhitelist('magic.review', 'ws').patterns, [
+                '.magicspec/ws/reviews/**/*.md',
+            ]);
+            assert.deepStrictEqual(significance.resolveWhitelist('magic.measure', 'ws').patterns, [
+                '.magicspec/ws/measures/**/*.md',
+            ]);
+            // A delivery stage and a documentation run write no record under the workspace folder, so
+            // no path of either counts, the pages of the product and the files of the set included.
+            for (const workflow of [
+                'ship',
+                'docs',
+            ]) {
+                const { patterns, compiled } = significance.resolveWhitelist(
+                    `magic.${workflow}`,
+                    'ws',
+                );
+                assert.deepStrictEqual(patterns, [], `${workflow} lists no path`);
+                for (const rel of [
+                    'docs/guide.md',
+                    'README.md',
+                    'CHANGELOG.md',
+                    '.magicspec/ws/reviews/R1.md',
+                    '.magicspec/ws/memory/state.md',
+                    '.magicspec/ws/changes.md',
+                ]) {
+                    assert.ok(
+                        !compiled.some((re) => re.test(rel)),
+                        `${workflow} does not count ${rel}`,
+                    );
+                }
+            }
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('finalize accepts review, measure, ship and docs: the records of a review and of a measurement count, a stage does not count the records of another, a delivery or a page is no change that counts, and no next step names a reserved command (C5, C6)', () => {
+        const tempDir = createTempWorkspace(true);
+        try {
+            const { put, run, version } = createSetFinalizeFixture(tempDir, {
+                '.magicspec/main/changes.md': '# Changes\n',
+                'README.md': '# Product\n',
+            });
+            const outputs = [];
+            const finalize = (workflow) => {
+                const out = run(workflow);
+                outputs.push(out);
+                return out;
+            };
+            const changelog = () => fs.readFileSync(path.join(tempDir, 'CHANGELOG.md'), 'utf8');
+
+            // A review record is written and a page is changed: only a review counts the record.
+            put('.magicspec/main/reviews/R1.md', '# R1 — A target\n');
+            put('README.md', '# Product\n\nA page, edited.\n');
+            for (const workflow of [
+                'measure',
+                'spec',
+                'simulate',
+            ]) {
+                assert.match(
+                    finalize(workflow),
+                    new RegExp(`No significant changes detected for /magicspec ${workflow}`),
+                    `${workflow} does not count the record of a review`,
+                );
+            }
+            for (const workflow of [
+                'ship',
+                'docs',
+            ]) {
+                const skipped = finalize(workflow);
+                assert.match(
+                    skipped,
+                    new RegExp(`No significant changes detected for /magicspec ${workflow}`),
+                    `${workflow} is finalized and counts no change`,
+                );
+                assert.match(skipped, /Whitelist checked: \(none\)/, `${workflow} lists no path`);
+            }
+            assert.strictEqual(version(), '0.1.0', 'every skip leaves the version');
+            const counted = finalize('review');
+            assert.match(counted, /Finalization complete/);
+            assert.match(counted, /reviews\/R1\.md/, 'the record is listed');
+            assert.strictEqual(
+                version(),
+                '0.1.1',
+                'a review that wrote a record raises the version',
+            );
+            assert.match(
+                changelog(),
+                /Recorded a review \(main\)/,
+                'and writes its changelog entry',
+            );
+
+            // The reports of a measurement count for a measurement and for no other stage.
+            commitFixture(tempDir);
+            put('.magicspec/main/measures/health.md', '# health — measurements\n');
+            put('.magicspec/main/measures/debt.md', '# debt\n');
+            assert.match(
+                finalize('review'),
+                /No significant changes detected for \/magicspec review/,
+                'a review does not count the reports of a measurement',
+            );
+            const measured = finalize('measure');
+            assert.match(measured, /Finalization complete/);
+            assert.match(measured, /measures\/health\.md/);
+            assert.strictEqual(
+                version(),
+                '0.1.2',
+                'a measurement that wrote a report raises the version',
+            );
+            assert.match(changelog(), /Measured health \(main\)/, 'and writes its changelog entry');
+
+            // A file outside the patterns of the stage is no change that counts, and the skip names them.
+            commitFixture(tempDir);
+            put('.magicspec/main/notes.txt', 'outside\n');
+            assert.match(
+                finalize('review'),
+                /No significant changes detected for \/magicspec review[\s\S]*Whitelist checked: .*reviews\/\*\*\/\*\.md/,
+            );
+            assert.strictEqual(version(), '0.1.2');
+
+            // No step of the four names a command the constitution reserves.
+            for (const out of outputs) {
+                assert.ok(!/Next: \/magicspec (spec|analyze)\b/.test(out), 'no reserved next step');
+            }
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('finalize writes the changelog bullet of review, measure, ship and docs in plain words, under Changed, naming no record of the project (C5)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const bullets = requireFromFixture(tempDir, 'lib', 'changelog-bullets.js');
+            const file = (rel) => ({
+                path: rel,
+                status: 'added',
+            });
+            assert.strictEqual(
+                bullets.buildChangelogBullet('review', 'engine', [
+                    file('.magicspec/engine/reviews/R1.md'),
+                ]),
+                'Recorded a review (engine)',
+            );
+            assert.strictEqual(
+                bullets.buildChangelogBullet('review', 'engine', [
+                    file('.magicspec/engine/reviews/R1.md'),
+                    file('.magicspec/engine/reviews/R2.md'),
+                ]),
+                'Recorded 2 reviews (engine)',
+            );
+            assert.strictEqual(
+                bullets.buildChangelogBullet('measure', 'engine', [
+                    file('.magicspec/engine/measures/health.md'),
+                    file('.magicspec/engine/measures/debt.md'),
+                    file('.magicspec/engine/measures/security.md'),
+                ]),
+                'Measured health, security (engine)',
+            );
+            assert.strictEqual(
+                bullets.buildChangelogBullet('measure', 'engine', [
+                    file('.magicspec/engine/measures/debt.md'),
+                ]),
+                'Measured the project (engine)',
+            );
+            for (const workflow of [
+                'review',
+                'measure',
+                'ship',
+                'docs',
+            ]) {
+                assert.strictEqual(bullets.deriveChangelogCategory(workflow, []), 'Changed');
+                const bullet = bullets.buildChangelogBullet(workflow, 'engine', []);
+                assert.match(bullet, /\(engine\)$/, `${workflow}: the bullet names the workspace`);
+                assert.ok(!/\.md|R\d|\.magicspec/.test(bullet), `${workflow}: no record named`);
+            }
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
     test('finalize ends with one handoff line naming the next command, its argument and its reasoning demand, read from the router through the one parser (PS-4, PS-7)', () => {
         const tempDir = createTempWorkspace();
         try {
-            // A router in the fixture: seven columns, an alias, a demand per command.
+            // A router in the fixture: six columns, an alias, a demand per command.
             fs.writeFileSync(
                 path.join(tempDir, 'skills', 'magicspec', 'SKILL.md'),
                 [
-                    '| Command | Group | What it does | Argument | When it is missing | Demand | Body |',
-                    '| --- | --- | --- | --- | --- | --- | --- |',
-                    '| `spec` | pipeline | s | an idea | **required** | deep | `workflows/spec.md` |',
-                    '| `plan` | pipeline | p | a directive | optional | deep | `workflows/plan.md` |',
-                    '| `task` | pipeline | t | a workspace | optional | standard | `workflows/task.md` |',
-                    '| `run` | pipeline | r | a workspace | optional | standard | `workflows/run.md` |',
-                    '| `analyze` (alias `audit`) | health | a | a mode | optional | deep | `workflows/analyze.md` |',
-                    '| `status` | health | s | a workspace | optional | light | `workflows/status.md` |',
+                    '| Command | Group | What it does | Argument | When it is missing | Demand |',
+                    '| --- | --- | --- | --- | --- | --- |',
+                    '| `spec` | pipeline | s | an idea | **required** | deep |',
+                    '| `plan` | pipeline | p | a directive | optional | deep |',
+                    '| `task` | pipeline | t | a workspace | optional | standard |',
+                    '| `run` | pipeline | r | a workspace | optional | standard |',
+                    '| `analyze` (alias `audit`) | health | a | a mode | optional | deep |',
+                    '| `status` | health | s | a workspace | optional | light |',
                     '',
                 ].join('\n'),
             );
@@ -872,12 +1251,12 @@ module.exports = () => {
             fs.writeFileSync(
                 path.join(tempDir, 'skills', 'magicspec', 'SKILL.md'),
                 [
-                    '| Command | Group | What it does | Argument | When it is missing | Demand | Body |',
-                    '| --- | --- | --- | --- | --- | --- | --- |',
-                    '| `spec` | pipeline | s | an idea | **required** | deep | `workflows/spec.md` |',
-                    '| `plan` | pipeline | p | a directive | optional | deep | `workflows/plan.md` |',
-                    '| `rule` | health | r | a rule | **required** | standard | `workflows/rule.md` |',
-                    '| `run` | pipeline | r | a workspace | optional | standard | `workflows/run.md` |',
+                    '| Command | Group | What it does | Argument | When it is missing | Demand |',
+                    '| --- | --- | --- | --- | --- | --- |',
+                    '| `spec` | pipeline | s | an idea | **required** | deep |',
+                    '| `plan` | pipeline | p | a directive | optional | deep |',
+                    '| `rule` | health | r | a rule | **required** | standard |',
+                    '| `run` | pipeline | r | a workspace | optional | standard |',
                     '',
                 ].join('\n'),
             );

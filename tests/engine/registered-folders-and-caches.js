@@ -443,7 +443,6 @@ module.exports = () => {
         }
         // The commands that do not act on one workspace say nothing of routing.
         for (const command of [
-            'graph',
             'help',
         ]) {
             assert.ok(

@@ -28,13 +28,15 @@ Generates and revalidates `PLAN.md` (Phases → Specifications) and its `## Back
 - `{workspace}` — the same, scoped to one workspace
 - `"text"` — guided replanning: an order or membership directive ("postpone phase 4", "move the auth specification before the API", "split phase 2", "only the new specifications")
 - `{workspace} "text"` — scoped and guided
+- `apply review [{id}] ["{choice}"]` — write the recommendations of a plan review that the person accepts (Review Application)
 
-Examples: `/magicspec plan`, `/magicspec plan {workspace}`, `/magicspec plan "postpone phase 4"`, `/magicspec plan {workspace} "only the new specifications"`.
+Examples: `/magicspec plan`, `/magicspec plan {workspace}`, `/magicspec plan "postpone phase 4"`, `/magicspec plan {workspace} "only the new specifications"`, `/magicspec plan apply review R2`, `/magicspec plan apply review R2.1 "keep phase 3 first"`.
 
 **Scope:**
 
 - **Ownership (PL-1)**: this workflow owns the plan — phase membership, phase order, the backlog and its dispositions, the dependency matrix between specifications, the planning audit. It writes `PLAN.md` and nothing else of the task layer: never `TASKS.md`, a phase workbook or a tracking entry.
 - **Reads**: the registry, the headers, overviews and invariants of the Stable specifications, the constitution, the plan with its backlog, the `provides` of finished phases, and a replan directive a later stage left for it (`## Replan Directive` of `TASKS.md`, while it records this plan's version). Not the whole body of a specification unless a step edits it.
+- **Review record**: `apply review {id}` also reads the record `.magicspec/{workspace}/reviews/R{n}.md` of a plan review and never rewrites it; the plan stays the only file written.
 - **Complete for the next stage (PL-9)**: the plan names, for each phase, its specifications, the order and the reason for it, the dependencies that order rests on, and for each backlog item its disposition — so `/magicspec task` decomposes the phase without reading what this workflow read. A missing record of an earlier stage is reported as a finding and never guessed.
 - **Pipeline**: `/magicspec spec` → `/magicspec plan` → `/magicspec task` → `/magicspec run`. One stage per invocation: this workflow ends by recording its result in the files and naming the next command with its reasoning demand; it never starts `/magicspec task` itself, unless the request's own words asked for the following stage too.
 - **Finalization**: after the plan write, run `node scripts/executor.js finalize --workflow=plan --workspace={active-workspace}` and display output verbatim. Never auto-commit. See `workflows/plan.md §Finalization Protocol`.
@@ -57,6 +59,7 @@ Parse `[arg]` to determine the planning mode:
 | `"postpone phase 4"` | Quoted text, or text that matches no workspace name | **Guided Replanning**: the text is an order or membership directive (focus, filter, instruction) |
 | `{workspace} "only new specs"` | First token is a workspace, the rest is quoted text | **Scoped + Guided**: the directive applies within the workspace's scope |
 | a replan directive left by `task` | `## Replan Directive` of `TASKS.md` records this plan's version | **Guided Replanning**: the directive is the argument; the invocation names it (`/magicspec plan {workspace} "{directive}"`) |
+| `apply review [{id}] ["{choice}"]` | The words `apply review`, then a record identifier (`R{n}` or `R{n}.{k}`) or none, then an optional quoted choice | **Review Application**: the recommendations the record holds are the changes this replan makes (Review Application) |
 
 > **Workspace Fallback**: when no workspace is named, resolve via Core Invariant 1 before applying the directive. The plan is written for that one workspace; Step 2 (Pre-Planning Stabilization) still iterates every registered workspace, default first. The directive filters or guides planning but does not replace workspace resolution.
 > **Disambiguation**: a single unquoted word that matches both a workspace name and a directive keyword → workspace takes priority. Force directive interpretation by quoting: `/magicspec plan "{workspace}"`.
@@ -145,6 +148,19 @@ graph TD
    - **Phantom Parent Guard**: an L2 spec's parent missing from disk or `INDEX.md` (cross-workspace or local) → **HALT**. Report: *"Parent Spec `{parent-file}` (L1) is missing. Cannot plan dependent `{file}` (L2). Run `/magicspec spec` to author the missing parent, then re-run `/magicspec plan`."* Move the L2 to `## Backlog` with the reason *"Missing L1 Parent (Phantom)."*
    - **Renames**: global search-and-replace of a renamed specification's file name in `PLAN.md` (exclude archives). Ensure new names follow the `l1-`/`l2-` prefix convention. The matching task references are `task.md`'s.
 
+### Review Application (`apply review`)
+
+`apply review [{id}] ["{choice}"]` writes the recommendations of a review of the plan that the person accepts. The record is `reviews/R{n}.md` (`review.md`, The Record); `{id}` is `R{n}` for all its recommendations or `R{n}.{k}` for one. Naming it is the acceptance: nothing is asked. An identifier is a name and runs no Input Pass; a quoted `{choice}` runs it and replaces the default of the taste call it answers, which is otherwise the default the record states.
+
+- **No identifier**: the latest record of the workspace whose target is the plan; narrate `[DR] Applying {R{n}} — the latest review of the plan. (Override: /magicspec plan apply review {id})`. With no such record, say so in one line and write nothing.
+- **Only the record of the plan**: the record of an idea or a specification is `/magicspec spec apply review {id}`'s and that of a diff is `/magicspec fix {id}`'s; name that command in one line and write nothing.
+- **A guided replan**: the recommendations are the changes of Step 4. Steps 1 to 6 run as written — Pre-flight, Stabilization, the Planning Audit and Sync included — and the Planning Audit judges the result: a recommendation whose application the audit finds to open a cycle, to break an order the dependencies rest on or to leave a specification unplanned is `rejected by the audit`, with the finding, and is not applied. The Guided Planning Filter does not narrow the selection, since a recommendation names phases, order and backlog items and not a topic, and its HALT on a directive that matches no specification does not apply.
+- **Tested against the plan now**: before it is applied, a recommendation is read against the plan as it stands. One whose evidence no longer holds, or that names a phase, a specification or a backlog item the plan does not hold, is `stale`; one that conflicts with a recommendation applied before it is `superseded`; one whose change the plan already holds is `already applied` and changes nothing, so re-running the command is safe.
+- **A recommendation that needs a specification to change** is not resolved here, because this workflow writes no specification → **HALT** once, before the plan is written, with the single recommendation, as the plan check does: *"Review `{id}` asks for a change to `{file}` §{x}. Run `/magicspec spec {workspace}`, then re-run `/magicspec plan apply review {id}`."* Every such recommendation is listed in that report.
+- **What is written**: `PLAN.md` alone, as in Plan Write-back, with the reason each moved phase or backlog item states (PL-9) naming the identifier; a taste call taken as its default is stated in that reason with the choice that overrides it. The record is read and never rewritten.
+
+Report once after the write: `[Apply-Review] {id}: {a} applied, {s} stale, {u} superseded, {j} rejected by the audit`, with one line for each recommendation that was not applied and its reason. The handoff is the usual one: `/magicspec task {workspace}` when the plan changed anything the active or next phase holds.
+
 ### Plan Write-back
 
 - Use `templates/plan.md`. `PLAN.md`: the strategic overview (Phases & Specifications) with its header — version, `Generated`, `Based on` (registry), `Based on RULES` (constitution) — and no atomic checklist items.
@@ -190,6 +206,8 @@ Taken when the resolved workspace's entry in `workspace.json` carries `"format":
 5. **Check**: run `check-docs` again; only the findings the task stage closes may remain. `Checkpoint: written`, with the plan file.
 6. **Handoff**: name `/magicspec task {workspace}`.
 
+`apply review {id}` on a set is a replan (step 3) whose directive is the record's recommendations, read by their addresses: a recommendation that reorders, reprioritizes, adds, splits or merges milestones or backlog items is applied to `plan.md`; one that would edit a milestone `- Done: M{n}` names is `not applied: M{n} is done`; one that names a unit other than `plan.md` is the specification's, and ends the run before anything is written with `/magicspec spec {workspace}` as the one next step. The tests and the report of Review Application apply, steps 4 and 5 included.
+
 ## Finalization Protocol (Mandatory)
 
 After all workflow steps (incl. Context Regeneration + Graph Refresh) and **before** the Completion Checklist:
@@ -213,6 +231,7 @@ Plan Workflow Checklist — {operation}
   ☐ Planning Audit: Draft Plan reviewed by `@role:planner` (Optimism, Dependencies, Risk)
   ☐ Plan check (CH-5): draft compared with the other phases, the other workspaces' plans and the archived deliveries; findings resolved before write-back or halted once with `/magicspec spec`; result line printed
   ☐ Scenario list (SM-3): each phase with user-facing behaviour lists the scenarios it writes or updates, by `@role:simulator-tester`; a phase with none lists none and records no finding
+  ☐ Apply Review: the record of the plan read and not rewritten; each recommendation tested against the plan now (`stale`, `superseded`, `already applied`) and judged by the Planning Audit before it was written; one that needs a specification change halted once with `/magicspec spec`; the report line printed
   ☐ Plan Record: PLAN.md carries the registry and constitution versions it was written against
   ☐ Complete for the next stage: each phase names its specifications, order and reason, dependencies; each backlog item its disposition (PL-9)
   ☐ Ownership: PLAN.md was the only plan or task file written; TASKS.md and the phase workbooks are untouched (PL-1)
@@ -229,4 +248,4 @@ Plan Workflow Checklist — {operation}
 Where this workflow may hand over, and when:
 
 - **Decompose into tasks** → `/magicspec task`: name it, with the workspace, as the next step when the plan changed anything the active or next phase holds (PL-5). It is named in the handoff line with its reasoning demand and not started here. Condition: `plan_changed`.
-- **Author what the plan cannot place** → `/magicspec spec`: surfaces only inside a HALT of Step 1, Step 5 (the plan check) or Step 6, with its one recommendation.
+- **Author what the plan cannot place** → `/magicspec spec`: surfaces only inside a HALT of Step 1, Step 5 (the plan check), Step 6 or Review Application, with its one recommendation.

@@ -6,60 +6,90 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { execSync, execFileSync } = require('child_process');
-const {
-    createTempWorkspace,
-    cleanup,
-    generateChecksums,
-    copyGlobalIndexTemplate,
-} = require('./lib/base');
+const { createTempWorkspace, cleanup, generateChecksums, copyTemplates } = require('./lib/base');
 const { simPutter } = require('./lib/sim');
 
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
     // 2. init.js
     // ───────────────────────────────────────────────────────────────────────────
-    test('init.js should initialize .magicspec structure and workspaces', () => {
+    test('init.js creates the registry of workspaces and a first workspace in the document set format that holds only its live state, and a second run changes nothing (bootstrap.1, C4)', () => {
         const tempDir = createTempWorkspace();
         try {
-            copyGlobalIndexTemplate(tempDir);
+            copyTemplates(tempDir, 'workspace.json', path.join('set', 'state.md'));
             const scriptPath = path.join(tempDir, 'skills', 'magicspec', 'scripts', 'init.js');
+            const state = path.join(tempDir, '.magicspec');
+            const run = (designDir) =>
+                execFileSync(
+                    process.execPath,
+                    [
+                        scriptPath,
+                    ],
+                    {
+                        cwd: tempDir,
+                        encoding: 'utf8',
+                        env: {
+                            ...process.env,
+                            MAGIC_DESIGN_DIR: designDir,
+                        },
+                    },
+                );
+            /** Every file under a folder, relative, with its bytes. */
+            const snapshot = (dir, base = dir) =>
+                fs
+                    .readdirSync(dir, {
+                        withFileTypes: true,
+                    })
+                    .flatMap((e) =>
+                        e.isDirectory()
+                            ? snapshot(path.join(dir, e.name), base)
+                            : [
+                                  `${path.relative(base, path.join(dir, e.name)).split(path.sep).join('/')}\n${fs.readFileSync(path.join(dir, e.name), 'utf8')}`,
+                              ],
+                    )
+                    .sort();
 
-            // 1. Standard init
-            execSync(`node "${scriptPath}"`, {
-                cwd: tempDir,
-                env: {
-                    ...process.env,
-                    MAGIC_DESIGN_DIR: '.magicspec',
-                },
-            });
-            assert.ok(fs.existsSync(path.join(tempDir, '.magicspec', 'INDEX.md')));
-            assert.ok(fs.existsSync(path.join(tempDir, '.magicspec', 'RULES.md')));
-            assert.ok(fs.existsSync(path.join(tempDir, '.magicspec', 'main', 'INDEX.md')));
-
-            // skills/magicspec/CONSTITUTION.md §1 step 3: Auto-Init seeds a correctly-seeded Engine
-            // Version snapshot on its own, not left for /magicspec analyze to add later
-            // (field report, engine v2.1.104: fresh init produced no snapshot at all).
-            const freshIndex = fs.readFileSync(
-                path.join(tempDir, '.magicspec', 'INDEX.md'),
-                'utf8',
+            // 1. Standard init: the registry and the first workspace's live state, nothing else
+            const first = run('.magicspec');
+            assert.deepStrictEqual(
+                snapshot(state).map((s) => s.split('\n')[0]),
+                [
+                    'main/memory/state.md',
+                    'workspace.json',
+                ],
+                'the state folder holds only the registry and the live state of main',
             );
-            assert.match(
-                freshIndex,
-                /\*\*Engine Version:\*\* 1\.0\.0/,
-                'Auto-Init must seed **Engine Version:** from skills/magicspec/.version, not leave it missing',
+            const registry = JSON.parse(
+                fs.readFileSync(path.join(state, 'workspace.json'), 'utf8'),
             );
+            assert.strictEqual(registry.default, 'main');
+            assert.strictEqual(registry.workspaces.main.format, '4');
+            assert.strictEqual(
+                fs.readFileSync(path.join(state, 'main', 'memory', 'state.md'), 'utf8'),
+                '# State\n\n- Next: none\n',
+            );
+            assert.match(first, /Created \.magicspec\/workspace\.json/);
+            assert.match(first, /Created \.magicspec\/main\/memory\/state\.md/);
+            for (const retired of [
+                'INDEX.md',
+                'RULES.md',
+                'CONTEXT.md',
+            ]) {
+                assert.ok(!fs.existsSync(path.join(state, retired)), `no ${retired} is written`);
+            }
 
-            // 2. Workspace init via MAGIC_DESIGN_DIR (as executor.js would do)
+            // 2. A second run reports nothing created and changes no byte
+            const before = snapshot(state);
+            const second = run('.magicspec');
+            assert.ok(!second.includes('Created'), second);
+            assert.deepStrictEqual(snapshot(state), before, 'a second run changes no byte');
+
+            // 3. Workspace init via MAGIC_DESIGN_DIR (as executor.js would do) gives the live state
             const wsPath = path.join('.magicspec', 'test-ws');
-            execSync(`node "${scriptPath}"`, {
-                cwd: tempDir,
-                env: {
-                    ...process.env,
-                    MAGIC_DESIGN_DIR: wsPath,
-                },
-            });
-            assert.ok(fs.existsSync(path.join(tempDir, wsPath, 'INDEX.md')));
-            assert.ok(fs.existsSync(path.join(tempDir, wsPath, 'specifications')));
+            run(wsPath);
+            assert.ok(fs.existsSync(path.join(tempDir, wsPath, 'memory', 'state.md')));
+            assert.ok(!fs.existsSync(path.join(tempDir, wsPath, 'INDEX.md')));
+            assert.ok(!fs.existsSync(path.join(tempDir, wsPath, 'specifications')));
         } finally {
             cleanup(tempDir);
         }

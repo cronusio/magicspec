@@ -52,8 +52,8 @@ const { readInvocation, ownerOf, clearInvocation } = require('./lib/invocation')
 
 /**
  * Triggered by `/magicspec spec`, `/magicspec plan`, `/magicspec task`, `/magicspec run`, `/magicspec rule`
- * after the workflow's main steps complete and before its Completion
- * Checklist. Detects significant artifact changes, bumps the project's
+ * (and `fix`, `simulate`, `review`, `measure`, `ship` and `docs`) after the workflow's main
+ * steps complete and before its Completion Checklist. Detects significant artifact changes, bumps the project's
  * patch version, appends a CHANGELOG entry, and prints a structured stdout
  * block for the calling agent to relay to the user verbatim.
  *
@@ -77,6 +77,10 @@ const VALID_WORKFLOWS = new Set([
     'rule',
     'fix',
     'simulate',
+    'review',
+    'measure',
+    'ship',
+    'docs',
 ]);
 
 /**
@@ -318,7 +322,7 @@ function workQueueFirst(workspace, wsDir, next) {
  * A violation degrades to the planning funnel with a warning — `finalize` is
  * non-blocking by contract and must never abort over a recommendation string.
  *
- * @param {string} workflow - `spec|plan|task|run|rule|fix|simulate`.
+ * @param {string} workflow - `spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs`.
  * @param {string} workspace
  * @param {string} wsDir - Absolute path to the workspace design directory.
  * @param {Object} [plan] - A {@link classifyPlanState} result already read by the
@@ -650,7 +654,7 @@ function classifyRegistryPlanState(tasks) {
  *
  * Callers should use {@link computeNextAction}, which applies the §5 guard.
  *
- * @param {string} workflow - `spec|plan|task|run|rule|fix|simulate`.
+ * @param {string} workflow - `spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs`.
  * @param {string} workspace
  * @param {string} wsDir - Absolute path to the workspace design directory.
  * @param {Object} [classified] - A pre-read {@link classifyPlanState} result.

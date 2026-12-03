@@ -634,4 +634,143 @@ module.exports = () => {
             cleanup(dir);
         }
     });
+
+    const runCreate = (dir, args, extraEnv = {}) =>
+        spawnSync(
+            process.execPath,
+            [
+                path.join(dir, 'skills', 'magicspec', 'scripts', 'executor.js'),
+                'create-workspace',
+                ...args,
+            ],
+            {
+                cwd: dir,
+                encoding: 'utf8',
+                env: routingEnv(extraEnv),
+            },
+        );
+
+    /** A project that holds only the registry `init` writes. */
+    const writeInitRegistry = (dir) => {
+        fs.mkdirSync(path.join(dir, '.magicspec', 'main', 'memory'), {
+            recursive: true,
+        });
+        fs.writeFileSync(
+            path.join(dir, '.magicspec', 'workspace.json'),
+            `${JSON.stringify(
+                {
+                    default: 'main',
+                    workspaces: {
+                        main: {
+                            description: 'Primary project workspace',
+                            format: '4',
+                        },
+                    },
+                },
+                null,
+                2,
+            )}\n`,
+        );
+    };
+
+    const filesUnder = (dir) =>
+        fs
+            .readdirSync(dir, {
+                recursive: true,
+                withFileTypes: true,
+            })
+            .filter((e) => e.isFile())
+            .map((e) =>
+                path.relative(dir, path.join(e.parentPath, e.name)).split(path.sep).join('/'),
+            )
+            .sort();
+
+    test('create-workspace: the workspace is registered in the document set format and its folder holds only its live state (bootstrap.6, C4)', () => {
+        const dir = createTempWorkspace();
+        try {
+            writeInitRegistry(dir);
+            const registryPath = path.join(dir, '.magicspec', 'workspace.json');
+            const preview = runCreate(dir, [
+                '--name=docs',
+                '--dry-run',
+            ]);
+            assert.strictEqual(preview.status, 0, preview.stderr);
+            assert.match(preview.stdout, /\.magicspec\/docs\/memory\/state\.md/);
+            assert.ok(
+                !fs.existsSync(path.join(dir, '.magicspec', 'docs')),
+                'a dry run writes nothing',
+            );
+
+            const made = runCreate(dir, [
+                '--name=docs',
+                '--description=Documents',
+            ]);
+            assert.strictEqual(made.status, 0, made.stdout + made.stderr);
+            const registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
+            assert.deepStrictEqual(registry.workspaces.docs, {
+                description: 'Documents',
+                format: '4',
+            });
+            assert.deepStrictEqual(
+                filesUnder(path.join(dir, '.magicspec', 'docs')),
+                [
+                    'memory/state.md',
+                ],
+                'the folder holds the live state and nothing else',
+            );
+            assert.strictEqual(
+                fs.readFileSync(path.join(dir, '.magicspec', 'docs', 'memory', 'state.md'), 'utf8'),
+                '# State\n\n- Next: none\n',
+            );
+            assert.ok(
+                !made.stdout.includes('INDEX.md') && !made.stdout.includes('specifications'),
+                made.stdout,
+            );
+
+            const again = runCreate(dir, [
+                '--name=docs',
+            ]);
+            assert.strictEqual(again.status, 1);
+            assert.match(again.stderr, /already registered/);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('create-workspace: a creation whose folder step fails leaves the registry byte-identical and no folder behind (bootstrap.6)', () => {
+        const dir = createTempWorkspace();
+        try {
+            writeInitRegistry(dir);
+            const registryPath = path.join(dir, '.magicspec', 'workspace.json');
+            const before = fs.readFileSync(registryPath);
+            const preload = path.join(dir, 'fail-memory-folder.js');
+            fs.writeFileSync(
+                preload,
+                [
+                    "const fs = require('fs');",
+                    'const mkdir = fs.mkdirSync;',
+                    'fs.mkdirSync = (target, ...rest) => {',
+                    "    if (String(target).split(require('path').sep).join('/').endsWith('/memory')) throw new Error('injected failure');",
+                    '    return mkdir(target, ...rest);',
+                    '};',
+                    '',
+                ].join('\n'),
+            );
+            const failed = runCreate(
+                dir,
+                [
+                    '--name=docs',
+                ],
+                {
+                    NODE_OPTIONS: `--require ${JSON.stringify(preload.split(path.sep).join('/'))}`,
+                },
+            );
+            assert.strictEqual(failed.status, 1, failed.stdout + failed.stderr);
+            assert.match(failed.stderr, /injected failure/);
+            assert.ok(fs.readFileSync(registryPath).equals(before), 'the registry is unchanged');
+            assert.ok(!fs.existsSync(path.join(dir, '.magicspec', 'docs')), 'no folder is left');
+        } finally {
+            cleanup(dir);
+        }
+    });
 };

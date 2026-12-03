@@ -149,7 +149,7 @@ node .agents/skills/magicspec/scripts/executor.js remove             # delete th
 
 ## 🔄 Updating
 
-MagicSpec includes a built-in upgrade-detection rule (`skills/magicspec/CONSTITUTION.md §1`). After you replace the skill folder with a newer release, the next `/magicspec <command>` invocation compares the folder's `.version` against the `**Engine Version:**` snapshot in `.magicspec/INDEX.md`; on a mismatch it surfaces the drift and recommends `/magicspec analyze` to ratify the upgrade, then proceeds — no blocking prompt. No network calls, no hidden cache — purely local.
+MagicSpec includes a built-in upgrade-detection rule (`skills/magicspec/CONSTITUTION.md §1`). After you replace the skill folder with a newer release, the next `/magicspec <command>` invocation compares the folder's `.version` against the `engineVersion` snapshot in `.magicspec/workspace.json`; on a mismatch it surfaces the drift and recommends `/magicspec analyze` to ratify the upgrade, then proceeds — no blocking prompt. No network calls, no hidden cache — purely local.
 
 > [!IMPORTANT]
 > **Coming from 2.x?** 3.0 changes where the engine lives (one skill folder), how commands are typed (`/magicspec <command>`) and the state folder (`.magicspec/`). Install the new folder and run `/magicspec migrate` once — see [Migrating from 2.x](./docs/migration.md). Until then every other command stops with the same instruction.
@@ -185,6 +185,8 @@ Talk to your AI agent naturally — it will route to the correct workflow:
 - *"Execute the next task"* → **Run** workflow
 - *"Add a rule: always use Inter font"* → **Rule** workflow
 - *"Run a project audit"* → **Analyze** workflow
+- *"Review my changes"* → **Review** workflow
+- *"Commit this and open a pull request"* → **Ship** workflow
 
 ### One Command
 
@@ -195,20 +197,26 @@ Every command is typed as `/magicspec <command> [argument]` (`$magicspec <comman
 | `/magicspec spec` | Create or update specifications | an idea in plain words (asked for when missing) |
 | `/magicspec plan` | Plan and replan: which specifications are built in which phase, in what order | optional: a workspace or an order directive |
 | `/magicspec task` | Break a planned phase into atomic tasks | optional: a workspace or a decomposition directive |
-| `/magicspec run` | Execute tasks from the plan | optional: a workspace, a task ID or a phase |
-| `/magicspec fix` | Triage and repair a reported defect, leaving a check that fails without the repair | the defect (asked for when missing) |
-| `/magicspec simulate` | Run the product's user scenarios, live or traced, and hand each failed step to `fix` | optional: an area, a feature or `--live-only` |
-| `/magicspec goal` | Work toward a goal without pausing between steps; consent is queued and asked when the mode stops | optional: a goal in words, `phase-N`, `phase-N..M`, `plan` or `N tasks` (with none, a recorded unfinished goal continues, otherwise the active phase runs) |
-| `/magicspec resume` | Continue what a session left unfinished: an interrupted command from its last checkpoint, a task in flight or a recorded goal ([Resume](docs/resume.md)) | optional: a workspace |
-| `/magicspec rule` | Add or amend project conventions | the rule text (asked for when missing) |
-| `/magicspec analyze` (alias `audit`) | Audit project health and detect drift | optional: a workspace or a focus |
-| `/magicspec graph` | Build and analyze the specification knowledge graph | optional: `visualize` |
-| `/magicspec status` | Resume briefing: position, progress, blockers, next command (read-only) | optional: a workspace |
+| `/magicspec run` | Execute tasks from the plan; a quoted change that alters no specified behaviour runs as one chore with its check | optional: a workspace, a task ID, a phase, a quoted change or `--scope {path}` |
+| `/magicspec goal` | Carry a change through the whole pipeline without pausing between steps; consent is queued and asked when the mode stops | optional: a goal in words, `phase-N`, `phase-N..M`, `plan` or `N tasks` (with none, a recorded unfinished goal continues, otherwise the active phase runs) |
+| `/magicspec resume` | Continue what a session left unfinished: an interrupted command from its last checkpoint, a task in flight or a recorded goal; `save`, `list` and `show` keep session notes ([Resume](docs/resume.md)) | optional: a workspace, `save`, `list` or `show` |
+| `/magicspec fix` | Triage and repair a reported defect, leaving a check that fails without the repair | the defect, `pr {number}` or a review finding (asked for when missing) |
+| `/magicspec simulate` | Run the product's user scenarios, live or traced, and hand each failed step to `fix`; `explore` derives scenarios where none are written | optional: an area, a feature, `explore` or `--live-only` |
+| `/magicspec review` | Judge an idea, a specification, the plan or a diff without changing it ([Review](docs/review.md)) | optional: the target (the diff in progress, else the plan) |
+| `/magicspec measure` | Score health, security and performance against a baseline, and keep the debt register ([Measure](docs/measure.md)) | optional: `health`, `security` or `performance` |
+| `/magicspec guard` | Set the limits of a session: warn before destructive commands, keep edits inside a path ([Guard](docs/guard.md)) | optional: `careful`, `freeze {path}` or `off` |
+| `/magicspec ship` | Deliver finished work, one stage per call: commit, push, pull request, land, watch, release, revert ([Ship](docs/ship.md)) | optional: a stage |
+| `/magicspec docs` | Write and check the product's documentation: sync, write, diagram, notes, migration, onboarding ([Docs](docs/docs.md)) | optional: a kind (default `sync`) |
+| `/magicspec analyze` (aliases `audit`, `graph`) | Audit project health and detect drift; `graph` builds and analyzes the specification knowledge graph | optional: a workspace, a focus or `graph [visualize]` |
+| `/magicspec rule` | Add or amend project conventions, and keep notes apart from them | the rule text (asked for when missing) |
+| `/magicspec status` | Resume briefing: position, progress, blockers, next command (read-only); `retro` renders a retrospective | optional: a workspace or `retro` |
 | `/magicspec migrate` | Move a 2.x project to this layout, or with `--to 4` one workspace to the 4.0 document set | optional: `--to 4` and a workspace |
 | `/magicspec sync` | Bring derived state up to date: registry counts, rule copies, graph, version anchors, registered doc blocks | optional: an area, a workspace or `--dry-run` |
 | `/magicspec help` | List the commands, explain one, offer to run it | optional: a command, a language |
 
 A command whose argument is required asks for it when you leave it out, offering suggestions and the keyword forms the command takes (such as `stabilize` or `amend {file}`); a command whose argument is optional runs its default and says which. There is nothing to configure: no command is written into your project.
+
+Text that names no command is read against the plan: work the plan holds goes to `run`, a change that alters no specified behaviour to the chore lane of `run`, a request for the specification to `spec`, and any other change to behaviour to `goal`.
 
 The pipeline `spec` → `plan` → `task` → `run` runs one stage per command: each stage ends by writing what the next one needs into your project's files and naming the next command with how much reasoning it takes (`deep`, `standard` or `light`). You can type the next command at once, in a new session, or after switching to a different model; `/magicspec help {command}` shows the demand of a command.
 

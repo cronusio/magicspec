@@ -29,6 +29,13 @@ const { unlinkWorkspaceRow } = require('./sync-registry');
 // `archives/3x/` first, then the set comes out of `next/`, `product.md` first, and the format is
 // set last. The order is what makes the state readable: `product.md` in the workspace and no
 // longer in `next/` means the set is on its way up.
+//
+// The workspace keeps no archive of its own besides `archives/3x/`: its earlier `archives/` go
+// there too (`archives/tasks/` as `archives/3x/archives/tasks/`). Once no registered workspace is
+// left on the 3.x layout, the root files of the state folder follow: the engine snapshot of the
+// global registry is carried into the `engineVersion` key of the registry of workspaces, and the
+// global registry, the global constitution and the context file go to `archives/3x/` of the state
+// folder. A workspace already in the format has the same moves planned for what remains of them.
 
 /**
  * Where each file of a 3.x workspace goes in the 4.0 layout. The dry run prints it and the
@@ -38,10 +45,6 @@ const { unlinkWorkspaceRow } = require('./sync-registry');
  * @type {ReadonlyArray<{ match: RegExp, place?: string, stays?: boolean }>}
  */
 const PLACES = Object.freeze([
-    {
-        match: /^archives(\/|$)/,
-        stays: true,
-    },
     {
         match: new RegExp(`^${SIMULATIONS_DIR}(/|$)`),
         stays: true,
@@ -85,12 +88,36 @@ const OLD_LAYOUT = Object.freeze([
 /** The document every set starts with; it is moved up first. */
 const FIRST_DOCUMENT = 'product.md';
 
+/** The folder of a workspace that holds its earlier archives until the move. */
+const ARCHIVES = 'archives';
+
+/** The global registry, which states the engine snapshot. */
+const GLOBAL_REGISTRY = 'INDEX.md';
+
+/** The 3.x files at the root of the state folder that leave it with the last 3.x workspace. */
+const ROOT_FILES = Object.freeze([
+    GLOBAL_REGISTRY,
+    'RULES.md',
+    'CONTEXT.md',
+]);
+
+/** The key of the registry of workspaces that holds the engine snapshot. */
+const SNAPSHOT_KEY = 'engineVersion';
+
+/** The engine snapshot as the global registry states it. */
+const SNAPSHOT_RE = /^\*\*Engine Version:\*\*[ \t]*(\S+)/m;
+
 const ABSENT = `${NEXT_TREE}/: absent — write it with /magicspec analyze first-time`;
 const UNDER_WAY = `  A move is under way: the files already moved are under ${MOVED_FILES}/.`;
 
 /**
  * @typedef {{ name: string, dir: string, designAbs: string }} Workspace
  * @typedef {{ from: string, to: string }} Move
+ * @typedef {[string, string]} Pair - The path of an entry and the path it moves to.
+ * @typedef {{ moves: Move[], conflicts: string[], emptied: string[] }} Plan
+ * @typedef {{ version: string, held: string | null }} Snapshot - The engine version the global
+ *   registry states and the one the registry of workspaces already holds, if any.
+ * @typedef {Plan & { snapshot: Snapshot | null }} RootPlan
  */
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -178,7 +205,25 @@ function nextTreeLines(next) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * One line per file of the 3.x layout with its place; the archives are one line.
+ * The earlier archives of a workspace and where they go: each entry of `archives/` except the
+ * folder the move writes into goes under `archives/3x/archives/`.
+ *
+ * @param {string} dir - The folder of the workspace.
+ * @returns {Pair[]}
+ */
+function archivePairs(dir) {
+    const archive = path.join(dir, ARCHIVES);
+    return namesIn(archive)
+        .filter((name) => name !== path.basename(MOVED_FILES))
+        .map((name) => [
+            path.join(archive, name),
+            path.join(dir, MOVED_FILES, ARCHIVES, name),
+        ]);
+}
+
+/**
+ * One line per file of the 3.x layout with its place; each entry of the earlier archives is one
+ * line.
  *
  * @param {Workspace} ws
  * @returns {string[]}
@@ -187,7 +232,7 @@ function mappingLines(ws) {
     const skipped = new Set(
         [
             NEXT_TREE,
-            'archives',
+            ARCHIVES,
         ].map((name) => path.join(ws.dir, name)),
     );
     const files = walkFiles(ws.dir, {
@@ -200,8 +245,37 @@ function mappingLines(ws) {
         if (row?.stays) return `  ${rel} → ${rel} (stays)`;
         return `  ${rel} → ${row?.place ?? `${MOVED_FILES}/${rel}`}`;
     });
-    if (fs.existsSync(path.join(ws.dir, 'archives'))) lines.push('  archives/ → archives/ (stays)');
-    return lines;
+    return [
+        ...lines,
+        ...archiveLines(ws),
+    ];
+}
+
+/**
+ * @param {Workspace} ws
+ * @returns {string[]} One line per entry of the earlier archives, with its place.
+ */
+function archiveLines(ws) {
+    return archivePairs(ws.dir).map(([from, to]) => pairLine(ws.dir, from, to));
+}
+
+/**
+ * @param {string} base - The folder the paths are shown relative to.
+ * @param {string} from
+ * @param {string} to
+ * @returns {string} The line of one move.
+ */
+function pairLine(base, from, to) {
+    return `  ${relativeTo(base, from)} → ${relativeTo(base, to)}`;
+}
+
+/**
+ * @param {string} base
+ * @param {string} abs
+ * @returns {string} The path of `abs` from `base`, with forward slashes.
+ */
+function relativeTo(base, abs) {
+    return normalizePath(path.relative(base, abs));
 }
 
 /**
@@ -260,10 +334,11 @@ function scenarioLines(ws) {
  */
 function preview(ws) {
     const lines = [
-        `Migration to 4.0 of ${ws.name} (dry run — nothing changes without --apply):`,
+        headline(ws),
     ];
     if (movingUp(ws)) {
         lines.push(
+            ...rootLines(ws),
             `${NEXT_TREE}/: partly moved into the workspace — run the apply step to finish the move`,
         );
     } else {
@@ -272,11 +347,50 @@ function preview(ws) {
             ...mappingLines(ws),
             ...specificationsOf(ws).map((name) => `  split by the reverse mode: ${name}`),
             ...scenarioLines(ws),
+            ...rootLines(ws),
             ...nextTreeLines(readNextTree(ws)),
         );
     }
     console.log(lines.join('\n'));
     return 0;
+}
+
+/**
+ * @param {Workspace} ws
+ * @returns {string} The first line of every dry run.
+ */
+function headline(ws) {
+    return `Migration to 4.0 of ${ws.name} (dry run — nothing changes without --apply):`;
+}
+
+/**
+ * The root files of the state folder as the dry run shows them: the files that go, and the
+ * engine snapshot that is carried first. Nothing while another workspace is on the 3.x layout.
+ *
+ * @param {Workspace} ws
+ * @returns {string[]}
+ */
+function rootLines(ws) {
+    const plan = rootPlan(ws);
+    if (!plan) return [];
+    const lines = [
+        ...plan.moves.map(({ from, to }) => pairLine(ws.designAbs, from, to)),
+        ...plan.conflicts.map(
+            (to) => `  ${relativeTo(ws.designAbs, to)} is there: the move would write over it`,
+        ),
+    ];
+    if (plan.snapshot) {
+        const { version, held } = plan.snapshot;
+        const kept = held === null ? '' : ` (kept: the key already holds ${held})`;
+        lines.push(
+            `  Engine Version ${version} of INDEX.md → ${SNAPSHOT_KEY} of workspace.json${kept}`,
+        );
+    }
+    if (lines.length === 0) return [];
+    return [
+        `${STATE_DIR_NAME}/ (once no 3.x workspace is left):`,
+        ...lines,
+    ];
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -289,7 +403,7 @@ function preview(ws) {
  *
  * @param {string} from - The entry.
  * @param {string} to - Its new path.
- * @param {{ moves: Move[], conflicts: string[], emptied: string[] }} plan
+ * @param {Plan} plan
  * @returns {void}
  */
 function planEntry(from, to, plan) {
@@ -308,19 +422,33 @@ function planEntry(from, to, plan) {
 }
 
 /**
- * @param {string} fromDir
- * @param {string} toDir
- * @param {string[]} names - Entries of `fromDir`, in the order they are moved.
- * @returns {{ moves: Move[], conflicts: string[], emptied: string[] }}
+ * @param {Pair[]} pairs - The entries and their new paths, in the order they are moved.
+ * @returns {Plan}
  */
-function planMoves(fromDir, toDir, names) {
+function planMoves(pairs) {
+    /** @type {Plan} */
     const plan = {
         moves: [],
         conflicts: [],
         emptied: [],
     };
-    for (const name of names) planEntry(path.join(fromDir, name), path.join(toDir, name), plan);
+    for (const [from, to] of pairs) planEntry(from, to, plan);
     return plan;
+}
+
+/**
+ * @param {string} fromDir
+ * @param {string} toDir
+ * @param {string[]} names - Entries of `fromDir`, in the order they are moved.
+ * @returns {Plan} The move of each entry to the same name in `toDir`.
+ */
+function planNamed(fromDir, toDir, names) {
+    return planMoves(
+        names.map((name) => [
+            path.join(fromDir, name),
+            path.join(toDir, name),
+        ]),
+    );
 }
 
 /**
@@ -337,13 +465,34 @@ function carryOut(plan) {
     for (const dir of plan.emptied) fs.rmdirSync(dir);
 }
 
-/** @param {Workspace} ws */
-const oldFilesPlan = (ws) =>
-    planMoves(
+/**
+ * The 3.x files of a workspace and its earlier archives, all under `archives/3x/`.
+ *
+ * @param {Workspace} ws
+ * @returns {Plan}
+ */
+function oldFilesPlan(ws) {
+    const plan = planNamed(
         ws.dir,
         path.join(ws.dir, MOVED_FILES),
-        namesIn(ws.dir).filter((name) => !stays(name)),
+        namesIn(ws.dir).filter((name) => !stays(name) && name !== ARCHIVES),
     );
+    const archives = planMoves(archivePairs(ws.dir));
+    return {
+        moves: [
+            ...plan.moves,
+            ...archives.moves,
+        ],
+        conflicts: [
+            ...plan.conflicts,
+            ...archives.conflicts,
+        ],
+        emptied: [
+            ...plan.emptied,
+            ...archives.emptied,
+        ],
+    };
+}
 
 /**
  * The moves out of `next/`, the first document ahead of the rest.
@@ -358,25 +507,132 @@ function newTreePlan(ws, take = () => true) {
         ...names.filter((name) => name === FIRST_DOCUMENT),
         ...names.filter((name) => name !== FIRST_DOCUMENT),
     ];
-    return planMoves(dir, ws.dir, ordered);
+    return planNamed(dir, ws.dir, ordered);
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// The Registry Of Workspaces
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * @param {string} designAbs - The state folder.
+ * @returns {{ file: string, text: string, registry: any }} The registry of workspaces.
+ */
+function readRegistry(designAbs) {
+    const file = path.join(designAbs, 'workspace.json');
+    const text = fs.readFileSync(file, 'utf8');
+    return {
+        file,
+        text,
+        registry: JSON.parse(text),
+    };
 }
 
 /**
- * Sets `"format": "4"` on the workspace's entry, keeping the file's indentation and line ends.
+ * Changes the registry of workspaces and writes it back, keeping the file's indentation and
+ * line ends.
  *
- * @param {Workspace} ws
+ * @param {string} designAbs - The state folder.
+ * @param {(registry: any) => void} change
  * @returns {void}
  */
-function setFormat(ws) {
-    const file = path.join(ws.designAbs, 'workspace.json');
-    const text = fs.readFileSync(file, 'utf8');
-    const registry = JSON.parse(text);
-    registry.workspaces[ws.name].format = '4';
+function changeRegistry(designAbs, change) {
+    const { file, text, registry } = readRegistry(designAbs);
+    change(registry);
     const indent = /^[ \t]+/m.exec(text)?.[0] ?? '  ';
     const body = `${JSON.stringify(registry, null, indent)}\n`;
     const temp = `${file}.tmp`;
     fs.writeFileSync(temp, text.includes('\r\n') ? body.replace(/\n/g, '\r\n') : body);
     fs.renameSync(temp, file);
+}
+
+/**
+ * Sets `"format": "4"` on the workspace's entry.
+ *
+ * @param {Workspace} ws
+ * @returns {void}
+ */
+function setFormat(ws) {
+    changeRegistry(ws.designAbs, (registry) => {
+        registry.workspaces[ws.name].format = '4';
+    });
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// The Root Files
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * The engine version the global registry states, unless the registry of workspaces holds it.
+ *
+ * @param {string} designAbs - The state folder.
+ * @param {any} registry - The registry of workspaces.
+ * @returns {Snapshot | null} Null when there is nothing to carry.
+ */
+function snapshotOf(designAbs, registry) {
+    let text = '';
+    try {
+        text = fs.readFileSync(path.join(designAbs, GLOBAL_REGISTRY), 'utf8');
+    } catch {
+        return null;
+    }
+    const version = SNAPSHOT_RE.exec(text)?.[1];
+    if (!version || registry[SNAPSHOT_KEY] === version) return null;
+    return {
+        version,
+        held: typeof registry[SNAPSHOT_KEY] === 'string' ? registry[SNAPSHOT_KEY] : null,
+    };
+}
+
+/**
+ * The move of the root files of the state folder, with the snapshot that goes first. The
+ * workspace is counted as moved, so the plan is the same before and after its format is set.
+ *
+ * @param {Workspace} ws
+ * @returns {RootPlan | null} Null while another registered workspace is on the 3.x layout.
+ */
+function rootPlan(ws) {
+    const { registry } = readRegistry(ws.designAbs);
+    const left = registeredWorkspaceNames(registry).filter(
+        (name) => name !== ws.name && String(registry.workspaces[name].format) !== '4',
+    );
+    if (left.length > 0) return null;
+    const plan = planNamed(
+        ws.designAbs,
+        path.join(ws.designAbs, MOVED_FILES),
+        ROOT_FILES.filter((name) => fs.existsSync(path.join(ws.designAbs, name))),
+    );
+    return {
+        ...plan,
+        snapshot: snapshotOf(ws.designAbs, registry),
+    };
+}
+
+/**
+ * Carries the snapshot into the registry of workspaces, unless that already holds one, then
+ * moves the root files.
+ *
+ * @param {Workspace} ws
+ * @returns {string[]} The line that reports it; none when nothing was left to move.
+ */
+function moveRoot(ws) {
+    const plan = rootPlan(ws);
+    if (!plan) return [];
+    const carried = plan.snapshot !== null && plan.snapshot.held === null;
+    if (plan.snapshot && carried) {
+        const { version } = plan.snapshot;
+        changeRegistry(ws.designAbs, (registry) => {
+            registry[SNAPSHOT_KEY] = version;
+        });
+    }
+    carryOut(plan);
+    if (plan.moves.length === 0 && !carried) return [];
+    const snapshot = carried
+        ? `, and the engine version is in ${SNAPSHOT_KEY} of workspace.json`
+        : '';
+    return [
+        `[migrate] The 3.x root files of ${STATE_DIR_NAME}/ are under ${MOVED_FILES}/${snapshot}.`,
+    ];
 }
 
 /**
@@ -397,24 +653,35 @@ function obstacles(ws) {
         return lines;
     }
     // Before the 3.x files have left, only the folders that stay can already hold a file of the
-    // new tree.
-    return conflictLines(ws, [
-        ...oldFilesPlan(ws).conflicts,
-        ...newTreePlan(ws, stays).conflicts,
-    ]);
+    // new tree, and the earlier archives are one of them: their folder stays and takes the move.
+    return [
+        ...conflictLines(ws.dir, [
+            ...oldFilesPlan(ws).conflicts,
+            ...newTreePlan(ws, (name) => stays(name) || name === ARCHIVES).conflicts,
+        ]),
+        ...rootConflictLines(ws),
+    ];
+}
+
+/**
+ * @param {string} base - The folder the paths are shown relative to.
+ * @param {string[]} conflicts
+ * @returns {string[]}
+ */
+function conflictLines(base, conflicts) {
+    if (conflicts.length === 0) return [];
+    const shown = conflicts.map((abs) => relativeTo(base, abs)).join(', ');
+    return [
+        `HALT: The move would write over ${shown}. Move that file aside, then run \`${executorHint()} migrate --to 4 --apply\` again.`,
+    ];
 }
 
 /**
  * @param {Workspace} ws
- * @param {string[]} conflicts
- * @returns {string[]}
+ * @returns {string[]} The stop for a root file that would land on another; none without one.
  */
-function conflictLines(ws, conflicts) {
-    if (conflicts.length === 0) return [];
-    const shown = conflicts.map((abs) => normalizePath(path.relative(ws.dir, abs))).join(', ');
-    return [
-        `HALT: The move would write over ${shown}. Move that file aside, then run \`${executorHint()} migrate --to 4 --apply\` again.`,
-    ];
+function rootConflictLines(ws) {
+    return conflictLines(ws.designAbs, rootPlan(ws)?.conflicts ?? []);
 }
 
 /**
@@ -434,17 +701,75 @@ function apply(ws) {
     }
     const up = newTreePlan(ws);
     if (up.conflicts.length > 0) {
-        console.log(conflictLines(ws, up.conflicts).join('\n'));
+        console.log(conflictLines(ws.dir, up.conflicts).join('\n'));
         return 1;
     }
     carryOut(up);
     const nextDir = path.join(ws.dir, NEXT_TREE);
     if (fs.existsSync(nextDir)) fs.rmdirSync(nextDir);
+    // A run that resumed on the way up has not been through the check of the obstacles.
+    const rootStop = rootConflictLines(ws);
+    if (rootStop.length > 0) {
+        console.log(rootStop.join('\n'));
+        return 1;
+    }
     // The workspace's registry has left, so the global row stops linking it. The format is set
-    // after it, so an interrupted run comes back to both.
+    // after it, so an interrupted run comes back to both; what remains of the root files is then
+    // the business of the workspace in the format.
     unlinkWorkspaceRow(ws.designAbs, ws.name);
     setFormat(ws);
-    console.log(`[migrate] ${ws.name} is a 4.0 workspace.`);
+    console.log(
+        [
+            `[migrate] ${ws.name} is a 4.0 workspace.`,
+            ...moveRoot(ws),
+        ].join('\n'),
+    );
+    return 0;
+}
+
+/**
+ * A workspace already in the format: the dry run lists what remains of the 3.x layout, the apply
+ * step moves it. Nothing remaining is one line.
+ *
+ * @param {Workspace} ws
+ * @param {boolean} doApply
+ * @returns {number} Exit code.
+ */
+function settle(ws, doApply) {
+    const lines = [
+        ...archiveLines(ws),
+        ...rootLines(ws),
+    ];
+    if (lines.length === 0) {
+        console.log(`[migrate] ${ws.name} is already a 4.0 workspace; nothing to do.`);
+        return 0;
+    }
+    if (!doApply) {
+        console.log(
+            [
+                headline(ws),
+                `${ws.name} is already a 4.0 workspace; what remains of the 3.x layout:`,
+                ...lines,
+            ].join('\n'),
+        );
+        return 0;
+    }
+    const earlier = planMoves(archivePairs(ws.dir));
+    const stop = [
+        ...conflictLines(ws.dir, earlier.conflicts),
+        ...rootConflictLines(ws),
+    ];
+    if (stop.length > 0) {
+        console.log(stop.join('\n'));
+        return 1;
+    }
+    carryOut(earlier);
+    console.log(
+        [
+            `[migrate] ${ws.name} is already a 4.0 workspace; what remained of the 3.x layout is archived.`,
+            ...moveRoot(ws),
+        ].join('\n'),
+    );
     return 0;
 }
 
@@ -480,16 +805,13 @@ function moveTo4(options) {
         );
         return 1;
     }
-    if (found.isSet) {
-        console.log(`[migrate] ${found.name} is already a 4.0 workspace; nothing to do.`);
-        return 0;
-    }
     const ws = {
         name: found.name,
         dir: found.dir,
         designAbs,
     };
     try {
+        if (found.isSet) return settle(ws, options.apply);
         return options.apply ? apply(ws) : preview(ws);
     } catch (err) {
         console.error(

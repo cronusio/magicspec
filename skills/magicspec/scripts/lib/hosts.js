@@ -115,9 +115,10 @@ const DEMANDS = Object.freeze([
 ]);
 
 /**
- * Reads one row of the router's command table: command (with an optional alias), group, what it
- * does, argument, when it is missing, demand, body. The one parser of the table — the engine, the
- * guide generator and the harness all read the router through it.
+ * Reads one row of the router's command table: command (with its aliases, if any), group, what it
+ * does, argument, when it is missing, demand. A command runs the body of its own name, so the body
+ * is derived, never read from a cell. The one parser of the table — the engine, the guide
+ * generator and the harness all read the router through it.
  *
  * @param {string} line - One line of the router.
  * @returns {{name: string, aliases: string[], group: string, summary: string, argument: string,
@@ -130,12 +131,11 @@ function parseCommandRow(line) {
         .slice(1, -1)
         .split('|')
         .map((cell) => cell.trim());
-    if (cells.length !== 7) return null;
+    if (cells.length !== 6) return null;
     const command = /^`([a-z][a-z-]*)`(?: \(alias(?:es)? ((?:`[a-z][a-z-]*`(?:, )?)+)\))?$/.exec(
         cells[0],
     );
-    const body = /^`workflows\/([a-z-]+\.md)`$/.exec(cells[6]);
-    if (!command || !body || !DEMANDS.includes(cells[5])) return null;
+    if (!command || !DEMANDS.includes(cells[5])) return null;
     return {
         name: command[1],
         aliases: command[2]
@@ -148,7 +148,7 @@ function parseCommandRow(line) {
         argument: cells[3],
         missing: cells[4],
         demand: cells[5],
-        body: body[1],
+        body: `${command[1]}.md`,
     };
 }
 

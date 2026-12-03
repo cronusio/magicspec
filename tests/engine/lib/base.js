@@ -236,24 +236,24 @@ const copyStateTemplate = (tempDir) => {
     }
 };
 
-// Copies the real global-index.md template into a temp workspace, mirroring
-// copyStateTemplate above, so init.js's Auto-Init path exercises the real
-// template instead of the empty-string fallback getTemplate() uses when a
-// template file is absent.
-const copyGlobalIndexTemplate = (tempDir) => {
-    const realTemplate = path.resolve(
-        TESTS_DIR,
-        '..',
-        'skills',
-        'magicspec',
-        'templates',
-        'global-index.md',
-    );
-    if (fs.existsSync(realTemplate)) {
-        fs.copyFileSync(
-            realTemplate,
-            path.join(tempDir, 'skills', 'magicspec', 'templates', 'global-index.md'),
+// Copies real templates (paths relative to the templates folder, for example `workspace.json` or
+// `set/state.md`) into a temp workspace, so a script that reads a form exercises the real one
+// instead of the empty-string fallback getTemplate() uses when a template file is absent.
+const copyTemplates = (tempDir, ...names) => {
+    for (const name of names) {
+        const realTemplate = path.resolve(
+            TESTS_DIR,
+            '..',
+            'skills',
+            'magicspec',
+            'templates',
+            name,
         );
+        const target = path.join(tempDir, 'skills', 'magicspec', 'templates', name);
+        fs.mkdirSync(path.dirname(target), {
+            recursive: true,
+        });
+        fs.copyFileSync(realTemplate, target);
     }
 };
 
@@ -558,7 +558,7 @@ module.exports = {
     generateChecksums,
     runEngineMetaCheck,
     copyStateTemplate,
-    copyGlobalIndexTemplate,
+    copyTemplates,
     makeWorkspace,
     makeWorkspaceWithTasks,
     createFinalizeFixture,

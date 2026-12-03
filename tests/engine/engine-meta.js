@@ -15,6 +15,22 @@ const {
 } = require('./lib/base');
 const { sha256Hex } = require('./lib/sim');
 
+// A registry of workspaces that already holds a snapshot, with keys the writer must leave alone.
+const SNAPSHOT_REGISTRY = `${JSON.stringify(
+    {
+        default: 'main',
+        workspaces: {
+            main: {
+                description: 'Primary project workspace',
+                format: '4',
+            },
+        },
+        engineVersion: '0.0.0',
+    },
+    null,
+    2,
+)}\n`;
+
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
     // 5a. update-engine-meta.js — a manifest entry whose file is gone is drift
@@ -80,14 +96,13 @@ module.exports = () => {
 
     // ───────────────────────────────────────────────────────────────────────────
     // 5b. update-engine-meta.js — dev-repo Engine-Version snapshot sync
-    //     (l1-engine-core.md §Known Process Gaps — Dev-Repo Engine-Version
-    //     Snapshot Sync). Reuses createTempWorkspace's existing scripts/
+    //     in the `engineVersion` key of the registry of workspaces. Reuses createTempWorkspace's existing scripts/
     //     mirroring: the dev-repo branch is the fixture default, so the
     //     consumer branch is the one that must explicitly delete the guard
     //     script — mirroring how the fixture already withholds
     //     generate-checksums.js from skills/magicspec/scripts/ for the same reason.
     // ───────────────────────────────────────────────────────────────────────────
-    test('update-engine-meta.js syncs the Engine Version snapshot in a dev-repo, leaves it alone in a consumer install', () => {
+    test('update-engine-meta.js writes the engineVersion key of the registry of workspaces in a dev-repo, leaves it alone in a consumer install', () => {
         const devRepoDir = createTempWorkspace();
         const consumerDir = createTempWorkspace();
         try {
@@ -106,15 +121,8 @@ module.exports = () => {
                     recursive: true,
                 });
                 fs.writeFileSync(
-                    path.join(tempDir, '.magicspec', 'INDEX.md'),
-                    [
-                        '# Project Specification Index',
-                        '',
-                        '**Version:** 1.0.0',
-                        '**Status:** Active',
-                        '**Engine Version:** 0.0.0',
-                        '',
-                    ].join('\n'),
+                    path.join(tempDir, '.magicspec', 'workspace.json'),
+                    SNAPSHOT_REGISTRY,
                 );
                 // Trigger drift so the write branch runs (same technique as
                 // the "should bump version on engine change" case above).
@@ -144,17 +152,24 @@ module.exports = () => {
                 );
 
             const devOut = runWrite(devRepoDir);
-            const devIndex = fs.readFileSync(
-                path.join(devRepoDir, '.magicspec', 'INDEX.md'),
-                'utf8',
+            const devRegistry = JSON.parse(
+                fs.readFileSync(path.join(devRepoDir, '.magicspec', 'workspace.json'), 'utf8'),
             );
             const devVersion = fs
                 .readFileSync(path.join(devRepoDir, 'skills', 'magicspec', '.version'), 'utf8')
                 .trim();
-            assert.match(
-                devIndex,
-                new RegExp(`\\*\\*Engine Version:\\*\\* ${devVersion.replace(/\./g, '\\.')}`),
-                'dev-repo: .magicspec/INDEX.md Engine Version must match the freshly-bumped skills/magicspec/.version',
+            assert.strictEqual(
+                devRegistry.engineVersion,
+                devVersion,
+                'dev-repo: the engineVersion key must match the freshly-bumped skills/magicspec/.version',
+            );
+            assert.deepStrictEqual(
+                {
+                    ...devRegistry,
+                    engineVersion: '0.0.0',
+                },
+                JSON.parse(SNAPSHOT_REGISTRY),
+                'dev-repo: no other key of the registry of workspaces changes',
             );
             assert.match(
                 devOut,
@@ -163,14 +178,10 @@ module.exports = () => {
             );
 
             const consumerOut = runWrite(consumerDir);
-            const consumerIndex = fs.readFileSync(
-                path.join(consumerDir, '.magicspec', 'INDEX.md'),
-                'utf8',
-            );
-            assert.match(
-                consumerIndex,
-                /\*\*Engine Version:\*\* 0\.0\.0/,
-                'consumer install: Engine Version snapshot must be untouched',
+            assert.strictEqual(
+                fs.readFileSync(path.join(consumerDir, '.magicspec', 'workspace.json'), 'utf8'),
+                SNAPSHOT_REGISTRY,
+                'consumer install: the registry of workspaces must be untouched',
             );
             assert.match(
                 consumerOut,
@@ -185,6 +196,73 @@ module.exports = () => {
         } finally {
             cleanup(devRepoDir);
             cleanup(consumerDir);
+        }
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // 5b-ter. scripts/sync-engine-snapshot.js — the snapshot lives in the registry of
+    //         workspaces alone: the key is added when missing, no other key and no
+    //         global registry is touched, and an absent registry is a warning, not a file.
+    // ───────────────────────────────────────────────────────────────────────────
+    test('sync-engine-snapshot.js adds the engineVersion key, leaves the rest and the global registry alone, and creates nothing when there is no registry of workspaces', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const version = fs
+                .readFileSync(path.join(tempDir, 'skills', 'magicspec', '.version'), 'utf8')
+                .trim();
+            const script = path.join(tempDir, 'scripts', 'sync-engine-snapshot.js');
+            const run = () =>
+                spawnSync(
+                    process.execPath,
+                    [
+                        script,
+                    ],
+                    {
+                        cwd: tempDir,
+                        encoding: 'utf8',
+                    },
+                );
+            const registryPath = path.join(tempDir, '.magicspec', 'workspace.json');
+            const indexPath = path.join(tempDir, '.magicspec', 'INDEX.md');
+
+            // No registry of workspaces: a warning and no file.
+            const absent = run();
+            assert.strictEqual(absent.status, 0, 'an absent registry must not fail the run');
+            assert.match(absent.stderr, /workspace\.json not found/, 'the skip is logged');
+            assert.ok(!fs.existsSync(registryPath), 'no registry of workspaces is created');
+
+            // A registry without the key, beside a global registry holding an old snapshot.
+            fs.mkdirSync(path.dirname(registryPath), {
+                recursive: true,
+            });
+            const original = JSON.parse(SNAPSHOT_REGISTRY);
+            delete original.engineVersion;
+            fs.writeFileSync(registryPath, `${JSON.stringify(original, null, 2)}\n`);
+            const index = '# Index\n\n**Engine Version:** 0.0.0\n';
+            fs.writeFileSync(indexPath, index);
+
+            const written = run();
+            assert.strictEqual(written.status, 0, 'the writer exits 0');
+            assert.deepStrictEqual(
+                JSON.parse(fs.readFileSync(registryPath, 'utf8')),
+                {
+                    ...original,
+                    engineVersion: version,
+                },
+                'the key is added with the engine version and nothing else changes',
+            );
+            assert.strictEqual(
+                fs.readFileSync(indexPath, 'utf8'),
+                index,
+                'the global registry is no place of the snapshot and is not written',
+            );
+
+            // A second run changes nothing.
+            const before = fs.readFileSync(registryPath, 'utf8');
+            assert.strictEqual(run().status, 0);
+            assert.strictEqual(fs.readFileSync(registryPath, 'utf8'), before, 'idempotent');
+        } finally {
+            cleanup(tempDir);
         }
     });
 

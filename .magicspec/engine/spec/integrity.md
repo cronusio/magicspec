@@ -16,9 +16,11 @@ Keeps the engine folder trustworthy — one version and a manifest of every file
 
 ### integrity.2 — The version event of an engine change
 
-Without `--check`, when the engine folder differs from its manifest, `update-engine-meta` raises the patch version, regenerates the manifest by starting the manifest builder of `maintenance` as a separate program, and refreshes the projections that exist; in the engine's own repository it also writes the new version into the registry's engine snapshot. Where the manifest builder is absent — an installed project — it changes nothing, warns with the one remedy (restore the engine folder from the release) and exits non-zero, since drift it cannot resolve must not read as success; the absent snapshot writer is only a warning (P20). With no difference it changes nothing.
+Without `--check`, when the engine folder differs from its manifest, `update-engine-meta` raises the patch version, regenerates the manifest by starting the manifest builder of `maintenance` as a separate program, and refreshes the projections that exist; in the engine's own repository it also writes the new version into the engine snapshot of the registry of workspaces. Where the manifest builder is absent — an installed project — it changes nothing, warns with the one remedy (restore the engine folder from the release) and exits non-zero, since drift it cannot resolve must not read as success; the absent snapshot writer is only a warning (P20). With no difference it changes nothing.
 
 - Accept: in a fixture repository with an engine file changed, the version rises by one patch and the manifest matches the folder; in a fixture without the maintenance folder the run warns, exits non-zero and leaves the version and the manifest as they were
+- Rev: 2 — C4
+- Was (rev 1): in the engine's own repository it also writes the new version into the registry's engine snapshot.
 
 ### integrity.3 — Files the manifest leaves out
 

@@ -207,6 +207,46 @@ function withNextLine(text, next) {
     return `${text.trimEnd()}\n${line}\n`;
 }
 
+// ───────────────────────────────────────────────────────────────────────────
+// A new workspace
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * The text a new workspace's `memory/state.md` starts as: the title of its form and the one line
+ * `- Next: none`, which keeps version control from dropping the folder.
+ *
+ * @param {string} templatesDir - The engine's `templates` folder.
+ * @returns {string}
+ */
+function liveStateText(templatesDir) {
+    let form = '';
+    try {
+        form = fs.readFileSync(path.join(templatesDir, 'set', 'state.md'), 'utf8');
+    } catch {
+        /* the form is missing: the title below stands in for it */
+    }
+    const title = /^# .+$/m.exec(form)?.[0] ?? '# State';
+    return `${title}\n\n- Next: none\n`;
+}
+
+/**
+ * Gives a workspace folder its live state, `memory/state.md`, and nothing else. A file that is
+ * already there is left as it is.
+ *
+ * @param {string} dir - The folder of the workspace (`.magicspec/{name}`).
+ * @param {string} templatesDir - The engine's `templates` folder.
+ * @returns {string | null} The path written, or null when the file was already there.
+ */
+function writeLiveState(dir, templatesDir) {
+    const file = path.join(dir, 'memory', 'state.md');
+    if (fs.existsSync(file)) return null;
+    fs.mkdirSync(path.dirname(file), {
+        recursive: true,
+    });
+    fs.writeFileSync(file, liveStateText(templatesDir));
+    return file;
+}
+
 module.exports = {
     NEXT_TREE,
     MOVED_FILES,
@@ -219,4 +259,5 @@ module.exports = {
     nextReadyTask,
     nextStep,
     withNextLine,
+    writeLiveState,
 };

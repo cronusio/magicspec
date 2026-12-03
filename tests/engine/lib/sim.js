@@ -442,6 +442,21 @@ const runStep = (label) => {
     return stepBlock(run.slice(run.indexOf('\n### Steps')), label);
 };
 
+// The text of one heading's section: from its line to the next heading of the same or a higher level.
+const sectionOf = (text, heading) => {
+    const lines = text.split(/\r?\n/);
+    const start = lines.indexOf(heading);
+    assert.notStrictEqual(start, -1, `the body has: ${heading}`);
+    const level = /^#+/.exec(heading)[0].length;
+    let end = start + 1;
+    while (end < lines.length) {
+        const found = /^(#+) /.exec(lines[end]);
+        if (found && found[1].length <= level) break;
+        end++;
+    }
+    return lines.slice(start, end).join('\n');
+};
+
 // The first line of the role card `rel` that starts with `prefix` (an Operating Protocol step).
 const cardLine = (rel, prefix) =>
     readShipped(rel)
@@ -659,27 +674,32 @@ const walkFiles = (dir) =>
                   ],
         );
 
-// The commands the router lists, from its table: command (and its alias), group, what it does,
-// argument, when it is missing, demand, body. The harness reads the table with its own pattern, so
-// a case can compare it with the one parser of the engine (lib/hosts.js).
+// The commands the router lists, from its table: command (and its aliases), group, what it does,
+// argument, when it is missing, demand. A command runs the body of its own name (`file`). The
+// harness reads the table with its own pattern, so a case can compare it with the one parser of
+// the engine (lib/hosts.js).
 const tableRowsOf = (text) =>
     text
         .split(/\r?\n/)
         .map((l) =>
-            /^\| `([a-z][a-z-]*)`(?: \(alias `([a-z][a-z-]*)`\))? \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| (deep|standard|light|per step) \| `workflows\/([a-z-]+)\.md` \|$/.exec(
+            /^\| `([a-z][a-z-]*)`(?: \(alias(?:es)? ((?:`[a-z][a-z-]*`(?:, )?)+)\))? \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| (deep|standard|light|per step) \|$/.exec(
                 l,
             ),
         )
         .filter(Boolean)
         .map((m) => ({
             name: m[1],
-            alias: m[2] || null,
+            aliases: m[2]
+                ? [
+                      ...m[2].matchAll(/`([a-z][a-z-]*)`/g),
+                  ].map((a) => a[1])
+                : [],
             group: m[3].trim(),
             summary: m[4].trim(),
             argument: m[5].trim(),
             missing: m[6].trim(),
             demand: m[7],
-            file: m[8],
+            file: m[1],
         }));
 const routerRows = () => tableRowsOf(fs.readFileSync(path.join(skillSrc, 'SKILL.md'), 'utf8'));
 
@@ -854,6 +874,46 @@ const simExec = (dir, args, opts = {}) =>
             input: opts.input ?? '',
         },
     );
+
+/**
+ * Turns the project `init` set up into a workspace on the 3.x layout, for a case that exercises a
+ * script of that layout (`update-state`, `generate-context`, the graph over `specifications/`):
+ * the workspace leaves the document set format and gets the registry, the constitution, its own
+ * registry and its folders, each from its form, as `init` wrote them before the document set.
+ *
+ * @param {string} dir - The consumer project, after `init`.
+ * @param {string} [workspace] - The workspace to turn.
+ */
+const seedLayout3 = (dir, workspace = 'main') => {
+    const engine = path.join(dir, ...SIM_ENGINE_REL.split('/'));
+    const state = path.join(dir, '.magicspec');
+    const version = fs.readFileSync(path.join(engine, '.version'), 'utf8').trim();
+    const date = new Date().toISOString().split('T')[0];
+    const form = (name) =>
+        fs
+            .readFileSync(path.join(engine, 'templates', name), 'utf8')
+            .replace(/\{\{DATE\}\}/g, date)
+            .replace(/\{\{ENGINE_VERSION\}\}/g, version);
+    const registryFile = path.join(state, 'workspace.json');
+    const registry = JSON.parse(fs.readFileSync(registryFile, 'utf8'));
+    delete registry.workspaces[workspace].format;
+    fs.writeFileSync(registryFile, `${JSON.stringify(registry, null, 2)}\n`);
+    fs.writeFileSync(path.join(state, 'INDEX.md'), form('global-index.md'));
+    fs.writeFileSync(path.join(state, 'RULES.md'), form('rules.md'));
+    fs.writeFileSync(path.join(state, workspace, 'INDEX.md'), form('workspace-index.md'));
+    fs.rmSync(path.join(state, workspace, 'memory'), {
+        recursive: true,
+        force: true,
+    });
+    for (const folder of [
+        'specifications',
+        'tasks',
+        path.join('archives', 'tasks'),
+    ])
+        fs.mkdirSync(path.join(state, workspace, folder), {
+            recursive: true,
+        });
+};
 
 /** Every file under a folder (the git object store aside) with its content hash. */
 const treeHashes = (root) => {
@@ -1088,6 +1148,7 @@ module.exports = {
     runGuards,
     runStep,
     cardLine,
+    sectionOf,
     feedbackRunner,
     channelSetter,
     runScript,
@@ -1111,6 +1172,7 @@ module.exports = {
     SIM_SKILL,
     SIM_SCRIPTS,
     SIM_ENGINE_REL,
+    seedLayout3,
     simEnv,
     makeSimConsumer,
     simExec,

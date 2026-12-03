@@ -10,9 +10,11 @@ Brings a project onto the engine — the state folder, its first workspace, what
 
 ### bootstrap.1 — Initialization creates only what is missing
 
-`init` creates the state folder with the registry of workspaces, the global registry and the constitution, and the first workspace with its registry and its folders for specifications, tasks and archived tasks, each from its form; a file that already exists is left as it is, so a second run writes nothing.
+`init` creates the state folder with the registry of workspaces, from its form, and the folder of the first workspace, registered in the document set format and holding only its live state — written from its form with the one line `- Next: none`, so version control keeps the folder — for the first `spec` to write its documents; it creates no global registry, no global constitution and no context file. A file that already exists is left as it is, so a second run writes nothing.
 
-- Accept: `init` in an empty folder creates those files and folders, and a second run reports nothing created and changes no byte
+- Accept: `init` in an empty folder creates the registry of workspaces and the folder of the first workspace with the format set and only its live state, and nothing else in the state folder; a second run reports nothing created and changes no byte; on that project the pre-flight, `status`, `sync` and the graph run with no finding about a missing registry or constitution
+- Rev: 2 — C4
+- Was (rev 1): `init` creates the state folder with the registry of workspaces, the global registry and the constitution, and the first workspace with its registry and its folders for specifications, tasks and archived tasks, each from its form; a file that already exists is left as it is, so a second run writes nothing. Accept: `init` in an empty folder creates those files and folders, and a second run reports nothing created and changes no byte
 
 ### bootstrap.2 — What a host needs to find the engine
 
@@ -40,9 +42,11 @@ In a project under version control, `init` installs a pre-commit hook that runs 
 
 ### bootstrap.6 — Creating a workspace is atomic
 
-`create-workspace` validates the name, registers the workspace and creates its folder tree; when any step fails the earlier steps are undone, so the registry never names a workspace without its folder.
+`create-workspace` validates the name, registers the workspace in the document set format and creates its folder with only its live state, as `init` writes it, for the first `spec`; when any step fails the earlier steps are undone, so the registry never names a workspace without its folder.
 
-- Accept: a creation whose folder step fails leaves the registry byte-identical to before
+- Accept: a created workspace is registered with the format set and its folder holds only its live state; a creation whose folder step fails leaves the registry byte-identical to before
+- Rev: 2 — C4
+- Was (rev 1): `create-workspace` validates the name, registers the workspace and creates its folder tree; when any step fails the earlier steps are undone, so the registry never names a workspace without its folder.
 
 ### bootstrap.7 — Taking the engine out
 

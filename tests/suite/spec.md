@@ -812,3 +812,30 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 - **Control:** `task.md` names no Pre-Planning Stabilization step; a search for one there finds nothing.
 - **Guards tested:** PL-2 guard ownership; diagram-text and header-handoff parity.
 - **Regression for:** "The Fresh-Start Detour" crisis (Improv Mode 2026-11-18) — the planning stage split from decomposition, but three lines of `spec.md` still sent the reader to `task.md` for the stabilization batch and the Pipeline header skipped `plan.md`.
+
+### T402 — A Wording Amendment Keeps Every Statement, Checked by an Equal Count Before and After
+
+- **Workflow:** `spec.md` (Wording Amendment; Updating an Existing Specification; Post-Update Review)
+- **Synthetic State:** two `Stable` specifications of 14 and 9 statements that call a person a "customer" 11 times, with a table row, a figure and an acceptance outcome each; one statement in which "customer" is part of a quoted interface name.
+- **Action:** `/magicspec spec amend {workspace} "call a customer a client everywhere"`.
+- **Expected:**
+  - [ ] Step 0.5 does not run; the statements are counted per file before the first edit: 14 and 9.
+  - [ ] Ten uses are reworded; the quoted interface name stays as it was and `[Reword-Skip] {file} §{section}: {why}` lists it; no statement is added, removed, merged, split or moved.
+  - [ ] The count after is 14 and 9; the numbers, identifiers and code spans compared before and after are the same apart from the replaced term; `[Reword] 23 statements in 2 files — 23 = 23` is printed.
+  - [ ] Each file takes a patch version and a `Document History` row; its status stays `Stable`; the coherence check reads the replaced term across every workspace.
+- **Control:** a rewrite that merges two statements makes the count 13 and is corrected before it is accepted, never recorded as the result; "make the export faster" is no wording amendment and is placed as an ordinary amendment.
+- **Guards tested:** Wording Amendment (count first, meaning kept, equal count, patch version); amendment rule (no reversion without a logic change).
+- **Regression for:** none yet — new with the wording amendment.
+
+### T403 — Apply Review Writes What the Record Holds, Tests Each Recommendation Against the Target Now, and Never Rewrites the Record
+
+- **Workflow:** `spec.md` (Applying a Review; Updating an Existing Specification) with `review.md` (The Record; Handoffs)
+- **Synthetic State:** `R1` of a specification with three recommendations — `R1.1` still holds, `R1.2` cites a sentence an earlier amendment removed, `R1.3` asks for a change that `R1.1` already settles differently — and a taste call; `R2` of the plan; `R3` of a diff.
+- **Action:** `/magicspec spec apply review R1`, then `/magicspec spec apply review R2` and `/magicspec spec apply review R3`.
+- **Expected:**
+  - [ ] Nothing is asked: naming `R1` is the acceptance. `R1.1` is applied as an amendment of the specification; `R1.2` is `stale` and `R1.3` `superseded`, each listed with its reason; the taste call is taken as its default and recorded as an `Assumption (forecast)` with its override.
+  - [ ] `[Apply-Review] R1: 1 applied, 1 stale, 1 superseded, 0 not applied` is printed; `reviews/R1.md` is byte-identical to what it was.
+  - [ ] `R2` is refused in one line naming `/magicspec plan apply review R2`, `R3` in one line naming `/magicspec fix R3.F1`; nothing is written for either.
+- **Control:** the same command run again finds `R1.1` already stated and applies nothing; `apply review R1.2 "{choice}"` replaces the default of the fork it answers.
+- **Guards tested:** Applying a Review (acceptance by naming; stale, superseded and already applied; the record never rewritten; only idea and specification records).
+- **Regression for:** none yet — new with `apply review`.

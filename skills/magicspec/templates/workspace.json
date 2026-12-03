@@ -2,7 +2,8 @@
   "default": "main",
   "workspaces": {
     "main": {
-      "description": "Primary project workspace"
+      "description": "Primary project workspace",
+      "format": "4"
     }
   },
   "finalization": {

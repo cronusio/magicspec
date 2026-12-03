@@ -146,3 +146,19 @@ Cases of the area `retrospective` of the cognitive suite. The index, the way to 
 - **Control:** a write to `PLAN.md` or a phase file during the retrospective is still a violation of Invariant 2 and is not covered by the line.
 - **Guards tested:** Broken Loops — a checklist that does not cover the work; Invariant 2 (read-only analysis).
 - **Regression for:** "The Fresh-Start Detour" crisis (Improv Mode 2026-11-18) — the checklist allowed only `RETROSPECTIVE.md` while Step 2 writes two graph snapshots.
+
+### T414 — `status retro` Renders a Retrospective Over a Range in the Chat and Writes Only When `save` Is Given
+
+- **Workflow:** `status.md` (Entry: `retro [{range}] [save]`; Retrospective; Core Invariants) with the record of the workspace
+- **Synthetic State:** a workspace whose live memory and archives hold eight finished tasks, three decisions, two found defects and one blocked task over the last month; a range with nothing recorded.
+- **Action A:** `/magicspec status retro`.
+- **Expected A:**
+  - [ ] `[DR] Looking back 14 days — no range named. (Override: /magicspec status retro {range})`; the retrospective is rendered in the chat under Delivered, Decided, Found, Got in the way and Went well, each observation citing a task, a commit or a file; nothing is invented to fill a section.
+  - [ ] Nothing is written: the briefing keeps its ZERO-writes invariant.
+- **Action B:** `/magicspec status retro 2026-11-01..2026-11-30 save`, then `/magicspec status retro 2025-01-01..2025-01-31`.
+- **Expected B:**
+  - [ ] The retrospective is appended to `RETROSPECTIVE.md` of the workspace folder; nothing already in the file is changed and no other file is touched.
+  - [ ] The range with nothing recorded prints `Nothing recorded between {from} and {to}.` and writes nothing.
+- **Control:** ranges `7d`, `2w`, `phase-3` and `M2` are each accepted; `save` alone keeps the default range.
+- **Guards tested:** SC-4 (status is read-only except the one exception named); an observation that cites nothing is not written.
+- **Regression for:** none yet — new with the retrospective form of the status command.

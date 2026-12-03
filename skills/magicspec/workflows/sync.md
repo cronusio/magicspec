@@ -41,7 +41,7 @@ Examples: `/magicspec sync`, `/magicspec sync projections`, `/magicspec sync {wo
 
 ## Core Invariants (Mandatory)
 
-1. **Derived state only (SY-1)**: the script writes only what is fully computed from other files. It never writes a requirement, a specification's version or status, a rule, a task's state, a plan, a decision or the `**Engine Version:**` snapshot, and it never writes inside the skill folder.
+1. **Derived state only (SY-1)**: the script writes only what is fully computed from other files. It never writes a requirement, a specification's version or status, a rule, a task's state, a plan, a decision or the `engineVersion` snapshot, and it never writes inside the skill folder.
 2. **Disagreement is reported, not settled (SY-2)**: a specification header that differs from its registry row, a registered file missing from the disk, a registered block whose source is missing, a failed engine integrity check — each is listed with its place and the one command that resolves it. The run continues with the rest and changes nothing at that place.
 3. **Idempotent and previewable (SY-3, SY-7)**: a value is rewritten only when its recomputed content differs, and `--dry-run` lists every write without making one.
 4. **No deletion (SY-5)**: a derived file that no source produces any more is listed with the command that removes it; this workflow removes nothing.

@@ -185,3 +185,20 @@ Cases of the area `goal` of the cognitive suite. The index, the way to run it an
 - **Control:** a host that cannot ask takes the whole chain as one `[DR] Taking the whole remaining chain — …` line with its override and records an `Assumption (forecast)`; no question follows the intake, only the queued consents at the stop.
 - **Guards tested:** GM-1; GM-9 (item 6); GM-11.
 - **Regression for:** a bare `goal` that ended on "nothing pending" while a chain of commands was still known.
+
+### T410 — A Goal That Names a Document or Breaks a Behaviour Hands It to `docs`, and Commits Happen Only When the Goal Says So
+
+- **Workflow:** `goal.md` (Entry: Commits only when the goal says so, Documents go to `docs`; Step 4 tables; Step 5) with `docs.md` and `ship.md` (commit)
+- **Synthetic State:** a project with a plan of two phases; goal A names "a quickstart guide" as a criterion; goal B changes the output format of a command with no migration guide; goal C reads "implement phase 1 and commit each phase".
+- **Action A:** `/magicspec goal "ship the export feature with a quickstart guide"`.
+- **Expected A:**
+  - [ ] The guide is written by `docs` (`write`, `diagram` or `notes` as the criterion asks), never by the goal mode itself; the iteration continues and the criterion is checked against the page.
+- **Action B:** the goal that changes the output format.
+- **Expected B:**
+  - [ ] A breaking change with no migration guide gets `docs migration {from} {to}` after the work it describes, the two versions the change lies between.
+- **Action C:** `/magicspec goal "implement phase 1 and commit each phase"`.
+- **Expected C:**
+  - [ ] A commit is made per phase through the commit stage of `ship`, with its tests and its secret scan, and nothing more: no push, no pull request, no merge, no release and no revert.
+- **Control:** goal A with no mention of commits leaves every change uncommitted and the report lists one commit suggestion per phase as text, never as an action.
+- **Guards tested:** GM-5; the commit and the documents are the goal's words, not the mode's habit.
+- **Regression for:** the earlier unconditional rule that the goal mode never commits, which left a goal that asked for commits unable to finish.

@@ -79,3 +79,19 @@ Cases of the area `simulate` of the cognitive suite. The index, the way to run i
 - **Control:** with scenarios for six of the eight, the report lists the other two.
 - **Guards tested:** SM-9; SM-3.
 - **Regression for:** none yet — new with the simulate command.
+
+### T409 — Explore Derives Scenarios Where None Are Written, Drives a Local URL When the Host Can, Keeps Screenshots as Evidence and Scores the Run
+
+- **Workflow:** `simulate.md` (Entry; Explore Mode, Steps 1 to 5)
+- **Synthetic State:** a workspace whose specification states five behaviours of a checkout page and has no scenario file; the product runs at `http://localhost:3000`; the host can drive a browser. A second run: the same workspace with the host unable to drive a browser, and a URL that is a production address.
+- **Action A:** `/magicspec simulate explore "checkout" http://localhost:3000`.
+- **Expected A:**
+  - [ ] Scenarios are derived from the specification and appended to `simulations/{area}.md` with `**Derived:** explore, {date}`; a scenario that exists is never edited, and no expectation the specification does not state is invented.
+  - [ ] The local URL is driven; each step that ran live keeps a screenshot at `simulations/evidence/{date}/{scenario}-{step}.png`; a screenshot that shows a credential, a token or a person's data is deleted.
+  - [ ] The run is scored: `score = round(100 × points ÷ steps counted)`, a step passed live earns 1 point and one that passed traced 0.5; the report carries `· explore · score {n}/100` and the line `Explore: {d} scenarios derived, {u} with a screenshot`.
+- **Action B:** the second run.
+- **Expected B:**
+  - [ ] The production address is never driven; its steps are traced and say why; with no browser the steps are labelled `no browser`, and a traced step is never counted as a live pass.
+- **Control:** `/magicspec simulate explore` with no focus and no URL derives from every specification of the workspace and drives nothing.
+- **Guards tested:** SM-3; SM-9; the local-or-disposable URL rule.
+- **Regression for:** none yet — new with the explore mode.

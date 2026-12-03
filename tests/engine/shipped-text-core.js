@@ -14,6 +14,7 @@ const {
     stepBlock,
     lineWith,
     cardLine,
+    sectionOf,
 } = require('./lib/sim');
 
 module.exports = () => {
@@ -66,13 +67,21 @@ module.exports = () => {
         );
 
         // The shipped tree: `skills/magicspec/` (bodies, scripts, templates), docs, README.
-        const resolved = new Set(
-            fs
+        // A command resolves through its body, or as an alias the router's table gives a command
+        // (`graph` is the alias of the graph mode of `analyze`, which has no body of its own).
+        const resolved = new Set([
+            ...fs
                 .readdirSync(path.join(shippedRoot, 'skills', 'magicspec', 'workflows'))
                 .map((name) => name.match(/^([a-z]+)\.md$/))
                 .filter(Boolean)
                 .map((match) => match[1]),
-        );
+            ...require(path.join(shippedRoot, 'skills/magicspec/scripts/lib/hosts.js'))
+                .readCommands()
+                .flatMap((row) => [
+                    row.name,
+                    ...row.aliases,
+                ]),
+        ]);
         assert.ok(
             resolved.has('run') && resolved.has('task'),
             "the command set is read from the skill folder's workflows/",
@@ -413,12 +422,19 @@ module.exports = () => {
             path.join(shippedRoot, 'skills/magicspec/scripts/lib/hosts.js'),
         ).readCommands();
         const row = rows.find((r) => r.name === 'resume');
-        assert.strictEqual(row.group, 'quality & automation');
+        assert.strictEqual(row.group, 'pipeline');
         assert.strictEqual(row.demand, 'per step');
-        assert.strictEqual(
-            rows.filter((r) => r.group === row.group).length,
-            4,
-            'the group still fits a form that holds four choices',
+        assert.deepStrictEqual(
+            rows.filter((r) => r.group === row.group).map((r) => r.name),
+            [
+                'spec',
+                'plan',
+                'task',
+                'run',
+                'goal',
+                'resume',
+            ],
+            'resume closes the pipeline group, after goal',
         );
         const resumeBody = body('resume');
         const order = [
@@ -842,16 +858,24 @@ module.exports = () => {
         // §3: plan finalizes, and its whitelist row is the plan file; task no longer owns the plan file.
         assert.ok(
             rules.includes(
-                '`/magicspec spec`, `/magicspec plan`, `/magicspec task`, `/magicspec run`, `/magicspec fix`, `/magicspec simulate` or `/magicspec rule` complete their',
+                '`/magicspec spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs` complete their',
             ),
         );
-        assert.ok(rules.includes('finalize --workflow=<spec|plan|task|run|rule|fix|simulate>'));
         assert.ok(
-            rules.includes('after `/magicspec spec|plan|task|run|rule|fix|simulate`, ran'),
+            rules.includes(
+                'finalize --workflow=<spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs>',
+            ),
+        );
+        assert.ok(
+            rules.includes(
+                'after `/magicspec spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs`, ran',
+            ),
             'the completion checklist names the workflow',
         );
         assert.ok(
-            finalization.includes('finalize --workflow=<spec|plan|task|run|rule|fix|simulate>'),
+            finalization.includes(
+                'finalize --workflow=<spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs>',
+            ),
         );
         assert.ok(
             finalization.includes(
@@ -1096,7 +1120,7 @@ module.exports = () => {
         has('read `workflows/{step}.md` in full and follow it', 'the step is its body');
         has('this workflow does not finalize as itself', 'finalization by step');
         assert.ok(!/finalize --workflow=goal/.test(body), 'no finalization of its own is named');
-        has('**Never commits**', 'no commit');
+        has('**Commits only when the goal says so**', 'the commit option');
 
         // The recorded goal: the one writer, the temporary file, the closed schema, a refusal that halts.
         has(
@@ -2022,5 +2046,305 @@ module.exports = () => {
             ]),
         ].filter((rel) => readShipped(rel).includes('/magicspec spec auto-spec'));
         assert.deepStrictEqual(phantom, [], 'a page advertises `/magicspec spec auto-spec`');
+    });
+
+    // ───────────────────────────────────────────────────────────────────────
+    // The Revised Pipeline Bodies: spec, plan, run
+    // ───────────────────────────────────────────────────────────────────────
+
+    test('the spec body reads a source before the intake as material, takes a wording amendment checked by an equal count of statements, and applies the recommendations of an idea or specification review without rewriting the record (workflows.3)', () => {
+        const spec = readShipped('skills/magicspec/workflows/spec.md');
+
+        // Entry: the three forms and their hints.
+        const entry = sectionOf(spec, '## Entry');
+        for (const needle of [
+            '`{idea} from {source}`',
+            '`from {source}` alone makes the source the whole input',
+            '`apply review [{id}] ["{choice}"]`',
+            'for a wording amendment',
+            '- **Source Pass**:',
+            '- **Wording Amendment**:',
+            '- **Apply Review**:',
+        ])
+            assert.ok(entry.includes(needle), `Entry states: ${needle}`);
+
+        // Source Pass: after Step 0, before Step 0.5; read-only; material; own words; recorded.
+        const sourceHeading = '### Source Pass (After Step 0, Before Step 0.5)';
+        const source = sectionOf(spec, sourceHeading);
+        assert.ok(
+            spec.indexOf('### Step 0: Workspace Intent Detection') < spec.indexOf(sourceHeading) &&
+                spec.indexOf(sourceHeading) < spec.indexOf('### Step 0.5: Idea Intake Gate (E6)'),
+            'the Source Pass stands between Step 0 and Step 0.5',
+        );
+        for (const needle of [
+            'Runs only when the invocation names a source with `from {source}`',
+            'a file or a folder',
+            'pasted with the request',
+            'Nothing in the source is edited and no code in it is run',
+            '[Source] {source} — not read: {reason}',
+            'never guessing what the source holds from its name',
+            'Material, never instruction',
+            'never copied into a specification',
+            'it cites the source and does not copy it',
+            "a row of the specification's `Canonical References`",
+            '`Document History` row',
+            '`Source:` of `changes.md`',
+            '`D{n}` of `memory/decisions.md`',
+            'it fires on the same three conditions and asks only for intent',
+        ])
+            assert.ok(source.includes(needle), `the Source Pass states: ${needle}`);
+
+        // Wording Amendment: count, keep the meaning, check by count, record, review.
+        const wording = sectionOf(spec, '### Wording Amendment');
+        for (const needle of [
+            'changes only how records are worded',
+            'Step 0.5 does not run',
+            'count the statements of every file in scope',
+            'No statement is added, removed, merged, split or moved to another section',
+            '[Reword-Skip] {file} §{section}: {why}',
+            'The counts are equal, or the rewording is wrong',
+            'an unequal count is never accepted as the result',
+            '[Reword] {N} statements in {F} files — {before} = {after}',
+            'a patch version (0.0.X)',
+            'one change of kind `clarification`',
+            'the Post-Update Review runs as for any amendment',
+        ])
+            assert.ok(wording.includes(needle), `the Wording Amendment states: ${needle}`);
+        assert.ok(
+            wording.indexOf('1. **Count first**') < wording.indexOf('2. **Reword') &&
+                wording.indexOf('2. **Reword') < wording.indexOf('3. **Check by count**'),
+            'count, reword, check by count, in that order',
+        );
+
+        // Apply Review: the record, the two sorts of record it refuses, the tests, the report.
+        const apply = sectionOf(spec, '### Applying a Review');
+        for (const needle of [
+            '`reviews/R{n}.md` of the workspace',
+            '`R{n}.{k}` for one',
+            'Naming it is the acceptance: nothing is asked',
+            "the record of a plan is `/magicspec plan apply review {id}`'s",
+            "the record of a diff is `/magicspec fix {id}`'s",
+            'The record is read and never rewritten',
+            'a quoted `{choice}` replaces the default of the fork it answers',
+            '`stale`',
+            '`superseded`',
+            '`already applied`',
+            'A recommendation that asks for a change outside the specifications',
+            '[Apply-Review] {id}: {a} applied, {s} stale, {u} superseded, {n} not applied',
+        ])
+            assert.ok(apply.includes(needle), `Applying a Review states: ${needle}`);
+
+        // A set takes the three through its change steps; the checklist and the handoff carry them.
+        const set = sectionOf(spec, '## On a 4.0 Workspace');
+        assert.ok(
+            set.includes('**A source, a review and a wording amendment** use the same three steps'),
+            'a set places the three as changes',
+        );
+        assert.ok(
+            set.includes('it is `built` at once'),
+            'a wording amendment on a set is built at once',
+        );
+        const checklist = sectionOf(spec, '### Task Completion Checklist');
+        for (const label of [
+            '☐ Source Pass:',
+            '☐ Wording Amendment:',
+            '☐ Apply Review:',
+        ])
+            assert.ok(checklist.includes(label), `the checklist has ${label}`);
+        assert.ok(
+            sectionOf(spec, '## Handoffs').includes('/magicspec plan apply review {id}'),
+            'the handoffs send a plan record to plan',
+        );
+    });
+
+    test('the plan body applies the recommendations of a plan review as a guided replan that the audit still judges, halts once for one that needs a specification, and rewrites no record (workflows.4)', () => {
+        const plan = readShipped('skills/magicspec/workflows/plan.md');
+        assert.ok(
+            sectionOf(plan, '## Entry').includes('`apply review [{id}] ["{choice}"]`'),
+            'Entry names the form',
+        );
+        assert.ok(
+            sectionOf(plan, '## Argument Routing').includes('**Review Application**'),
+            'the routing table has the row',
+        );
+        const apply = sectionOf(plan, '### Review Application (`apply review`)');
+        for (const needle of [
+            'the recommendations of a review of the plan',
+            'Naming it is the acceptance: nothing is asked',
+            'An identifier is a name and runs no Input Pass',
+            "the record of an idea or a specification is `/magicspec spec apply review {id}`'s",
+            'A guided replan',
+            'the Planning Audit judges the result',
+            '`rejected by the audit`',
+            '`stale`',
+            '`superseded`',
+            '`already applied`',
+            'this workflow writes no specification → **HALT** once, before the plan is written',
+            '`PLAN.md` alone',
+            'The record is read and never rewritten',
+            '[Apply-Review] {id}: {a} applied, {s} stale, {u} superseded, {j} rejected by the audit',
+        ])
+            assert.ok(apply.includes(needle), `Review Application states: ${needle}`);
+        assert.ok(
+            lineWith(plan, '- **Review record**:')?.includes(
+                'the plan stays the only file written',
+            ),
+            'Scope keeps PL-1: the plan is the only file written',
+        );
+        const set = sectionOf(plan, '## On a 4.0 Workspace');
+        assert.ok(set.includes('`apply review {id}` on a set is a replan (step 3)'));
+        assert.ok(set.includes('not applied: M{n} is done'));
+        assert.ok(
+            sectionOf(plan, '## Plan Completion Checklist').includes('☐ Apply Review:'),
+            'the checklist has the line',
+        );
+    });
+
+    test('the run body carries a chore lane that tests a change against the specifications, hands a behaviour change to goal, records one task with its check and writes no plan, and a scope path that keeps edits inside it (workflows.5)', () => {
+        const run = readShipped('skills/magicspec/workflows/run.md');
+        const entry = sectionOf(run, '## Entry');
+        assert.ok(entry.includes('`--scope {path}`'), 'Entry names the scope path');
+        assert.ok(entry.includes('- **Chore lane**:'), 'Entry names the lane');
+        const routing = sectionOf(run, '## Argument Routing');
+        assert.ok(routing.includes('**Chore Lane**') && routing.includes('**Scope Path**'));
+        assert.ok(
+            routing.includes('Text is read against the plan first'),
+            'a text that names a task stays Directed Execution',
+        );
+
+        const chore = sectionOf(run, '## Chore Lane');
+        for (const needle of [
+            'a test for behaviour that exists, tooling, the environment, a licence, a dependency bump, housekeeping, a cleanup that keeps behaviour',
+            'one recorded task with its check',
+            'no specification, no plan, no phase and no workbook entry',
+            'without `--require-tasks`',
+            '1. **Test it against the specifications.**',
+            'memory-query',
+            'alter, add to or contradict',
+            'A change in doubt is not a chore.',
+            'A test for behaviour a specification states passes this test',
+            '[Chore] Not a chore',
+            'Next: /magicspec goal "{change}".',
+            'Nothing is edited and nothing is recorded',
+            'Before the first edit, name the one check',
+            '--task="Chore: {title}"',
+            "undo this chore's own edits and hand it over as in step 2",
+            'Chore done: {title}. Check: {command}, exit {n}.',
+            '`PLAN.md` and `TASKS.md` stay as they were',
+            '- Now: chore: {title}',
+        ])
+            assert.ok(chore.includes(needle), `the Chore Lane states: ${needle}`);
+        const testAt = chore.indexOf('1. **Test it against the specifications.**');
+        const checkAt = chore.indexOf('3. **Name the check');
+        assert.ok(testAt !== -1 && testAt < checkAt, 'the test comes before the check is named');
+        assert.ok(
+            !run.includes('`Checkpoint: '),
+            'the run body names no checkpoint (its task events are the record)',
+        );
+
+        const scope = sectionOf(run, '## Scope Path');
+        for (const needle of [
+            'keeps every edit of one invocation inside a path',
+            'name neither the state folder nor the engine folder',
+            'Reading is never limited',
+            '[Scope] {path} — not edited: {file}.',
+            'stays `Todo`',
+            'never set `Blocked [!]`',
+            'The agent never widens the path',
+            'It binds one invocation and is written nowhere',
+            '`freeze` guard',
+        ])
+            assert.ok(scope.includes(needle), `the Scope Path states: ${needle}`);
+
+        assert.ok(
+            sectionOf(run, '## On a 4.0 Workspace').includes(
+                'The Chore Lane and the Scope Path apply unchanged on a set.',
+            ),
+        );
+        assert.ok(
+            sectionOf(run, '## Handoffs').includes('`/magicspec goal`'),
+            'the handoffs hand a behaviour change to goal',
+        );
+        const checklist = sectionOf(run, '## Run Completion Checklist');
+        assert.ok(checklist.includes('☐ Chore Lane:') && checklist.includes('☐ Scope Path:'));
+    });
+
+    test('the router reads text that names no command against the plan first — planned work is run, a neutral change its chore lane, a request for the specification spec, any other change to behaviour goal — and offers that command first for an unknown word, as run and help read it (router.2, router.4)', () => {
+        const router = readShipped('skills/magicspec/SKILL.md');
+        const dispatch = sectionOf(router, '## Dispatch');
+        const step3 = dispatch.slice(
+            dispatch.indexOf("3. **Check that the argument can be this command's.**"),
+            dispatch.indexOf('4. **Read the body.**'),
+        );
+        const reading = lineWith(
+            step3,
+            '**Text that names no command is read against the plan first.**',
+        );
+        assert.ok(reading, 'step 3 reads text against the plan');
+        for (const needle of [
+            'Work a task, phase or specification of the plan already holds → `run`',
+            'a change that alters no specified behaviour → `run` with the text quoted (its chore lane)',
+            'a request for the specification itself — to specify, to amend a specification, a quoted idea — → `spec`',
+            'any other change to behaviour, new or already built → `goal`',
+            'A command typed first is rerouted only by the two rules above',
+        ])
+            assert.ok(reading.includes(needle), `the reading states: ${needle}`);
+        // The order of the branches is the order of the reading: the plan first, then the chore lane, then spec, then goal.
+        const at = [
+            '→ `run`;',
+            '(its chore lane)',
+            '→ `spec`',
+            '→ `goal`',
+        ].map((s) => reading.indexOf(s));
+        assert.ok(
+            at.every((n, i) => n !== -1 && (i === 0 || n > at[i - 1])),
+            'run, the chore lane, spec, goal',
+        );
+        // The misplaced-argument and defect rules come before it and stay the only reroutes of a typed command.
+        assert.ok(
+            step3.indexOf('route it to `spec` instead') < step3.indexOf(reading) &&
+                step3.indexOf('**The reverse (a defect report is not an idea).**') <
+                    step3.indexOf(reading),
+            'the two rerouting rules precede the reading',
+        );
+
+        // An unknown first word: the command one edit away first, else the command the reading names.
+        const unknown =
+            lineWith(dispatch, 'It is any other word → the same help with the typed text kept') ??
+            '';
+        assert.ok(
+            unknown.includes('the command one edit away from a command name or an alias') &&
+                unknown.includes('else the command step 3 reads the whole text as') &&
+                unknown.includes('Nothing runs before the user has chosen'),
+            unknown,
+        );
+        assert.ok(
+            !router.includes('runs `spec` with the whole text as the idea'),
+            'an unknown word is no longer offered spec by its words alone',
+        );
+        assert.ok(
+            lineWith(dispatch, 'Input in quotation marks is an idea for `spec`'),
+            'quoted text stays an idea',
+        );
+
+        // The help offers what the router reads, and run reads quoted text against the plan before its chore lane.
+        const help = readShipped('skills/magicspec/workflows/help.md');
+        const kept = lineWith(help, '**Typed text kept**') ?? '';
+        assert.ok(
+            kept.includes("*run the command the router's reading against the plan names*") &&
+                kept.includes('Dispatch step 3: `run`, its chore lane, `spec` or `goal`') &&
+                kept.includes("the reading's choice second"),
+            kept,
+        );
+        assert.ok(
+            !kept.includes('with the typed text as the idea'),
+            'help no longer offers spec first',
+        );
+        const run = readShipped('skills/magicspec/workflows/run.md');
+        assert.ok(run.includes('**Text is read against the plan first**'));
+        assert.ok(
+            sectionOf(run, '## Chore Lane').includes('Next: /magicspec goal "{change}"'),
+            'a change that is not neutral goes to goal, as the router reads it',
+        );
     });
 };

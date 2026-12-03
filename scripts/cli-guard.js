@@ -42,7 +42,8 @@ const MAINTENANCE_COMMANDS = {
         summary: 'Align the version in README.md and package.json with the engine version.',
     },
     'sync-engine-snapshot': {
-        summary: 'Write the engine version into the Engine Version field of the global registry.',
+        summary:
+            'Write the engine version into the engineVersion key of the registry of workspaces.',
     },
     'generate-checksums': {
         summary: 'Rebuild the integrity manifest (.checksums) of an engine folder.',

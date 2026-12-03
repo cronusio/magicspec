@@ -4,7 +4,7 @@ description: Lists the commands of the engine the way a command-line tool's help
 
 # Help Workflow
 
-Read-only. Renders the command list from the router's table, explains a single command on request, and offers to run one: in the host's choice form when it has one, in the chat when it has not. It is also the argument form of every command whose required argument is missing.
+Read-only. Renders the command list from the router's table in its four groups — pipeline, quality, delivery and project — explains a single command on request, and offers to run one: in the host's choice form when it has one, in the chat when it has not. It is also the argument form of every command whose required argument is missing.
 
 **Contents:**
 
@@ -22,11 +22,11 @@ Read-only. Renders the command list from the router's table, explains a single c
 **Trigger:** `/magicspec help [argument]`. Arguments, in any order:
 
 - *(empty)* — the whole list and the picker
-- `{command}` — that command's argument, its forms, its reasoning demand and one example each, then an offer to run it; an alias names its command, `help help` explains this command like any other and offers no picker
+- `{command}` — that command's argument, its forms, its reasoning demand and one example each, then an offer to run it; an alias names its command, `help help` explains this command like any other and offers no picker; `graph` is an alias of `analyze` and `help graph` shows its graph forms first
 - `{language}` — the same output explained in that language: a code (`ru`, `de`, `pt-BR`) or a name
 - `{command} {language}` — both
 
-Examples: `/magicspec`, `/magicspec help`, `/magicspec help ru`, `/magicspec help task`, `/magicspec help rule de`, `/magicspec help help`, `/magicspec help audit`.
+Examples: `/magicspec`, `/magicspec help`, `/magicspec help ru`, `/magicspec help task`, `/magicspec help rule de`, `/magicspec help help`, `/magicspec help audit`, `/magicspec help graph`.
 
 A token that equals a command name or an alias, ignoring letter case, is the command — only the first such token: a further one is ignored with one line saying so (`Ignored {token}: help explains one command at a time.`), so `help help help` renders what `help help` renders (the recursion stops at one level). Any other token is read as a language; a token that is neither a command, an alias nor a recognized language is answered with one line naming it, the command one edit away when there is one, and then the whole list (Step 2). A first word the router did not recognize arrives with its typed text kept: the list follows, in the language of the conversation, and the picker opens with the choices of Step 3; the typed text is not read for a command or a language. Entry through a missing required argument skips the list and the picker and goes straight to Step 4.
 
@@ -51,7 +51,7 @@ A token that equals a command name or an alias, ignoring letter case, is the com
 
 ### 2. Render the List
 
-Print the layout below in a fenced `plaintext` block. Groups appear in the order of the table, each with its commands in table order; a command with no group is not listed under one. A group label is the group's name in sentence case.
+Print the layout below in a fenced `plaintext` block. The table has four groups, **Pipeline**, **Quality**, **Delivery** and **Project**, and they appear in the order of the table, each with its commands in table order; a command with no group is not listed under one. A group label is the group's name in sentence case, and a command's group is the *Group* cell of its row, so no list is kept here.
 
 ```plaintext
 MagicSpec {version}
@@ -60,10 +60,15 @@ Usage: /magicspec <command> [argument]
 Pipeline
   spec       <idea | amend <file> | stabilize>   Create, amend and check specifications
   ...
-Quality & automation
+Quality
   fix        <defect>                           Triage and repair reported defects
-Health
+  ...
+Delivery
+  ship       [stage]                            Commit, push, open and land the work
+  ...
+Project
   status     [workspace]                        Brief a session on where the project stands
+  ...
 
 Next:  /magicspec {the command live memory records}
 More:  /magicspec help <command> [<language>]
@@ -92,7 +97,7 @@ The picker has one choice per command, `help` excepted, and the recommended comm
    - The form holds every command → one question.
    - Fewer than the commands → two steps: the group, then the command. The group holding the recommended command comes first and is marked with the command; a group with one command skips its second step. A form too small for the groups offers the recommended command first and leaves the rest to the free-text choice.
 2. **A host with no choice form** gets the commands as a numbered list in the chat, the recommended one first and marked; the reply is a number or a command name. A reply that is neither is an unknown first word and continues at item 3.
-3. **Typed text kept** (the router passed a first word that is not a command): the first question carries, first and marked, the choice *run `/magicspec spec` with the typed text as the idea*; when the word is one edit away from a command name or an alias (a letter added, removed or changed), the choice *run that command* with the rest of the typed text as its argument comes first and the `spec` choice second. The last choice is *choose a command instead*, which opens the picker above. Nothing runs before the user has chosen.
+3. **Typed text kept** (the router passed a first word that is not a command): the first question carries, first and marked, the choice *run the command the router's reading against the plan names* (`SKILL.md`, Dispatch step 3: `run`, its chore lane, `spec` or `goal`) with the typed text as its argument; when the word is one edit away from a command name or an alias (a letter added, removed or changed), the choice *run that command* with the rest of the typed text as its argument comes first and the reading's choice second. The last choice is *choose a command instead*, which opens the picker above. Nothing runs before the user has chosen.
 4. **Cancel**: a dismissed or cancelled form runs nothing; say so in one line, in the language of the answer.
 
 ### 4. Ask for the Argument
@@ -101,7 +106,7 @@ For a command chosen in the picker that takes an argument, and for a command who
 
 1. Take the command's row from the table. Its *When it is missing* cell names the suggestions and the default; the command's own body defines how they are computed (`spec`: *Blank Trigger*; `rule`: *Missing Rule Text*; `fix`: its *Entry*, the open findings; `goal`: its *Entry*, where the empty argument continues the recorded goal or runs the active phase).
 2. **Form**: a text entry, with the suggestions as choices where the command has them, the recommended one first and marked. For an optional argument the first choice runs the default and names it. A form that cannot hold a text entry on its own takes free text through its free-text choice; an argument with no suggestion at all is asked for in the chat in one message. A host with no form gets the suggestions as a numbered list and the line *or type your own*.
-   - **Reserved forms** are choices too: the keyword forms of the command's *Argument* cell that its body reads as a mode (`stabilize` and `amend {file}` of `spec`, `amend {id}` and `remove {id}` of `rule`, `visualize` of `graph`, `--to 4` of `migrate`, `plan` of `goal`) follow the suggestions in the same form, each with its one-line meaning from the *Entry* section of the body. A form valid only on another workspace format is left out (`stabilize` and `--to 4` on a 4.0 workspace).
+   - **Reserved forms** are choices too: the keyword forms of the command's *Argument* cell that its body reads as a mode (`stabilize` and `amend {file}` of `spec`, `amend {id}` and `remove {id}` of `rule`, `graph` and `graph visualize` of `analyze`, `note "{observation}"`, `notes` and `prune` of `rule`, `save`, `list` and `show` of `resume`, `explore` of `simulate`, `--to 4` of `migrate`, `plan` of `goal`) follow the suggestions in the same form, each with its one-line meaning from the *Entry* section of the body. A form valid only on another workspace format is left out (`stabilize` and `--to 4` on a 4.0 workspace).
    - **Operand**: choosing a form that takes an operand (`amend {file}`) opens one follow-up step of the same argument form — the candidates (the specifications of the registry, the rule identifiers of the constitution, the phases or specifications of the plan), most recently changed first, and free text.
    - **A form too small** for the suggestions and the reserved forms together shows the recommended suggestion first, then the reserved forms; the rest is reached through free text, where a typed reserved form is read exactly as when it follows the command.
 3. **Required**: nothing runs until the argument is given. **Optional**: the default runs when the user takes the first choice.

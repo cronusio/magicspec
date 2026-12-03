@@ -102,3 +102,18 @@ Cases of the area `help` of the cognitive suite. The index, the way to run it an
 - **Control:** a dismissed form runs nothing and says so in one line.
 - **Guards tested:** CS-10 item 5; IP-1; IP-7.
 - **Regression for:** none yet — new with the fix command's argument form.
+
+### T415 — The Command List Is Rendered in Four Groups and the Reserved Forms Added by the Other Bodies Are Offered
+
+- **Workflow:** `help.md` (Step 2, the reserved forms) with the router `SKILL.md` (the command table)
+- **Synthetic State:** a bare `/magicspec` on a host with a numbered chat list; the router table holds the commands of the pipeline, quality, delivery and project groups.
+- **Action A:** `/magicspec help`.
+- **Expected A:**
+  - [ ] The list is rendered in the order Pipeline, Quality, Delivery and Project; `fix` is under Quality, `ship` under Delivery, `status` under Project; no earlier group label (`Quality & automation`, `Health`) is printed.
+  - [ ] `graph` is listed as an alias of `analyze`, not as a command of its own.
+- **Action B:** the person picks `rule`.
+- **Expected B:**
+  - [ ] The reserved forms are offered after the suggestions: `note "{observation}"`, `notes` and `prune` of `rule`, `save`, `list` and `show` of `resume`, `explore` of `simulate`, `graph` and `graph visualize` of `analyze`.
+- **Control:** `/magicspec help graph` explains `analyze` and shows its graph forms first.
+- **Guards tested:** CS-10 (the reserved forms follow the suggestions); one command per body.
+- **Regression for:** none yet — new with the four groups of the command table.

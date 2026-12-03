@@ -183,17 +183,6 @@ const BODY_SECTIONS = [
         role: 'constitutional-reviewer',
     },
     {
-        body: 'graph',
-        calls: [
-            'build-spec-graph',
-            'export-wiki',
-        ],
-        names: [
-            '`unit:{workspace}:{address}`',
-        ],
-        place: checklist('Graph'),
-    },
-    {
         body: 'sync',
         calls: [
             'sync [{area} | {workspace}] [--dry-run]',

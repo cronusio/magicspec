@@ -15,9 +15,9 @@ Sections are independent — apply each by its own trigger. Paths are relative t
 ## 1. Engine Upgrade Detection (Local ↔ Snapshot)
 
 Engine updates ship as release archives on the project's releases page: the user replaces the skill
-folder by hand, so its `.version` changes while the `**Engine Version:**` snapshot in
-`.magicspec/INDEX.md` still holds the previously analyzed value. This section detects that
-delta and offers to re-validate the project, by a purely local comparison (no network calls).
+folder by hand, so its `.version` changes while the `engineVersion` snapshot in the registry of
+workspaces (`.magicspec/workspace.json`) still holds the previously analyzed value. This section
+detects that delta and offers to re-validate the project, by a local comparison.
 
 ### Procedure
 
@@ -26,12 +26,14 @@ Exemptions. Trigger on **any** segment difference — `major`, `minor`, **and `p
 releases routinely carry behavior-affecting changes.
 
 1. Read `local_engine` from `.version`.
-2. Read `snapshot_engine` from the `**Engine Version:**` field in `.magicspec/INDEX.md`.
-   Missing `.magicspec/INDEX.md` → treat as `fresh` (no prior analysis exists, so nothing
-   can have drifted). File present but the `**Engine Version:**` field missing →
-   treat as `unknown` (a registry exists without the snapshot).
+2. Read `snapshot_engine` from the `engineVersion` key of `.magicspec/workspace.json`, the
+   registry of workspaces. With no such key, and only while a global registry
+   `.magicspec/INDEX.md` exists, read the `**Engine Version:**` field there. No snapshot in
+   either place and no global registry → treat as `fresh` (no analysis has recorded one, so
+   nothing can have drifted). A global registry whose `**Engine Version:**` field is
+   missing → treat as `unknown`.
 3. If `local_engine == snapshot_engine`, or the result is `fresh` → proceed silently;
-   Auto-Init creates `.magicspec/INDEX.md` with a correctly-seeded snapshot on its own.
+   the first `/magicspec analyze` records the snapshot.
 4. On mismatch, or `unknown`, narrate **one informational line** and **proceed** —
    never a `[y/n]` prompt or option menu. The line is a drift-revalidation offer under DA-8/DA-9
    (one recommended path, no menu), as `/magicspec status` shows it (SC-4):
@@ -45,13 +47,10 @@ releases routinely carry behavior-affecting changes.
 5. **Proceed** with the originally requested workflow and its original arguments. Do **not**
    block, and do **not** auto-divert into `/magicspec analyze` — the user runs it when ready.
 
-6. **Snapshot contract**: the `**Engine Version:**` field updates **only** when
+6. **Snapshot contract**: the `engineVersion` key updates **only** when
    `/magicspec analyze` runs (the sole writer; manual edits must not touch it) — except in this
-   engine's own dev-repo, where `update-engine-meta` also patches it on every C14 bump (the
-   developer-repository predicate `generate-checksums`/`sync-engine-snapshot` already use).
-   Consumer projects lack that predicate, so the sole-writer contract holds for them as written.
-   Until a writer runs, the drift line re-narrates each session — a standing recommendation by
-   design, not a prompt.
+   engine's own dev-repo, where `update-engine-meta` also patches it on every C14 bump.
+   Until a writer runs, the drift line re-narrates each session — by design, not a prompt.
 
 ### Exemptions
 
@@ -73,7 +72,7 @@ The Specification Knowledge Graph is managed by `/magicspec graph`.
   `node scripts/executor.js build-spec-graph`. Read its god nodes, communities,
   coverage stats. For structured traversal add `--json --out`: it writes
   `.magicspec/graph/query.json` and prints one line, and you read only the part you
-  need. Plain `--json` prints the whole graph (tens of thousands of tokens).
+  need. Plain `--json` prints the whole graph.
 - If `.magicspec/graph/wiki/index.md` exists, navigate it instead of raw spec files for
   structure. The graph and the wiki hold no specification text: a question that
   names a mechanic ("what covers Z", "where is P defined") is answered by searching
@@ -90,9 +89,9 @@ The Specification Knowledge Graph is managed by `/magicspec graph`.
 
 ## 3. Finalization Protocol (Post-Workflow)
 
-After `/magicspec spec`, `/magicspec plan`, `/magicspec task`, `/magicspec run`, `/magicspec fix`, `/magicspec simulate` or `/magicspec rule` complete their
+After `/magicspec spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs` complete their
 main steps and **before** their Completion Checklist, run
-`node scripts/executor.js finalize --workflow=<spec|plan|task|run|rule|fix|simulate> --workspace={active-workspace}`
+`node scripts/executor.js finalize --workflow=<spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs> --workspace={active-workspace}`
 and display its entire stdout **verbatim** in a fenced block. Skip it for `/magicspec analyze`,
 `/magicspec graph`, `/magicspec help`, `/magicspec migrate`, `/magicspec sync` and `/magicspec-dev:*`. A non-zero exit is a
 WARNING, never a block.
@@ -116,8 +115,10 @@ or `/magicspec spec` after a run. Triggers, the chain and exemptions:
 
 The SDD is scaffolding, never a component of the product. Never write a reference to it into a product
 file (task IDs, phase designators, `PLAN.md`/`TASKS.md`/`INDEX.md`/`RULES.md`, spec file names, any
-`.magicspec/` path), and never wire the engine into the product's build, CI or packaging. The exact
-classes, exemptions and enforcement points:
+`.magicspec/` path), and never wire the engine into the product's build, CI or packaging. One
+exception: a product whose subject is itself a specification-driven process may name that process's
+commands and concepts in its pages as features, never the project's own records. Classes, exemptions
+and enforcement:
 [references/rules/containment.md](references/rules/containment.md) — **read it before writing or editing any product file.**
 
 ## 7. Autonomous Decision Protocol (C27 Session Posture)
@@ -184,14 +185,14 @@ does not revert to host-assistant defaults at workflow boundaries.
 
 Before finishing any task that involved magicspec workflows, verify §1–§10 were honored.
 
-- [ ] **§1 Upgrade Detection** — compared `.version` to `**Engine Version:**`
-      in `.magicspec/INDEX.md` before any `/magicspec <command>` (except the §1 exemptions); on
+- [ ] **§1 Upgrade Detection** — compared `.version` to the `engineVersion` key
+      of `.magicspec/workspace.json` before any `/magicspec <command>` (except the §1 exemptions); on
       mismatch (or `unknown` snapshot) narrated exactly one informational drift line
       and proceeded — never prompted `[y/n]`, never auto-diverted into `/magicspec analyze`.
 - [ ] **§2 Spec Graph** — ran `build-spec-graph` before architectural questions;
       navigated `.magicspec/graph/wiki/index.md` (if present) instead of raw spec files;
       ran `export-wiki` after any `.magicspec/` change this session.
-- [ ] **§3 Finalization** — after `/magicspec spec|plan|task|run|rule|fix|simulate`, ran
+- [ ] **§3 Finalization** — after `/magicspec spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs`, ran
       `node scripts/executor.js finalize --workflow=<...> --workspace={active-workspace}` and displayed its stdout **verbatim**.
 - [ ] **§4 Phase Archival** — for `/magicspec run`, confirmed `finalize` archived every
       phase with `status: Done` and no remaining `- [ ]`, and `TASKS.md` link
@@ -233,7 +234,7 @@ finding with `record-diagnostic` and as a `feedback note`. Template, recording a
 A new or cleared session, or one continuing after a compaction, starts with no memory of the
 work in flight. The engine records that work at events it can observe — a task marked
 `In Progress`, dead ends written to `Attempts`, the `STATE.md` update every finalize makes —
-so a cold context recovers it automatically, with nothing for the user to type.
+so a cold context recovers it automatically.
 
 ### Procedure
 

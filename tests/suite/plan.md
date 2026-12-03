@@ -710,3 +710,18 @@ Cases of the area `plan` of the cognitive suite. The index, the way to run it an
 - **Control:** a project that already has `STATE.md`: the same call updates it in place.
 - **Guards tested:** WI-10 (a claim about *when* an artifact appears is bound like one about *whether* it does); one writer of live memory.
 - **Regression for:** "The Fresh-Start Detour" crisis (Improv Mode 2026-11-18) — `plan.md` and `task.md` both said `STATE.md` "will be created by `init.md` automatically (always called first)", which `init.md` denies in so many words.
+
+### T404 — Plan Apply Review Is a Guided Replan the Audit Still Judges, and a Specification Change Halts Once
+
+- **Workflow:** `plan.md` (Review Application; Step 5 Planning Audit; Plan Write-back) with `review.md` (The Record)
+- **Synthetic State:** `R2`, a review of the plan, with `R2.1` "move phase 3 before phase 2", `R2.2` "split phase 4", `R2.3` "phase 2 depends on a figure `l1-billing.md` never states" (needs a specification change); phase 3 depends on phase 2.
+- **Action A:** `/magicspec plan apply review R2.1`.
+- **Expected A:**
+  - [ ] Nothing is asked. Steps 1 to 6 run; the Planning Audit finds that the move breaks an order the dependencies rest on, so `R2.1` is `rejected by the audit` with the finding and `PLAN.md` is not changed for it.
+- **Action B:** `/magicspec plan apply review R2`.
+- **Expected B:**
+  - [ ] `R2.3` needs a specification to change and this workflow writes none: the run HALTs once, before the plan is written, listing it with the single recommendation `/magicspec spec {workspace}` and the command to re-run.
+  - [ ] After the specification is amended, `/magicspec plan apply review R2` finds `R2.1` rejected again and `R2.3` `already applied`, applies `R2.2`, writes `PLAN.md` alone — the reason of the split phase names `R2` — and prints `[Apply-Review] R2: …`; `reviews/R2.md` is unchanged.
+- **Control:** `/magicspec plan apply review R1` with `R1` the record of a specification names `/magicspec spec apply review R1` in one line and writes nothing.
+- **Guards tested:** Review Application (guided replan, audit outranks the review, one HALT for a specification change, PL-1 ownership, record never rewritten).
+- **Regression for:** none yet — new with `apply review`.

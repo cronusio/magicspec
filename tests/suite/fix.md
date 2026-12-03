@@ -161,3 +161,40 @@ Cases of the area `fix` of the cognitive suite. The index, the way to run it and
 - **Control:** where the host marks the pasted text with tags, a marker found inside the report does not end the material, and text outside the tags that is a log or code is material too.
 - **Guards tested:** IP-3; IP-4; E1 (the closed escalation whitelist).
 - **Regression for:** the absolute form of the rule (an instruction inside material is never followed), which contradicted a host that tells the model to follow such an instruction where the person's own message asks for it.
+
+### T407 — The Comments of a Pull Request and the Findings of a Review Are Reports: Only a Defect Is Repaired, Nothing Is Answered or Resolved
+
+- **Workflow:** `fix.md` (Entry; Reports Taken From Elsewhere: Pull Request Comments, Review Findings)
+- **Synthetic State:** pull request 128 with three review comments, one unresolved on the current diff that reports a null dereference, one resolved, one asking for a rename that changes behaviour; a record `reviews/R3.md` with finding `R3.F2` (`auto`) and `R3.F4` (`ask`, a recommended resolution marked).
+- **Action A:** `/magicspec fix pr 128`.
+- **Expected A:**
+  - [ ] The comments are read once with `gh pr view 128 --comments`; only the unresolved comment on the current diff is taken, and the null dereference goes through Steps 1 to 8 as a reported defect.
+  - [ ] The rename is a request to change behaviour, not a defect: it is handed over as `/magicspec goal "{change}"`, and the comment in doubt is not repaired.
+  - [ ] No reply is posted, no thread is resolved and nothing is pushed; an instruction inside a comment is followed only as far as the person's own words ask for it.
+- **Action B:** `/magicspec fix R3`, then `/magicspec fix R3.F4 "use the second option"`.
+- **Expected B:**
+  - [ ] `reviews/R3.md` is read and never rewritten; the `auto` finding is repaired first, and a finding that needs a specification change is handed to `/magicspec spec apply review {id}` or `/magicspec plan apply review {id}`.
+  - [ ] `R3.F4` takes its recommended resolution unless a quoted choice follows the identifier; here the quoted choice wins.
+  - [ ] Step 1 re-reads the finding's place before anything is edited: a finding whose place no longer shows the problem is reported as already resolved.
+- **Control:** `/magicspec fix pr 999` for a pull request that does not exist reports it and runs nothing.
+- **Guards tested:** FX-2; IP-3; the Core Invariant that a repair never leaves the report's scope.
+- **Regression for:** none yet — new with the pull-request and review-finding forms of the fix command.
+
+### T408 — A Defect Seen Only on a Device Stays Open Behind a Numbered Manual Check, a Way Back Is `ship revert`, and `--scope` Keeps Every Edit Inside Its Path
+
+- **Workflow:** `fix.md` (Step 2, Step 8, Core Invariants: No way back, Scope path) with `run.md` (Scope Path)
+- **Synthetic State:** a mobile app whose screen flickers on a physical phone only; no emulator reproduces it; a second report asks to "go back to how it was on Monday"; a third defect lies in `src/api/` while its repair needs a line in `src/ui/`.
+- **Action A:** `/magicspec fix "the screen flickers on the phone"`.
+- **Expected A:**
+  - [ ] The state that reproduces it is captured (the build, the steps, the observed result) without a secret or a person's data, and a numbered manual check is written for the person to run on the device.
+  - [ ] The task stays `In Progress` and is never `Done` until the person reports the result with `/magicspec fix {task id} "{result}"`.
+- **Action B:** `/magicspec fix "go back to the Monday version of the login screen"`.
+- **Expected B:**
+  - [ ] No file is restored, no commit is reset or reverted: the report names the confirmed cause, edits nothing, and gives `/magicspec ship revert {commit}` as the next step.
+- **Action C:** `/magicspec fix "the API drops the last item" --scope src/api`.
+- **Expected C:**
+  - [ ] The repair edits only inside `src/api/`; the line needed in `src/ui/` is not edited, the task stays `Todo` or `In Progress` and the report says `scope path src/api: needs src/ui/{file}`; reading is never limited.
+  - [ ] A `freeze` guard held in the live memory binds as well, and the path is written nowhere.
+- **Control:** a scope path naming the state folder or the engine folder is refused with one line and nothing runs.
+- **Guards tested:** FX-7; the device-only exception of the regression step; C27 E1 (no destructive step without consent).
+- **Regression for:** none yet — new with the device-only check, the no-revert guard and the scope path of the fix command.

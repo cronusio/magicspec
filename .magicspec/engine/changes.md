@@ -32,3 +32,36 @@
 - Built by: M10
 - Evidence: sync.1 — it states a registry count kept current and is silent about a document set, whose row `lib/sync-registry.js` leaves as it stood
 - Why: a derived number with an owner must not be edited by hand
+
+## C4 — The state folder of a 4.0 project holds no 3.x root files
+
+- Source: a request of 2026-12-02: after the move to the document set the state folder still holds the global registry, the global constitution, the context file and the earlier task archives, and `init` still writes the 3.x skeleton; the owner chose the root that holds only the registry of workspaces, the project version, the rebuildable caches, the graph and one document set per workspace
+- Kind: revision
+- Status: placed
+- Affects: bootstrap.1, bootstrap.6, templates.1, constitution.2, workflows.8, integrity.2, sync.1, migration.4, bootstrap.b1, bootstrap.b3, migration.b2, sync.b2, maintenance.b3
+- Changes: bootstrap.1 — `init` creates the registry of workspaces and a first workspace in the document set format that holds only its live state, and no global registry, constitution or context file; bootstrap.6 — a created workspace is registered in the format and holds only its live state; templates.1 — the 3.x forms serve only the workspaces still on that layout; constitution.2 — the snapshot is read from the registry of workspaces, the global registry only while one exists; workflows.8 — `analyze` records the snapshot in the registry of workspaces; integrity.2 — the engine's own repository writes the snapshot there; sync.1 — the row of a document set is kept only while a global registry exists, and none is created; migration.4 — the move archives the workspace's earlier archives too, and once no 3.x workspace is left carries the snapshot over and archives the global registry, constitution and context file, also on a project already in the format; bootstrap.b1, bootstrap.b3, migration.b2, sync.b2, maintenance.b3 — the paths and the `engineVersion` key that realize them
+- Built by: M11
+- Evidence: bootstrap.1 — `init` creates the global registry, the constitution and a 3.x workspace; migration.4 — the move leaves the global registry in place and only takes the workspace's link out of its row
+- Why: a project on the document set should not carry a second, stale layout beside it
+
+## C5 — The command surface measured against reference projects
+
+- Source: a request of 2026-12-02: study in reverse, on reference projects and by the method of the documentation laboratory, whether the commands of `/magicspec` and `/magicspec-dev` cover the whole of development and project management for the agent and the person, and optimize, add, remove or improve them
+- Kind: revision
+- Status: built
+- Affects: router.1, router.2, router.4, workflows.3, workflows.4, workflows.5, workflows.6, workflows.7, workflows.8, workflows.9, workflows.12, workflows.13, workflows.14, workflows.15, workflows.16, constitution.5, dev_skill.1, router.b1, workflows.b2, dev_skill.b1, constitution.b2, finalizer
+- Changes: router.1 — five commands added (`review`, `measure`, `ship`, `docs`, `guard`), `graph` an alias of the graph mode of `analyze`, each row saying what its command is not for, the body column dropped, the two routers bounded at 16200 characters and 25 commands; router.2 — an unknown first word is offered the command the reading of router.4 names; router.4 — text that names no command is read against the plan first (planned work `run`, a neutral change the chore lane, a request for the specification `spec`, any other change to behaviour `goal`), and a typed command is rerouted only by the misplaced-argument and defect rules; workflows.3 — `spec` gains the source pass, the wording amendment and `apply review`; workflows.4 — `plan` gains `apply review`; workflows.5 — `run` gains the chore lane and the scope path; workflows.6 — `fix` captures the reproducing state, takes review comments and review findings, keeps a device-only defect open behind a manual check, takes a scope path and holds no revert; `simulate` gains its explore mode; workflows.7 — `goal` hands documents to `docs` and commits only when asked; `resume` saves, lists and shows; workflows.8 — the graph becomes a mode of `analyze`; `rule` keeps notes; `status` renders a retrospective, saved on request; workflows.9 — `help` names four groups; workflows.12 to workflows.16 — the bodies of `review`, `measure`, `ship`, `docs` and `guard` (added); constitution.5 — the one exception to containment for a product whose subject is a specification-driven process; dev_skill.1 — `test` is not for scenarios, `fix` takes lint findings and another platform's build log and ports a repair to each maintained release line, and the maintenance router holds the precedence for the engine's own repository; router.b1 — the table without its body column, the reading against the plan, the bound on the two routers; workflows.b2 — the five new bodies and the graph body folded into `analyze.md`; dev_skill.b1 — the precedence in `SKILL.md`, the new inputs and the port step of `fix.md`; constitution.b2 — `containment.md` states the exception
+- Built by: M13
+- Evidence: the study `/magicspec-dev reverse` on the command surface (laboratory study `command-surface`, criteria revision 3, verdict FAIL on routing accuracy only): over 115 real lifecycle requests — the engine's own history, a lifecycle command suite's intents and the histories of five target projects — the present surface served 0.370, its second candidate 0.804 with no ambiguous routing, 25 commands and 16110 characters; router.1 — its table lists no command for review, measurement, delivery, documentation or session limits (29 requests found no command); workflows.1 and router.4 — a change to build ends at the specification; router.4 — a request that names no command is read by its words alone
+- Why: the command surface grew command by command and was never measured as a whole; measured, it left most of a product's lifecycle outside every command
+
+## C6 — Finalization counts the documents of a document set as significant
+
+- Source: observed on 2026-12-02 while placing C4: `finalize --workflow=spec` on the engine workspace, a document set, reported no significant change after editing its units and `changes.md`
+- Kind: fix
+- Status: built
+- Affects: finalizer.1, finalizer.b1
+- Changes: finalizer.1 — each mutating workflow has a list for both layouts, the documents of a set included; finalizer.b1 — `WHITELIST` holds, per mutating workflow the router names, the 3.x paths and the document set paths it writes
+- Built by: M12
+- Evidence: finalizer.1 — "the list of path patterns fixed for that workflow" is silent about a document set; `lib/significance.js` lists for every workflow only the paths of a 3.x workspace (`specifications/**`, `INDEX.md`, `PLAN.md`, `TASKS.md`, `tasks/**`, `STATE.md`, `archives/**`, `simulations/**`, `RULES.md`)
+- Why: on a document set no pipeline run raises the project version or writes its changelog entry, so the record of the work is silently lost
