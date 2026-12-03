@@ -26,12 +26,13 @@ The subcommands `check-docs.js`, `pack.js`, `mark-built.js` and `check-log.js` u
 
 ### doc_set.b3 — Recording a milestone as built
 
-`mark-built.js M{n}` appends `- Done: M{n} — {outcome}` to `memory/state.md`, adds a `map:{key}` row per component it builds from the Creates of its tasks, records each unit's revision in the row's Provides, moves its changes from `placed` to `built` and removes their `Was` lines; it writes nothing on a second run.
+`mark-built.js M{n}` appends `- Done: M{n} — {outcome}` to `memory/state.md`, adds a `map:{key}` row per component it builds from the Creates of its tasks, records each unit's revision in the row's Provides, moves its changes from `placed` to `built` and removes their `Was` lines; it writes nothing on a second run. It removes the `- Open:` lines whose address is the milestone or one of its tasks.
 
 - Defines: —
 - Visibility: interface
 - Realizes: doc_set.7
-- Accept: `biome check skills/magicspec/scripts/mark-built.js` reports nothing
+- Accept: `biome check skills/magicspec/scripts/mark-built.js` reports nothing; the harness module of the document set passes with the case of an Open line
+- Rev: 2 — C7
 
 ### doc_set.b4 — The status order of changes
 

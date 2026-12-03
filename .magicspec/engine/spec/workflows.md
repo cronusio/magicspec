@@ -29,17 +29,17 @@ Every body that acts on a workspace chooses it through `resolve-workspace` befor
 
 ### workflows.4 — Planning and decomposing
 
-`plan` owns the phases, their order and the backlog, is the replanning command, and writes the accepted recommendations of a plan review (`apply review {id}`); `task` turns the active phase into atomic tasks with tracks and observations; a stale or missing plan sends `task` back to `plan`.
+`plan` owns the phases, their order and the backlog, is the replanning command, and writes the accepted recommendations of a plan review (`apply review {id}`); `task` turns the active phase into atomic tasks with tracks and observations; a stale or missing plan sends `task` back to `plan`. On a document set, a replan that extends or revises a milestone not done whose tasks are written records for it an `- Open:` line ending with `/magicspec task`, and `task` writes the tasks that milestone then lacks into its task file.
 
-- Accept: the task body names `/magicspec plan` as the next step when the plan is missing or stale, and the plan body names `apply review`
-- Rev: 2 — C5
+- Accept: the task body names `/magicspec plan` as the next step when the plan is missing or stale, and the plan body names `apply review`; the plan body's section for the document set names the Open line of a revised milestone, and the task body's selects that milestone
+- Rev: 3 — C7
 
 ### workflows.5 — Running
 
-`run` executes the tasks of the active phase, in parallel tracks when they are independent, applies the review roles at their gates, records a task's start and its dead ends so a session can resume, and after a drift from the plan leaves exactly one visible next step. Its chore lane carries a change that alters no specified behaviour — a test for behaviour that exists, tooling, environment, a licence, a dependency bump, housekeeping, a cleanup that keeps behaviour — as one recorded task with its check and no specification or plan, and sends a change that alters specified behaviour to `goal`; a scope path keeps its edits inside that path.
+`run` executes the tasks of the active phase, in parallel tracks when they are independent, applies the review roles at their gates, records a task's start and its dead ends so a session can resume, and after a drift from the plan leaves exactly one visible next step. Its chore lane carries a change that alters no specified behaviour — a test for behaviour that exists, tooling, environment, a licence, a dependency bump, housekeeping, a cleanup that keeps behaviour — as one recorded task with its check and no specification or plan, and sends a change that alters specified behaviour to `goal`; a scope path keeps its edits inside that path. On a document set, a task that cannot be done and a milestone whose observation does not hold are each an `- Open:` line that ends with the one command resolving it.
 
-- Accept: the body records the task start before the first edit and names one next step after a drift; the chore lane names its test against the specifications and its handover to `goal`
-- Rev: 2 — C5
+- Accept: the body records the task start before the first edit and names one next step after a drift; the chore lane names its test against the specifications and its handover to `goal`; the run body's section for the document set states that an Open line ends with the command that resolves it
+- Rev: 3 — C7
 
 ### workflows.6 — Repair and verification
 
@@ -65,10 +65,10 @@ Every body that acts on a workspace chooses it through `resolve-workspace` befor
 
 ### workflows.9 — Maintenance commands
 
-`migrate` shows its plan, asks one consent question and only then applies; `sync` brings derived state up to date and finalizes nothing; `help` lists the commands in their groups — pipeline, quality, delivery, project — explains one and offers to run one.
+`migrate` shows its plan, asks one consent question and only then applies; `sync` brings derived state up to date and finalizes nothing; `help` lists the commands in their groups — pipeline, quality, delivery, project — explains one and offers to run one. After its apply, `migrate` replaces the command of an `- Open:` line that names it with `/magicspec run`, since it runs no finalization, and a milestone it cannot record as built is an Open line that ends with the command resolving it.
 
-- Accept: the migrate body asks at most one consent question and only for a plan that removes or renames; the help body names the four groups
-- Rev: 2 — C5
+- Accept: the migrate body asks at most one consent question and only for a plan that removes or renames; the help body names the four groups; the migrate body's apply step names the Open line it answers
+- Rev: 3 — C7
 
 ### workflows.10 — Finalization and decisions inside a body
 

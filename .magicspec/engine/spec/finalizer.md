@@ -29,15 +29,17 @@ A significant run raises the patch number of the project version — the file at
 
 ### finalizer.4 — The live memory is updated, never clobbered
 
-Finalization updates the workspace's live memory: the progress counters are recomputed and merged into the progress block without removing narrative, decisions and constraints are appended, each logical entry keeps its wrapped continuation lines, the sections it writes are found or created in place, and the file is pruned to its line cap by whole entries. On a document set it recomputes the `Next` line of the live state instead.
+Finalization updates the workspace's live memory: the progress counters are recomputed and merged into the progress block without removing narrative, decisions and constraints are appended, each logical entry keeps its wrapped continuation lines, the sections it writes are found or created in place, and the file is pruned to its line cap by whole entries. On a document set it recomputes the `Next` line of the live state instead. An `- Open:` line on a milestone or task not done ends with the one command that resolves it; finalization of that command answers the line, whose command it replaces by the stage that follows — `plan` after `spec`, `task` after `plan`, `run` after any other — keeping the rest of the line.
 
-- Accept: a live memory whose progress block holds a narrative line keeps it after an update that changes the counters, and a wrapped decision keeps its continuation lines through a prune
+- Accept: a live memory whose progress block holds a narrative line keeps it after an update that changes the counters, and a wrapped decision keeps its continuation lines through a prune; on a set whose live state holds `- Open: M1 — {blocker}; /magicspec plan docs`, finalization of `plan` leaves that line ending with `/magicspec task docs`
+- Rev: 2 — C7
 
 ### finalizer.5 — The next step is computed
 
-The next step is computed from the workflow that ran and the state of the plan — the first actionable task of the active phase, a phase that is blocked, a plan that is complete, a pending backlog item, a registry ahead of the plan — and printed as one handoff line naming one command.
+The next step is computed from the workflow that ran and the state of the plan — the first actionable task of the active phase, a phase that is blocked, a plan that is complete, a pending backlog item, a registry ahead of the plan — and printed as one handoff line naming one command. On a document set an `- Open:` line on a milestone or task not done that ends with a command makes that command the step, after a ready task of another address and ahead of the observation of that milestone, so the step never repeats an observation recorded as not holding; a task with such a line is not ready, and a line that names no command, such as a wait for consent, leaves the step as it is.
 
-- Accept: after a `task` run whose active phase has an open task the next step names `/magicspec run`; with every phase done and nothing pending it names the completion step
+- Accept: after a `task` run whose active phase has an open task the next step names `/magicspec run`; with every phase done and nothing pending it names the completion step; on a set whose tasks are all done and whose live state holds `- Open: M1 — {blocker}; /magicspec migrate --to 4 docs`, the step names that command and not the observation of M1
+- Rev: 2 — C7
 
 ### finalizer.6 — Finished phases are archived
 

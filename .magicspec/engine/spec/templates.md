@@ -14,7 +14,6 @@ The engine ships one form each for the registry of workspaces, the global and th
 
 - Accept: initializing a fresh project produces the registry of workspaces from its form with no placeholder left and instantiates no form of the global registry, the constitution or a workspace registry
 - Rev: 2 — C4
-- Was (rev 1): Accept: initializing a fresh project produces the registry of workspaces, the global registry and the constitution from their forms with no placeholder left
 
 ### templates.2 — The thirteen forms of the document set
 

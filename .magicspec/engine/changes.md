@@ -65,3 +65,14 @@
 - Built by: M12
 - Evidence: finalizer.1 — "the list of path patterns fixed for that workflow" is silent about a document set; `lib/significance.js` lists for every workflow only the paths of a 3.x workspace (`specifications/**`, `INDEX.md`, `PLAN.md`, `TASKS.md`, `tasks/**`, `STATE.md`, `archives/**`, `simulations/**`, `RULES.md`)
 - Why: on a document set no pipeline run raises the project version or writes its changelog entry, so the record of the work is silently lost
+
+## C7 — The next step of a document set follows its Open lines
+
+- Source: a defect seen on 2026-12-03 while building M11: after `/magicspec plan engine` extended the open milestone M11 and after `/magicspec run engine` recorded `- Open: M11 — …; /magicspec migrate --to 4 engine`, finalization named `/magicspec run engine to observe M11 and record it built` both times, a step that repeats an observation recorded as not holding
+- Kind: fix
+- Status: built
+- Affects: finalizer.4, finalizer.5, finalizer.b4, workflows.4, workflows.5, workflows.9, doc_set.7, doc_set.b3, templates
+- Changes: finalizer.4 — finalization of the command an Open line names replaces that command by the stage that follows; finalizer.5 — on a set an Open line that ends with a command makes that command the step, after a ready task of another address and ahead of the observation, a task with such a line is not ready, and a line naming no command leaves the step as it is; finalizer.b4 — `nextStep` of `lib/doc-set-state.js` reads the Open lines and `finalize.js` rewrites the answered one; workflows.4 — a replan that extends or revises a milestone not done whose tasks are written records an Open line naming `task`, and `task` writes the tasks it lacks; workflows.5 — a task that cannot be done and an observation that does not hold are Open lines ending with the command that resolves them; workflows.9 — `migrate` answers an Open line naming it after its apply, and its Open line of a milestone it cannot record ends with the resolving command; doc_set.7, doc_set.b3 — recording a milestone as built removes its Open lines and those of its tasks; templates — the form of the live state shows an Open line with its address and its command
+- Built by: M14
+- Evidence: finalizer.5 — "a phase that is blocked" is stated for the phases of a 3.x plan, and no unit says what an `- Open:` line of a set does to the next step; reproduction: `nextStep` of `lib/doc-set-state.js`, given a set with one milestone `M1` whose one task is done and the live state `- Done: M1.T1 — ok` and `- Open: M1 — {blocker}; /magicspec migrate --to 4 docs`, returns `Run /magicspec run docs to observe M1 and record it built`; on this repository `finalize --workflow=run --workspace=engine` printed the same for M11
+- Why: a step that repeats a failed observation sends the person around a loop while the line that names the way out is ignored

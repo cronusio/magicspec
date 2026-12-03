@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadDocSet, locateSet, notSetLine, revisionOf } = require('./check-docs');
 const { fileNamesIn } = require('./lib/created-files');
+const { openLines } = require('./lib/doc-set-state');
 const { runMain } = require('./utils');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -16,7 +17,8 @@ const { runMain } = require('./utils');
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Records that a milestone is built, as the concept's memory and changes say (§5.7, §5.8 step 3):
-// `memory/state.md` gains its Done line, `memory/map.md` gains a row for each component it builds
+// `memory/state.md` gains its Done line and loses the Open lines of the milestone and of its tasks,
+// `memory/map.md` gains a row for each component it builds
 // that has none and the current revision of every unit of the components it closes, extends or
 // revises, every change it builds goes from `placed` to `built`, and a unit now built at its
 // revision loses its `Was` lines. A second run on the same milestone writes nothing.
@@ -50,6 +52,27 @@ function withDoneLine(text, milestone, outcome) {
     const at = after(/^- Done: /) ?? after(/^- Now: /) ?? lines.length - 1;
     lines.splice(at + 1, 0, `- Done: ${milestone} — ${outcome}`);
     return lines.join('\n');
+}
+
+/**
+ * Removes the Open lines of the milestone and of its tasks: a milestone recorded as built has
+ * nothing left open.
+ *
+ * @param {string} text - `memory/state.md`.
+ * @param {string} milestone
+ * @returns {string} The new text, or the same text when no such line is there.
+ */
+function withoutOpenLines(text, milestone) {
+    const answered = new Set(
+        openLines(text)
+            .filter((o) => o.address === milestone || o.address.startsWith(`${milestone}.`))
+            .map((o) => o.text),
+    );
+    if (answered.size === 0) return text;
+    return text
+        .split('\n')
+        .filter((l) => !answered.has(l.trimEnd()))
+        .join('\n');
 }
 
 /**
@@ -279,7 +302,11 @@ function markBuilt(dir, milestone) {
     fs.mkdirSync(path.dirname(statePath), {
         recursive: true,
     });
-    writeIfChanged(statePath, state, withDoneLine(state, milestone, m.worksAfter ?? 'built'));
+    writeIfChanged(
+        statePath,
+        state,
+        withoutOpenLines(withDoneLine(state, milestone, m.worksAfter ?? 'built'), milestone),
+    );
 
     const changesPath = path.join(dir, 'changes.md');
     let changes = 0;

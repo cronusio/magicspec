@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync, execFileSync } = require('child_process');
 const { createTempWorkspace, cleanup, generateChecksums, copyTemplates } = require('./lib/base');
-const { simPutter } = require('./lib/sim');
+const { simPutter, makeSimConsumer, simExec } = require('./lib/sim');
 
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
@@ -92,6 +92,49 @@ module.exports = () => {
             assert.ok(!fs.existsSync(path.join(tempDir, wsPath, 'specifications')));
         } finally {
             cleanup(tempDir);
+        }
+    });
+
+    test('the pre-flight of a project fresh from init requires no global registry or constitution and passes (bootstrap.1, C4)', () => {
+        const dir = makeSimConsumer();
+        try {
+            assert.strictEqual(
+                simExec(dir, [
+                    'init',
+                    '--host=claude',
+                ]).status,
+                0,
+            );
+            const json = simExec(dir, [
+                'check-prerequisites',
+                '--json',
+                '--workspace=main',
+            ]);
+            assert.strictEqual(json.status, 0, json.stderr);
+            const out = JSON.parse(json.stdout);
+            assert.deepStrictEqual(
+                out.missing_required,
+                [],
+                'nothing of the 3.x layout is required',
+            );
+            assert.strictEqual(out.ok, true);
+            assert.deepStrictEqual(
+                out.warnings.map(
+                    (/** @type {{type: string, message: string}} */ w) => `${w.type} ${w.message}`,
+                ),
+                [
+                    'DOC_SET product.md: missing',
+                ],
+                'the only warning is the first document the set still lacks',
+            );
+            const text = simExec(dir, [
+                'check-prerequisites',
+                '--workspace=main',
+            ]);
+            assert.strictEqual(text.status, 0, `${text.stdout}${text.stderr}`);
+            assert.match(text.stdout, /^Pre-flight: ok/);
+        } finally {
+            cleanup(dir);
         }
     });
 

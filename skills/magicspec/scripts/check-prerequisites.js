@@ -229,7 +229,7 @@ const tasksPath = path.join(designDir, 'TASKS.md');
 const indexExists = fs.existsSync(indexPath);
 // A 4.0 workspace has no 3.x plan, ledger or constitution of its own, and a case-insensitive
 // file system answers those names with the set's `plan.md` and `rules.md`: they are not looked
-// for in its folder, and its constitution is the global one.
+// for in its folder; a global constitution is read while one exists and is never required of it.
 const inSet = isDocSetWorkspace(designDir);
 let rulesPath = path.join(inSet ? STATE_DIR_NAME : designDir, 'RULES.md');
 let rulesExists = fs.existsSync(rulesPath);
@@ -754,9 +754,10 @@ checkConfigDrift();
 // 4.0 DOCUMENT SET (the checker in place of the registry)
 // ═══════════════════════════════════════════════════════════════════════════
 
-// A workspace in the 4.0 format has no registry, plan or ledger to read: the findings that
-// compare them (and the artifacts they require) do not apply, and the checker's findings take
-// their place, one DOC_SET warning each.
+// A workspace in the 4.0 format has no registry, constitution, plan or ledger to require: its
+// rules are the set's own `rules.md`, which the checker reads. The findings that compare those
+// files (and the artifacts they require) do not apply, and the checker's findings take their
+// place, one DOC_SET warning each.
 const REGISTRY_FINDINGS = new Set([
     'SPEC_STATUS',
     'ORPHANED_SPEC',
@@ -781,7 +782,8 @@ try {
             findings: result.findings.length,
         };
         for (let i = missing.length - 1; i >= 0; i--) {
-            if (/^(INDEX|PLAN|TASKS)\.md$|^Stable specs/.test(missing[i])) missing.splice(i, 1);
+            if (/^(INDEX|RULES|PLAN|TASKS)\.md$|^Stable specs/.test(missing[i]))
+                missing.splice(i, 1);
         }
         for (let i = warnings.length - 1; i >= 0; i--) {
             if (REGISTRY_FINDINGS.has(warnings[i].type)) warnings.splice(i, 1);

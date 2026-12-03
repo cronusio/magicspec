@@ -1114,6 +1114,38 @@ module.exports = () => {
         }
     });
 
+    test('document set: mark-built removes the Open lines of the milestone and of its tasks, keeps those of another, and a second run writes nothing (C7)', () => {
+        const dir = makeSetProject('good');
+        try {
+            writeIn(
+                dir,
+                '.magicspec/docs/memory/state.md',
+                '# State\n\n- Done: M1 — shared types compile\n- Done: M2.T1 — greet prints\n- Open: M2 — the move is not applied; /magicspec migrate --to 4 docs\n- Open: M2.T1 — the wording is unclear\n- Open: M3 — waits for consent\n- Next: none\n',
+            );
+            const r = simExec(dir, [
+                'mark-built',
+                'M2',
+            ]);
+            assert.strictEqual(r.status, 0, r.stderr);
+            const state = readDocs(dir, 'memory/state.md');
+            assert.match(state, /^- Done: M2 — the greeting prints$/m);
+            assert.doesNotMatch(state, /^- Open: M2\b/m, 'the Open lines of M2 and M2.T1 are gone');
+            assert.match(
+                state,
+                /^- Open: M3 — waits for consent$/m,
+                'another milestone keeps its line',
+            );
+            const before = treeHashes(dir);
+            simExec(dir, [
+                'mark-built',
+                'M2',
+            ]);
+            assert.ok(sameTree(before, treeHashes(dir)), 'a second run changed the set');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('document set: the map row of mark-built names files, never the task an extends marker names', () => {
         const dir = makeSetProject('good');
         try {
@@ -1203,7 +1235,7 @@ module.exports = () => {
         ]) {
             const dir = makeSetProject(fixture);
             try {
-                writeIn(dir, '.magicspec/RULES.md', '# Constitution\n');
+                // No global constitution is written: a set is not required to have one (C4).
                 // A registry left beside the set is not read: its Draft row would be a SPEC_STATUS finding.
                 writeIn(
                     dir,
@@ -1271,12 +1303,15 @@ module.exports = () => {
                     ]).stdout,
                 );
             const without = preflight();
+            assert.strictEqual(
+                without.artifacts['RULES.md'].exists,
+                false,
+                "the set's rules are not the constitution",
+            );
             assert.deepStrictEqual(
                 without.missing_required,
-                [
-                    'RULES.md',
-                ],
-                "the set's rules are not the constitution",
+                [],
+                'and a set is not required to have one (C4)',
             );
             assert.strictEqual(
                 without.artifacts['PLAN.md'].exists,

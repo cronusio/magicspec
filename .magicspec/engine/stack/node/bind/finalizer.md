@@ -36,12 +36,13 @@ On a significant run `finalize.js` raises the patch of the project version file 
 
 ### finalizer.b4 — The next step and the report
 
-`finalize.js --workflow=<name>` runs significance, version and changelog, the live memory and, after `run`, archival, then prints its outcome, the diagnostics digest, the pending feedback notes and last the line `Next: /magicspec {command} {argument} — {demand} reasoning` (`handoffLine`), the step computed by `computeNextAction` from the workflow and the plan state (`classifyPlanState`); it clears the record of the command in flight. Exit non-zero is a warning to its caller.
+`finalize.js --workflow=<name>` runs significance, version and changelog, the live memory and, after `run`, archival, then prints its outcome, the diagnostics digest, the pending feedback notes and last the line `Next: /magicspec {command} {argument} — {demand} reasoning` (`handoffLine`), the step computed by `computeNextAction` from the workflow and the plan state (`classifyPlanState`); it clears the record of the command in flight. Exit non-zero is a warning to its caller. On a document set the step is computed by `nextStep` of `lib/doc-set-state.js`, which reads the `Open` lines of `memory/state.md`, and `finalize.js` replaces the command of the Open line the finalized workflow answered.
 
 - Defines: computeNextAction, classifyPlanState, handoffLine
 - Visibility: interface
 - Realizes: finalizer.5, finalizer.7
-- Accept: `biome check skills/magicspec/scripts/finalize.js` reports nothing
+- Accept: `biome check skills/magicspec/scripts/finalize.js` reports nothing; the harness module of the finalizer passes with the cases of an Open line
+- Rev: 2 — C7
 
 ### finalizer.b5 — Phase archival
 

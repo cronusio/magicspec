@@ -39,6 +39,9 @@ const {
     isDocSetWorkspace,
     doneAddresses,
     nextReadyTask,
+    openLines,
+    heldAddresses,
+    answerOpenLines,
     nextStep,
     withNextLine,
 } = require('./lib/doc-set-state');
@@ -1021,12 +1024,16 @@ function updateDocSetState(opts, workspace, wsDir) {
         const text = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '# State\n';
         const { loadDocSet } = require('./check-docs');
         const set = loadDocSet(wsDir);
-        const done = doneAddresses(text);
-        const next = nextReadyTask(set.tasks, done);
+        // An Open line that names this workflow is answered by it and moves on to the next stage.
+        const answered = answerOpenLines(text, opts.workflow, workspace);
+        const done = doneAddresses(answered);
+        const lines = openLines(answered);
+        const next = nextReadyTask(set.tasks, done, heldAddresses(lines, done));
         const nextAction = nextStep(set, done, {
             next,
             hasStack: fs.existsSync(path.join(wsDir, 'stack')),
             workspace,
+            lines,
         });
         if (opts.dryRun) {
             console.log(`[state] (dry-run) Would set ${stateFile}: Next=${next ?? 'none'}.`);
@@ -1037,7 +1044,7 @@ function updateDocSetState(opts, workspace, wsDir) {
                 stateFile,
             };
         }
-        const after = withNextLine(text, next);
+        const after = withNextLine(answered, next);
         fs.mkdirSync(path.dirname(statePath), {
             recursive: true,
         });
@@ -1315,10 +1322,11 @@ function appendArchivedPhases(lines, archivedPhases) {
 /**
  * The handoff line a stage ends with: `Next: /magicspec {command} {argument} — {demand} reasoning`.
  * The command and its argument are the ones the `Next Action` records — the command is the first
- * `/magicspec <command>` of that text, the argument its workspace and a quoted directive, when it
- * names them — and the demand is read from the router's command table through the engine's one
- * parser, so the table is not copied here. An alias reads as its command. A `Next Action` that
- * names no command, or one the router does not list, gets no line.
+ * `/magicspec <command>` of that text, the argument its flags (`--to 4`, as an Open line names
+ * them), its workspace and a quoted directive, when it names them — and the demand is read from
+ * the router's command table through the engine's one parser, so the table is not copied here.
+ * An alias reads as its command. A `Next Action` that names no command, or one the router does
+ * not list, gets no line.
  *
  * @param {string} nextAction - The `Next Action` this invocation persisted.
  * @param {string} workspace - The workspace the workflow ran for.
@@ -1326,7 +1334,7 @@ function appendArchivedPhases(lines, archivedPhases) {
  */
 function handoffLine(nextAction, workspace) {
     const hit =
-        /\/magicspec ([a-z][a-z-]*)(?: ([A-Za-z0-9][A-Za-z0-9._-]*))?(?: (\x22[^\x22]*\x22))?/.exec(
+        /\/magicspec ([a-z][a-z-]*)((?: --[a-z][a-z-]*(?: [A-Za-z0-9][A-Za-z0-9._/-]*)?)*)(?: ([A-Za-z0-9][A-Za-z0-9._-]*))?(?: (\x22[^\x22]*\x22))?/.exec(
             stepOf(nextAction),
         );
     if (!hit) return null;
@@ -1339,8 +1347,9 @@ function handoffLine(nextAction, workspace) {
     const row = commands.find((c) => c.name === hit[1] || c.aliases.includes(hit[1]));
     if (!row) return null;
     // The second token is an argument only when it is the workspace; otherwise it is prose ("to plan").
-    const named = hit[2] === workspace;
-    const argument = (named ? ` ${workspace}` : '') + (named && hit[3] ? ` ${hit[3]}` : '');
+    const named = hit[3] === workspace;
+    const argument =
+        hit[2] + (named ? ` ${workspace}` : '') + (named && hit[4] ? ` ${hit[4]}` : '');
     return `Next: /magicspec ${row.name}${argument} — ${row.demand} reasoning`;
 }
 

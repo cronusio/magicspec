@@ -503,4 +503,60 @@ module.exports = () => {
             'the alias of the graph mode is explained',
         );
     });
+
+    // ───────────────────────────────────────────────────────────────────────
+    // Open Lines on a Document Set: plan, task, run, migrate and the live state form
+    // ───────────────────────────────────────────────────────────────────────
+
+    test('on a document set the bodies write an obstacle as an Open line that ends with the command resolving it, and answer the line that names them: plan for a revised milestone, task selecting it, run for a task or an observation, migrate after its apply (workflows.4, workflows.5, workflows.9, C7)', () => {
+        const section = (/** @type {string} */ body) =>
+            sectionOf(
+                readShipped(`skills/magicspec/workflows/${body}.md`),
+                '## On a 4.0 Workspace',
+            );
+        for (const [body, needle] of [
+            [
+                'plan',
+                'A milestone not done whose task file is written and that this replan extends or revises gets the Open line `- Open: M{n} — {what the tasks now lack}; /magicspec task {workspace}` in `memory/state.md`',
+            ],
+            [
+                'task',
+                'every milestone whose Open line in `memory/state.md` ends with `/magicspec task {workspace}`, a replan having extended or revised it, whose missing tasks are added to its task file',
+            ],
+            [
+                'run',
+                'A task that cannot be done is a `- Open: {task} — {what blocks}; {command}` line that ends with the one command resolving it',
+            ],
+            [
+                'run',
+                'as the line `- Open: M{n} — {what does not hold}; {command}` that ends with the command resolving it, so the finalization names that command and not the observation again',
+            ],
+        ])
+            assert.ok(section(body).includes(needle), `the ${body} body states: ${needle}`);
+        const move = sectionOf(
+            readShipped('skills/magicspec/workflows/migrate.md'),
+            '## The Move to 4.0',
+        );
+        for (const needle of [
+            'an Open line of `memory/state.md` that ends with `/magicspec migrate` is answered: its command becomes `/magicspec run {workspace}`, the rest of the line kept',
+            'one that does not hold is the line `- Open: M{n} — {what does not hold}; {command}` there, ending with the command that resolves it',
+        ])
+            assert.ok(move.includes(needle), `the migrate body states: ${needle}`);
+    });
+
+    test('the form of the live state shows an Open line with its address, its question or blocker and the command that resolves it, and says what the finalization and the record of a built milestone do with it (templates.2, C7)', () => {
+        const form = readShipped('skills/magicspec/templates/set/state.md');
+        assert.ok(
+            form.includes(
+                '\n- Open: {address} — {question or blocker}; {the command that resolves it, left out while it waits for a consent}\n',
+            ),
+            'the form shows the Open line',
+        );
+        for (const needle of [
+            'An Open line names the milestone or task it holds, then its question or blocker, and ends with the one command that resolves it',
+            'the finalization names that command as the next step and, once that command has run, moves it to the stage that follows',
+            'Recording a milestone as built removes its Open lines and those of its tasks.',
+        ])
+            assert.ok(form.includes(needle), `the form states: ${needle}`);
+    });
 };

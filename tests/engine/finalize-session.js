@@ -840,6 +840,97 @@ module.exports = () => {
         }
     });
 
+    test('finalize on a document set follows its Open lines: a line ending with a command is the step ahead of the observation, holds its task from being ready, a line naming none leaves the step, and the finalized command moves its line to the next stage (C7)', () => {
+        const tempDir = createTempWorkspace(true);
+        try {
+            const state = '.magicspec/main/memory/state.md';
+            const { put, run } = createSetFinalizeFixture(tempDir, {
+                '.magicspec/main/plan.md':
+                    '# Plan\n\n## M1 — Core\n\n- Priority: must\n- Works after it: it runs\n- Observed by: a run of it\n- Needs: —\n- Closes: core\n',
+                '.magicspec/main/tasks/M1.md': [
+                    '# M1 — Core tasks\n',
+                    ...[
+                        'T1',
+                        'T2',
+                    ].map(
+                        (t) =>
+                            `## M1.${t} — Part ${t}\n\n- Goal: build it\n- Priority: must\n- After: —\n- Builds: core\n- Consumes: —\n- Context: core.1\n- Produces: —\n- Creates: src/${t}.js\n- Done when: it runs — Observe: test\n`,
+                    ),
+                ].join('\n'),
+                [state]: '# State\n\n- Next: none\n',
+                // The router, so the handoff line reads the demand of the command the step names.
+                'skills/magicspec/SKILL.md': readShipped('skills/magicspec/SKILL.md'),
+            });
+            const finalize = (/** @type {string} */ workflow, /** @type {string} */ body) => {
+                put(state, `# State\n\n${body}`);
+                const out = run(workflow);
+                return {
+                    step: out.match(/### Next step\n\n(.*)\n/)?.[1],
+                    handoff: out.match(/^Next: .*$/m)?.[0],
+                    state: fs.readFileSync(path.join(tempDir, state), 'utf8'),
+                };
+            };
+
+            // Every task done and the observation recorded as not holding: the line's command is the step.
+            const blocked = finalize(
+                'run',
+                '- Done: M1.T1 — ok\n- Done: M1.T2 — ok\n- Open: M1 — the move is not applied; /magicspec migrate --to 4 main\n',
+            );
+            assert.strictEqual(
+                blocked.step,
+                'Resolve the Open line of M1 with /magicspec migrate --to 4 main',
+            );
+            assert.strictEqual(
+                blocked.handoff,
+                'Next: /magicspec migrate --to 4 main — light reasoning',
+            );
+
+            // A task with such a line is not ready: the other task is, and then the line's command.
+            const held = '- Open: M1.T2 — the unit is unclear; /magicspec spec main\n';
+            const first = finalize('run', held);
+            assert.strictEqual(first.step, 'Execute M1.T1 via /magicspec run main');
+            assert.match(first.state, /^- Next: M1\.T1$/m);
+            const second = finalize('run', `- Done: M1.T1 — ok\n${held}`);
+            assert.strictEqual(
+                second.step,
+                'Resolve the Open line of M1.T2 with /magicspec spec main',
+            );
+            assert.match(second.state, /^- Next: none$/m, 'the held task is not the next one');
+
+            // A line that names no command, such as a wait for consent, leaves the step as it was.
+            const waiting = finalize(
+                'run',
+                '- Done: M1.T1 — ok\n- Done: M1.T2 — ok\n- Open: M1 — waits for the consent to migrate\n',
+            );
+            assert.strictEqual(
+                waiting.step,
+                'Run /magicspec run main to observe M1 and record it built',
+            );
+
+            // The finalized command answers its line: plan moves it on to task, the text before it kept.
+            const answered = finalize(
+                'plan',
+                '- Done: M1.T1 — ok\n- Done: M1.T2 — ok\n- Open: M1 — the plan lacks a milestone; /magicspec plan main\n',
+            );
+            assert.match(
+                answered.state,
+                /^- Open: M1 — the plan lacks a milestone; \/magicspec task main$/m,
+            );
+            assert.strictEqual(
+                answered.step,
+                'Resolve the Open line of M1 with /magicspec task main',
+            );
+            // A line naming another command is not answered by this one.
+            const other = finalize(
+                'spec',
+                '- Done: M1.T1 — ok\n- Done: M1.T2 — ok\n- Open: M1 — the plan lacks a milestone; /magicspec plan main\n',
+            );
+            assert.match(other.state, /; \/magicspec plan main$/m);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
     test('every mutating workflow lists the documents of a set it writes, and no document it does not write (C6)', () => {
         const tempDir = createTempWorkspace(true);
         try {

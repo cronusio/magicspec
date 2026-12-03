@@ -107,6 +107,14 @@
 - Extends: finalizer — the patterns of the new mutating workflows (C5)
 - Revises: router — five commands, the graph alias, the not-for cells and the reading against the plan (C5); workflows — the five new bodies and the revised spec, plan, run, fix, simulate, goal, resume, analyze, rule, status and help (C5); constitution — the containment exception (C5); dev_skill — the precedence of the engine's repository and the inputs and port of `fix` (C5)
 
+## M14 — The next step follows the Open lines
+
+- Priority: must
+- Works after it: on a document set an `- Open:` line that ends with a command becomes the next step in place of repeating an observation recorded as not holding, finalization of that command moves the line on to the stage that follows, and recording a milestone as built removes its Open lines
+- Observed by: on a set whose one milestone has its task done and whose live state holds `- Open: M1 — {blocker}; /magicspec migrate --to 4 docs`, the next step names that command and not the observation of M1, a task with an Open line ending with a command is not ready, and an Open line naming no command leaves the step as it was; after finalization of `plan` an Open line ending with `/magicspec plan docs` ends with `/magicspec task docs`, the rest of the line kept; the harness module of the finalizer passes with these cases (finalizer); after `mark-built M1` the Open lines of M1 and of its tasks are gone and a second run changes no byte, and the harness module of the document set passes with that case (doc_set); the plan body's section for the document set names the Open line of a revised milestone and the task body's selects that milestone, the run body's states that an Open line ends with the command that resolves it, and the migrate body's apply step names the Open line it answers, with the shipped-text modules passing (workflows); the form of the live state shows an Open line with its address and its command (templates)
+- Needs: M6
+- Revises: finalizer — an Open line ending with a command is the next step, and finalization of that command moves it to the following stage (C7); doc_set — `mark-built` removes the Open lines of the milestone and of its tasks (C7); workflows — `plan`, `task`, `run` and `migrate` write and answer Open lines that end with the resolving command (C7); templates — the live state form shows an Open line (C7)
+
 ## Backlog
 
 - none

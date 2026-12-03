@@ -46,9 +46,10 @@ The checker reports a change without a valid kind or status, a fix, revision or 
 
 ### doc_set.7 — A milestone recorded as built
 
-`mark-built <milestone>` adds the milestone's Done line to the live state, a map row for each component it builds that has none and the current revision of every unit of the components it closes, extends or revises, moves every change it builds from placed to built, and removes the built revision's lines of a unit now built; a second run writes nothing.
+`mark-built <milestone>` adds the milestone's Done line to the live state, a map row for each component it builds that has none and the current revision of every unit of the components it closes, extends or revises, moves every change it builds from placed to built, and removes the built revision's lines of a unit now built; a second run writes nothing. It also removes the `- Open:` lines of the milestone and of its tasks.
 
-- Accept: after `mark-built` the state holds one Done line for the milestone and the map one row per component it closes; a second run changes no byte
+- Accept: after `mark-built` the state holds one Done line for the milestone and the map one row per component it closes; a second run changes no byte; an Open line of the milestone recorded before is gone after it
+- Rev: 2 — C7
 
 ### doc_set.8 — The order of change statuses
 
