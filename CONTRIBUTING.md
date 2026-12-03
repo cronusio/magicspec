@@ -1,6 +1,6 @@
 # Contributing to magicspec
 
-Thank you for contributing to **magicspec** (engine <!-- generated:version -->v4.0.2<!-- /generated:version -->).
+Thank you for contributing to **magicspec** (engine <!-- generated:version -->v4.0.27<!-- /generated:version -->).
 This guide tells you, in order, how to report a bug, how to propose a change, how to run the repository's checks, what a pull request must contain, and which conventions a change follows.
 
 ## 1. Report a bug or propose a change
@@ -62,9 +62,9 @@ This guide tells you, in order, how to report a bug, how to propose a change, ho
 
 ## 4. Follow the conventions
 
-1. Read the project constitution in [.magicspec/RULES.md](.magicspec/RULES.md). It governs how specifications, plans and the engine are changed. This guide does not copy it.
+1. Follow the project's conventions, which govern how specifications, plans and the engine are changed and which the engine loads into each session. This guide does not copy them.
 2. Write code, comments, documentation and commit messages in English.
-3. Describe a behaviour change in a specification before you implement it. The specifications are in [.magicspec/](.magicspec/INDEX.md).
+3. Describe a behaviour change in a specification before you implement it: `/magicspec spec` records it, and `/magicspec status` shows where the work stands.
 4. Keep the shipped engine folder, `skills/magicspec/`, free of anything that only maintains the repository.
 5. Write JavaScript with JSDoc on every function, following the style of the file you edit.
 
@@ -101,9 +101,9 @@ The engine is used through one command. This table is generated from the router.
 This table is generated from the registry.
 
 <!-- generated:workspaces -->
-| Workspace | Description | Specs | Registry |
-| --- | --- | --- | --- |
-| engine | Magic SDD core engine logic, workflows, rules, and history. | 59 | [engine/INDEX.md](.magicspec/engine/INDEX.md) |
+| Workspace | Description |
+| --- | --- |
+| engine | Magic SDD core engine logic, workflows, rules, and history. |
 <!-- /generated:workspaces -->
 
 ## 5. Expected conduct

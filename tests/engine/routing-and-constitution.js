@@ -577,21 +577,12 @@ module.exports = () => {
         assert.strictEqual(cited.size, 14, 'every invariant of the concept is cited');
     });
 
-    test('the constitution authorizes the whole maintenance set in C11 (word for word in the shipped template), C28 item 2 names the entry for engine bug reports, and the consumer guard stays intact', () => {
-        const constitution = readShipped('.magicspec/RULES.md');
+    test('the shipped constitution template authorizes the whole maintenance set in C11, names no maintenance entry, and the consumer guard stays intact', () => {
         const template = readShipped('skills/magicspec/templates/rules.md');
-        const sectionOf = (text, heading) => {
-            const start = text.indexOf(heading);
-            assert.notStrictEqual(start, -1, `${heading} is in the text`);
-            const end = text.indexOf('\n### ', start + 5);
-            return text.slice(start, end === -1 ? undefined : end);
-        };
-        const c11 = sectionOf(constitution, '### C11 — ');
-        assert.strictEqual(
-            sectionOf(template, '### C11 — '),
-            c11,
-            'C11 is the same word for word in the template',
-        );
+        const start = template.indexOf('### C11 — ');
+        assert.notStrictEqual(start, -1, 'C11 is in the template');
+        const end = template.indexOf('\n### ', start + 5);
+        const c11 = template.slice(start, end === -1 ? undefined : end);
         for (const needle of [
             '### C11 — Maintenance Commands (C2 Exception)',
             "The commands of `/magicspec-dev` — `init`, `test`, `sync`, `release`, `fix` and `reverse` — are explicitly authorized as developer-facing tools of the engine's own repository",
@@ -602,20 +593,6 @@ module.exports = () => {
         assert.ok(
             !c11.includes('one-time exception'),
             'it no longer authorizes `test` alone as a one-time exception',
-        );
-
-        const c28 = sectionOf(constitution, '### C28 — ');
-        assert.ok(
-            c28.includes(
-                'is a work item to reproduce and fix, not a report to forward: it is entered through `/magicspec-dev fix`, whose steps are the reproduction and the repair.',
-            ),
-            'item 2 names the maintenance entry',
-        );
-        assert.ok(
-            c28.includes(
-                '5. **The shipped guard stays intact.** Do not weaken the read-only rules',
-            ),
-            'item 5 is untouched',
         );
         assert.ok(
             !template.includes('/magicspec-dev fix'),
@@ -628,15 +605,6 @@ module.exports = () => {
             ),
             'the consumer prohibition is as it was',
         );
-
-        const history = constitution.split('\n').find((line) => line.startsWith('| 1.21.0 |'));
-        assert.ok(
-            history?.includes(
-                '**C11 extends to the whole maintenance set and C28 item 2 names the entry for engine bug reports**',
-            ),
-            'the amendment has its history row',
-        );
-        assert.ok(history.includes('origin `user-stated`'), 'with its origin');
     });
 
     test('the fix body states its entry and argument contract, the steps FX-1 to FX-9 in order, the five classes and the specification test, the report layout, asks nothing and finalizes as a fix; the router row, help and the page agree (FX-1 to FX-9, CS-9)', () => {
@@ -1227,7 +1195,7 @@ module.exports = () => {
         );
     });
 
-    test('shipped text: the C12.1 stabilization exception has a data trigger — the stabilizes flag — in the planning workflow, the constitution and its template (T71)', (t) => {
+    test('shipped text: the C12.1 stabilization exception has a data trigger — the stabilizes flag — in the planning workflow and the shipped constitution template (T71)', () => {
         const task = readShipped('skills/magicspec/workflows/task.md');
         const plan = readShipped('skills/magicspec/workflows/plan.md');
         const steps = task.slice(task.indexOf('\n### Steps'));
@@ -1271,28 +1239,13 @@ module.exports = () => {
             'task.md must require the flag and keep every other task blocked',
         );
 
-        // The constitution and the template shipped to consumers state the same exception.
-        const clauses = {};
-        for (const rel of [
-            '.magicspec/RULES.md',
-            'skills/magicspec/templates/rules.md',
-        ]) {
-            if (!fs.existsSync(path.join(shippedRoot, rel))) {
-                t.skip(`${rel} is not part of this checkout`);
-                return;
-            }
-            clauses[rel] = readShipped(rel)
-                .split(/\r?\n/)
-                .find((line) => line.startsWith('**C12.1'));
-            assert.ok(
-                clauses[rel]?.includes('`stabilizes: {spec-file}`'),
-                `${rel} C12.1 must name the flag`,
-            );
-        }
-        assert.strictEqual(
-            clauses['.magicspec/RULES.md'],
-            clauses['skills/magicspec/templates/rules.md'],
-            'the constitution and the shipped template must not diverge on C12.1',
+        // The template shipped to consumers states the same exception.
+        const clause = readShipped('skills/magicspec/templates/rules.md')
+            .split(/\r?\n/)
+            .find((line) => line.startsWith('**C12.1'));
+        assert.ok(
+            clause?.includes('`stabilizes: {spec-file}`'),
+            'the shipped template C12.1 must name the flag',
         );
     });
 
@@ -1561,7 +1514,6 @@ module.exports = () => {
             ...listShipped('skills', [
                 '.md',
             ]),
-            '.magicspec/RULES.md',
             ...listShipped('docs', [
                 '.md',
             ]),
@@ -1574,21 +1526,16 @@ module.exports = () => {
         }
     });
 
-    test('shipped text: the Consequence Forecast (DA-10) is stated where those forks used to be asked — constitution and template word for word, user rules, routing, intake and scan depth', () => {
-        // C27 in the project constitution and in the template every consumer project receives.
+    test('shipped text: the Consequence Forecast (DA-10) is stated where those forks used to be asked — the shipped constitution template, user rules, routing, intake and scan depth', () => {
+        // C27 in the template every consumer project receives.
+        const template = readShipped('skills/magicspec/templates/rules.md');
         for (const prefix of [
             '2. **Escalation Whitelist (DA-2)**',
             '5. **Single-Question Format (DA-5)**',
             '8. **Consequence Forecast (DA-10)**',
             '3. **Bounded Ambiguity Resolution**',
         ]) {
-            const project = lineWith(readShipped('.magicspec/RULES.md'), prefix);
-            assert.ok(project, `RULES.md C27 must carry ${prefix}`);
-            assert.strictEqual(
-                lineWith(readShipped('skills/magicspec/templates/rules.md'), prefix),
-                project,
-                `the shipped template must mirror RULES.md word for word: ${prefix}`,
-            );
+            assert.ok(lineWith(template, prefix), `the shipped template C27 must carry ${prefix}`);
         }
         // E7, the command intake, is named wherever the whitelist is stated.
         for (const prefix of [
@@ -1597,8 +1544,8 @@ module.exports = () => {
             '3. **Bounded Ambiguity Resolution**',
         ]) {
             assert.ok(
-                lineWith(readShipped('.magicspec/RULES.md'), prefix).includes('E7'),
-                `${prefix} must name E7 in both constitutions`,
+                lineWith(template, prefix).includes('E7'),
+                `${prefix} must name E7 in the shipped template`,
             );
         }
         const agentRules = readShipped('skills/magicspec/CONSTITUTION.md');
@@ -1613,10 +1560,7 @@ module.exports = () => {
             /- `\/magicspec help` — read-only list of the commands[\s\S]*- `\/magicspec migrate` — runs before the project/,
             'help and migrate join the drift-check exemptions',
         );
-        const forecast = lineWith(
-            readShipped('.magicspec/RULES.md'),
-            '8. **Consequence Forecast (DA-10)**',
-        );
+        const forecast = lineWith(template, '8. **Consequence Forecast (DA-10)**');
         for (const needle of [
             'status quo',
             'hedge',
@@ -1631,10 +1575,7 @@ module.exports = () => {
         ]) {
             assert.ok(forecast.includes(needle), `C27 DA-10 must name ${needle}`);
         }
-        const whitelist = lineWith(
-            readShipped('.magicspec/RULES.md'),
-            '2. **Escalation Whitelist (DA-2)**',
-        );
+        const whitelist = lineWith(template, '2. **Escalation Whitelist (DA-2)**');
         assert.ok(/consent/.test(whitelist), 'DA-2 must ask for consent');
         assert.ok(
             whitelist.includes('at intake, through E6'),
@@ -1645,20 +1586,15 @@ module.exports = () => {
             'DA-2 must send E3 and E5 to the forecast',
         );
 
-        // C9: the hard fork and the scan-depth gate resolve by the forecast in both constitutions.
-        for (const rel of [
-            '.magicspec/RULES.md',
-            'skills/magicspec/templates/rules.md',
+        // C9: the hard fork and the scan-depth gate resolve by the forecast in the shipped template.
+        for (const gate of [
+            '3. **Architectural Hard Fork**',
+            '7. **Depth Control Limit**',
         ]) {
-            for (const gate of [
-                '3. **Architectural Hard Fork**',
-                '7. **Depth Control Limit**',
-            ]) {
-                assert.ok(
-                    lineWith(readShipped(rel), gate)?.includes('DA-10'),
-                    `${rel} ${gate} must resolve by DA-10`,
-                );
-            }
+            assert.ok(
+                lineWith(template, gate)?.includes('DA-10'),
+                `the shipped template ${gate} must resolve by DA-10`,
+            );
         }
 
         // The user rules carry the procedure to watching-process agents.

@@ -88,4 +88,4 @@ The maintenance command of the same name runs this pass as its project-state ste
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-11-27 (v4.0.2).
+Synchronized with engine workflows on 2026-12-03 (v4.0.27).

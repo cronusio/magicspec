@@ -24,10 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The 22 scenarios of the engine workspace are rewritten for the 4.0 set (units by address, a `Milestone` line) and traced once; the harness no longer reads the 3.x specification mirrors that moved to `archives/3x/`: the word-for-word role-card mirror checks, the registry-row check and the concept table check are replaced by checks of the shipped card and table themselves.
 - Updated task execution state (engine)
 - The pre-flight `check-prerequisites` no longer requires a global `RULES.md` of a 4.0 workspace, as it already did not require `INDEX.md`, `PLAN.md` or `TASKS.md`: a project fresh from `init` passes it with `ok: true`, the one warning being the first document the set still lacks (engine 4.0.23; change C4, milestone M11).
+- Completed 88 tasks (engine)
 
 ### Fixed
 
 - Recorded and placed a defect of the next step on a 4.0 workspace: finalization ignored `- Open:` lines and named the repeated observation of a milestone recorded as not holding; the repair is built by a later milestone (engine; change C7).
+- Repaired 89 reported defects (engine)
 
 ## [4.0.0] - 2026-11-26
 

@@ -15,7 +15,6 @@ The subcommands `init.js`, `install-hooks.js`, `resolve-workspace.js`, `create-w
 - Realizes: bootstrap.1, bootstrap.2, bootstrap.3
 - Accept: `biome check` of the two files reports nothing
 - Rev: 2 — C4
-- Was (rev 1): `init.js` creates `.magicspec/workspace.json`, `INDEX.md`, `RULES.md` and the first workspace `main` with `INDEX.md`, `specifications/`, `tasks/` and `archives/tasks/`, each from its form and only when missing;
 
 ### bootstrap.b2 — The pre-commit hook
 
@@ -35,7 +34,6 @@ The subcommands `init.js`, `install-hooks.js`, `resolve-workspace.js`, `create-w
 - Realizes: bootstrap.5, bootstrap.6
 - Accept: `biome check` of the three files reports nothing
 - Rev: 2 — C4
-- Was (rev 1): `create-workspace.js` validates `--name`, writes the registry entry and the folder tree, and undoes every earlier step when one fails.
 
 ### bootstrap.b4 — Removal
 

@@ -17,9 +17,10 @@ The repository's own tools, which never ship: they build the manifest the engine
 
 ### maintenance.2 — The repository sync
 
-The repository's `sync` runs, in order, the engine version event, the version sync that writes the engine version into the files the repository lists as carrying it — the readme's version badge among them —, the link check, the engine's own `sync` over the repository's records, and the documentation sync that rewrites the marked blocks of the contribution guide and the command guides from the router, the registry and the version; a step that changes nothing writes nothing, and a failed step stops the run.
+The repository's `sync` runs, in order, the engine version event, the version sync that writes the engine version into the files the repository lists as carrying it — the readme's version badge among them —, the link check, the engine's own `sync` over the repository's records, and the documentation sync that rewrites the marked blocks of the contribution guide and the command guides from the router, the registry of workspaces and the version; the guide's workspaces block lists each registered workspace with its description and names no path into the state folder, whether or not a global registry exists; a step that changes nothing writes nothing, and a failed step stops the run.
 
-- Accept: after the sync the contribution guide's command block lists every command of the router's table and every file on that list carries the engine version
+- Accept: after the sync the contribution guide's command block lists every command of the router's table, its workspaces block lists every workspace of the registry of workspaces, and every file on that list carries the engine version
+- Rev: 2 — C8
 
 ### maintenance.3 — The release
 

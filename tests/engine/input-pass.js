@@ -250,31 +250,20 @@ module.exports = () => {
         assert.ok(spec.includes('☐ Input Pass (IP):'), 'the checklist has the line');
     });
 
-    test('the constitution and its shipped template carry the Input Pass row of C24 word for word, and the amendment has its history row', () => {
+    test('the shipped constitution template carries the Input Pass row of C24 once, after the audit row', () => {
         const row =
             '| every workflow body | Input Pass (before the workflow acts on prose) | `@role:prompt-engineer` | `roles/prompt-engineer.md` |';
-        const constitution = readShipped('.magicspec/RULES.md');
         const template = readShipped('skills/magicspec/templates/rules.md');
-        for (const text of [
-            constitution,
-            template,
-        ]) {
-            assert.strictEqual(text.split(row).length - 1, 1, 'the row is in the table once');
-            assert.ok(
-                text.indexOf(row) >
-                    text.indexOf('| `analyze.md` | Prompt Quality Audit (Mode C) |'),
-                'after the audit row',
-            );
-            assert.ok(
-                text.includes('16 registered role cards'),
-                'the card count follows the registry',
-            );
-        }
-        const historyRow = constitution
-            .split('\n')
-            .find((line) => line.includes('**C24 gains the Input Pass row**'));
-        assert.ok(historyRow?.startsWith('| 1.20.0 |'), 'the amendment has its own history row');
-        assert.ok(historyRow.includes('origin `user-stated`'), 'with its origin');
+        assert.strictEqual(template.split(row).length - 1, 1, 'the row is in the table once');
+        assert.ok(
+            template.indexOf(row) >
+                template.indexOf('| `analyze.md` | Prompt Quality Audit (Mode C) |'),
+            'after the audit row',
+        );
+        assert.ok(
+            template.includes('16 registered role cards'),
+            'the card count follows the registry',
+        );
     });
 
     test("the Input Pass keeps the request apart from material where the host marks pasted text: the card states that the marking only adds to what is material, and that the person's own words make an instruction theirs, subject to every gate (IP-3)", () => {

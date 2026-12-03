@@ -10,7 +10,7 @@ Consequences for an agent working here:
 
 1. **You are the engine's author, not its consumer.** `skills/magicspec/` and the maintenance tooling (`skills/magicspec-dev/`, `scripts/`, `tests/`) are the product under development. Changing them is the ordinary work of this repository, authorized by the request itself — no "Engine Improvement" keyword and no confirmation step beyond the ones every task already has (C27 E1: destructive or irreversible actions).
 2. **The consumer guards do not apply here.** Shipped text written for the end user's project — the read-only `CAUTION` block at the top of `skills/magicspec/CONSTITUTION.md`, its §9 Bug Reporting protocol ("do not attempt to edit or fix it yourself") with the matching §8 checklist item, and the §1.1 user contract below — is loaded into this session too (`.agents/rules/magicspec.md` is its generated projection), but it describes a project that *installed* the engine. Here, a pasted `MAGICSPEC ENGINE BUG REPORT` is a work item to reproduce and fix, not a report to forward.
-3. **Workflow write scopes are not repository permissions.** `/magicspec:spec` writes only under `.magicspec/` and `/magicspec:rule` only to `RULES.md`; those bounds describe what the workflow itself writes and hold here as everywhere. A request whose substance is the engine — a rule about engine code, a fix in a shipped file — is carried out as direct engine work in the same turn, not rerouted into `.magicspec/` because the invoked workflow cannot reach the target.
+3. **Workflow write scopes are not repository permissions.** `/magicspec:spec` writes only under `.magicspec/` and `/magicspec:rule` only to the project's rules (on a 4.0 workspace, `rules.md` of the workspace); those bounds describe what the workflow itself writes and hold here as everywhere. A request whose substance is the engine — a rule about engine code, a fix in a shipped file — is carried out as direct engine work in the same turn, not rerouted into `.magicspec/` because the invoked workflow cannot reach the target.
 4. **Freedom of scope is not freedom from procedure.** Every engine change still follows C1 (read first, trace impact, update atomically), C14 (`update-engine-meta` after any change inside `skills/magicspec/`), the §1.3 layer classification, and `[C-001]` (recreate any hardlink an edit broke).
 5. **Keep the consumer guard intact.** The read-only rules in shipped files are correct for their audience; when editing those files, do not weaken them to match this repository's freedom. A shipped script that must tell the two apart uses the existing signal — the presence of `scripts/generate-checksums.js` — never an assumption.
 
@@ -44,7 +44,7 @@ This layer contains ONLY the resources the end-user will download and install. N
 - **Role**: The auxiliary part of the core engine. It contains development, testing, and operational logic that **must not** be distributed to the user side.
 - **Developer contract — what lives here**:
   - **Manifest builders** that write to L1 artifacts (e.g., `scripts/generate-checksums.js` writes `skills/magicspec/.checksums`).
-  - **Project-meta updaters** (e.g., `scripts/sync-engine-snapshot.js` writes the engine version into `.magicspec/INDEX.md`).
+  - **Project-meta updaters** (e.g., `scripts/sync-engine-snapshot.js` writes the engine version into the `engineVersion` key of `.magicspec/workspace.json`).
   - **Sync orchestrators** that coordinate cross-layer state (`scripts/sync.js`, `sync-docs.js`, `sync-manifests.js`, `validate-hardlinks.js`).
   - **Tests** (`tests/`).
 - **Constraint**: anything that exists solely to **produce or maintain** L1 artifacts belongs here, even if the artifact it produces ships to users. The output is L1; the producer is L2.
@@ -73,10 +73,10 @@ When in doubt whether a script belongs in `skills/magicspec/scripts/` (L1) or `s
 ### 1.5. Secondary / Maintenance Components
 
 - **Role**: Everything else in the repository is secondary and serves solely to maintain, document, or test the core engine.
-- **Example (`.magicspec/`)**: This is the project's own implementation of the Magic SDD workflow (a "testing ground"). It contains specifications and tasks for `magicspec` itself.
-  - `.magicspec/INDEX.md` — Global aggregate registry linking all workspace indexes.
-  - `.magicspec/RULES.md` — Global constitution.
-  - `.magicspec/{workspace}/INDEX.md` — Workspace-specific specification registry.
+- **Example (`.magicspec/`)**: This is the project's own implementation of the Magic SDD workflow (a "testing ground"). It contains specifications and tasks for `magicspec` itself, as a 4.0 document set.
+  - `.magicspec/workspace.json` — Registry of workspaces, with the engine snapshot (`engineVersion`).
+  - `.magicspec/{workspace}/` — The workspace's document set: `product.md`, `rules.md` (neutral rules), `spec/` (component specifications), `stack/{stack}/` (profile, stack rules, bindings, tasks), `plan.md` (milestones), `changes.md` and `memory/` (live state, decisions, map).
+  - `.magicspec/archives/3x/` and `.magicspec/{workspace}/archives/3x/` — The 3.x registry, constitution, context file, specifications and task archives, kept read-only as history.
 
 ## 2. Agent Operational Rules
 
@@ -84,8 +84,8 @@ When in doubt whether a script belongs in `skills/magicspec/scripts/` (L1) or `s
    - **No `require` from L1 into L2** at module top level — L1 must load and run on a user install with no `scripts/` folder present.
    - **The one sanctioned exception**: a runtime `fs.existsSync` guard around an `execFileSync` / lazy `require` of a dev script, with a graceful warning on absence (pattern in `update-engine-meta.js` → `sync-engine-snapshot.js` / `generate-checksums.js`). The L1 caller must complete its mandatory user-reachable code path **before** reaching the guard.
    - **Before relocating any script** between layers, run the §1.3 Classification Algorithm and document the result (read vs. write path, user entry points, transitive closure). Do not relocate on intuition.
-2. **SDD First**: Never write code for new features without first defining them in a Specification (`.magicspec/{workspace}/specifications/`) and creating a Task breakdown.
-3. **Context Awareness**: Always refer to `.magicspec/INDEX.md` (global aggregate) and `.magicspec/{workspace}/INDEX.md` (workspace registry) to understand the current state of specifications. For conventions, load `.magicspec/RULES.md` (global) and `.magicspec/{workspace}/RULES.md` (workspace-specific, if it exists).
+2. **SDD First**: Never write code for new features without first defining them in a Specification (`.magicspec/{workspace}/spec/`) and creating a Task breakdown (`.magicspec/{workspace}/stack/{stack}/tasks/`).
+3. **Context Awareness**: Always refer to `.magicspec/workspace.json` (registry of workspaces) and the workspace's `plan.md` and `memory/state.md` to understand the current state of the work. For conventions, load the workspace's `rules.md` and `stack/{stack}/rules.md`.
 4. **Engine Integrity**: Engine changes are this repository's ordinary work (§0) — make them when the request calls for them, following C1's read-first/trace-impact/atomic-update discipline.
    - **C14 Enforcement**: After ANY modification to content inside `skills/magicspec/`, run `node skills/magicspec/scripts/executor.js update-engine-meta` **immediately** — before reporting results, running tests, or continuing to the next step. This command bumps the patch version, regenerates checksums, and **refreshes the host projections that exist**.
 5. **Clean Builds**: Ensure that build artifacts (`dist/`, `__pycache__`, etc.) never escape their respective local scopes or get committed.
@@ -243,12 +243,12 @@ Before finishing any task, verify:
 - [ ] **Documented**:
   - Update `CHANGELOG.md` with a summary of changes.
   - Update `README.md` if public API or features were changed.
-  - Update relevant `.magicspec/` workspace index/specifications to reflect task completion.
+  - Update the workspace's `memory/state.md` and specifications under `.magicspec/` to reflect task completion.
 - [ ] **Synchronized**: Run metadata sync to ensure integrity:
   - `node skills/magicspec/scripts/executor.js update-engine-meta`
   - **Hardlinks**: Verify integrity with `fsutil hardlink list AGENTS.md` (it lists `AGENTS.md` plus one file per host the dev init was given: `CLAUDE.md`, `CODEX.md`, `GEMINI.md`, `QWEN.md`; this checkout has all five). If broken, run `/magicspec-dev:init` **with the hosts you use** to restore — a bare run removes the managed links it does not recreate.
   - ⚠️ **Editing breaks links**: writing to any of the 5 agent files with an inode-replacing editor (most `write`/`edit` tools) silently delinks that file — the twins keep the old content. After editing one, re-run `/magicspec-dev:init` (or recreate the hardlinks) and re-verify with `fsutil hardlink list`.
-- [ ] **Preserved**: Verify that structural documents (like diagrams or `.magicspec/INDEX.md`) haven't lost data during edits.
+- [ ] **Preserved**: Verify that structural documents (like diagrams or `.magicspec/workspace.json`) haven't lost data during edits.
 
 <!-- magicspec:begin -->
 Before any work in this project, read `skills/magicspec/CONSTITUTION.md` and follow it for the whole session.

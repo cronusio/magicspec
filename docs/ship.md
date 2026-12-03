@@ -4,7 +4,7 @@ This document explains the Ship workflow: the command that carries finished work
 
 ## 1. Overview
 
-**Triggers:** *"Commit this"*, *"Push"*, *"Open a pull request"*, *"Take over this pull request"*, *"Merge it"*, *"Land the pull request"*, *"Is it still working after the deploy"*, *"Cut a release"*, *"Revert that"*, *"Go back to the last good commit"*, *"Ship it"*.
+**Triggers:** *"Commit this"*, *"Commit my changes"*, *"Push"*, *"Open a pull request"*, *"Take over this pull request"*, *"Merge it"*, *"Land the pull request"*, *"Is it still working after the deploy"*, *"Cut a release"*, *"Release a patch"*, *"Tag the release"*, *"Revert that"*, *"Go back to the last good commit"*, *"Ship it"*.
 
 **Slash command:** `/magicspec ship [stage]`
 
@@ -37,4 +37,4 @@ Consent is asked only before publishing and deploying; naming a stage is the req
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.22).
+Synchronized with engine workflows on 2026-12-03 (v4.0.27).

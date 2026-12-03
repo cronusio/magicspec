@@ -24,4 +24,3 @@ The subcommand `migrate.js` under `skills/magicspec/scripts/`, with `lib/migrate
 - Realizes: migration.4, migration.5
 - Accept: `biome check skills/magicspec/scripts/lib/migrate-to-4.js` reports nothing
 - Rev: 2 — C4
-- Was (rev 1): `--apply` runs only on a clean set, moves the 3.x files under `archives/3x/`, then the set out of `next/` with `product.md` first, writes `"format": "4"` into the workspace's entry last and takes the workspace link out of the global registry's row.

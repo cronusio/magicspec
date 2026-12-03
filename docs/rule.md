@@ -6,7 +6,7 @@ This document explains the management of the project's central constitution and 
 
 The Rule Workflow manages the `.magicspec/RULES.md` file, which acts as the project's "Living Constitution." It governs all development decisions, architectural constraints, and workflow preferences.
 
-**Triggers:** *"Add rule"*, *"Add convention"*, *"Amend rule"*, *"Remove rule"*.
+**Triggers:** *"Add rule"*, *"Add convention"*, *"Amend rule"*, *"Remove rule"*, *"Note this for later"*, *"List the rule notes"*, *"Prune the rule notes"*.
 
 **Slash command:** `/magicspec rule`
 
@@ -119,4 +119,4 @@ Rules are captured via multiple triggers:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-11-27 (v4.0.2).
+Synchronized with engine workflows on 2026-12-03 (v4.0.27).

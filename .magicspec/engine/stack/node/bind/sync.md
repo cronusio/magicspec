@@ -24,4 +24,3 @@ The subcommand `sync.js` under `skills/magicspec/scripts/`, with one module per 
 - Realizes: sync.2, sync.3, sync.4
 - Accept: `biome check skills/magicspec/scripts/lib` reports nothing
 - Rev: 3 — C4
-- Was (rev 2): the first writing into the row of a document set the number of the files under its `spec/` folder (`countSetSpecs`);

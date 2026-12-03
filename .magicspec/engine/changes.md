@@ -37,7 +37,7 @@
 
 - Source: a request of 2026-12-02: after the move to the document set the state folder still holds the global registry, the global constitution, the context file and the earlier task archives, and `init` still writes the 3.x skeleton; the owner chose the root that holds only the registry of workspaces, the project version, the rebuildable caches, the graph and one document set per workspace
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: bootstrap.1, bootstrap.6, templates.1, constitution.2, workflows.8, integrity.2, sync.1, migration.4, bootstrap.b1, bootstrap.b3, migration.b2, sync.b2, maintenance.b3
 - Changes: bootstrap.1 — `init` creates the registry of workspaces and a first workspace in the document set format that holds only its live state, and no global registry, constitution or context file; bootstrap.6 — a created workspace is registered in the format and holds only its live state; templates.1 — the 3.x forms serve only the workspaces still on that layout; constitution.2 — the snapshot is read from the registry of workspaces, the global registry only while one exists; workflows.8 — `analyze` records the snapshot in the registry of workspaces; integrity.2 — the engine's own repository writes the snapshot there; sync.1 — the row of a document set is kept only while a global registry exists, and none is created; migration.4 — the move archives the workspace's earlier archives too, and once no 3.x workspace is left carries the snapshot over and archives the global registry, constitution and context file, also on a project already in the format; bootstrap.b1, bootstrap.b3, migration.b2, sync.b2, maintenance.b3 — the paths and the `engineVersion` key that realize them
 - Built by: M11
@@ -76,3 +76,14 @@
 - Built by: M14
 - Evidence: finalizer.5 — "a phase that is blocked" is stated for the phases of a 3.x plan, and no unit says what an `- Open:` line of a set does to the next step; reproduction: `nextStep` of `lib/doc-set-state.js`, given a set with one milestone `M1` whose one task is done and the live state `- Done: M1.T1 — ok` and `- Open: M1 — {blocker}; /magicspec migrate --to 4 docs`, returns `Run /magicspec run docs to observe M1 and record it built`; on this repository `finalize --workflow=run --workspace=engine` printed the same for M11
 - Why: a step that repeats a failed observation sends the person around a loop while the line that names the way out is ignored
+
+## C8 — The workspaces block of the contribution guide is built from the registry of workspaces
+
+- Source: a defect seen on 2026-12-03 after `migrate --to 4 engine` archived `.magicspec/INDEX.md`: the documentation sync builds the workspaces block of `CONTRIBUTING.md` from that file and, with it gone, writes the placeholder `No workspaces registered`, while `.magicspec/workspace.json` registers `engine`
+- Kind: fix
+- Status: built
+- Affects: maintenance.2, maintenance.b3
+- Changes: maintenance.2 — the documentation sync reads the registry of workspaces, and the guide's workspaces block lists each registered workspace with its description and no path into the state folder, with or without a global registry; maintenance.b3 — `scripts/sync-docs.js` builds that block from `.magicspec/workspace.json` as a `| Workspace | Description |` table, one row per workspace in its order, with no link
+- Built by: M15
+- Evidence: maintenance.2 — "rewrites the marked blocks of the contribution guide and the command guides from the router, the registry and the version" and maintenance.b3 — "the marked blocks of `CONTRIBUTING.md` from `scripts/templates/contributing.md`, the router and the registry" name no registry, and on a 4.0 project the only one is the registry of workspaces; reproduction: in a disposable folder holding only `.magicspec/workspace.json` (workspace `engine`) and a copy of `CONTRIBUTING.md`, `node scripts/sync-docs.js` exits 0 and writes `` | `root` | No workspaces registered | `` between the `generated:workspaces` markers
+- Why: the guide tells a contributor that the project has no workspace, and the block it replaced linked a path into the state folder

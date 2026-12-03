@@ -161,8 +161,15 @@ module.exports = () => {
                 '## 1. Concept\nRule 1\n## 7. Misc\n',
             );
             fs.writeFileSync(
-                path.join(tempDir, '.magicspec', 'INDEX.md'),
-                '## Workspaces\n| test | desc |\n## Meta\n',
+                path.join(tempDir, '.magicspec', 'workspace.json'),
+                `${JSON.stringify({
+                    default: 'test',
+                    workspaces: {
+                        test: {
+                            description: 'desc',
+                        },
+                    },
+                })}\n`,
             );
 
             // Setup docs and workflows for trigger sync test

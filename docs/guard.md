@@ -4,7 +4,7 @@ This document explains the Guard workflow: the command that sets advisory limits
 
 ## 1. Overview
 
-**Triggers:** *"Be careful"*, *"Careful mode"*, *"Warn me before anything destructive"*, *"Only touch the files in this folder"*, *"Freeze this directory"*, *"Lift the guard"*, *"Guard off"*, *"What is guarded"*.
+**Triggers:** *"Be careful"*, *"Careful mode"*, *"Warn me before anything destructive"*, *"Only touch the files in this folder"*, *"Freeze this directory"*, *"Don't edit anything outside {path}"*, *"Lift the guard"*, *"Guard off"*, *"What is guarded"*.
 
 **Slash command:** `/magicspec guard [mode]`
 
@@ -30,4 +30,4 @@ The guard is written into the workspace's live memory (`STATE.md`) and nothing e
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.22).
+Synchronized with engine workflows on 2026-12-03 (v4.0.27).

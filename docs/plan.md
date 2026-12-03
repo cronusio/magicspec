@@ -102,4 +102,4 @@ After every planning session, the engine verifies:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-11-27 (v4.0.2).
+Synchronized with engine workflows on 2026-12-03 (v4.0.27).

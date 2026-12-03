@@ -6,7 +6,7 @@ This document explains the Resume workflow: the command that picks up what a ses
 
 A session can stop in the middle of a command: the host crashes, the tokens run out, you close the window. MagicSpec records enough along the way that a new session can continue instead of starting over.
 
-**Triggers:** *"Resume"*, *"Continue where you stopped"*, *"Recover the session"*, *"Pick up after the crash"*, *"The tokens ran out, go on"*.
+**Triggers:** *"Resume"*, *"Continue where you stopped"*, *"Recover the session"*, *"Pick up after the crash"*, *"The tokens ran out, go on"*, *"Save this session"*, *"List the saved sessions"*, *"Show the saved session"*.
 
 **Slash command:** `/magicspec resume [workspace]`
 
@@ -54,4 +54,4 @@ Session notes are kept on request: `/magicspec resume save ["{note}"]` saves the
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-11-27 (v4.0.2).
+Synchronized with engine workflows on 2026-12-03 (v4.0.27).

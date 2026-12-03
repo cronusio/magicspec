@@ -4,7 +4,7 @@ This document explains the Docs workflow: the command that writes and checks the
 
 ## 1. Overview
 
-**Triggers:** *"Update the docs"*, *"The docs are out of date"*, *"Document this feature"*, *"Write a guide for"*, *"Draw a diagram of"*, *"Write the release notes"*, *"Write a migration guide"*, *"Write the setup guide"*, *"Write the contributing guide"*, *"Make an HTML version of the docs"*.
+**Triggers:** *"Update the docs"*, *"The docs are out of date"*, *"Document this feature"*, *"Write the documentation for"*, *"Write a guide for"*, *"Draw a diagram of"*, *"Add a diagram to the docs"*, *"Write the release notes"*, *"What changed between these versions"*, *"Write a migration guide"*, *"Write the setup guide"*, *"Write the contributing guide"*, *"Add an issue template"*, *"Add a pull request template"*, *"Make an HTML version of the docs"*.
 
 **Slash command:** `/magicspec docs [kind]`
 
@@ -36,4 +36,4 @@ Only pages: every fact is checked against the code before it is written, and a p
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.22).
+Synchronized with engine workflows on 2026-12-03 (v4.0.27).

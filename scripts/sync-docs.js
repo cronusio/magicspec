@@ -20,8 +20,9 @@ const { writeFileSafe, mkdirSafe, isDryRun, STATE_DIR_NAME } = require(
  * Brings documentation in sync with its actual sources of truth:
  *
  *   CONTRIBUTING.md  ←  the marked blocks of a hand-written guide: the command table
- *                       (the router), the workspace table (the registry) and the
- *                       engine version. Nothing outside the markers is written.
+ *                       (the router), the workspace table (the registry of workspaces,
+ *                       `.magicspec/workspace.json`) and the engine version. Nothing
+ *                       outside the markers is written.
  *   docs/{name}.md   ←  workflows/{name}.md   (Triggers, Slash command,
  *                                                    and Sync Note version)
  *
@@ -55,7 +56,7 @@ const legacyStateDir = path.join(projectRoot, '.cache');
 const legacyStateFile = path.join(legacyStateDir, '.docs-state.json');
 
 const contributingPath = path.join(projectRoot, 'CONTRIBUTING.md');
-const indexPath = path.join(projectRoot, '.magicspec', 'INDEX.md');
+const workspaceRegistryPath = path.join(projectRoot, STATE_DIR_NAME, 'workspace.json');
 const workflowsDir = enginePath('workflows');
 const docsDir = path.join(projectRoot, 'docs');
 
@@ -225,18 +226,26 @@ function appendMissingBlocks(text, keys) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
+ * Reads the registry of workspaces.
+ *
+ * @returns {Record<string, any>|null} The parsed `.magicspec/workspace.json`, or `null` when the
+ *          file is absent or unparsable.
+ */
+function readWorkspaceRegistry() {
+    if (!fs.existsSync(workspaceRegistryPath)) return null;
+    try {
+        return JSON.parse(fs.readFileSync(workspaceRegistryPath, 'utf8'));
+    } catch {
+        return null;
+    }
+}
+
+/**
  * @returns {string|null} The `meta.name` field from `.magicspec/workspace.json`,
  *          or `null` when the file is absent, unparsable, or carries no name.
  */
 function projectNameFromWorkspaceJson() {
-    const wsJsonPath = path.join(projectRoot, '.magicspec', 'workspace.json');
-    if (!fs.existsSync(wsJsonPath)) return null;
-    try {
-        const ws = JSON.parse(fs.readFileSync(wsJsonPath, 'utf8'));
-        return ws.meta?.name || null;
-    } catch {
-        return null;
-    }
+    return readWorkspaceRegistry()?.meta?.name || null;
 }
 
 /**
@@ -261,28 +270,41 @@ function getProjectName() {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Extracts the `## Workspaces` table from INDEX.md. Falls back to an empty-registry placeholder
- * when INDEX.md is absent or carries no recognizable table under that heading.
+ * Makes one value safe for a cell of a Markdown table: a line break becomes a space and a pipe is
+ * escaped.
+ *
+ * @param {unknown} value - Cell value.
+ * @returns {string}
+ */
+function tableCell(value) {
+    return String(value ?? '')
+        .replace(/\r?\n/g, ' ')
+        .replace(/\|/g, '\\|')
+        .trim();
+}
+
+/**
+ * Builds the `| Workspace | Description |` table from the registry of workspaces: one row per key of
+ * its `workspaces`, in their order, with the description and no link, whether or not a global
+ * registry exists. Falls back to an empty-registry placeholder when the registry is absent,
+ * unparsable or registers no workspace.
  *
  * @returns {string}
  */
-function extractRegistryBlock() {
-    if (!fs.existsSync(indexPath)) return REGISTRY_EMPTY_BLOCK.trim();
-    const indexContent = fs.readFileSync(indexPath, 'utf8');
-    const start = indexContent.indexOf('## Workspaces');
-    if (start === -1) return REGISTRY_EMPTY_BLOCK.trim();
-    const tableStart = indexContent.indexOf('|', start);
-    if (tableStart === -1) return REGISTRY_EMPTY_BLOCK.trim();
-    const tableEnd = indexContent.indexOf('\n##', tableStart);
-    const table = (
-        tableEnd !== -1
-            ? indexContent.substring(tableStart, tableEnd)
-            : indexContent.substring(tableStart)
-    ).trim();
-
-    // The table's links are relative to INDEX.md; CONTRIBUTING.md sits in the project root.
-    const stateDir = path.relative(projectRoot, path.dirname(indexPath)).split(path.sep).join('/');
-    return table.replace(/\]\((?![a-z][a-z0-9+.-]*:|[/#])([^)\s]+)\)/gi, `](${stateDir}/$1)`);
+function buildWorkspacesTable() {
+    const workspaces = readWorkspaceRegistry()?.workspaces;
+    const names =
+        workspaces && typeof workspaces === 'object' && !Array.isArray(workspaces)
+            ? Object.keys(workspaces)
+            : [];
+    if (names.length === 0) return REGISTRY_EMPTY_BLOCK.trim();
+    let table = '| Workspace | Description |\n| --- | --- |\n';
+    for (const name of names) {
+        const description = tableCell(workspaces[name]?.description) || '—';
+        // The bare name, as a registry row: a name in a code span reads as an example (WI-14).
+        table += `| ${tableCell(name)} | ${description} |\n`;
+    }
+    return table.trim();
 }
 
 /**
@@ -331,7 +353,7 @@ function generateContributing(targetVersion, state) {
     const bodies = {
         version: `v${targetVersion}`,
         commands: buildWorkflowsTable(),
-        workspaces: extractRegistryBlock(),
+        workspaces: buildWorkspacesTable(),
     };
 
     const missing = [];

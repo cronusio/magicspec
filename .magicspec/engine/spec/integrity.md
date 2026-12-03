@@ -20,7 +20,6 @@ Without `--check`, when the engine folder differs from its manifest, `update-eng
 
 - Accept: in a fixture repository with an engine file changed, the version rises by one patch and the manifest matches the folder; in a fixture without the maintenance folder the run warns, exits non-zero and leaves the version and the manifest as they were
 - Rev: 2 — C4
-- Was (rev 1): in the engine's own repository it also writes the new version into the registry's engine snapshot.
 
 ### integrity.3 — Files the manifest leaves out
 

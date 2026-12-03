@@ -1597,8 +1597,7 @@ module.exports = () => {
         );
     });
 
-    test('the constitution and its shipped template say the same about the four stages: C2 names the command set, C9 runs each stage autonomously and lets only goal chain them, C24 puts the planner gate in plan.md', () => {
-        const constitution = readShipped('.magicspec/RULES.md');
+    test('the shipped constitution template states the four stages: C2 names the command set, C9 runs each stage autonomously and lets only goal chain them, C24 puts the planner gate in plan.md', () => {
         const template = readShipped('skills/magicspec/templates/rules.md');
         const sectionOf = (text, id) => {
             const start = text.indexOf(`### ${id} `);
@@ -1606,17 +1605,7 @@ module.exports = () => {
             const end = text.indexOf('\n### ', start + 5);
             return text.slice(start, end === -1 ? undefined : end);
         };
-        for (const id of [
-            'C2',
-            'C9',
-        ]) {
-            assert.strictEqual(
-                sectionOf(template, id),
-                sectionOf(constitution, id),
-                `${id} is the same word for word in the template`,
-            );
-        }
-        const c2 = sectionOf(constitution, 'C2');
+        const c2 = sectionOf(template, 'C2');
         assert.ok(
             c2.includes(
                 'The command set as it ships: `spec`, `plan`, `task`, `run`, `fix`, `simulate`, `goal`, `analyze`, `rule`, `status`, `resume`, `graph`, `migrate`, `sync` and `help`. `audit` is',
@@ -1627,7 +1616,7 @@ module.exports = () => {
             'no exception is left to come',
         );
         assert.ok(c2.includes('`audit` is an alias of `analyze` and not a command'));
-        const c9 = sectionOf(constitution, 'C9');
+        const c9 = sectionOf(template, 'C9');
         for (const needle of [
             'executes each stage of the SDD lifecycle (specify: Draft → RFC → Stable; plan; task; run) autonomously',
             'One stage per invocation',
@@ -1638,36 +1627,19 @@ module.exports = () => {
             assert.ok(c9.includes(needle), `C9 states: ${needle}`);
         }
         assert.ok(!c9.includes('executes the full SDD lifecycle'), 'the old sentence is gone');
-        for (const text of [
-            constitution,
-            template,
-        ]) {
-            assert.ok(
-                text.includes(
-                    '| `plan.md` | Before `Plan Write-back` | `@role:planner` | `roles/planner.md` |',
-                ),
-                'the planner gate is in plan.md',
-            );
-            assert.ok(
-                !text.includes('| `task.md` | Before `Plan Write-back`'),
-                'and no longer named for task.md',
-            );
-            assert.ok(
-                text.includes('| `task.md` | Task Instruction Review (before Plan Write-back) |'),
-                'the task instruction review stays with task.md',
-            );
-        }
-        // The amendment is a minor bump with its history row, and the ledger records the constitution it was written against.
-        const version = /\*\*Version:\*\* (\S+)/.exec(constitution)[1];
-        const historyRows = constitution.split('\n');
         assert.ok(
-            historyRows.some((line) => line.startsWith(`| ${version} |`)),
-            'the current version has its history row',
+            template.includes(
+                '| `plan.md` | Before `Plan Write-back` | `@role:planner` | `roles/planner.md` |',
+            ),
+            'the planner gate is in plan.md',
         );
-        const stagesRow = historyRows.find((line) => line.startsWith('| 1.19.0 |'));
         assert.ok(
-            stagesRow?.includes('**The pipeline is four stages**'),
-            'the amendment that made the pipeline four stages keeps its history row',
+            !template.includes('| `task.md` | Before `Plan Write-back`'),
+            'and no longer named for task.md',
+        );
+        assert.ok(
+            template.includes('| `task.md` | Task Instruction Review (before Plan Write-back) |'),
+            'the task instruction review stays with task.md',
         );
     });
 

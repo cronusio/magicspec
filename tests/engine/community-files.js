@@ -35,9 +35,29 @@ module.exports = () => {
             path.join(dir, '.magicspec', 'RULES.md'),
             '## 1. Naming\nUNIQUE-RULE-LINE\n## 7. Misc\n',
         );
+        // A global registry beside the registry of workspaces: the guide's block reads only the latter.
         fs.writeFileSync(
             path.join(dir, '.magicspec', 'INDEX.md'),
-            '## Workspaces\n\n| Workspace | Description |\n| --- | --- |\n| engine | costs $& and $1 | [engine/INDEX.md](engine/INDEX.md) |\n\n## Meta\n',
+            '## Workspaces\n\n| Workspace | Description |\n| --- | --- |\n| legacy | From the global registry | [legacy/INDEX.md](legacy/INDEX.md) |\n\n## Meta\n',
+        );
+        fs.writeFileSync(
+            path.join(dir, '.magicspec', 'workspace.json'),
+            `${JSON.stringify(
+                {
+                    default: 'engine',
+                    workspaces: {
+                        engine: {
+                            description: 'costs $& and $1',
+                            format: '4',
+                        },
+                        docs: {
+                            description: 'Pipe | and\nbreak',
+                        },
+                    },
+                },
+                null,
+                2,
+            )}\n`,
         );
         fs.writeFileSync(
             path.join(dir, 'skills', 'magicspec', 'SKILL.md'),
@@ -122,8 +142,14 @@ module.exports = () => {
                 'a body is data: its dollar sequences are written as they are',
             );
             assert.ok(
-                after.includes('(.magicspec/engine/INDEX.md)'),
-                'registry links are rebased to the project root',
+                after.includes(
+                    '| Workspace | Description |\n| --- | --- |\n| engine | costs $& and $1 |\n| docs | Pipe \\| and break |\n<!-- /generated:workspaces -->',
+                ),
+                'the workspaces block lists the registry of workspaces in its order, cells escaped',
+            );
+            assert.ok(
+                !after.includes('legacy') && !after.includes('INDEX.md'),
+                'the global registry is not read and the block links nothing',
             );
             assert.ok(!after.includes('UNIQUE-RULE-LINE'), 'the constitution is not embedded');
             run();
@@ -194,6 +220,44 @@ module.exports = () => {
             );
         } finally {
             cleanup(unpaired.dir);
+        }
+    });
+
+    test('a project with only the registry of workspaces gets one row per registered workspace in the guide, no placeholder and no link', () => {
+        const guide =
+            '# Guide\n\n<!-- generated:workspaces -->\nSTALE WORKSPACES\n<!-- /generated:workspaces -->\n';
+        const { dir, run, guidePath } = guideFixture(guide);
+        try {
+            fs.rmSync(path.join(dir, '.magicspec', 'INDEX.md'));
+            fs.rmSync(path.join(dir, '.magicspec', 'RULES.md'));
+            fs.writeFileSync(
+                path.join(dir, '.magicspec', 'workspace.json'),
+                `${JSON.stringify(
+                    {
+                        default: 'engine',
+                        workspaces: {
+                            engine: {
+                                description: 'Magic SDD core engine logic.',
+                                format: '4',
+                            },
+                        },
+                    },
+                    null,
+                    2,
+                )}\n`,
+            );
+            run();
+            const after = fs.readFileSync(guidePath, 'utf8');
+            assert.ok(
+                after.includes(
+                    '<!-- generated:workspaces -->\n| Workspace | Description |\n| --- | --- |\n| engine | Magic SDD core engine logic. |\n<!-- /generated:workspaces -->',
+                ),
+                'the block is the table of the registered workspace',
+            );
+            assert.ok(!after.includes('No workspaces registered'), 'no placeholder');
+            assert.ok(!/\]\(/.test(after), 'no link into the state folder');
+        } finally {
+            cleanup(dir);
         }
     });
 
@@ -404,8 +468,11 @@ module.exports = () => {
             'no task identifier or phase designator',
         );
 
-        // No three consecutive lines of the guide equal three consecutive lines of the constitution's sections 1 to 6.
-        const rules = fs.readFileSync(path.join(repo, '.magicspec', 'RULES.md'), 'utf8');
+        // No three consecutive lines of the guide equal three consecutive lines of sections 1 to 6 of the shipped constitution form.
+        const rules = fs.readFileSync(
+            path.join(repo, 'skills', 'magicspec', 'templates', 'rules.md'),
+            'utf8',
+        );
         const from = rules.indexOf('## 1.');
         const to = rules.indexOf('## 7.');
         const lines = (text) => text.split(/\r?\n/).map((line) => line.trim());
@@ -478,48 +545,19 @@ module.exports = () => {
         );
     });
 
-    test('the constitution names the maintenance workflow where it named simulate.md, counts sixteen role cards, lists fix and simulate in C2, and the amendment has its history row', () => {
-        const constitution = readShipped('.magicspec/RULES.md');
+    test('the shipped constitution template carries no developer row and no row of simulate.md, and counts sixteen role cards', () => {
         const template = readShipped('skills/magicspec/templates/rules.md');
-        const developerRow =
-            '| `test.md` (maintenance: `/magicspec-dev test`) | During Logic Audit | Skeptic persona (dev-only; no role card) | — |';
-        assert.strictEqual(
-            constitution.split(developerRow).length - 1,
-            1,
-            'C24 has the developer row once',
-        );
-        assert.ok(
-            !constitution.includes('| `simulate.md` |'),
-            'no C24 row names simulate.md any more',
-        );
         assert.ok(
             !template.includes('Skeptic persona (dev-only'),
             'the shipped template carries no developer row',
         );
-        for (const text of [
-            constitution,
-            template,
-        ]) {
-            const registryLine = lineWith(text, 'Full registry:');
-            assert.ok(
-                registryLine?.includes('16 registered role cards'),
-                'the registry line counts sixteen cards',
-            );
-            assert.ok(!registryLine.includes('14 registered role cards'), 'and no longer fourteen');
-        }
-        const historyRow = constitution.split('\n').find((line) => line.startsWith('| 1.22.0 |'));
+        assert.ok(!template.includes('| `simulate.md` |'), 'no C24 row names simulate.md any more');
+        const registryLine = lineWith(template, 'Full registry:');
         assert.ok(
-            historyRow?.includes(
-                "**C24's developer row names the maintenance workflow, C24 counts sixteen role cards and C2 lists `fix` and `simulate` as shipped**",
-            ),
-            'the amendment has its history row',
+            registryLine?.includes('16 registered role cards'),
+            'the registry line counts sixteen cards',
         );
-        assert.ok(historyRow.includes('origin `user-stated`'), 'with its origin');
-        assert.ok(
-            historyRow.includes('Constitutional review: APPROVE') &&
-                historyRow.includes('rule wording review: PASS'),
-            'and both reviews',
-        );
+        assert.ok(!registryLine.includes('14 registered role cards'), 'and no longer fourteen');
     });
 
     // A deployed role card: the frontmatter lines named, then the mission, its steps and anti-pattern lines.

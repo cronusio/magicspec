@@ -16,7 +16,6 @@ A workspace in the document set format has no registry of its own: while the pro
 
 - Accept: `sync --dry-run` on a fixture with a stale registry count reports the area and changes no byte; after `sync` the row of a document set holds the number of its component files; on a project whose state folder holds no global registry `sync` creates none
 - Rev: 3 — C4
-- Was (rev 2): A workspace in the document set format has no registry of its own: its row of the global registry holds the number of component files under its `spec/` folder, and `sync` keeps that number current.
 
 ### sync.2 — Writes only what differs and needs no judgement
 

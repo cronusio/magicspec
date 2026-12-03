@@ -35,4 +35,4 @@ Each kind is scored from 0 to 100, with its deductions, its change since the las
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.22).
+Synchronized with engine workflows on 2026-12-03 (v4.0.27).

@@ -20,3 +20,17 @@
 - Why: the owner chose a stack-independent order over the default collation of the Unicode Collation Algorithm, which the Go reader of the cross-stack review could not reproduce; the existing code still sorts with `localeCompare`, so the order of the manifest's lines changes once when the code follows
 - Affects: maintenance.1, maintenance.b2
 - Moves to: maintenance.1
+
+## D4 — The harness pins the shipped constitution form, not the repository's archived constitution
+
+- Layer: stack
+- Why: the move to 4.0 archived this repository's 3.x constitution under `.magicspec/archives/3x/`, where nothing amends it again, while the shipped form still serves the workspaces on 3.x; a case that compared the two word for word would fail on the next edit of the form and could pass only by editing an archive, so each statement is asserted on the form alone and the statements only the repository's constitution carried left their cases
+- Affects: M11.T6
+- Moves to: stays
+
+## D5 — The workspaces block writes each workspace name bare
+
+- Layer: stack
+- Why: the harness case of WI-14 reads a workspace name of this repository in a code span inside a table cell as an example and spares a bare registry row; the block is the registry's own listing, so it writes the name as the global registry wrote it, bare, and the guide passes the case without an exemption for the block
+- Affects: M15.T1
+- Moves to: maintenance.b3

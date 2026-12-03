@@ -115,6 +115,14 @@
 - Needs: M6
 - Revises: finalizer — an Open line ending with a command is the next step, and finalization of that command moves it to the following stage (C7); doc_set — `mark-built` removes the Open lines of the milestone and of its tasks (C7); workflows — `plan`, `task`, `run` and `migrate` write and answer Open lines that end with the resolving command (C7); templates — the live state form shows an Open line (C7)
 
+## M15 — The workspaces block from the registry of workspaces
+
+- Priority: should
+- Works after it: the repository sync writes the workspaces block of the contribution guide from the registry of workspaces, one row per registered workspace with its description and no path into the state folder, whether or not a global registry exists
+- Observed by: in a temporary copy holding only the registry of workspaces with one workspace and the contribution guide, the documentation sync exits 0 and writes between the workspaces markers a `| Workspace | Description |` table with that workspace and its description, no placeholder and no link; on this repository after the sync the block lists `engine` with its description; the harness module of the community files passes with that case (maintenance)
+- Needs: M7
+- Revises: maintenance — the documentation sync reads the registry of workspaces for the guide's workspaces block (C8)
+
 ## Backlog
 
 - none
