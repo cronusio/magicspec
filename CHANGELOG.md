@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated spec registry (engine)
 - `scripts/release.js --yes` pushes the branch, waits for the `test.yml` run of the pushed commit and tags only after it succeeded; `scripts/release-set.js` checks the tag (it names the engine version, it is free here and on origin, the commit is the pushed tip, the changelog holds its section) before tagging and again in the release job with `--tagged`; the GitHub release publishes the changelog section of its version through `scripts/release-notes.js` instead of a fixed text (change C9, milestone M16).
 - The pull request template asks for what and why, the engine folder and the checks, and states that an AI assistant reviews on behalf of the maintainers; the duplicate feature-request form, which held Markdown after its YAML, is removed; the contributing guide and the repository settings page describe the steward and its manual settings.
+- The harness check that shipped text cites no specification of the engine workspace ran again: since the workspace moved to the 4.0 document set it looked for the 3.x folder and was skipped; it now reads the 4.0 components (cited by their `spec/` path) and the archived 3.x names.
+- `docs/repository-steward.md` is the maintainers' guide to the steward: what the housekeeping workflows do, the one-time GitHub setup with the exact ruleset, board and role values and a check for each step, how to run the steward and cut a release, and what to do when something goes wrong.
 
 ### Added
 

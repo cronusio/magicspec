@@ -483,8 +483,8 @@ module.exports = () => {
     // and mechanically decidable, so it is pinned here; task IDs and phase
     // designators need a mention-versus-use judgment (format documentation is
     // legitimate) and stay with the ventilation scan.
-    const specCitations = (text, registered) => {
-        const re = new RegExp(`\\b(${registered.join('|')})\\.md\\b`, 'g');
+    const specCitations = (text, registered, prefix = '') => {
+        const re = new RegExp(`\\b${prefix}(${registered.join('|')})\\.md\\b`, 'g');
         const hits = [];
         text.split(/\r?\n/).forEach((line, i) => {
             for (const m of line.matchAll(re))
@@ -521,18 +521,54 @@ module.exports = () => {
             [],
             'an unregistered example filename, a longer name and another extension are spared',
         );
+        assert.deepStrictEqual(
+            specCitations(
+                'run `workflows/sync.md`; see spec/sync.md and .magicspec/engine/spec/steward.md',
+                [
+                    'sync',
+                    'steward',
+                ],
+                'spec/',
+            ).map((h) => h.name),
+            [
+                'spec/sync.md',
+                'spec/steward.md',
+            ],
+            'with a prefix only the path form is flagged, not a workflow body of the same name',
+        );
     });
 
-    test('shipped text names no specification registered in this workspace', (t) => {
-        const specsDir = path.join(shippedRoot, '.magicspec', 'engine', 'specifications');
-        if (!fs.existsSync(specsDir)) {
-            t.skip('no engine workspace specifications in this checkout');
-            return;
-        }
-        const registered = fs
-            .readdirSync(specsDir)
-            .filter((f) => f.endsWith('.md'))
-            .map((f) => f.slice(0, -'.md'.length));
+    test('shipped text names no specification registered in this workspace', () => {
+        const workspace = path.join(shippedRoot, '.magicspec', 'engine');
+        // The 4.0 components are cited by their path: their bare names (`sync`, `steward`) are
+        // also workflow bodies. The 3.x names, archived or not, are distinctive on their own.
+        const sources = [
+            {
+                dir: path.join(workspace, 'spec'),
+                prefix: 'spec/',
+            },
+            {
+                dir: path.join(workspace, 'archives', '3x', 'specifications'),
+                prefix: '',
+            },
+            {
+                dir: path.join(workspace, 'specifications'),
+                prefix: '',
+            },
+        ]
+            .filter(({ dir }) => fs.existsSync(dir))
+            .map(({ dir, prefix }) => ({
+                prefix,
+                registered: fs
+                    .readdirSync(dir)
+                    .filter((f) => f.endsWith('.md'))
+                    .map((f) => f.slice(0, -'.md'.length)),
+            }))
+            .filter(({ registered }) => registered.length > 0);
+        assert.ok(
+            sources.length > 0,
+            'the engine workspace registers specifications: the check has names to look for',
+        );
         const files = [
             ...listShipped('skills/magicspec', [
                 '.md',
@@ -550,8 +586,11 @@ module.exports = () => {
         ];
         const found = [];
         for (const rel of files) {
-            for (const h of specCitations(readShipped(rel), registered))
-                found.push(`${rel}:${h.line} → ${h.name}`);
+            const text = readShipped(rel);
+            for (const { registered, prefix } of sources) {
+                for (const h of specCitations(text, registered, prefix))
+                    found.push(`${rel}:${h.line} → ${h.name}`);
+            }
         }
         assert.deepStrictEqual(
             found,
