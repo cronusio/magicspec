@@ -23,7 +23,13 @@ const { countItems } = require('./lib/checklist');
 const diagnostics = require('./lib/diagnostics');
 const { isDocSetWorkspace, nothingWritten } = require('./lib/doc-set-state');
 const { withFileLock } = require('./lib/file-lock');
-const { GoalError, GOAL_FILE, normalizeGoal, renderGoalSection } = require('./lib/goal-block');
+const {
+    GoalError,
+    GOAL_FILE,
+    GOAL_FILE_HEADING,
+    normalizeGoal,
+    renderGoalSection,
+} = require('./lib/goal-block');
 
 /**
  * Groups a Markdown list section into logical entries, keeping each entry's
@@ -1224,7 +1230,8 @@ function updateDocSet(designDir, patch, options) {
  */
 function recordGoalFile(wsDir, goal) {
     // Rendered ahead of every write, so a refusal changes nothing.
-    const section = goal === null ? null : renderGoalSection(normalizeGoal(goal));
+    const section =
+        goal === null ? null : renderGoalSection(normalizeGoal(goal), GOAL_FILE_HEADING);
     const goalPath = path.join(wsDir, ...GOAL_FILE);
     withFileLock(stateLockPath(wsDir), () => {
         const name = GOAL_FILE.join('/');

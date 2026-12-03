@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The release readiness notice follows the release workflow (`workflow_run` on its success): the release is published with `GITHUB_TOKEN`, whose events start no other workflow, so the notice for v4.0.35 stayed open after the release.
 - The rebuildable caches under `.magicspec/.cache/` are left out of markdownlint.
 - The form of `.magicspec/README.md` links the repository's address instead of writing it bare (markdownlint MD034) (engine 4.0.43).
+- `memory/goal.md` of a 4.0 workspace opens with the top-level heading `# Goal`, as the other memory files do, instead of the section heading `## Goal` (markdownlint MD041); a goal file written by an earlier engine is still read (engine 4.0.45).
 
 ## [4.0.35] - 2026-12-03
 

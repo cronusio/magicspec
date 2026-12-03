@@ -18,12 +18,16 @@ const GOAL_HEADING = '## Goal';
 
 /**
  * Where a 4.0 workspace keeps its goal, as path segments under the workspace folder. The file
- * holds exactly the section a 3.x `STATE.md` holds, and exists only while a goal is recorded.
+ * holds the section a 3.x `STATE.md` holds, under `GOAL_FILE_HEADING`, and exists only while a
+ * goal is recorded.
  */
 const GOAL_FILE = Object.freeze([
     'memory',
     'goal.md',
 ]);
+
+/** The heading of the goal file: a file of its own opens with a top-level heading. */
+const GOAL_FILE_HEADING = '# Goal';
 
 /** Most lines the section may hold, heading and comment included. */
 const MAX_GOAL_LINES = 28;
@@ -259,15 +263,16 @@ function normalizeGoal(input) {
  * Renders the section for a normalized goal. The text runs from the heading to
  * its last line and ends in one line break, the shape every engine-owned
  * section of STATE.md has, so the blank line before the next heading is the
- * file's own.
+ * file's own. The goal file of a 4.0 workspace passes its own heading.
  *
  * @param {ReturnType<typeof normalizeGoal>} goal - A normalized goal.
+ * @param {string} [heading] - The heading: the section's in STATE.md, `GOAL_FILE_HEADING` in the goal file.
  * @returns {string} The section text.
  * @throws {GoalError} When the section would be longer than the bound.
  */
-function renderGoalSection(goal) {
+function renderGoalSection(goal, heading = GOAL_HEADING) {
     const lines = [
-        GOAL_HEADING,
+        heading,
         '',
         SECTION_COMMENT,
         '',
@@ -460,15 +465,16 @@ function readItem(goal, state, rest) {
 }
 
 /**
- * Reads the goal a STATE.md records. Tolerant by design — it is the reader a
+ * Reads the goal a STATE.md or a goal file records. Tolerant by design — it is the reader a
  * resuming session depends on: a line it does not know is skipped, and a file
- * with no goal section, or one that names no goal, gives `null`.
+ * with no goal section, or one that names no goal, gives `null`. The goal file opens with
+ * `# Goal`, or with `## Goal` when an earlier engine wrote it.
  *
- * @param {string} stateText - The text of STATE.md.
+ * @param {string} stateText - The text of STATE.md or of the goal file.
  * @returns {ReturnType<typeof normalizeGoal>|null} The goal, or `null` when none is recorded.
  */
 function parseGoalSection(stateText) {
-    const heading = /^## Goal\b/m.exec(stateText);
+    const heading = /^#{1,2} Goal\b/m.exec(stateText);
     if (!heading) return null;
     const next = stateText.indexOf('\n## ', heading.index + 1);
     const section = stateText.slice(heading.index, next === -1 ? stateText.length : next);
@@ -558,6 +564,7 @@ function describeScope(goal, format = null) {
 module.exports = {
     GOAL_HEADING,
     GOAL_FILE,
+    GOAL_FILE_HEADING,
     MAX_GOAL_LINES,
     MAX_TEXT,
     CRITERION_STATES,

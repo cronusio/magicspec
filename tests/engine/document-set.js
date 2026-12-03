@@ -1765,14 +1765,17 @@ module.exports = () => {
                 '[update-state] memory/goal.md written',
             ]);
             const file = readDocs(dir, 'memory/goal.md');
-            assert.match(file, /^## Goal\n\n<!-- Written by update-state only;/);
+            // A file of its own opens with a top-level heading, as the other memory files do.
+            assert.match(file, /^# Goal\n\n<!-- Written by update-state only;/);
             assert.match(file, /^- \*\*Target phase:\*\* 2\.\.3$/m);
             assert.ok(file.endsWith('- [open] M2..M3 are done — the Done lines\n'));
             const named = 'goal M2..M3 — 0 met, 1 open, 0 blocked';
-            assert.strictEqual(
-                resume(),
-                `▶ Resume [docs]: Now M2.T1 · Next M2.T1 · Open 0; ${named} — /magicspec resume`,
-            );
+            const resumed = `▶ Resume [docs]: Now M2.T1 · Next M2.T1 · Open 0; ${named} — /magicspec resume`;
+            assert.strictEqual(resume(), resumed);
+            // A record written before, under the section heading, is still read.
+            writeIn(dir, '.magicspec/docs/memory/goal.md', file.replace(/^# Goal/, '## Goal'));
+            assert.strictEqual(resume(), resumed);
+            writeIn(dir, '.magicspec/docs/memory/goal.md', file);
             const json = JSON.parse(runGood(dir, 'resume-state', '--all', '--json'));
             assert.strictEqual(json.workspaces[0].goal.scope, 'M2..M3');
 
