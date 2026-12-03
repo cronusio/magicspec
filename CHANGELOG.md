@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.0.34] - 2026-12-03
+## [4.0.35] - 2026-12-03
 
 The first published release of the 4.0 line: it also carries the changes listed under 4.0.0 in `CHANGELOG.md`, a version that was never tagged.
 
@@ -50,6 +50,7 @@ The first published release of the 4.0 line: it also carries the changes listed 
 - The forward-gate simulation of the engine workspace linked two specifications that moved to `archives/3x/`.
 - The rules template of the engine named the maintenance command `/magicspec-dev:test`, which a project that installs the engine does not have; it names `/magicspec simulate` (engine 4.0.33).
 - On a 4.0 workspace `review` and `ship` named the plan `PLAN.md`: `review` reads `plan.md`, and `ship` warns of the tasks of the task files that `memory/state.md` does not record as done (engine 4.0.34).
+- `checkpoint` recorded a file path typed with backslashes as one file name on Linux and macOS; a backslash is now a separator on every system, so the record of a step names the same file everywhere (engine 4.0.35).
 
 ## [4.0.0] - 2026-11-26
 

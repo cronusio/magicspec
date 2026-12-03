@@ -31,7 +31,7 @@
   "scripts/check-docs.js": "a82d9d277913e6129d8478c6fcedd4c0651317762656995d01be9022fc5f43e1",
   "scripts/check-log.js": "e931399d8991fc0522a45f28766a0a1aa4638f3a68d435afef254ea0eee2c2e0",
   "scripts/check-prerequisites.js": "ffb5e38b30596a6701ff1ea38e75d5c842def135f8365ee62d6c123d382e70d2",
-  "scripts/checkpoint.js": "c933e1f09f3ba070b223cd36040a9dbfb74bb316b3f9320bce53f9daf9fe4996",
+  "scripts/checkpoint.js": "d34dd33f0fb80708de3158fb225d1df9c52e83baa9075bd4ad078c530df834be",
   "scripts/clean-cache.js": "5d2bd617c4753fa6359c767cf3c16add99caeaf239fd6ee7e859e5017dc82e84",
   "scripts/create-workspace.js": "e32e27ee0bbe8a185676ab354549e0d01f8a771afea523099424bd2bd51fe09d",
   "scripts/detect-communities.js": "0b309fe3803ae82c2855c0c0ccc0f5e4c955b2c5df2b96ecfe0cbbdc69709451",

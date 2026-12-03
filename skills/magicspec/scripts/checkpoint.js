@@ -65,14 +65,15 @@ function allValues(argv, flag) {
 }
 
 /**
- * A file path as the record keeps it: relative to the project, with forward slashes.
+ * A file path as the record keeps it: relative to the project, with forward slashes. A backslash
+ * is read as a separator on every system, so a path typed on Windows records the same on POSIX.
  *
  * @param {string} projectRoot
  * @param {string} entry - A path as typed.
  * @returns {string|null} `null` for an empty entry or one outside the project.
  */
 function projectRelative(projectRoot, entry) {
-    const trimmed = entry.trim();
+    const trimmed = entry.trim().replace(/\\/g, '/');
     if (!trimmed) return null;
     const relative = path.relative(projectRoot, path.resolve(projectRoot, trimmed));
     if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) return null;

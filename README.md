@@ -1,8 +1,5 @@
 # 🪄 MagicSpec
 
-![GitHub Release](https://img.shields.io/github/v/release/cronusio/magicspec)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-
 **Specification-Driven Development (SDD) for AI coding agents.**
 
 MagicSpec adds a structured pipeline — *Thought → Spec → Plan → Task → Run → Code* — to any project, whatever its stack. It is one skill of Markdown workflows and Node scripts that makes the agent (Claude Code, Codex, Qwen Code and others) settle what to build before it writes code, and keeps the specification, the plan and the code in step.
@@ -203,4 +200,4 @@ Questions and bugs: open an [issue](https://github.com/cronusio/magicspec/issues
 
 [MIT](./LICENSE) © Oleg Alexandrov.
 
-**Active Development** (v4.0.34).
+**Active Development** (v4.0.35).
