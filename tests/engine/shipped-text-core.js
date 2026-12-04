@@ -151,6 +151,12 @@ module.exports = () => {
         const namesPlugin = (line) => /\bplugin\b/i.test(line);
         assert.ok(namesPlugin('In a plugin installation Claude Code lists /magicspec:spec.'));
         assert.ok(!namesPlugin('Run /magicspec:task engine.'));
+        // The heading of a plugin's command entry is the name its host lists.
+        const entryHeading = (rel, line) =>
+            /^skills\/magicspec\/commands\/[a-z]+\.md$/.test(rel) &&
+            /^# \/magicspec:[a-z]+$/.test(line);
+        assert.ok(entryHeading('skills/magicspec/commands/spec.md', '# /magicspec:spec'));
+        assert.ok(!entryHeading('skills/magicspec/workflows/spec.md', '# /magicspec:spec'));
 
         const scanned = [
             ...listShipped('skills/magicspec', [
@@ -176,7 +182,7 @@ module.exports = () => {
             readShipped(rel)
                 .split(/\r?\n/)
                 .forEach((line, index) => {
-                    if (colonForm.test(line) && !namesPlugin(line))
+                    if (colonForm.test(line) && !namesPlugin(line) && !entryHeading(rel, line))
                         hits.push(`${rel}:${index + 1}: ${line.trim()}`);
                 });
         }
