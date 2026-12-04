@@ -180,27 +180,27 @@ Never edit the skill folder or regenerate its `.checksums`: on a mismatch, resto
 
 Every command is typed as `/magicspec <command> [argument]` (`$magicspec <command> [argument]` in Codex; a Claude Code plugin installation also lists `/magicspec:<command>`). A bare `/magicspec` or `/magicspec help` lists them and offers one to run; a command missing a required argument asks for it. Plain requests work too: the agent routes *"create a spec for user authentication"* to `spec`.
 
-| Command | What it does | Docs |
-| --- | --- | --- |
-| `/magicspec spec` | Create or update specifications from an idea | [spec](./docs/spec.md) |
-| `/magicspec plan` | Plan and replan which specifications are built, and in what order | [plan](./docs/plan.md) |
-| `/magicspec task` | Break the next stage of the plan into atomic tasks | [task](./docs/task.md) |
-| `/magicspec run` | Execute the next task, a chosen task or stage, or a quoted chore | [run](./docs/run.md) |
-| `/magicspec goal` | Carry a change through the whole pipeline without pausing between steps | [goal](./docs/goal.md) |
-| `/magicspec resume` | Continue work a session left unfinished; keep session notes | [resume](./docs/resume.md) |
-| `/magicspec fix` | Triage and repair a defect, leaving a check that fails without the repair | [fix](./docs/fix.md) |
-| `/magicspec simulate` | Run the product's user scenarios and hand each failed step to `fix` | [simulate](./docs/simulate.md) |
-| `/magicspec review` | Judge an idea, a specification, the plan or a diff without changing it | [review](./docs/review.md) |
-| `/magicspec measure` | Score health, security and performance against a baseline | [measure](./docs/measure.md) |
-| `/magicspec guard` | Set a session's limits: warn before destructive commands, keep edits inside a path | [guard](./docs/guard.md) |
-| `/magicspec ship` | Deliver finished work: commit, push, pull request, land, release, revert | [ship](./docs/ship.md) |
-| `/magicspec docs` | Write and check the product's documentation | [docs](./docs/docs.md) |
-| `/magicspec analyze` | Audit project health and detect drift; `graph` builds the specification graph | [analyze](./docs/analyze.md), [graph](./docs/graph.md) |
-| `/magicspec rule` | Add or amend project conventions | [rule](./docs/rule.md) |
-| `/magicspec status` | Read-only briefing: position, progress, blockers, next command; `retro` for a retrospective | [status](./docs/status.md) |
-| `/magicspec migrate` | Move a 2.x project to this layout, or a workspace to the 4.0 document set | [migration](./docs/migration.md) |
-| `/magicspec sync` | Bring derived state up to date: registry, rule copies, graph, version anchors | [sync](./docs/sync.md) |
-| `/magicspec help` | List the commands, explain one, offer to run it | — |
+| Command | What it does |
+| --- | --- |
+| [`/magicspec spec`](./docs/spec.md) | Create or update specifications from an idea |
+| [`/magicspec plan`](./docs/plan.md) | Plan and replan which specifications are built, and in what order |
+| [`/magicspec task`](./docs/task.md) | Break the next stage of the plan into atomic tasks |
+| [`/magicspec run`](./docs/run.md) | Execute the next task, a chosen task or stage, or a quoted chore |
+| [`/magicspec review`](./docs/review.md) | Judge an idea, a specification, the plan or a diff without changing it |
+| [`/magicspec goal`](./docs/goal.md) | Carry a change through the whole pipeline without pausing between steps |
+| [`/magicspec resume`](./docs/resume.md) | Continue work a session left unfinished; keep session notes |
+| [`/magicspec fix`](./docs/fix.md) | Triage and repair a defect, leaving a check that fails without the repair |
+| [`/magicspec simulate`](./docs/simulate.md) | Run the product's user scenarios and hand each failed step to `fix` |
+| [`/magicspec measure`](./docs/measure.md) | Score health, security and performance against a baseline |
+| [`/magicspec guard`](./docs/guard.md) | Set a session's limits: warn before destructive commands, keep edits inside a path |
+| [`/magicspec ship`](./docs/ship.md) | Deliver finished work: commit, push, pull request, land, release, revert |
+| [`/magicspec docs`](./docs/docs.md) | Write and check the product's documentation |
+| [`/magicspec analyze`](./docs/analyze.md) | Audit project health and detect drift; builds the specification [graph](./docs/graph.md) |
+| [`/magicspec rule`](./docs/rule.md) | Add or amend project conventions |
+| [`/magicspec status`](./docs/status.md) | Read-only briefing: position, progress, blockers, next command; `retro` for a retrospective |
+| [`/magicspec migrate`](./docs/migration.md) | Move a 2.x project to this layout, or a workspace to the 4.0 document set |
+| [`/magicspec sync`](./docs/sync.md) | Bring derived state up to date: registry, rule copies, graph, version anchors |
+| `/magicspec help` | List the commands, explain one, offer to run it |
 
 The pipeline `spec` → `plan` → `task` → `run` runs one stage per command; each stage writes what the next needs into your project and names the next command. The [documentation](./docs/README.md) covers the workflows, the [SDD philosophy](./docs/conception.md) and the [4.0 document set](./docs/document-set.md).
 
