@@ -232,27 +232,60 @@ function failCheckOnly(missingFiles) {
 }
 
 /**
+ * Runs one step of the write branch that lives in the maintenance scripts, when they are
+ * present; otherwise warns and records the finding. The only sanctioned reach from the
+ * engine into the maintenance scripts: a lazy load behind an existence check.
+ *
+ * @param {string} file - The maintenance script's file name.
+ * @param {(loaded: any) => void} run - Calls the loaded module.
+ * @param {{code: string, skipped: string}} absent - The finding's code and what was skipped.
+ * @returns {void}
+ */
+function runMaintenanceStep(file, run, absent) {
+    const scriptPath = maintenanceScript(file);
+    if (fs.existsSync(scriptPath)) {
+        run(require(scriptPath));
+        return;
+    }
+    console.warn(`⚠️  scripts/${file} not found — skipping ${absent.skipped} (dev repo only).`);
+    diagnostics.record({
+        severity: 'warning',
+        source: 'update-engine-meta',
+        code: absent.code,
+        message: `scripts/${file} not found; ${absent.skipped} skipped (dev repo only).`,
+    });
+}
+
+/**
  * Refreshes the engine version snapshot when the maintenance script is available.
  *
  * @returns {void}
  */
 function syncEngineVersionSnapshot() {
-    const syncSnapshotPath = maintenanceScript('sync-engine-snapshot.js');
-    if (fs.existsSync(syncSnapshotPath)) {
-        const syncEngineSnapshot = require(syncSnapshotPath);
-        syncEngineSnapshot();
-        return;
-    }
-    console.warn(
-        '⚠️  scripts/sync-engine-snapshot.js not found — skipping snapshot sync (dev repo only).',
-    );
-    diagnostics.record({
-        severity: 'warning',
-        source: 'update-engine-meta',
+    runMaintenanceStep('sync-engine-snapshot.js', (syncEngineSnapshot) => syncEngineSnapshot(), {
         code: 'SNAPSHOT_SYNC_UNAVAILABLE',
-        message:
-            'scripts/sync-engine-snapshot.js not found; Engine Version snapshot sync skipped (dev repo only).',
+        skipped: 'the Engine Version snapshot sync',
     });
+}
+
+/**
+ * Regenerates the plugin manifests and the command entries of the engine folder from its
+ * router and its new version, when the maintenance script is available. Runs before the
+ * manifest of fingerprints is written, so the manifest covers what it wrote.
+ *
+ * @returns {void}
+ */
+function syncPluginChannel() {
+    runMaintenanceStep(
+        'sync-plugin.js',
+        ({ syncPlugin }) => {
+            for (const rel of syncPlugin()) console.log(` ✅ Plugin: ${rel}`);
+        },
+        {
+            code: 'PLUGIN_SYNC_UNAVAILABLE',
+            skipped: 'the plugin manifests and command entries',
+        },
+    );
 }
 
 /**
@@ -267,6 +300,7 @@ function resolveEngineDrift(missingFiles) {
     bumpVersion();
     refreshHostProjections();
     syncEngineVersionSnapshot();
+    syncPluginChannel();
     runGenerateChecksums();
     console.log('✅ Engine metadata and version updated.');
 }

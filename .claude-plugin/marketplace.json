@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "magicspec",
+  "description": "MagicSpec, a Specification-Driven Development engine for AI coding agents.",
+  "owner": {
+    "name": "cronusio",
+    "url": "https://github.com/cronusio"
+  },
+  "plugins": [
+    {
+      "name": "magicspec",
+      "source": "./skills/magicspec",
+      "description": "Specification-Driven Development for AI coding agents: specify, plan, break down, build, fix, review and ship through one pipeline of Markdown workflows and Node scripts.",
+      "category": "productivity",
+      "homepage": "https://github.com/cronusio/magicspec"
+    }
+  ]
+}

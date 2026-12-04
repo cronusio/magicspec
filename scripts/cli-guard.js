@@ -74,6 +74,10 @@ const MAINTENANCE_COMMANDS = {
         summary:
             'Write the engine version into the engineVersion key of the registry of workspaces.',
     },
+    'sync-plugin': {
+        summary:
+            'Write the plugin manifests and the command entries of the engine folder from its router and version.',
+    },
     'generate-checksums': {
         summary: 'Rebuild the integrity manifest (.checksums) of an engine folder.',
         options: {

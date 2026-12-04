@@ -62,3 +62,13 @@ The maintenance scripts under `scripts/`, run directly or through `scripts/execu
 - Visibility: internal
 - Realizes: —
 - Accept: `pnpm install --frozen-lockfile` exits 0
+
+### maintenance.b7 — The plugin channel
+
+`.claude-plugin/marketplace.json` (Claude Code; the source a string) and `.agents/plugins/marketplace.json` (Codex; the source `{"source": "local", "path": …}`) at the repository root list the plugin `magicspec` with the source `./skills/magicspec`. `scripts/sync-plugin.js` exports `syncPlugin()`, which writes, from `skills/magicspec/.version` and the router table read through `lib/hosts.js` `readCommands`, the manifests `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` (with `skills: "./"` and its `interface`) and `.antigravity-plugin/plugin.json` (with `skills: "./"`) inside the engine folder and the command entries of router.b2, removing an entry whose command left the table, writing only what differs, and returns the paths it wrote; run as a script it prints them. `update-engine-meta.js` calls it on its write branch after `bumpVersion` and before `runGenerateChecksums`, behind the same `maintenanceScript` guard as the snapshot sync. `skills/magicspec-dev/SKILL.md` carries `metadata: internal: true` in its header.
+
+- Defines: syncPlugin
+- Visibility: internal
+- Realizes: maintenance.8, router.6
+- Accept: `biome check scripts/sync-plugin.js` reports nothing; `node scripts/sync-plugin.js` run twice writes nothing the second time
+- Rev: 1 — C14

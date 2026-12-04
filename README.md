@@ -10,9 +10,24 @@ MagicSpec adds a structured pipeline — *Thought → Spec → Plan → Task →
 
 ## 📦 Installation
 
-The engine needs **Node.js 18 or newer** to run its scripts and adds nothing to your project's build.
+The engine needs **Node.js 18 or newer** to run its scripts and adds nothing to your project's build. It is one folder, `skills/magicspec/`, installed in one of three ways: as a plugin of your agent, by an AI agent following a prompt, or by hand. The folder is the same in each, so a team whose members use agents of different providers works on the same `.magicspec/` records.
 
-### 1. With an AI agent (recommended)
+### 1. As a plugin
+
+The repository is a plugin marketplace, and the plugin holds only the engine folder.
+
+| Agent | Install | Commands |
+| --- | --- | --- |
+| Claude Code | `/plugin marketplace add cronusio/magicspec`, then `/plugin install magicspec@magicspec` | `/magicspec:spec`, `/magicspec:plan`, … one entry per command |
+| Codex | `codex plugin marketplace add cronusio/magicspec`, then install `magicspec` from `/plugins` | `$magicspec spec`, `$magicspec plan`, … |
+| Antigravity | `agy plugin install https://github.com/cronusio/magicspec/tree/master/skills/magicspec` | `/magicspec spec`, `/magicspec plan`, … |
+| Any other agent with skills (Cursor, Gemini CLI, Qwen Code, OpenCode, GitHub Copilot, …) | `npx skills add cronusio/magicspec` | as the agent invokes a skill |
+
+In Claude Code the plugin's command entries only hand their command to the same router, so `/magicspec:spec` and `/magicspec spec` do the same thing, and every text the engine prints uses the second form. The plugin updates with your agent (`/plugin update magicspec@magicspec` in Claude Code).
+
+The first command in a project creates its `.magicspec/` folder. To add the always-on rule and the pre-commit hook, ask the agent once per project: *"Run MagicSpec's `init --host=claude` from the plugin's folder"* (name your hosts: `claude`, `codex`, `qwen`, `antigravity`). In a plugin installation `init` makes no link to the plugin's folder, which every plugin update replaces; after an update, run it again when the pre-flight reports a projection out of date.
+
+### 2. With an AI agent
 
 Paste this prompt into your AI coding assistant, opened in the target project:
 
@@ -22,7 +37,7 @@ Ask me only what step 1 lists (and relay the one consent question a 2.x migratio
 
 1. Ask me two things, and nothing else:
    - Version: a stable release (from GitHub Releases) or the current master branch?
-   - Hosts to configure: any of claude, codex, qwen.
+   - Hosts to configure: any of claude, codex, qwen, antigravity.
 
 2. Check the runtime: run `node --version`. If it is older than 18, stop and tell me that Node.js 18 or newer is needed.
 
@@ -45,7 +60,7 @@ Ask me only what step 1 lists (and relay the one consent question a 2.x migratio
    - Current master branch: git clone --depth 1 https://github.com/cronusio/magicspec.git <temporary folder>
 
 5. Place it and verify it: copy the folder into the skills folder of the first selected host
-   (.claude/skills/ for Claude Code, .agents/skills/ for Codex and Qwen Code), then run
+   (.claude/skills/ for Claude Code, .agents/skills/ for Codex, Qwen Code and Antigravity), then run
    node <skills folder>/magicspec/scripts/executor.js update-engine-meta --check
    If it reports a mismatch, the download is corrupt: delete the copy, fetch again once, and stop if it fails again.
    Never edit the folder after placing it.
@@ -61,10 +76,10 @@ Ask me only what step 1 lists (and relay the one consent question a 2.x migratio
    and end with one line telling me to type `/magicspec help` next. Do not commit anything.
 ````
 
-### 2. By hand
+### 3. By hand
 
 1. Download `magicspec-vX.Y.Z.zip` from [Releases](https://github.com/cronusio/magicspec/releases/latest) and extract it.
-2. Copy the archive's `skills/magicspec/` folder into your host's skills folder (see the table above).
+2. Copy the archive's `skills/magicspec/` folder into your host's skills folder: `.claude/skills/` for Claude Code, `.agents/skills/` for Codex, Qwen Code and Antigravity.
 3. From the project root, run `init` with your hosts:
 
 ```bash
@@ -73,7 +88,7 @@ node .agents/skills/magicspec/scripts/executor.js init --host=claude,codex
 
 `init` creates the `.magicspec/` workspace and its `README.md`, which tells anyone who opens the folder what it is and where to get the engine, writes the always-on rule and the links each host needs, installs the pre-commit hook that checks the engine's integrity, and prints the `.gitignore` lines to add.
 
-### 3. Other options
+### 4. Other options
 
 **From the master branch** — the latest unreleased engine:
 
@@ -110,6 +125,8 @@ node .agents/skills/magicspec/scripts/executor.js remove
 ```
 
 ## 🔄 Updating
+
+A plugin installation updates through its agent (`/plugin update magicspec@magicspec` in Claude Code, `codex plugin marketplace upgrade` in Codex); then run `init --host=<your hosts>` again if the pre-flight reports a projection out of date. A folder installation updates as follows.
 
 ### 1. With an AI agent (recommended)
 
@@ -161,7 +178,7 @@ Never edit the skill folder or regenerate its `.checksums`: on a mismatch, resto
 
 ## ⌨️ Commands
 
-Every command is typed as `/magicspec <command> [argument]` (`$magicspec <command> [argument]` in Codex). A bare `/magicspec` or `/magicspec help` lists them and offers one to run; a command missing a required argument asks for it. Plain requests work too: the agent routes *"create a spec for user authentication"* to `spec`.
+Every command is typed as `/magicspec <command> [argument]` (`$magicspec <command> [argument]` in Codex; a Claude Code plugin installation also lists `/magicspec:<command>`). A bare `/magicspec` or `/magicspec help` lists them and offers one to run; a command missing a required argument asks for it. Plain requests work too: the agent routes *"create a spec for user authentication"* to `spec`.
 
 | Command | What it does | Docs |
 | --- | --- | --- |

@@ -4,19 +4,21 @@ This document describes which files and tools are included in MagicSpec for regu
 
 ## 1. User Bundle
 
-The user bundle is one folder, `skills/magicspec/`, distributed through GitHub Releases. Download `magicspec-vX.Y.Z.zip`, extract it, and copy the folder into your host's skills folder. The legacy npm and PyPI packages are frozen at `1.5.207` and are no longer part of the current distribution model.
+The user bundle is one folder, `skills/magicspec/`, distributed two ways: as a plugin, from the marketplaces of the repository (§1.3), and as `magicspec-vX.Y.Z.zip` on GitHub Releases, whose folder you copy into your host's skills folder. The legacy npm and PyPI packages are frozen at `1.5.207` and are no longer part of the current distribution model.
 
 ### 1.1. The Skill Folder (`skills/magicspec/`)
 
 | Path | Description |
 | --- | --- |
-| `SKILL.md` | The router and the only command surface: the grammar `/magicspec <command> [argument]`, the command table (group, argument, what happens when it is missing) and a pointer to the workflow body. |
+| `SKILL.md` | The router, the one place that routes a command: the grammar `/magicspec <command> [argument]`, the command table (group, argument, what happens when it is missing) and a pointer to the workflow body. |
 | `CONSTITUTION.md` | The source of the always-on rule (engine upgrade detection, graph use, finalization, archival, replan, containment, decision posture, bug reporting, the cold-context resume check). |
 | `workflows/` | One body per command: `spec`, `plan`, `task`, `run`, `goal`, `resume`, `fix`, `simulate`, `review`, `measure`, `guard`, `ship`, `docs`, `analyze` (with the graph mode; `audit` and `graph` are its aliases), `rule`, `status`, `migrate`, `sync`, `help`. |
 | `references/` | Shared modules the bodies name (`context`, `init`, `retrospective`) and, in `rules/`, the detail of the always-on rules. |
 | `roles/` | The role cards the workflows activate. |
 | `templates/` | File scaffolds for the state folder. |
 | `scripts/` | The executor and its subcommands (`executor.js`, `check-prerequisites.js`, `init.js`, `finalize.js`, and the rest). |
+| `commands/` | One entry per command for a plugin installation in Claude Code (`/magicspec:<command>`); each only runs the router with its command. Generated from the router's table. |
+| `.claude-plugin/`, `.codex-plugin/`, `.antigravity-plugin/` | The plugin manifest each host reads, with the engine version. Generated. |
 | `.version`, `.checksums` | The engine version and the integrity manifest of every other file in the folder. |
 
 Every path in the folder is relative to the folder itself, so one copy works wherever a host puts it, and a link to it works the same as the folder.
@@ -28,10 +30,26 @@ Whatever must exist outside the folder for a host to find it is generated from i
 | Generated file | For | Source |
 | --- | --- | --- |
 | `<host>/rules/magicspec.md` | Claude Code, Qwen Code | a byte copy of `CONSTITUTION.md` |
-| a managed block in `AGENTS.md` | Codex | one line pointing at `CONSTITUTION.md` |
-| `<host>/skills/magicspec` | any host that needs its own skills folder | a link to the skill folder |
+| a managed block in `AGENTS.md` | Codex, Antigravity | one line pointing at `CONSTITUTION.md` |
+| `<host>/skills/magicspec` | any host that needs its own skills folder, unless the engine is a plugin installation | a link to the skill folder |
 
-A generated file that differs from its source is reported as `PROJECTION_STALE`, with `init --host=<name>` as the remedy. A file at one of these paths that carries no marker belongs to you and is never overwritten. No per-command entry is generated: a command entry left by a 3.0.x installation (it carries the entry marker) is reported as `PROJECTION_RETIRED`, and `init` removes exactly the marked ones. `remove` deletes exactly the marked files and the links, and leaves your `.magicspec/` workspace untouched.
+A generated file that differs from its source is reported as `PROJECTION_STALE`, with `init --host=<name>` as the remedy. A file at one of these paths that carries no marker belongs to you and is never overwritten. No per-command entry is generated in a project: a command entry left by a 3.0.x installation (it carries the entry marker) is reported as `PROJECTION_RETIRED`, and `init` removes exactly the marked ones. `remove` deletes exactly the marked files and the links, and leaves your `.magicspec/` workspace untouched.
+
+In a plugin installation the folder lies in the host's store of installed plugins, which every update of the plugin replaces by a folder of another name. `init` then makes no link (the host loads the skill from the plugin) and says so; the pointer block and the pre-commit hook name the folder of the installed version, so after an update the pre-flight reports the block as `PROJECTION_STALE` and `init --host=<name>` brings both up to date.
+
+### 1.3. The Plugin Channel
+
+The repository root holds two marketplace files, each listing one plugin, `magicspec`, whose source is `./skills/magicspec`: an installation copies the engine folder and nothing else of the repository.
+
+| Host | Marketplace | Install | Plugin manifest |
+| --- | --- | --- | --- |
+| Claude Code | `.claude-plugin/marketplace.json` | `/plugin marketplace add cronusio/magicspec`, `/plugin install magicspec@magicspec` | `.claude-plugin/plugin.json` |
+| Codex | `.agents/plugins/marketplace.json` (it also reads the Claude Code file) | `codex plugin marketplace add cronusio/magicspec` | `.codex-plugin/plugin.json` |
+| Antigravity | — (installs from the folder's address) | `agy plugin install https://github.com/cronusio/magicspec/tree/master/skills/magicspec` | `.antigravity-plugin/plugin.json` |
+
+A host that namespaces a plugin's components would name the skill `/magicspec:magicspec`; the entries of `commands/` give Claude Code `/magicspec:<command>` instead, and each hands its command to the router, so the router stays the one place that routes. The entries are kept out of the model's own choice of skills. `/magicspec <command>` keeps working and is the form the engine prints.
+
+The manifests and the entries are written by `scripts/sync-plugin.js`, a maintenance tool that the engine version event runs before it writes `.checksums`; they are never edited by hand. The maintenance skill `skills/magicspec-dev/` is marked `metadata.internal`, so `npx skills add cronusio/magicspec` installs the engine alone.
 
 ## 2. Choosing Your Host
 
@@ -42,9 +60,10 @@ The host table was read from each host's own documentation and is the one place 
 | Claude Code | `.claude/skills/magicspec` | `.claude/rules/magicspec.md` | `/magicspec <command> [argument]` |
 | Codex | `.agents/skills/magicspec` | pointer block in `AGENTS.md` | `$magicspec <command> [argument]` |
 | Qwen Code | `.agents/skills/magicspec` or `.qwen/skills/magicspec` | `.qwen/rules/magicspec.md` | `/magicspec <command> [argument]` |
+| Antigravity | `.agents/skills/magicspec` | pointer block in `AGENTS.md` | `/magicspec <command> [argument]` |
 
 > [!NOTE]
-> The router is the only command surface: no host receives a per-command entry, and there is no plugin channel. A host invokes the skill by its name and hands it the rest of the line; `/magicspec` alone, or `/magicspec help`, lists the commands and offers them in the host's choice form where it has one (Claude Code: a question form of two to four choices, so the picker takes two steps) and in the chat where it has not (Codex, Qwen Code).
+> The router is the one place that routes: a project receives no per-command entry, and the command entries of a plugin installation (§1.3) only hand their command to it. A host invokes the skill by its name and hands it the rest of the line; `/magicspec` alone, or `/magicspec help`, lists the commands and offers them in the host's choice form where it has one (Claude Code: a question form of two to four choices, so the picker takes two steps) and in the chat where it has not (Codex, Qwen Code).
 
 ## 3. Dev Instruments
 

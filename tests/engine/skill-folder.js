@@ -695,7 +695,7 @@ module.exports = () => {
         );
         assert.match(
             body,
-            /colon spelling `magicspec:<command>` and the dot spelling `magicspec\.<command>`[^.]*are read as that command too/,
+            /Typed as text, `magicspec:<command>` and `magicspec\.<command>` are read as that command and never printed/,
             'a slip in the form is read as the command',
         );
         assert.match(body, /Nothing follows `magicspec`, or the word is `help`/, 'bare and help');
@@ -798,7 +798,10 @@ module.exports = () => {
                 '--host=claude,zed',
             ]);
             assert.strictEqual(bad.status, 1);
-            assert.match(bad.stderr, /Unknown host 'zed'\. Known hosts: claude, codex, qwen\./);
+            assert.match(
+                bad.stderr,
+                /Unknown host 'zed'\. Known hosts: claude, codex, qwen, antigravity\./,
+            );
             assert.ok(
                 !fs.existsSync(path.join(dir, '.magicspec')) &&
                     !fs.existsSync(path.join(dir, '.claude')),
@@ -827,9 +830,12 @@ module.exports = () => {
                     `${host}: no command folder is created`,
                 );
             }
+            // The engine folder's own command entries are a plugin's (router.6), not projections.
             assert.ok(
-                !walkFiles(dir).some((f) => f.split(path.sep).includes('commands')),
-                'no file lies under any commands/ folder',
+                !walkFiles(dir)
+                    .filter((f) => !f.startsWith(skill + path.sep))
+                    .some((f) => f.split(path.sep).includes('commands')),
+                'no file outside the engine folder lies under any commands/ folder',
             );
             assert.ok(!/commands/.test(run.stdout), 'the printed lines name no command folder');
 
@@ -1580,7 +1586,7 @@ module.exports = () => {
         );
     });
 
-    test('the plugin channel is gone: no builder script, no executor command, no shipped text that offers one (skill folder)', () => {
+    test('the retired plugin builder is gone: no builder script, no executor command, no shipped text that offers one; the plugin channel is written by a maintenance tool (skill folder)', () => {
         // The name is assembled so that a search for the removed command finds only history.
         const removed = [
             'build',
@@ -1609,6 +1615,174 @@ module.exports = () => {
                 !fs.readFileSync(file, 'utf8').includes(removed),
                 `${path.relative(skillSrc, file)} names the removed command`,
             );
+        }
+    });
+
+    test('the plugin channel: each marketplace lists the engine folder, every manifest carries the engine version and names the folder as its skill, the maintenance tool has nothing left to write and the maintenance skill is internal (maintenance.8)', () => {
+        const repo = path.resolve(skillSrc, '..', '..');
+        const readJson = (...parts) => JSON.parse(fs.readFileSync(path.join(...parts), 'utf8'));
+
+        const claude = readJson(repo, '.claude-plugin', 'marketplace.json');
+        assert.deepStrictEqual(
+            claude.plugins.map((p) => [
+                p.name,
+                p.source,
+            ]),
+            [
+                [
+                    'magicspec',
+                    './skills/magicspec',
+                ],
+            ],
+            'the Claude Code marketplace lists one plugin, the engine folder',
+        );
+        const codex = readJson(repo, '.agents', 'plugins', 'marketplace.json');
+        assert.deepStrictEqual(
+            codex.plugins.map((p) => [
+                p.name,
+                p.source.source,
+                p.source.path,
+            ]),
+            [
+                [
+                    'magicspec',
+                    'local',
+                    './skills/magicspec',
+                ],
+            ],
+            'the Codex marketplace lists one plugin, the engine folder',
+        );
+
+        const version = fs.readFileSync(path.join(skillSrc, '.version'), 'utf8').trim();
+        for (const rel of [
+            '.claude-plugin',
+            '.codex-plugin',
+            '.antigravity-plugin',
+        ]) {
+            const manifest = readJson(skillSrc, rel, 'plugin.json');
+            assert.strictEqual(manifest.name, 'magicspec', `${rel}: the plugin is magicspec`);
+            assert.strictEqual(manifest.version, version, `${rel}: the engine version`);
+            // Claude Code loads a root SKILL.md as the one skill when no skills key is set.
+            if (rel !== '.claude-plugin')
+                assert.strictEqual(manifest.skills, './', `${rel}: the folder is the skill`);
+            else assert.ok(!('skills' in manifest), `${rel}: no skills key`);
+        }
+
+        // The tool would write nothing: the folder holds exactly what it generates.
+        const dry = spawnSync(
+            process.execPath,
+            [
+                path.join(devScriptsDir, 'sync-plugin.js'),
+            ],
+            {
+                encoding: 'utf8',
+                env: {
+                    ...process.env,
+                    MAGIC_DRY_RUN: '1',
+                },
+            },
+        );
+        assert.strictEqual(dry.status, 0, dry.stdout + dry.stderr);
+        assert.match(
+            dry.stdout,
+            /^= Plugin manifests and command entries are current\.$/m,
+            `the plugin channel is behind its sources:\n${dry.stdout}`,
+        );
+
+        const dev = fs.readFileSync(path.join(repo, 'skills', 'magicspec-dev', 'SKILL.md'), 'utf8');
+        const header = dev.split('\n---')[0];
+        assert.match(
+            header,
+            /\nmetadata:\n {2}internal: true\n?/,
+            'the maintenance skill is internal, so an installer of every skill leaves it out',
+        );
+    });
+
+    test('the command entries are the router commands: one per row, its cells as description and hint, kept out of the model choice, running the router with its own command (router.6)', () => {
+        const rows = routerRows();
+        const entries = fs
+            .readdirSync(path.join(skillSrc, 'commands'))
+            .filter((f) => f.endsWith('.md'))
+            .sort();
+        assert.deepStrictEqual(
+            entries,
+            rows.map((r) => `${r.name}.md`).sort(),
+            'one entry per command of the table, and no alias has one',
+        );
+        const plain = (cell) => cell.replace(/[`*]/g, '').trim();
+        for (const row of rows) {
+            const text = fs.readFileSync(path.join(skillSrc, 'commands', `${row.name}.md`), 'utf8');
+            const [, header, body] = text.split(/^---$/m);
+            assert.ok(
+                header.includes(`\ndescription: ${JSON.stringify(plain(row.summary))}\n`),
+                `${row.name}: the description is the row's`,
+            );
+            assert.ok(
+                header.includes(`\nargument-hint: ${JSON.stringify(plain(row.argument))}\n`),
+                `${row.name}: the argument hint is the row's`,
+            );
+            assert.match(header, /\ndisable-model-invocation: true\n/, `${row.name}: user-typed`);
+            assert.ok(
+                body.startsWith(`\n\n# /magicspec:${row.name}\n\n`),
+                `${row.name}: the body opens with the heading that names the entry`,
+            );
+            assert.ok(
+                body.includes(`\`${row.name} $ARGUMENTS\``) &&
+                    body.includes(`workflows/${row.name}.md`) &&
+                    body.includes('`magicspec:magicspec`'),
+                `${row.name}: the entry runs the router with its own command`,
+            );
+        }
+    });
+
+    test('init in a plugin installation writes the rule and the pointer and no link to the plugin folder, and antigravity is a host of AGENTS.md (bootstrap.2)', () => {
+        const hostsLib = require(path.join(scriptsDir, 'lib', 'hosts.js'));
+        assert.ok(
+            hostsLib.inPluginStore('/home/u/.claude/plugins/cache/magicspec/magicspec/4.0.1'),
+        );
+        assert.ok(hostsLib.inPluginStore('C:\\Users\\u\\.gemini\\config\\plugins\\magicspec'));
+        assert.ok(!hostsLib.inPluginStore('/work/app/.agents/skills/magicspec'));
+        assert.ok(!hostsLib.inPluginStore('/work/plugins/magicspec'));
+
+        const dir = makeConsumer();
+        const store = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-store-'));
+        try {
+            const skill = path.join(store, 'plugins', 'cache', 'magicspec', 'magicspec', '1.0.0');
+            fs.cpSync(skillSrc, skill, {
+                recursive: true,
+            });
+            const run = skillExec(skill, dir, 'init', [
+                '--host=claude,antigravity',
+            ]);
+            assert.strictEqual(run.status, 0, run.stdout + run.stderr);
+            assert.ok(
+                fs.existsSync(path.join(dir, '.claude', 'rules', 'magicspec.md')),
+                'the rule is written',
+            );
+            for (const rel of [
+                '.claude/skills/magicspec',
+                '.agents/skills/magicspec',
+            ]) {
+                assert.ok(!fs.existsSync(path.join(dir, ...rel.split('/'))), `${rel}: no link`);
+            }
+            assert.strictEqual(
+                run.stdout.match(/Not linked \(plugin\)/g)?.length,
+                2,
+                'each host says why it has no link',
+            );
+            assert.ok(
+                !/\/(\.claude|\.agents)\/skills\/magicspec\//.test(run.stdout),
+                'no ignore line names a link that was not made',
+            );
+            const agents = fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8');
+            assert.match(agents, /<!-- magicspec:begin -->/, 'antigravity gets the pointer block');
+            assert.ok(
+                agents.includes(`${skill.split(path.sep).join('/')}/CONSTITUTION.md`),
+                'the pointer names the plugin folder',
+            );
+        } finally {
+            cleanup(dir);
+            cleanup(store);
         }
     });
 };

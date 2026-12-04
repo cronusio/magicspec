@@ -167,6 +167,15 @@
 - Extends: diagnostics — the request path and the origin of a note (C13)
 - Revises: diagnostics — the template of the emitted report (C13); router — the reading of a report or a wish about the engine (C13)
 
+## M21 — The engine installs as a plugin
+
+- Priority: should
+- Works after it: Claude Code, Codex and Antigravity install the engine from the repository as a plugin that holds only the engine folder; in Claude Code each command is `/magicspec:<command>` and runs through the router; `init` in a plugin installation writes the rule and no link to the plugin's folder; Antigravity is a host of `init`
+- Observed by: each marketplace lists one plugin, `magicspec`, with the source `./skills/magicspec`, every plugin manifest of the engine folder carries the engine version and names the folder as its skill, the maintenance tool run twice writes nothing the second time and the maintenance skill is marked internal (maintenance); the entries of `commands/` are exactly the commands of the router's table, each with its row's description and argument hint, each running the router with its own command, and the router's sentence on the colon spelling exempts an entry's form (router); `init --host=claude` with the engine in a plugin store writes the rule, no link, a `plugin` line and no ignore line for a link, and `--host=antigravity` writes the pointer block of `AGENTS.md` (bootstrap); the readme's installation section names the plugin route of each host (community)
+- Needs: M1, M6, M7
+- Extends: maintenance — the plugin channel (C14); router — the command entries of a plugin (C14)
+- Revises: router — the colon spelling of an entry (C14); bootstrap — a plugin installation and the Antigravity host (C14)
+
 ## Backlog
 
 - none

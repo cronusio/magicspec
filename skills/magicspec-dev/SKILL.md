@@ -1,6 +1,8 @@
 ---
 name: magicspec-dev
 description: Maintains the MagicSpec engine repository: `init` rebuilds the agent links and projections, `test` validates the engine by simulation and the regression suite, `sync` syncs versions, metadata and documentation, `release` validates and triggers a release, `fix` carries error feedback about the engine to a verified repair, `reverse` perfects an area of the engine by experiment, and `steward` works the repository's issues and pull requests. Use when working in the engine's own repository: to set up the development environment, check the engine after a change, update its generated files, cut a release, work through an engine bug report or a feedback note, perfect a mechanic, or triage issues and merge pull requests; and when the user types `magicspec-dev` followed by a command.
+metadata:
+  internal: true
 ---
 
 # MagicSpec Maintenance

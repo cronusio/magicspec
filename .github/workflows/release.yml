@@ -78,7 +78,7 @@ jobs:
 
           ## Installation
 
-          Download \`${ZIP}\`, extract it outside your project and copy its \`skills/magicspec/\` folder into your host's skills folder: \`.claude/skills/\` for Claude Code, \`.agents/skills/\` for Codex and Qwen Code.
+          Download \`${ZIP}\`, extract it outside your project and copy its \`skills/magicspec/\` folder into your host's skills folder: \`.claude/skills/\` for Claude Code, \`.agents/skills/\` for Codex, Qwen Code and Antigravity. Claude Code, Codex and Antigravity can also install it as a plugin: see the readme.
 
           \`\`\`
           your-project/

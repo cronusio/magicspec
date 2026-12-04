@@ -4,7 +4,7 @@ Depends on: workflows
 
 ## Purpose
 
-The skill's single surface: the person types `/magicspec <command> [argument]`, and the router names the command, meets its argument contract and hands over to its body. No host receives a per-command entry.
+The skill's single surface: the person types `/magicspec <command> [argument]`, and the router names the command, meets its argument contract and hands over to its body. A host that installs the engine as a plugin and lists a plugin's commands under its name also offers `/magicspec:<command>`, one entry per command, and each entry only hands its line to the router; no projection writes a per-command entry into a project.
 
 ## Requirements
 
@@ -17,10 +17,10 @@ The router lists every command once with its group, what it does, its argument, 
 
 ### router.2 — Naming the command
 
-The first word after the skill's name is the command when it equals a command name or an alias, the letters A to Z and a to z matching regardless of case and every other character matching only itself; nothing, or `help`, opens the interactive help; any other word opens the help with the typed text kept and offers first the command one edit away from it — one character added, removed or replaced, a character being a Unicode code point — or else the command that the reading of the text by router.4 names; quoted text is always an idea for `spec`; text that is a report or a wish about the engine itself, rather than about the project, opens no help and goes to the bug-reporting rule of the constitution. The colon and dot spellings are read as the command and the right form is said in one line.
+The first word after the skill's name is the command when it equals a command name or an alias, the letters A to Z and a to z matching regardless of case and every other character matching only itself; nothing, or `help`, opens the interactive help; any other word opens the help with the typed text kept and offers first the command one edit away from it — one character added, removed or replaced, a character being a Unicode code point — or else the command that the reading of the text by router.4 names; quoted text is always an idea for `spec`; text that is a report or a wish about the engine itself, rather than about the project, opens no help and goes to the bug-reporting rule of the constitution. The colon and dot spellings typed as text are read as the command and the right form is said in one line; a plugin's entry of router.6, the host's own `/magicspec:<command>`, hands over the command and its argument and is never corrected.
 
 - Accept: `/magicspec Plan` runs the plan body; `/magicspec pln` offers `plan` first; `/magicspec "plan the launch"` runs spec; `/magicspec carry out the next planned tasks` offers `run` first; `/magicspec I wish the status command listed the open questions` in a project that installed the engine is drafted as a report about the engine
-- Rev: 3 — C13
+- Rev: 4 — C14
 
 ### router.3 — The argument contract
 
@@ -41,3 +41,10 @@ Text whose first word is no command is read before it is offered: work the plan 
 The router opens with a YAML header between two `---` lines holding a name of at most 64 characters and a description of at most 1024 characters; the description states in the third person what the skill does and when to use it; the always-on rules are named as loaded by the host, and read before the first command when the host did not.
 
 - Accept: the header passes the skill frontmatter check of the maintenance tools
+
+### router.6 — The command entries of a plugin
+
+The engine folder holds one command entry for each command of the table, for the hosts that load a plugin's commands under the plugin's name, so a plugin installation offers `/magicspec:<command>` in place of `/magicspec:magicspec <command>`. Each entry takes its description and its argument hint from the command's row, is kept out of the model's own choice of skills, and does nothing but run the router with its command and the typed argument, so the router stays the one place that names the command, meets the argument contract and reads the body; an alias has no entry. The entries are generated from the table, never edited by hand, and a folder installation ignores them.
+
+- Accept: the entries of the folder are exactly the commands of the table; each entry's description and argument hint equal the cells of its row, and its text runs the router with its own command and the typed argument; generating the entries again changes no byte
+- Rev: 1 — C14

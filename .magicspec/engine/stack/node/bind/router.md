@@ -15,3 +15,13 @@
 - Realizes: router.1, router.2, router.3, router.4, router.5
 - Accept: every body of `skills/magicspec/workflows/` has one row and every row's command has the body of its name; `SKILL.md` and `skills/magicspec-dev/SKILL.md` hold together at most 16200 characters
 - Rev: 2 — C5
+
+### router.b2 — The command entries of the plugin
+
+`skills/magicspec/commands/{command}.md`, one per row of the table, each with a YAML header — `description` and `argument-hint` taken from the row's cells with their backticks removed, and `disable-model-invocation: true` — then the heading `# /magicspec:{command}` and a body of one paragraph that runs the plugin's skill `magicspec:magicspec` with the arguments `{command} $ARGUMENTS`. `scripts/sync-plugin.js` (maintenance.b7) writes them.
+
+- Defines: —
+- Visibility: interface
+- Realizes: router.6
+- Accept: the file names of `skills/magicspec/commands/` are the commands of the table with `.md`
+- Rev: 1 — C14

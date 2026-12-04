@@ -123,7 +123,7 @@ module.exports = () => {
         );
     });
 
-    test('shipped text prints one command form, /magicspec <command>: the colon spelling appears nowhere the engine prints, and the detector flags it when planted (CS-2)', () => {
+    test('shipped text prints one command form, /magicspec <command>: the colon spelling appears nowhere the engine prints but beside the plugin that lists it, and the detector flags it when planted (CS-2, router.6)', () => {
         // The old form, plain and as a regex source, with or without the slash. `magicspec-dev:`
         // names and the `<!-- magicspec:begin -->` markers are different words and are not matched.
         const commands =
@@ -147,6 +147,10 @@ module.exports = () => {
         ]) {
             assert.ok(!colonForm.test(clean), `the detector must spare: ${clean}`);
         }
+        // A line that names the plugin channel may name the form its host lists (router.6).
+        const namesPlugin = (line) => /\bplugin\b/i.test(line);
+        assert.ok(namesPlugin('In a plugin installation Claude Code lists /magicspec:spec.'));
+        assert.ok(!namesPlugin('Run /magicspec:task engine.'));
 
         const scanned = [
             ...listShipped('skills/magicspec', [
@@ -172,7 +176,8 @@ module.exports = () => {
             readShipped(rel)
                 .split(/\r?\n/)
                 .forEach((line, index) => {
-                    if (colonForm.test(line)) hits.push(`${rel}:${index + 1}: ${line.trim()}`);
+                    if (colonForm.test(line) && !namesPlugin(line))
+                        hits.push(`${rel}:${index + 1}: ${line.trim()}`);
                 });
         }
         assert.deepStrictEqual(hits, [], 'no shipped text prints the colon spelling');

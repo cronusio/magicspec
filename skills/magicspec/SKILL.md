@@ -12,7 +12,7 @@ One skill, one command: `/magicspec <command> [argument]`. Every command runs it
 
 ## Commands
 
-The first word after `magicspec` is the command when it equals a command name, in any letter case; the rest is its argument. The colon spelling `magicspec:<command>` and the dot spelling `magicspec.<command>`, typed as text, are read as that command too and are never printed: run the command and say in one line that the form is `/magicspec <command>`. No host receives a per-command entry: this file is the only surface.
+The first word after `magicspec` is the command when it equals a command name, in any letter case; the rest is its argument. Typed as text, `magicspec:<command>` and `magicspec.<command>` are read as that command and never printed: run it and say in one line that the form is `/magicspec <command>`. A plugin's entry `/magicspec:<command>` (`commands/`) only hands its line to this file.
 
 | Command | Group | What it does, and what it is not for | Argument | When it is missing | Demand |
 | --- | --- | --- | --- | --- | --- |

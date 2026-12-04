@@ -1,0 +1,20 @@
+{
+  "name": "magicspec",
+  "interface": {
+    "displayName": "MagicSpec"
+  },
+  "plugins": [
+    {
+      "name": "magicspec",
+      "source": {
+        "source": "local",
+        "path": "./skills/magicspec"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

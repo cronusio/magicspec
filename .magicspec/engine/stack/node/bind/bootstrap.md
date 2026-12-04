@@ -8,13 +8,13 @@ The subcommands `init.js`, `install-hooks.js`, `resolve-workspace.js`, `create-w
 
 ### bootstrap.b1 — Initialization and the host projections
 
-`init.js` creates `.magicspec/workspace.json` from its form, with the first workspace `main` registered with `"format": "4"`, and `.magicspec/main/memory/state.md` holding `# State` and `- Next: none`, each only when missing, and writes no `INDEX.md`, `RULES.md` or `CONTEXT.md`; for each name of `--host` it projects the host. `lib/hosts.js` holds the table `HOSTS` — per host, the rule path and the skill-link path — and `projectHost` (writes the rule generated from the constitution with `RULE_MARKER` and creates the skill link, a junction on Windows and a directory symlink elsewhere), `findProjections`, `refreshProjections` and `removeProjections`; a file at a projection path without the marker is reported and kept. `init.js` prints the `.gitignore` lines and, when the engine lies inside the project, the `.gitattributes` line that keeps its line endings.
+`init.js` creates `.magicspec/workspace.json` from its form, with the first workspace `main` registered with `"format": "4"`, and `.magicspec/main/memory/state.md` holding `# State` and `- Next: none`, each only when missing, and writes no `INDEX.md`, `RULES.md` or `CONTEXT.md`; for each name of `--host` it projects the host. `lib/hosts.js` holds the table `HOSTS` — `claude`, `codex`, `qwen` and `antigravity`, per host the rule path and the skill-link path —, `inPluginStore` (whether the real engine folder lies in a host's store of installed plugins — the segments `plugins/cache/` of Claude Code and Codex, `.gemini/config/plugins/` of Antigravity) and `projectHost` (writes the rule generated from the constitution with `RULE_MARKER` and creates the skill link, a junction on Windows and a directory symlink elsewhere, or reports the action `plugin` and creates none in a plugin store), `findProjections`, `refreshProjections` and `removeProjections`; a file at a projection path without the marker is reported and kept. `init.js` prints the `.gitignore` lines, without a skill-link line in a plugin installation, and, when the engine lies inside the project, the `.gitattributes` line that keeps its line endings.
 
-- Defines: HOSTS, RULE_MARKER, projectHost, findProjections, refreshProjections, removeProjections
+- Defines: HOSTS, RULE_MARKER, inPluginStore, projectHost, findProjections, refreshProjections, removeProjections
 - Visibility: interface
 - Realizes: bootstrap.1, bootstrap.2, bootstrap.3
 - Accept: `biome check` of the two files reports nothing
-- Rev: 2 — C4
+- Rev: 3 — C14
 
 ### bootstrap.b2 — The pre-commit hook
 

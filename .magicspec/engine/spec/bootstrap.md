@@ -17,9 +17,10 @@ Brings a project onto the engine — the state folder, its first workspace, what
 
 ### bootstrap.2 — What a host needs to find the engine
 
-For each host named on the command line, `init` writes the always-on rule generated from `constitution` and the folder link — a symbolic link to a folder, a junction on Windows — that makes the skill folder reachable, removes the per-command entries an earlier installation left, and writes no command entry. An unknown host name, or a source that cannot be read, stops the run before anything is written; a file at a projection path without the engine's marker is left alone and reported.
+For each host named on the command line, `init` writes the always-on rule generated from `constitution` and the folder link — a symbolic link to a folder, a junction on Windows — that makes the skill folder reachable, removes the per-command entries an earlier installation left, and writes no command entry. When the engine folder is a host's plugin installation — it lies in a host's store of installed plugins, which every update of the plugin replaces by a folder of another name — the host loads the skill from the plugin, so `init` writes no folder link for any host, says so, and prints no ignore line for one; the rule is written as for any installation. The hosts are Claude Code, Codex, Qwen Code and Antigravity, which reads the skills of `.agents/skills` and the instruction file `AGENTS.md` as Codex does. An unknown host name, or a source that cannot be read, stops the run before anything is written; a file at a projection path without the engine's marker is left alone and reported.
 
-- Accept: `init` with a host writes the rule with its marker and the skill link, leaves a same-named file without the marker untouched, and an unknown host name writes nothing
+- Accept: `init` with a host writes the rule with its marker and the skill link, leaves a same-named file without the marker untouched, and an unknown host name writes nothing; with the engine folder in a host's plugin store, `init` writes the rule and no link, reports the plugin and prints no ignore line for a skill link; `--host=antigravity` writes the pointer block of `AGENTS.md`
+- Rev: 2 — C14
 
 ### bootstrap.3 — Advice on version control
 

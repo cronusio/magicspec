@@ -75,6 +75,17 @@ const HOSTS = Object.freeze({
         },
         retired: '.qwen/commands/magicspec',
     },
+    // Antigravity reads `AGENTS.md` as an always-on instruction file; a file of `.agents/rules/`
+    // would need a trigger header the rule source does not carry, so the pointer block is used.
+    antigravity: {
+        label: 'Antigravity',
+        skills: '.agents/skills',
+        rule: {
+            kind: 'block',
+            path: 'AGENTS.md',
+        },
+        retired: null,
+    },
 });
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -304,8 +315,41 @@ function ensureSkillLink(rootDir, skillsRel) {
 }
 
 /**
+ * Runs of path segments that mark a host's store of installed plugins: Claude Code and Codex
+ * keep a copy per version under `plugins/cache/`, Antigravity under `.gemini/config/plugins/`.
+ * Read from each host's own documentation; this list is the one place to correct.
+ */
+const PLUGIN_STORE_SEGMENTS = Object.freeze([
+    [
+        'plugins',
+        'cache',
+    ],
+    [
+        '.gemini',
+        'config',
+        'plugins',
+    ],
+]);
+
+/**
+ * Tells whether the engine folder is a host's plugin installation. The host that installed the
+ * plugin loads the skill from it, and every update of the plugin replaces the folder by one of
+ * another name, so nothing in a project may link to it.
+ *
+ * @param {string} [dir] - The folder to test; the real engine folder by default.
+ * @returns {boolean} True when the folder lies in a host's plugin store.
+ */
+function inPluginStore(dir = realOrNull(engineRoot()) || engineRoot()) {
+    const segments = normalizePath(dir).toLowerCase().split('/');
+    return PLUGIN_STORE_SEGMENTS.some((run) =>
+        segments.some((_, i) => run.every((segment, k) => segments[i + k] === segment)),
+    );
+}
+
+/**
  * Writes the projections of one host: the skill link and the rule, and removes the command
- * entries an earlier installation left. Nothing is written into a command folder.
+ * entries an earlier installation left. Nothing is written into a command folder. In a plugin
+ * installation no link is made: the row says why.
  *
  * @param {string} name - A key of `HOSTS`.
  * @param {string} rootDir - Project root.
@@ -316,7 +360,15 @@ function projectHost(name, rootDir) {
     const results = [];
     const rel = (file) => normalizePath(path.relative(rootDir, file));
 
-    results.push(ensureSkillLink(rootDir, host.skills));
+    if (inPluginStore()) {
+        results.push({
+            path: rel(path.join(rootDir, host.skills, 'magicspec')),
+            action: 'plugin',
+            detail: 'the engine is a plugin installation: the host that installed it loads the skill, and a link would break at the next update of the plugin',
+        });
+    } else {
+        results.push(ensureSkillLink(rootDir, host.skills));
+    }
 
     if (host.rule.kind === 'file') {
         const file = path.join(rootDir, host.rule.path);
@@ -628,9 +680,10 @@ function versionControlLines(hostNames, rootDir) {
         if (!ignore.includes(line)) ignore.push(line);
     };
     if (engineInProject) add(`/${engineInProject}/`);
+    const linked = !inPluginStore();
     for (const name of hostNames) {
         const host = HOSTS[name];
-        add(`/${host.skills}/magicspec/`);
+        if (linked) add(`/${host.skills}/magicspec/`);
         if (host.rule.kind === 'file') add(`/${host.rule.path}`);
     }
     add(`/${STATE_DIR_NAME}/${GRAPH_DIR_NAME}/`);
@@ -647,6 +700,7 @@ module.exports = {
     BLOCK_BEGIN,
     BLOCK_END,
     versionControlLines,
+    inPluginStore,
     parseHosts,
     parseCommandRow,
     readCommands,

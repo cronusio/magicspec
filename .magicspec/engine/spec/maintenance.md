@@ -52,3 +52,10 @@ Every maintenance tool answers a request for help and refuses an unknown option 
 `token-audit` reports where the tokens of recorded agent sessions went, by turn and context size, and `benchmark` compares the cost of answering architecture questions from the raw sources, from the specifications and from the graph.
 
 - Accept: `token-audit` on a fixture transcript prints the total and the largest turns
+
+### maintenance.8 — The plugin channel
+
+The repository is a plugin marketplace for the hosts that install plugins from one: a marketplace file for Claude Code, which Codex also reads, and one in the form Codex documents, each listing one plugin, `magicspec`, whose source is the engine folder, so an installation copies the engine folder and nothing else of the repository. The engine folder carries the plugin manifest each of Claude Code, Codex and Antigravity reads, each naming the folder itself as the one skill and the engine version as the plugin's version. One maintenance tool writes those manifests and the command entries of router.6 from the router and the version file; the engine version event runs it after the version is raised and before the manifest of fingerprints is written, so a release never carries a manifest or an entry behind its router or its version, and a user installation, which has no such tool, skips it with a warning. The maintenance skill is marked internal, so an installer that takes every skill of the repository leaves it out.
+
+- Accept: each marketplace lists one plugin, `magicspec`, with the source `./skills/magicspec`; after the version event every plugin manifest in the engine folder carries the engine version and names the folder as its skill; running the tool twice changes no byte; the maintenance skill's header marks it internal
+- Rev: 1 — C14

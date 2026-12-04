@@ -195,6 +195,7 @@ const LABELS = {
     linked: '🔗 Linked',
     conflict: '⚠️  Left alone',
     unlinkable: '⚠️  Could not link',
+    plugin: '= Not linked (plugin)',
     retired: '🗑️  Removed (command entry of an earlier installation)',
 };
 for (const name of requestedHosts) {
