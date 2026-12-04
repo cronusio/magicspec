@@ -176,6 +176,14 @@
 - Extends: maintenance — the plugin channel (C14); router — the command entries of a plugin (C14)
 - Revises: router — the colon spelling of an entry (C14); bootstrap — a plugin installation and the Antigravity host (C14)
 
+## M22 — Text after `/magicspec` that names no command runs as a specification, a rule or both
+
+- Priority: should
+- Works after it: `/magicspec <text>` with no command runs `spec` for a statement of what the product should do, `rule` for a convention about the work, `spec` that hands the convention to `rule` first for text that holds both, and `fix` for a defect report, each with one decision line and its override; a misspelt command and a request for another command's act still open the help with that command offered first; `/magicspec spec` and `/magicspec rule` typed with their text keep their reading; in a plugin installation the same text is typed as `/magicspec <text>`, never as `/magicspec:magicspec`
+- Observed by: the shipped-text modules pass with the pins of the router's dispatch — text that names no command read into `spec`, `rule`, both and `fix`, text read both ways being a specification, the acts that still open the help, a misspelt command being no word of the text's language — and with the pins of the constitution's command-intake sentence, the help body's entry for typed text and the rule body's entry, and the two routers measure at most 16200 characters (router); the spec body hands a convention the router's reading found to `rule` before it writes (workflows); no shipped text prints `/magicspec:magicspec`, the readme and the distribution page name `/magicspec <text>` in a plugin installation, and in Claude Code with the engine folder as a plugin directory `/magicspec {an idea}` loads the plugin's skill (router)
+- Needs: M6, M21
+- Revises: router — text that names no command runs as a specification, a rule or both, and a plugin installation types it as `/magicspec <text>` (C15); workflows — `spec` hands a convention the router's reading found to `rule` (C15)
+
 ## Backlog
 
 - none

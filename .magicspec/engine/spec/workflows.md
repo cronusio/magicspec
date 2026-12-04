@@ -22,10 +22,10 @@ Every body that acts on a workspace chooses it through `resolve-workspace` befor
 
 ### workflows.3 — Specifying
 
-`spec` turns an idea into specifications after the input pass and the intake gate — which may ask only for intent, only after the repository is exhausted, and only for a contradictory, doubly readable or under-specified idea — reviews each written specification against the others that share a mechanic, and on a document set writes the neutral layer, its cross-stack review and the stack layer, and records every later input as a change. A source pass reads the outside material a request names (`from {source}`) before the intake and records it as the specification's source; a wording amendment rewrites many records keeping their meaning, checked by an equal count of statements before and after; `apply review {id}` writes the recommendations of a review that the person accepted.
+`spec` turns an idea into specifications after the input pass and the intake gate — which may ask only for intent, only after the repository is exhausted, and only for a contradictory, doubly readable or under-specified idea — reviews each written specification against the others that share a mechanic, and on a document set writes the neutral layer, its cross-stack review and the stack layer, and records every later input as a change. A source pass reads the outside material a request names (`from {source}`) before the intake and records it as the specification's source; a wording amendment rewrites many records keeping their meaning, checked by an equal count of statements before and after; `apply review {id}` writes the recommendations of a review that the person accepted. A convention that the router's reading found beside an idea is handed to `rule` before anything is written, and the specification is written to comply with it; typed after `spec` itself, only a convention the person marks as one ("remember that", "project rule:") is split off.
 
-- Accept: the body states the intake gate's three conditions and that technical realization is never asked, and names the source pass, the wording amendment and `apply review`
-- Rev: 2 — C5
+- Accept: the body states the intake gate's three conditions and that technical realization is never asked, names the source pass, the wording amendment and `apply review`, and hands a convention the router's reading found to `rule` before it writes
+- Rev: 3 — C15
 
 ### workflows.4 — Planning and decomposing
 
