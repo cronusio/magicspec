@@ -339,7 +339,10 @@ function buildReport(notes, names) {
         ]
             .filter(Boolean)
             .join(', ');
-    const written = '_Written by the agent._';
+    const asked = notes.some((note) => note.from === 'person');
+    const written = asked
+        ? "_Written by the agent from the person's request._"
+        : '_Written by the agent._';
     const observed = '_Observed by the engine._';
     const expected = notes
         .flatMap((note) => [
@@ -395,7 +398,7 @@ function buildReport(notes, names) {
             [
                 `- Fingerprint: ${print}`,
                 `- Report format: ${REPORT_FORMAT}`,
-                "- This report was drafted by an AI agent from notes it recorded while working. It will be public on the engine's issue tracker; read it in full before it is sent.",
+                `- This report was drafted by an AI agent ${asked ? 'at the request of the person using the engine' : 'from notes it recorded while working'}. It will be public on the engine's issue tracker; read it in full before it is sent.`,
             ],
         ],
     ];

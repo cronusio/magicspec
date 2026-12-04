@@ -41,19 +41,34 @@ const IMPACTS = Object.freeze([
     'minor',
 ]);
 
-/** The commands a note may name as the workflow it was recorded in. */
+/** The commands a note may name as the workflow it was recorded in: every command of the router, and the graph mode of `analyze`. */
 const WORKFLOWS = Object.freeze([
     'spec',
     'plan',
     'task',
     'run',
-    'rule',
+    'goal',
+    'resume',
+    'fix',
+    'simulate',
+    'review',
+    'measure',
+    'guard',
+    'ship',
+    'docs',
     'analyze',
     'graph',
+    'rule',
     'status',
     'migrate',
+    'sync',
     'help',
-    'fix',
+]);
+
+/** Who a note's text comes from: the agent that met the problem, or the person who asked for the report. The default is the first. */
+const ORIGINS = Object.freeze([
+    'agent',
+    'person',
 ]);
 
 /** The channel settings (EF-10). The default is the first. */
@@ -331,36 +346,82 @@ function firstNoteLimitError(note) {
 }
 
 /**
- * @param {Object<string, string|undefined>} fields
- * @param {Object<string, string|undefined>} note
- * @returns {string|null}
+ * The optional fields whose value comes from a closed list, each with its list.
+ *
+ * @type {ReadonlyArray<readonly [string, ReadonlyArray<string>]>}
  */
-function applyNoteMetadata(fields, note) {
-    if (fields.impact) {
-        if (!IMPACTS.includes(fields.impact)) return `impact must be one of ${IMPACTS.join(', ')}.`;
-        note.impact = fields.impact;
-    }
-    if (fields.workflow) {
-        if (!WORKFLOWS.includes(fields.workflow))
-            return `workflow must be one of ${WORKFLOWS.join(', ')}.`;
-        note.workflow = fields.workflow;
-    }
-    if (fields.code) {
-        if (!CODE_PATTERN.test(fields.code) || fields.code.length > LIMITS.code) {
-            return `code must be UPPER_SNAKE_CASE, at most ${LIMITS.code} characters.`;
-        }
-        note.code = fields.code;
-    }
-    if (fields.engineFile) {
-        const file = String(fields.engineFile).replace(/\\/g, '/');
-        const outside =
-            path.isAbsolute(file) || /^[A-Za-z]:/.test(file) || file.split('/').includes('..');
-        if (outside || !ENGINE_FILE_PATTERN.test(file) || file.length > LIMITS.engineFile) {
-            return `engine-file must be a path inside the skill folder (no absolute path, no '..'), at most ${LIMITS.engineFile} characters.`;
-        }
-        note.engineFile = file;
+const CLOSED_FIELDS = Object.freeze([
+    [
+        'from',
+        ORIGINS,
+    ],
+    [
+        'impact',
+        IMPACTS,
+    ],
+    [
+        'workflow',
+        WORKFLOWS,
+    ],
+]);
+
+/**
+ * Copies the closed-list fields that are given onto the note.
+ *
+ * @param {Object<string, string|undefined>} fields - The note as the caller gave it.
+ * @param {Object<string, string|undefined>} note - The note being built.
+ * @returns {string|null} A rejection naming the list, or null when every given value is in its list.
+ */
+function applyClosedFields(fields, note) {
+    for (const [name, values] of CLOSED_FIELDS) {
+        const value = fields[name];
+        if (!value) continue;
+        if (!values.includes(value)) return `${name} must be one of ${values.join(', ')}.`;
+        note[name] = value;
     }
     return null;
+}
+
+/**
+ * @param {Object<string, string|undefined>} fields - The note as the caller gave it.
+ * @param {Object<string, string|undefined>} note - The note being built.
+ * @returns {string|null} A rejection of the finding code, or null.
+ */
+function applyCode(fields, note) {
+    if (!fields.code) return null;
+    if (!CODE_PATTERN.test(fields.code) || fields.code.length > LIMITS.code) {
+        return `code must be UPPER_SNAKE_CASE, at most ${LIMITS.code} characters.`;
+    }
+    note.code = fields.code;
+    return null;
+}
+
+/**
+ * @param {Object<string, string|undefined>} fields - The note as the caller gave it.
+ * @param {Object<string, string|undefined>} note - The note being built.
+ * @returns {string|null} A rejection of the engine file, or null.
+ */
+function applyEngineFile(fields, note) {
+    if (!fields.engineFile) return null;
+    const file = String(fields.engineFile).replace(/\\/g, '/');
+    const outside =
+        path.isAbsolute(file) || /^[A-Za-z]:/.test(file) || file.split('/').includes('..');
+    if (outside || !ENGINE_FILE_PATTERN.test(file) || file.length > LIMITS.engineFile) {
+        return `engine-file must be a path inside the skill folder (no absolute path, no '..'), at most ${LIMITS.engineFile} characters.`;
+    }
+    note.engineFile = file;
+    return null;
+}
+
+/**
+ * @param {Object<string, string|undefined>} fields - The note as the caller gave it.
+ * @param {Object<string, string|undefined>} note - The note being built.
+ * @returns {string|null} The first rejection of an optional field, or null.
+ */
+function applyNoteMetadata(fields, note) {
+    return (
+        applyClosedFields(fields, note) || applyCode(fields, note) || applyEngineFile(fields, note)
+    );
 }
 
 /**
@@ -631,6 +692,7 @@ module.exports = {
     KINDS,
     IMPACTS,
     WORKFLOWS,
+    ORIGINS,
     CHANNELS,
     LIMITS,
     readChannel,

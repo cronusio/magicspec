@@ -25,6 +25,7 @@ const VALUE_FLAGS = [
     '--engine-file',
     '--code',
     '--workflow',
+    '--from',
     '--script',
     '--exit-status',
 ];
@@ -126,6 +127,7 @@ function runCli(argv = process.argv.slice(2)) {
                     engineFile: values['--engine-file'],
                     code: values['--code'],
                     workflow: values['--workflow'],
+                    from: values['--from'],
                 },
                 {
                     script: values['--script'],

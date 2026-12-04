@@ -12,7 +12,7 @@ One skill, one command: `/magicspec <command> [argument]`. Every command runs it
 
 ## Commands
 
-The grammar is `/magicspec <command> [argument]`. The first word after `magicspec` is the command when it equals a command name, in any letter case; the rest is its argument. The colon spelling `magicspec:<command>` and the dot spelling `magicspec.<command>`, typed as text, are read as that command too and are never printed: run the command and say in one line that the form is `/magicspec <command>`. No host receives a per-command entry: this file is the only surface.
+The first word after `magicspec` is the command when it equals a command name, in any letter case; the rest is its argument. The colon spelling `magicspec:<command>` and the dot spelling `magicspec.<command>`, typed as text, are read as that command too and are never printed: run the command and say in one line that the form is `/magicspec <command>`. No host receives a per-command entry: this file is the only surface.
 
 | Command | Group | What it does, and what it is not for | Argument | When it is missing | Demand |
 | --- | --- | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ The grammar is `/magicspec <command> [argument]`. The first word after `magicspe
 | `sync` | project | Brings derived state — registries, projections, graph, version anchors, registered documentation blocks — back in line with its sources, and reports what needs a judgement instead of settling it | an area · a workspace · `--dry-run` | optional — every area, every workspace | light |
 | `help` | — | Lists the commands, explains one and offers to run one, in the host's choice form or in the chat | a command · a language | optional — the whole list and the picker | light |
 
-Pipeline: `spec` → `plan` → `task` → `run`, one stage per invocation: a stage ends by recording what the next needs and naming the next command with its demand, so the model can be switched between stages. `goal` drives it without pausing; the other commands stand beside it. The group is the first step of the picker.
+Pipeline: `spec` → `plan` → `task` → `run`, one stage per invocation: a stage ends by recording what the next needs and naming the next command with its demand, so the model can be switched between stages. `goal` drives it without pausing; the other commands stand beside it.
 
 **Demand** is advice for whoever chooses the model, never a condition of running: `deep` for output others build on, `standard` for applying a settled plan, `light` for a report or a mechanical pass. `goal` has no demand of its own: each of its steps carries the demand of the command it runs (`per step`), and `resume` carries the demand of the command it continues. An **alias** in the command cell is read as its command wherever a command name is read.
 
@@ -45,6 +45,7 @@ Pipeline: `spec` → `plan` → `task` → `run`, one stage per invocation: a st
 1. **Name the command.** Take the first word after `magicspec` and compare it with the command column, ignoring letter case.
    - It equals a command name, or an alias in its row (`audit` is `analyze`, `graph` is `analyze graph`) → that command, and the rest of the input is its argument. An alias runs the command with no narration, and every text the engine prints names the command by its own name.
    - Nothing follows `magicspec`, or the word is `help` → the interactive help, `workflows/help.md`.
+   - The text reports a problem or wish about this skill, not the project → always-on §9.
    - It is any other word → the same help with the typed text kept; its first, recommended choice is the command one edit away from a command name or an alias (one letter added, removed or changed), else the command step 3 reads the whole text as. Nothing runs before the user has chosen.
    - Input in quotation marks is an idea for `spec` even when its first word is a command name; `spec` followed by the text says the same.
 2. **Meet the argument contract.** The *When it is missing* column is binding.

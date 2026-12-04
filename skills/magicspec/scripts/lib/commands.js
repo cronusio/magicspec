@@ -320,6 +320,10 @@ const COMMANDS = {
                 kind: 'value',
                 help: 'note: the command the agent was running (optional)',
             },
+            '--from': {
+                kind: 'value',
+                help: 'note: agent (the agent met the problem, the default) | person (the person asked for the report)',
+            },
             '--script': {
                 kind: 'value',
                 help: 'note: the executor command that failed (optional)',

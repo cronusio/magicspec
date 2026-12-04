@@ -213,11 +213,10 @@ Before finishing any task that involved magicspec workflows, verify §1–§10 w
       for consent (E1, E2, E4) — single-question, ≤3 fixed options — in the
       intake survey (E6), or at the invocation itself (E7, command intake); in goal mode a
       consent is queued until the mode stops.
-- [ ] **§9 Bug Reporting** — if any engine-level bug, unexpected behavior, or crash was
-      encountered in the engine files (the skill folder),
-      did NOT attempt to self-repair the engine; generated a formatted
-      `MAGICSPEC ENGINE BUG REPORT` block for the user to submit; also recorded the
-      finding via `record-diagnostic` so it survives to the next finalize digest.
+- [ ] **§9 Bug Reporting** — on an engine bug in the skill folder, did NOT self-repair it;
+      emitted the `MAGICSPEC ENGINE BUG REPORT` block (issue title, then body) and
+      recorded it with `record-diagnostic` and a `feedback note`; drafted at once a
+      report or wish about the engine the person asked for.
 - [ ] **§10 Session Resume Check** — on a cold context (new, cleared, or after a
       compaction), ran `resume-state --all` once before the first tool call; relayed a
       printed line verbatim as one informational line and carried on with the user's
@@ -228,7 +227,8 @@ Before finishing any task that involved magicspec workflows, verify §1–§10 w
 The engine folder is read-only for standard workflows. On an engine-level script error, template mismatch
 or crash, do NOT edit it: emit the `MAGICSPEC ENGINE BUG REPORT` block for the user and record the
 finding with `record-diagnostic` and as a `feedback note`. Template, recording and the offer of the drafts:
-[references/rules/bug-reporting.md](references/rules/bug-reporting.md) — read it when you meet one.
+[references/rules/bug-reporting.md](references/rules/bug-reporting.md) — read it when you meet one or the person asks
+to report one or to send the engine a wish.
 
 ## 10. Session Resume Check (Cold Context)
 

@@ -9,7 +9,7 @@ This guide tells you, in order, how to report a bug, how to propose a change, ho
 2. Open the issue form that fits: **Bug report**, **Change proposal** or **Agent feedback**. Blank issues are disabled.
 3. Report one bug or one proposal per issue.
 4. For a bug, give the engine version (the content of `skills/magicspec/.version`), your host and operating system, the exact command you typed, numbered steps to reproduce, what you expected and what happened.
-5. Use **Agent feedback** when an AI agent drafted the report. Its sections match the report an agent submits itself.
+5. Use **Agent feedback** when an AI agent drafted the report. Its sections match the report an agent submits itself. To have one drafted, tell your agent what you want to report or wish for in the engine: it shows you the title and the body, and sends the report only after your yes.
 6. Report a security vulnerability privately, as [SECURITY.md](SECURITY.md) says. Never open a public issue for it.
 
 ## 2. Set up the repository and run its checks

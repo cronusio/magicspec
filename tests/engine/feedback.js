@@ -854,6 +854,142 @@ module.exports = () => {
         });
     });
 
+    test("feedback note --from: the person's request drafts a report that says so, the agent's note keeps its wording, another origin is rejected, and a note may name every command of the router (diagnostics.5, diagnostics.8)", () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const { feedback } = feedbackRunner(tempDir);
+            const wish = feedback(
+                'note',
+                '--kind=missing-capability',
+                '--summary=status could list the open questions',
+                '--tried=asked status for the open questions',
+                '--happened=status lists none of them',
+                '--from=person',
+            );
+            assert.strictEqual(wish.status, 0);
+            assert.match(wish.stdout, /Recorded missing-capability note n1/);
+            const met = feedback(
+                'note',
+                '--kind=bug',
+                '--summary=a step fails',
+                '--tried=ran the step',
+                '--happened=it failed',
+                '--code=STEP_FAILS',
+                '--workflow=goal',
+            );
+            assert.match(met.stdout, /Recorded bug note n2/, 'a note recorded in goal is kept');
+            const stranger = feedback(
+                'note',
+                '--kind=bug',
+                '--summary=x',
+                '--tried=t',
+                '--happened=h',
+                '--from=someone',
+            );
+            assert.strictEqual(stranger.status, 0);
+            assert.match(stranger.stdout, /Note rejected: from must be one of agent, person\./);
+
+            const asked = feedback('draft', 'n1').stdout;
+            assert.match(
+                asked,
+                /Title: \[agent-feedback\] missing-capability: status could list the open questions/,
+            );
+            assert.ok(
+                asked.includes("_Written by the agent from the person's request._"),
+                'the agent-written sections say the person asked',
+            );
+            assert.ok(!asked.includes('_Written by the agent._'), 'and no section says otherwise');
+            assert.ok(
+                asked.includes(
+                    'drafted by an AI agent at the request of the person using the engine',
+                ),
+                'the report details say the person asked',
+            );
+            const own = feedback('draft', 'n2').stdout;
+            assert.ok(own.includes('_Written by the agent._'), "the agent's note keeps its label");
+            assert.ok(own.includes('from notes it recorded while working'));
+            assert.ok(!own.includes("person's request"), 'and claims no request');
+
+            const feedbackLib = requireFromFixture(tempDir, 'lib', 'feedback.js');
+            const commands = require(path.join(scriptsDir, 'lib', 'hosts.js'))
+                .readCommands()
+                .map((row) => row.name);
+            assert.ok(commands.length > 0, 'the router lists its commands');
+            for (const name of commands)
+                assert.ok(feedbackLib.WORKFLOWS.includes(name), `a note may name ${name}`);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('the report in the chat is the issue: the template holds the title and the sections of the draft in order, equal to the issue form, and a report the person asks for is drafted at once (diagnostics.7, diagnostics.8, router.2)', () => {
+        const ruleModule = readShipped('skills/magicspec/references/rules/bug-reporting.md');
+        const template = ruleModule.slice(ruleModule.indexOf('### Report Template'));
+        const drafts = require(path.join(scriptsDir, 'lib', 'feedback-draft.js'));
+        assert.ok(template.includes('**MAGICSPEC ENGINE BUG REPORT**'), 'the alert line stays');
+        assert.ok(template.includes('**Title:** [agent-feedback] bug: '), 'the title comes first');
+        const headings = [
+            ...template.matchAll(/^## (.+)$/gm),
+        ].map((match) => match[1]);
+        assert.deepStrictEqual(headings, [
+            ...drafts.SECTIONS,
+        ]);
+        const form = fs.readFileSync(
+            path.join(TESTS_DIR, '..', '.github', 'ISSUE_TEMPLATE', 'agent-feedback.yml'),
+            'utf8',
+        );
+        const labels = [
+            ...form.matchAll(/^\s+label: (.+)$/gm),
+        ].map((match) => match[1].trim());
+        assert.deepStrictEqual(labels, headings, 'the sections are the labels of the issue form');
+        for (const gone of [
+            '**Symptom:**',
+            '**Hypothesis / Fix:**',
+        ]) {
+            assert.ok(!template.includes(gone), `the old layout is gone: ${gone}`);
+        }
+        assert.ok(
+            ruleModule.includes(
+                "Write it yourself, without the engine's scripts: the bug may be in them.",
+            ),
+            'the emitted block does not depend on the scripts',
+        );
+
+        const request = ruleModule.slice(
+            ruleModule.indexOf('#### A report the person asks for'),
+            ruleModule.indexOf('### Report Template'),
+        );
+        assert.ok(request.length > 0, 'the module has the request path');
+        for (const needle of [
+            'in words, or as text after `/magicspec` about the engine itself',
+            'with `--from=person`',
+            'a wish for something the engine lacks is `missing-capability`',
+            'node scripts/executor.js feedback draft {note-id}',
+            'Offer the three answers above in the same turn',
+            'In the `draft` channel submission is not offered.',
+            'In the `off` channel nothing is recorded',
+            "`_Written by the agent from the person's request._`",
+        ]) {
+            assert.ok(request.includes(needle), `the request path states: ${needle}`);
+        }
+
+        const rules = readShipped('skills/magicspec/CONSTITUTION.md');
+        assert.ok(
+            rules.includes(
+                'read it when you meet one or the person asks\nto report one or to send the engine a wish.',
+            ),
+            "the kernel names the person's request",
+        );
+        assert.ok(rules.includes('(issue title, then body)'), 'and its checklist the layout');
+        const router = readShipped('skills/magicspec/SKILL.md');
+        assert.ok(
+            router.includes(
+                'The text reports a problem or wish about this skill, not the project → always-on §9.',
+            ),
+            'the router opens no help for it',
+        );
+    });
+
     test('finalize --workflow=fix: accepted, a repair finishing a maintenance phase archives it and writes a Fixed entry, a defect that changed nothing is a no-op, the help and the lists name the workflow (CS-1 finalization list)', () => {
         const repaired = makeArchivalProject();
         const idle = makeArchivalProject(undefined, {
