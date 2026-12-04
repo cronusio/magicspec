@@ -158,6 +158,15 @@
 - Needs: M18
 - Extends: roles — the end user's card in a folder of fragments, and the rule for a card's folder (C12); workflows — the experience pass of simulate (C12); templates — the experience line of a scenario's last run (C12); integrity — the pre-flight checks the fragments of a card (C12); community — the simulation page names the experience pass (C12)
 
+## M20 — A report about the engine reads as its issue, and the person can ask for one
+
+- Priority: should
+- Works after it: a report about the engine reaches the person as the issue it would become — the title, then the body in the sections of the issue form — whether the agent met an engine bug or the person asked to report a problem or send a wish; the person's request is drafted at once and offered in the same turn, marked as theirs
+- Observed by: `feedback note --from=person` followed by `feedback draft` prints a report that says the person asked for it, and `--from` with another value is rejected naming the two (diagnostics); the bug-reporting rule's template holds the title and the section headings in the order of the draft's sections, equal to the labels of the issue form, and the rule states the request path with the `draft` and `off` channels (diagnostics); the constitution's bug-reporting section names the person's request and stays under its byte bound (constitution); the router reads a report or a wish about the engine itself as the bug-reporting rule's, within the bound of the two routers (router); the contribution guide says the agent drafts such a report on request (community)
+- Needs: M1, M6
+- Extends: diagnostics — the request path and the origin of a note (C13)
+- Revises: diagnostics — the template of the emitted report (C13); router — the reading of a report or a wish about the engine (C13)
+
 ## Backlog
 
 - none

@@ -17,9 +17,10 @@
 
 ### diagnostics.b2 — Feedback notes, drafts and submission
 
-`feedback.js` dispatches the actions `note`, `list`, `draft`, `submit`, `keep` and `discard` and always exits 0. `lib/feedback.js` keeps the notes in `.magicspec/.cache/feedback.json` (`addNote`, `pendingBlock` for the finalization report); `lib/feedback-draft.js` builds a report in the engine's bug-report format with project names scrubbed and a fingerprint, and records that a draft was shown in full; `lib/feedback-submit.js` publishes a shown draft with `gh issue create` at the repository the skill folder's manifest names, after a `gh issue list` search for the fingerprint, reporting only the outcome `gh` confirmed; the channel setting `draft` publishes nothing.
+`feedback.js` dispatches the actions `note`, `list`, `draft`, `submit`, `keep` and `discard` and always exits 0. `lib/feedback.js` keeps the notes in `.magicspec/.cache/feedback.json` (`addNote`, `pendingBlock` for the finalization report), each with its origin `from` — `agent` by default, `person` when the person asked for the report (`--from`); `lib/feedback-draft.js` builds a report in the engine's bug-report format with project names scrubbed and a fingerprint, and records that a draft was shown in full; `lib/feedback-submit.js` publishes a shown draft with `gh issue create` at the repository the skill folder's manifest names, after a `gh issue list` search for the fingerprint, reporting only the outcome `gh` confirmed; the channel setting `draft` publishes nothing.
 
 - Defines: addNote, pendingBlock
 - Visibility: interface
-- Realizes: diagnostics.5, diagnostics.6
+- Realizes: diagnostics.5, diagnostics.6, diagnostics.8
 - Accept: `biome check` of the four files reports nothing
+- Rev: 2 — C13

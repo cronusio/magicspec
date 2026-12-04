@@ -17,10 +17,10 @@ The router lists every command once with its group, what it does, its argument, 
 
 ### router.2 — Naming the command
 
-The first word after the skill's name is the command when it equals a command name or an alias, the letters A to Z and a to z matching regardless of case and every other character matching only itself; nothing, or `help`, opens the interactive help; any other word opens the help with the typed text kept and offers first the command one edit away from it — one character added, removed or replaced, a character being a Unicode code point — or else the command that the reading of the text by router.4 names; quoted text is always an idea for `spec`. The colon and dot spellings are read as the command and the right form is said in one line.
+The first word after the skill's name is the command when it equals a command name or an alias, the letters A to Z and a to z matching regardless of case and every other character matching only itself; nothing, or `help`, opens the interactive help; any other word opens the help with the typed text kept and offers first the command one edit away from it — one character added, removed or replaced, a character being a Unicode code point — or else the command that the reading of the text by router.4 names; quoted text is always an idea for `spec`; text that is a report or a wish about the engine itself, rather than about the project, opens no help and goes to the bug-reporting rule of the constitution. The colon and dot spellings are read as the command and the right form is said in one line.
 
-- Accept: `/magicspec Plan` runs the plan body; `/magicspec pln` offers `plan` first; `/magicspec "plan the launch"` runs spec; `/magicspec carry out the next planned tasks` offers `run` first
-- Rev: 2 — C5
+- Accept: `/magicspec Plan` runs the plan body; `/magicspec pln` offers `plan` first; `/magicspec "plan the launch"` runs spec; `/magicspec carry out the next planned tasks` offers `run` first; `/magicspec I wish the status command listed the open questions` in a project that installed the engine is drafted as a report about the engine
+- Rev: 3 — C13
 
 ### router.3 — The argument contract
 
