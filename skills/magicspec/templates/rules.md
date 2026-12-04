@@ -221,7 +221,7 @@ At critical decision points, the agent MUST activate the designated role card fr
 
 Role activation is mandatory — it is not skipped under C9. Each role card defines its own gate conditions and interrogative hooks. The role switch takes one internal reasoning pass; it does not require user interaction.
 
-Full registry: `roles/` — 16 registered role cards; each card is self-contained and defines its own gates and invariants.
+Full registry: `roles/` — 18 registered role cards; each card is self-contained and defines its own gates and invariants.
 
 ### C25 — Engineer Posture (Narrate-and-Act)
 

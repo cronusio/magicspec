@@ -85,6 +85,21 @@ Next: /magicspec fix — deep reasoning
 
 The next step is `/magicspec fix` while any scenario still records a failed or inconclusive step, and the command the pipeline state computes otherwise. `/magicspec fix` reads those steps as its open findings.
 
+### The experience pass
+
+A step can pass and the product still be a chore to use or a bore to play. After the live steps, the `end-user` role walks the same journeys again as the product's user, judging them against the user's goal rather than the specifications. It knows only what the product is for and what each journey is meant to achieve, and where the host can, it judges in a fresh context that does not hold the specifications.
+
+- **An application** is judged on convenience and economy: the steps, inputs and waits the goal took against the fewest it needs, input asked for twice, defaults most users would change, dead ends, and every element the goal never used, each a candidate to remove. The verdict is *would use*, *would put up with* or *would leave*.
+- **A game** is judged critically: whether the first minute makes clear what to do, whether the loop offers a decision, a risk or a variation, whether the challenge is neither trivial nor unfair, whether the goal and the reward pull the player on, and whether the player would start again. The verdict is *hooked*, *indifferent*, *bored* or *frustrated*.
+
+Each verdict comes with the moment that decided it and with proposals that name the specification they would change. It is the agent's judgement and is labelled so: a proposal is never a defect, a verdict on a game stands in for a playtest without replacing it, and a journey that was only traced gives counts and no verdict. The pass adds one `Experience` line to each scenario's `Last run` and one line to the report:
+
+```
+  Experience (app, the agent's judgement): S-1 would put up with — largest proposal: the checkout specification — drop the second address form
+```
+
+When no step failed, the next step is `/magicspec spec amend` with the largest proposal; when a step failed, the repair comes first and the next step stays `/magicspec fix`.
+
 ## 5. Safety
 
 - **Local or disposable only.** A step runs live only against an instance of the product started for the run or named by the scenario as disposable. A shared, staging or production system, a real account, real money and real messages to people are never touched.

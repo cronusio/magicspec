@@ -83,7 +83,8 @@ graph TD
     C --> D[2 Decide the mode of each step]
     D --> E[3 Run: live or traced, every result labelled]
     E --> F[4 Record Last run]
-    F --> G[5 Findings and coverage]
+    F --> X[4b Experience pass: the end user, after the live steps]
+    X --> G[5 Findings and coverage]
     G --> H[Report, state, finalize, name the next stage]
 ```
 
@@ -95,6 +96,7 @@ graph TD
 2. **Decide the mode** of each step. Activate `@role:simulator-tester`. A step is *live* when the product can be started and driven in this session (a command run, a request sent, an interface operated through a tool the host provides) and the instance is local or disposable (Safety); otherwise it is *traced*, or — under `--live-only` — `skipped`. Find how the product starts from its own documentation and manifest; where none is found, every step is traced and the report says why.
 3. **Run** each scenario, as its actor, from its preconditions, step by step: perform the action (live) or follow it through the code and the specifications (traced), then compare the observable outcome with the step's expectation. A step's result is `pass`, `fail` (the outcome differs from the expectation), `inconclusive` (it could not be observed or traced to an outcome) or `skipped`. A failed step does not stop the scenario unless a later step depends on its outcome; those later steps are `skipped` with that reason. Evidence quoted in a result follows the Evidence Capsule (`context.md §Read Hygiene`): the command or request, its outcome and at most three findings, never raw output.
 4. **Record** the run in each scenario's `Last run`: the date, the product's version (from its own version file, else `unversioned`) and one line per step in the layout of `templates/simulation.md` — the result, the mode, and for a failed or inconclusive step the observed outcome. Only these lines are written; a scenario's steps, actor and expectations are never edited here. `Checkpoint: scenario {identifier}` — one per scenario run, with the file and its verdict as a decision.
+4b. **Experience pass**: after the live steps of the run, activate `@role:end-user` to walk the same journeys as the product's user, through the lens the product's kind calls for — an application or a game, as its specifications describe it — reading the entry of the card and only the fragment its `## Fragments` table names for that kind. Where the host can, the pass runs in a fresh context given the product's purpose, each journey's goal and the way to drive the product, and not the specifications. A journey whose steps ran live ends in a verdict with the moment that decided it and proposals that each name the specification they would change; a journey that ran only traced gives counts — steps, inputs, elements — and no verdict. Every verdict is labelled as the agent's judgement, and a verdict on a game is a proxy that leaves its playtest waiting. The pass writes one experience line in each scenario's `Last run`, in the layout of `templates/simulation.md`. A proposal is not a finding: it counts in no figure of the report and goes to no repair. When no step of the run failed, the next step is `/magicspec spec amend {specification}` with the largest proposal — the one that would remove the most steps, inputs or waits, or that decided a verdict below the top of its scale; when a step failed, the next step is `/magicspec fix` with the findings, and the proposals wait in `Last run`.
 5. **Findings and coverage**:
    - Each failed or inconclusive step is a finding: the scenario, the step, the expected outcome, the observed outcome and the mode. A step whose expectation no specification states is a finding of the class *specification gap*.
    - **Coverage report**: list the specification statements about user-facing behaviour — found by searching the specifications' text for what a person sees or does, not read from the graph — that no scenario verifies, with the specification section of each.
@@ -118,10 +120,11 @@ End the invocation with one report in this layout, then the finalization output:
 [Simulate] {s} scenarios, {n} steps → {p} passed, {f} failed, {i} inconclusive, {k} skipped ({l} live, {t} traced)
   {scenario} step {n} — {fail | inconclusive} — expected: {outcome} — observed: {outcome} — {live | traced}
   Coverage: {c} user-facing statements verified, {g} with no scenario
+  Experience ({app | player}, the agent's judgement): {verdict per journey} — largest proposal: {specification} — {change}
 Next: {one command}
 ```
 
-An explore run adds one line after the findings, `Explore: {d} scenarios derived, {u} with a screenshot — Score: {n}/100 (previous {m})`, indented as the finding lines are and naming `no browser` or the URL that was not driven in its place when nothing was driven. `{scenario}` is the scenario's identifier and its title. One line per finding; none → the line `No findings.` A traced pass is counted under `{t}` and never under `{l}`. The `Next:` line is the handoff line `finalize` prints: `/magicspec fix` with the findings when there are any, otherwise the command the pipeline state computes.
+An explore run adds one line after the findings, `Explore: {d} scenarios derived, {u} with a screenshot — Score: {n}/100 (previous {m})`, indented as the finding lines are and naming `no browser` or the URL that was not driven in its place when nothing was driven. `{scenario}` is the scenario's identifier and its title. One line per finding; none → the line `No findings.` A traced pass is counted under `{t}` and never under `{l}`. The `Experience` line names the lens, each journey's verdict and the largest proposal, or `no live journey` when every step was traced. The `Next:` line is the handoff line `finalize` prints: `/magicspec fix` with the findings when there are any, otherwise the command the pipeline state computes; with no failed step and a proposal, the amendment of Step 4b is that command — on a 4.0 workspace it is written to `memory/state.md` as `- Open: {address} — experience: {largest proposal}; /magicspec spec amend {specification}`, the address being the unit the proposal would change, so the finalization names it.
 
 ## On a 4.0 Workspace
 
@@ -131,7 +134,7 @@ Scenarios stay in `simulations/{area}.md` of the workspace, in the layout of `te
 
 1. **Pre-flight**: `node scripts/executor.js check-prerequisites --json --workspace={active-workspace}`, the C15 Filter as above; a set has no registry headers to verify, and a `DOC_SET` finding does not stop a run.
 2. **Select** the scenarios the scope names; a topic matches their titles and the units they cite. None → nothing runs: print the coverage report and name the command the finalization computes.
-3. **Mode and run**: Steps 2 to 4 above, with `@role:simulator-tester`; an expected outcome is judged against what a unit states, and an expectation no unit states is a specification gap. One `Checkpoint: scenario {identifier}` per scenario run, as Step 4 above states.
+3. **Mode and run**: Steps 2 to 4b above, with `@role:simulator-tester`; an expected outcome is judged against what a unit states, and an expectation no unit states is a specification gap. One `Checkpoint: scenario {identifier}` per scenario run, as Step 4 above states.
 4. **Findings and coverage**: each failed or inconclusive step is handed to `fix`. The coverage report lists, by address, the scope items and the requirements with an `Accept` line that no scenario verifies.
 
 The explore mode derives its scenarios from those scope items and `Accept` lines, cites them by address under `Verifies` and names the milestone that builds each on its `**Milestone:** M{n}` line; the rest of Explore Mode applies as written.
@@ -157,6 +160,7 @@ Simulate Workflow Checklist — {operation}
   ☐ Expectations judged against the specifications; a step no specification states is a specification-gap finding
   ☐ `Last run` written for every scenario that ran (date, product version, one line per step); nothing else of a scenario edited
   ☐ Findings, not patches: no product file, specification or test changed
+  ☐ Experience pass: after the live steps the end user walked the journeys through the lens of the product's kind, each verdict labelled as the agent's judgement with its deciding moment, a traced journey given counts only, a game's playtest left waiting; the experience line written in `Last run`; with no failed step the amendment of the largest proposal named as the next step, with one `/magicspec fix`
   ☐ Coverage report: the user-facing statements no scenario verifies, with their sections
   ☐ Explore: scenarios derived only from specification statements and appended, none edited; a URL driven only when local or disposable and the host can drive it, else traced and said so; screenshots of failed or inconclusive steps and of each last step kept without a credential or a person's data; the run scored and the score written on `Last run`
   ☐ Report printed in the layout above; the handoff line printed once, by finalization

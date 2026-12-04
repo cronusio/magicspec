@@ -261,7 +261,7 @@ module.exports = () => {
             'after the audit row',
         );
         assert.ok(
-            template.includes('16 registered role cards'),
+            template.includes('18 registered role cards'),
             'the card count follows the registry',
         );
     });

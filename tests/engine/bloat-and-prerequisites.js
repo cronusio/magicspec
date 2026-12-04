@@ -280,13 +280,19 @@ module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
     // 6. check-prerequisites.js
     // ───────────────────────────────────────────────────────────────────────────
-    test('check-prerequisites.js should validate whole structure', () => {
+    // A git fixture with the two required artifacts of a 3.x project, before any check runs.
+    const makeRequiredProject = () => {
         const tempDir = createTempWorkspace(true);
+        fs.mkdirSync(path.join(tempDir, '.magicspec'));
+        fs.writeFileSync(path.join(tempDir, '.magicspec', 'INDEX.md'), '# Index');
+        fs.writeFileSync(path.join(tempDir, '.magicspec', 'RULES.md'), '# Rules');
+        return tempDir;
+    };
+
+    test('check-prerequisites.js should validate whole structure', () => {
+        const tempDir = makeRequiredProject();
         try {
             // 1. Initial State - Success
-            fs.mkdirSync(path.join(tempDir, '.magicspec'));
-            fs.writeFileSync(path.join(tempDir, '.magicspec', 'INDEX.md'), '# Index');
-            fs.writeFileSync(path.join(tempDir, '.magicspec', 'RULES.md'), '# Rules');
 
             // Need checksums to pass integrity check (developer-only manifest builder in scripts/)
             generateChecksums(tempDir);
@@ -318,6 +324,91 @@ module.exports = () => {
             assert.ok(
                 resultDrift.warnings.some((w) => w.type === 'CONFIG_DRIFT'),
                 'Should detect config drift',
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // 6. check-prerequisites.js — the fragments of a card kept in a folder
+    // ───────────────────────────────────────────────────────────────────────────
+    test('check-prerequisites.js reports a fragment a card names but lacks and a file of its folder no row names, a program among them, and fails on neither (roles.8)', () => {
+        const tempDir = makeRequiredProject();
+        try {
+            const roles = path.join(tempDir, 'skills', 'magicspec', 'roles');
+            const card = (id, fragments) =>
+                [
+                    '---',
+                    `id: ${id}`,
+                    'name: Lens card',
+                    'layer: reviewer',
+                    'deprecated: false',
+                    '---',
+                    '',
+                    '# Lens card',
+                    '',
+                    '## Mission',
+                    '',
+                    'Judge a product through one lens per kind.',
+                    '',
+                    '## Fragments',
+                    '',
+                    '| Fragment | Read for |',
+                    '| --- | --- |',
+                    // The second cell's code span names no fragment: only spans under the card's folder are rows.
+                    ...fragments.map((f) => `| \`${f}\` | a kind of product, at \`simulate.md\` |`),
+                    '',
+                    '## Anti-patterns',
+                    '',
+                    '- `lens-card/ghost.md` named outside the table is no row.',
+                    '',
+                ].join('\n');
+            const write = (rel, text) => {
+                fs.mkdirSync(path.dirname(path.join(roles, rel)), {
+                    recursive: true,
+                });
+                fs.writeFileSync(path.join(roles, rel), text);
+            };
+            write(
+                'lens-card.md',
+                card('lens-card', [
+                    'lens-card/app.md',
+                    'lens-card/player.md',
+                ]),
+            );
+            write('lens-card/app.md', '# The application lens\n');
+            write('lens-card/notes.md', '# Not named\n');
+            write('lens-card/tool.js', 'module.exports = 1;\n');
+            write(
+                'kept-card.md',
+                card('kept-card', [
+                    'kept-card/app.md',
+                ]),
+            );
+            write('kept-card/app.md', '# The application lens\n');
+            generateChecksums(tempDir);
+
+            const result = runCheckPrerequisites(tempDir);
+            assert.strictEqual(result.ok, true, 'neither code fails the check');
+            const of = (type) =>
+                result.warnings.filter((w) => w.type === type).map((w) => w.message);
+            const missing = of('ROLE_FRAGMENT_MISSING');
+            assert.strictEqual(missing.length, 1, missing.join('\n'));
+            assert.ok(missing[0].includes('lens-card/player.md'), 'the absent fragment is named');
+            const unlisted = of('ROLE_FRAGMENT_UNLISTED');
+            assert.strictEqual(unlisted.length, 2, unlisted.join('\n'));
+            assert.ok(
+                unlisted.some((m) => m.includes('lens-card/notes.md')) &&
+                    unlisted.some((m) => m.includes('lens-card/tool.js')),
+                'each unnamed file is named, the program among them',
+            );
+            assert.ok(
+                ![
+                    ...missing,
+                    ...unlisted,
+                ].some((m) => m.includes('kept-card')),
+                'a folder whose table and files agree yields neither',
             );
         } finally {
             cleanup(tempDir);

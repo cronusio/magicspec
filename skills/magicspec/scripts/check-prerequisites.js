@@ -579,7 +579,58 @@ const roleRegistry = {
     dormant: 0,
     missing: [],
     dangling_handoffs: [],
+    fragments_missing: [],
+    fragments_unlisted: [],
 };
+
+/**
+ * The fragments a card's `## Fragments` table names: each code span of a table
+ * row that starts with the card's own folder name, as `{stem}/{file}`.
+ *
+ * @param {string} content The card's text.
+ * @param {string} stem The card's file name without `.md`.
+ * @returns {string[]} The named paths, relative to the roles folder, each once.
+ */
+function fragmentRows(content, stem) {
+    const start = content.search(/^## Fragments[ \t]*$/m);
+    if (start === -1) return [];
+    const rest = content.slice(start).split(/\r?\n/).slice(1);
+    const end = rest.findIndex((line) => /^#{1,2} /.test(line));
+    const rows = (end === -1 ? rest : rest.slice(0, end)).filter((line) =>
+        line.trimStart().startsWith('|'),
+    );
+    const named = new Set();
+    for (const row of rows) {
+        for (const match of row.matchAll(/`([^`]+)`/g)) {
+            if (match[1].startsWith(`${stem}/`)) named.add(match[1]);
+        }
+    }
+    return [
+        ...named,
+    ];
+}
+
+/**
+ * Every file under a card's folder, as `{stem}/{relative path}` with forward slashes.
+ *
+ * @param {string} folder The absolute path of the folder.
+ * @param {string} stem The card's file name without `.md`.
+ * @returns {string[]} The files, relative to the roles folder.
+ */
+function listFolder(folder, stem) {
+    const files = [];
+    const walk = (dir, prefix) => {
+        for (const entry of fs.readdirSync(dir, {
+            withFileTypes: true,
+        })) {
+            const rel = `${prefix}/${entry.name}`;
+            if (entry.isDirectory()) walk(path.join(dir, entry.name), rel);
+            else files.push(rel);
+        }
+    };
+    walk(folder, stem);
+    return files;
+}
 
 if (fs.existsSync(rolesDir)) {
     const cards = {};
@@ -600,6 +651,7 @@ if (fs.existsSync(rolesDir)) {
             roleIds.add(id);
             cards[id] = {
                 file: cardFile,
+                content,
                 handoffTargets: [
                     ...fm.matchAll(/^\s*-\s*to:\s*(\S+)/gm),
                 ].map((m) => m[1]),
@@ -681,6 +733,45 @@ if (fs.existsSync(rolesDir)) {
                     `Role '${id}' triggers on workflow '${wf}' which does not exist in ${ENGINE_REL}/.`,
                     'Create workflow or fix trigger',
                 );
+            }
+        }
+    }
+
+    // A card whose lenses never meet keeps them in a folder of its name: its
+    // `## Fragments` table names each fragment as `{id}/{file}` in a code span.
+    // A named fragment that is absent, or a file of the folder no row names
+    // (a program among them), is reported; neither fails the check.
+    for (const [id, info] of Object.entries(cards)) {
+        const stem = info.file.replace(/\.md$/, '');
+        const folder = path.join(rolesDir, stem);
+        const hasFolder = fs.existsSync(folder) && fs.statSync(folder).isDirectory();
+        const named = fragmentRows(info.content, stem);
+        if (!hasFolder && named.length === 0) continue;
+        for (const rel of named) {
+            if (!fs.existsSync(path.join(rolesDir, rel))) {
+                warn(
+                    'ROLE_FRAGMENT_MISSING',
+                    `Role '${id}' names the fragment '${rel}' in its Fragments table but ${ENGINE_REL}/roles/${rel} does not exist.`,
+                    'Create the fragment or remove its row',
+                );
+                roleRegistry.fragments_missing.push({
+                    card: id,
+                    fragment: rel,
+                });
+            }
+        }
+        if (!hasFolder) continue;
+        for (const rel of listFolder(folder, stem)) {
+            if (!named.includes(rel)) {
+                warn(
+                    'ROLE_FRAGMENT_UNLISTED',
+                    `'${ENGINE_REL}/roles/${rel}' lies in the folder of role '${id}' but no row of its Fragments table names it.`,
+                    'Name the fragment in the table or remove the file',
+                );
+                roleRegistry.fragments_unlisted.push({
+                    card: id,
+                    file: rel,
+                });
             }
         }
     }

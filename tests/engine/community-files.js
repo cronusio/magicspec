@@ -545,7 +545,7 @@ module.exports = () => {
         );
     });
 
-    test('the shipped constitution template carries no developer row and no row of simulate.md, and counts sixteen role cards', () => {
+    test('the shipped constitution template carries no developer row and no row of simulate.md, and counts eighteen role cards', () => {
         const template = readShipped('skills/magicspec/templates/rules.md');
         assert.ok(
             !template.includes('Skeptic persona (dev-only'),
@@ -554,10 +554,10 @@ module.exports = () => {
         assert.ok(!template.includes('| `simulate.md` |'), 'no C24 row names simulate.md any more');
         const registryLine = lineWith(template, 'Full registry:');
         assert.ok(
-            registryLine?.includes('16 registered role cards'),
-            'the registry line counts sixteen cards',
+            registryLine?.includes('18 registered role cards'),
+            'the registry line counts eighteen cards',
         );
-        assert.ok(!registryLine.includes('14 registered role cards'), 'and no longer fourteen');
+        assert.ok(!registryLine.includes('17 registered role cards'), 'and no longer seventeen');
     });
 
     // A deployed role card: the frontmatter lines named, then the mission, its steps and anti-pattern lines.
@@ -967,6 +967,322 @@ module.exports = () => {
             1,
             'the coder names the role once',
         );
+    });
+
+    test('the game-developer card designs a mechanic in measures, builds it in a scene of its own and checks what a machine can, leaving feel to a playtest (roles.5, roles.6)', () => {
+        const card = readShipped('skills/magicspec/roles/game-developer.md');
+        const mission = assertCardShape(
+            card,
+            [
+                'id: game-developer',
+                'layer: executor',
+                '  - workflow: spec.md',
+                '  - workflow: task.md',
+                '  - workflow: run.md',
+                '  - to: code-reviewer',
+                '  - to: test-engineer',
+                '  - to: simulator-tester',
+                '  - to: ui-ux-designer',
+                '  - to: end-user',
+            ],
+            'Treat the mechanics of a game',
+            20,
+        );
+        assert.ok(
+            mission.includes('is the stance `coder` adopts for game work'),
+            'the card names the coder stance',
+        );
+        assert.ok(
+            mission.includes('advisory hints: the role works with none installed'),
+            'recommended skills are hints',
+        );
+
+        for (const needle of [
+            // roles.5: the design in measures.
+            "the product's description states the game's pillars",
+            'and its anti-pillars, the experiences it rejects',
+            'if the player does this, they feel that',
+            'and what shows it, something a playtest can see',
+            'each parameter with a safe range and what raising or lowering it does',
+            'every feel target is a measure',
+            'no unmeasured adjective stands as a target',
+            'never in the structures of a game engine',
+            "the specification holds each parameter's range",
+            "the tuned value lives in the game's data, so tuning a number changes no specification",
+            'the mechanic the player repeats most often comes first',
+            'within a layer the riskiest first',
+            'Menus and the on-screen display stay with `ui-ux-designer`',
+            // roles.6: the build and the checks.
+            "read its version from the project and take its interfaces from that version's documentation, never from memory",
+            'a scene of its own that one command launches',
+            'with its parameters read from data that can be changed while it runs',
+            "the rules run from a seed and from the game's own count of steps, never the wall clock",
+            'a skilled scripted player that wins, a weak one that struggles and an idle one that loses within a bound',
+            'No threshold is lowered to make a check pass.',
+            'is recorded as waiting for a playtest',
+            'and never as passed',
+            'Nothing waits for that playtest',
+            'after three rounds of tuning in which the hypothesis does not show, the numbers stop',
+            'recorded with its source and its licence',
+            'has a goal, a way to win, a way to lose and a way to start again',
+            'a built mechanic to `end-user` for a proxy playtest through its player lens, which leaves the playtest waiting',
+        ]) {
+            assert.ok(card.includes(needle), `the card states: ${needle}`);
+        }
+    });
+
+    test('the end-user card is an entry file with one fragment per lens: what it knows, the label of its judgement, the proxy verdict on a game, the counts of a traced journey, and each lens with its criteria and verdicts (roles.7, roles.8)', () => {
+        const card = readShipped('skills/magicspec/roles/end-user.md');
+        const mission = assertCardShape(
+            card,
+            [
+                'id: end-user',
+                'layer: reviewer',
+                '  - workflow: simulate.md',
+                '  - to: ui-ux-designer',
+                '  - to: game-developer',
+            ],
+            'Judge a running product from its user',
+            12,
+        );
+        for (const needle of [
+            'Distinct from `simulator-tester`, which checks each step against what a specification states',
+            'from `ui-ux-designer`, which specifies an interface',
+            'from the scope lens of a review',
+        ]) {
+            assert.ok(mission.includes(needle), `the mission states: ${needle}`);
+        }
+        for (const needle of [
+            'only what the product is for and the goal of the journey it walks',
+            'a context that does not hold the specifications',
+            'what was written does not anchor what it finds',
+            'the journeys of the run whose steps ran live',
+            'A journey traced rather than run gives only what can be counted',
+            'its steps, its inputs, its elements',
+            'with the moment that decided it',
+            'each proposal names the specification it would change',
+            'A proposal is never a defect',
+            "labelled as the agent's judgement",
+            "A verdict on a game is a proxy: it leaves the game's playtest waiting",
+            'the amendment of the specification that its largest proposal names',
+        ]) {
+            assert.ok(card.includes(needle), `the entry states: ${needle}`);
+        }
+
+        const table = card.slice(card.indexOf('## Fragments'), card.indexOf('## Anti-patterns'));
+        assert.ok(card.includes('## Fragments'), 'the entry has its table of fragments');
+        for (const row of [
+            '| `end-user/app.md` |',
+            '| `end-user/player.md` |',
+        ]) {
+            assert.ok(table.includes(row), `the table names: ${row}`);
+        }
+
+        const app = readShipped('skills/magicspec/roles/end-user/app.md');
+        const player = readShipped('skills/magicspec/roles/end-user/player.md');
+        for (const [name, text] of [
+            [
+                'app.md',
+                app,
+            ],
+            [
+                'player.md',
+                player,
+            ],
+        ]) {
+            assert.ok(!text.startsWith('---'), `${name} holds no YAML header`);
+            assert.ok(text.startsWith('# End user — the '), `${name} opens with its heading`);
+        }
+        for (const needle of [
+            'the steps, the inputs and the waits the goal took',
+            'against the fewest it needs',
+            'an input the product asks for that it already holds',
+            'Unfit defaults',
+            'a default that most users would change',
+            'Dead ends',
+            'is listed as a candidate to remove',
+            '`would use`',
+            '`would put up with`',
+            '`would leave`',
+        ]) {
+            assert.ok(app.includes(needle), `the application lens states: ${needle}`);
+        }
+        for (const needle of [
+            'The first minute',
+            'offers a decision, a risk or a variation each time round, or only repetition',
+            'neither trivial nor unfair',
+            'whether the goal and the reward pull the player on',
+            'the player would start again',
+            '`hooked`',
+            '`indifferent`',
+            '`bored`',
+            '`frustrated`',
+            'The verdict is a proxy: the playtest stays waiting.',
+        ]) {
+            assert.ok(player.includes(needle), `the player lens states: ${needle}`);
+        }
+    });
+
+    test('spec, task and run activate the game developer once each at their game gates, with a checklist line, and the coder names the stance for game work (roles.5, roles.6)', () => {
+        const role = '@role:game-developer';
+        const count = (text) => text.split(role).length - 1;
+
+        const spec = readShipped('skills/magicspec/workflows/spec.md');
+        const design = lineWith(spec, '   - **Game Design (conditional)**');
+        assert.ok(design, 'the Creation step has the game design bullet');
+        assert.strictEqual(count(spec), 1, 'the spec body names the role once');
+        for (const needle of [
+            '`@role:game-developer` writes the design in measures',
+            "the game's pillars and its anti-pillars",
+            'a hypothesis that can fail',
+            'each with a safe range and what raising or lowering it does',
+            'never an unmeasured adjective',
+            "the tuned value lives in the game's data",
+            'Menus and the on-screen display are interfaces and follow the bullet above',
+        ]) {
+            assert.ok(design.includes(needle), `the game design bullet states: ${needle}`);
+        }
+        assert.ok(
+            spec.indexOf(lineWith(spec, '   - **Interface (UI-1 to UI-4)**')) <
+                spec.indexOf(design) &&
+                spec.indexOf(design) < spec.indexOf('3. **Closure**: Post-Update Review'),
+            'the bullet follows the interface bullet in the Creation step',
+        );
+        assert.ok(spec.includes('  ☐ Game Design:'), 'the spec checklist has the line');
+
+        const task = readShipped('skills/magicspec/workflows/task.md');
+        const tasks = lineWith(task, '   - **Game Tasks (conditional)**');
+        assert.ok(tasks, 'Step 4 has the game tasks bullet');
+        assert.strictEqual(count(task), 1, 'the task body names the role once');
+        for (const needle of [
+            '`@role:game-developer` orders and checks it',
+            'The mechanic the player repeats most often is decomposed first',
+            "A mechanic's first task builds it in a scene of its own that one command launches",
+            'the skilled, weak and idle scripted players',
+            'lists what waits for a playtest, which is never marked passed and which no task waits for (DA-2)',
+            'a goal, a way to win, a way to lose and a way to start again',
+        ]) {
+            assert.ok(tasks.includes(needle), `the game tasks bullet states: ${needle}`);
+        }
+        assert.ok(
+            task.indexOf(tasks) < task.indexOf('5. **Task Instruction Review**'),
+            'the bullet sits inside Step 4',
+        );
+        assert.ok(task.includes('  ☐ Game Tasks:'), 'the task checklist has the line');
+
+        const run = readShipped('skills/magicspec/workflows/run.md');
+        const step = lineWith(run, '3.1b. **Game Implementation (conditional)**');
+        assert.ok(step, 'Step 3 has the game step');
+        assert.strictEqual(count(run), 1, 'the run body names the role once');
+        for (const needle of [
+            'adopts the `@role:game-developer` stance',
+            "the game engine's version is read from the project",
+            'built first in its scene of its own with its parameters in data',
+            "its rules run from a seed and the game's own count of steps",
+            'no threshold is lowered to pass one',
+            'recorded in `Changes` as waiting for a playtest, with what to try, never as passed',
+            'Nothing waits for the playtest (DA-2)',
+            'After three rounds of tuning in which the hypothesis does not show, the numbers stop',
+            'recorded with its source and its licence',
+        ]) {
+            assert.ok(step.includes(needle), `step 3.1b states: ${needle}`);
+        }
+        const order = [
+            '3.1. **Interface Implementation',
+            '3.1b. **Game Implementation',
+            '3.2. **Scenario Upkeep',
+        ].map((s) => run.indexOf(s));
+        assert.ok(order[0] < order[1] && order[1] < order[2], 'the step sits between 3.1 and 3.2');
+        assert.ok(run.includes('  ☐ Game (conditional):'), 'the run checklist has the line');
+
+        const coder = readShipped('skills/magicspec/roles/coder.md');
+        assert.ok(
+            coder.includes(
+                '   - **Game work:** when the task builds or changes a game mechanic, adopt the stance of `@role:game-developer` for that part: the mechanic is built first in a scene of its own with its parameters in data, its rules are seeded, and what only a person can judge is recorded as waiting for a playtest, never as passed.',
+            ),
+            'the coder card carries the stance',
+        );
+        assert.strictEqual(count(coder), 1, 'the coder names the role once');
+    });
+
+    test("simulate runs the experience pass of the end user after the live steps, labels each verdict as the agent's judgement, names the amendment of the largest proposal when no step failed and the repair when one did; the scenario form and the guide show it (roles.7)", () => {
+        const simulate = readShipped('skills/magicspec/workflows/simulate.md');
+        const pass = lineWith(simulate, '4b. **Experience pass**');
+        assert.ok(pass, 'the steps hold the experience pass');
+        assert.strictEqual(
+            simulate.split('@role:end-user').length - 1,
+            1,
+            'the body activates the end user once',
+        );
+        for (const needle of [
+            'after the live steps of the run, activate `@role:end-user`',
+            "through the lens the product's kind calls for — an application or a game",
+            'only the fragment its `## Fragments` table names for that kind',
+            "a fresh context given the product's purpose, each journey's goal and the way to drive the product, and not the specifications",
+            'a journey that ran only traced gives counts — steps, inputs, elements — and no verdict',
+            "Every verdict is labelled as the agent's judgement",
+            'a verdict on a game is a proxy that leaves its playtest waiting',
+            "one experience line in each scenario's `Last run`",
+            'A proposal is not a finding',
+            'When no step of the run failed, the next step is `/magicspec spec amend {specification}` with the largest proposal',
+            'when a step failed, the next step is `/magicspec fix` with the findings',
+        ]) {
+            assert.ok(pass.includes(needle), `the pass states: ${needle}`);
+        }
+        const order = [
+            '4. **Record**',
+            '4b. **Experience pass**',
+            '5. **Findings and coverage**',
+        ].map((s) => simulate.indexOf(s));
+        assert.ok(
+            order[0] < order[1] && order[1] < order[2],
+            'the pass follows the record of the run',
+        );
+        assert.ok(
+            simulate.includes(
+                "  Experience ({app | player}, the agent's judgement): {verdict per journey} — largest proposal: {specification} — {change}",
+            ),
+            'the report has the experience line',
+        );
+        assert.ok(
+            simulate.includes(
+                '`- Open: {address} — experience: {largest proposal}; /magicspec spec amend {specification}`',
+            ),
+            'on a set the amendment is the Open line the finalization names',
+        );
+        assert.ok(simulate.includes('  ☐ Experience pass:'), 'the checklist has the line');
+
+        const form = readShipped('skills/magicspec/templates/simulation.md');
+        const line = lineWith(form, '- Experience: ');
+        assert.ok(line, 'the form shows an experience line in Last run');
+        for (const needle of [
+            'would use, would put up with or would leave',
+            'hooked, indifferent, bored or frustrated',
+            "the agent's judgement",
+            'decided at:',
+            'proposals: {specification}: {change}',
+            'counts only',
+        ]) {
+            assert.ok(line.includes(needle), `the experience line carries: ${needle}`);
+        }
+        assert.ok(form.indexOf('**Last run:**') < form.indexOf(line), 'the line sits in Last run');
+
+        const guide = readShipped('docs/simulate.md');
+        const section = guide.slice(
+            guide.indexOf('### The experience pass'),
+            guide.indexOf('## 5. Safety'),
+        );
+        assert.ok(guide.includes('### The experience pass'), 'the guide has the section');
+        for (const needle of [
+            'the `end-user` role walks the same journeys again',
+            '*would use*, *would put up with* or *would leave*',
+            '*hooked*, *indifferent*, *bored* or *frustrated*',
+            "It is the agent's judgement and is labelled so",
+            'a journey that was only traced gives counts and no verdict',
+            'When no step failed, the next step is `/magicspec spec amend` with the largest proposal',
+        ]) {
+            assert.ok(section.includes(needle), `the guide states: ${needle}`);
+        }
     });
 
     test('the design-system template carries tokens, components, overrides and the accessibility baseline in one place, and the specification template gains an optional interface section with the states and accessibility statements (UI-1 to UI-4)', () => {

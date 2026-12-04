@@ -19,3 +19,4 @@
 
 - Step 1: {pass, fail, inconclusive or skipped} · {live or traced}
 - Step 2: fail · live — observed: {what happened instead of the expected outcome}
+- Experience: {would use, would put up with or would leave | hooked, indifferent, bored or frustrated} · {app or player} · the agent's judgement — decided at: {the moment} — proposals: {specification}: {change}; … (a journey that ran only traced: `counts only — {steps} steps, {inputs} inputs, {elements} elements`)

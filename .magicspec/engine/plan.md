@@ -142,6 +142,22 @@
 - Extends: bootstrap — `init` writes the readme of the state folder (C10); templates — the form of the readme (C10); sync — the readme in the projections area (C10)
 - Revises: bootstrap — the state folder `init` creates holds the readme too (C10); migration — the move from the earlier layout writes the readme and names it in its plan, and the move to the document set leaves it in place (C10)
 
+## M18 — A game developer for products that are games
+
+- Priority: should
+- Works after it: on a product that is a game, the spec, task and run bodies call the game developer: a mechanic is specified as a hypothesis with its parameter ranges and its feel in measures, each mechanic is first built in a scene of its own from data, and what only a person can judge is left waiting for a playtest
+- Observed by: the shipped-text modules pass with the pins of the game developer's card — the pillars and anti-pillars, the hypothesis with what shows it, the ranges, the feel targets as measures, the order of mechanics, menus and the on-screen display handed to the interface designer, the engine version read from the project, the scene per mechanic with its parameters in data, the seeded rules, the scripted players of a game with discrete rules, feel never recorded as passed, the stop after three tuning rounds, the asset record and the slice's goal, win, loss and restart — and the role registry of the pre-flight reports no missing, dormant or dangling card (roles); the spec body activates the card at its game design gate, the task body at its game task gate and the run body at its game implementation gate, and the coder's card names the stance (workflows); the user guide's specification page describes the game design of a specification (community)
+- Needs: M6, M7
+- Extends: roles — the game developer's card (C11); workflows — the game gates of spec, task and run and the coder's stance for game work (C11); community — the specification page names the game design (C11)
+
+## M19 — The end user judges the experience
+
+- Priority: should
+- Works after it: after the live steps of a simulation run, the end user walks the same journeys as an application's user or as a player and records a verdict with its deciding moment and proposals that name a specification, labelled as the agent's judgement; a card whose lenses never meet keeps them in a folder the pre-flight checks
+- Observed by: the shipped-text modules pass with the pins of the end user's entry file, its table of fragments and its two fragments — what it knows when it judges, each lens's criteria and verdicts, the proposal that names a specification, the label of the agent's judgement, a traced journey that gives only counts — and the game developer's card hands a built mechanic to it (roles); the simulate body runs the experience pass after a run's live steps and names the amendment of the largest proposal as the next step of a run with no failed step (workflows); the scenario form shows an experience line in its last run (templates); the pre-flight reports `ROLE_FRAGMENT_MISSING` on a fixture whose card folder lacks a named fragment and `ROLE_FRAGMENT_UNLISTED` on one holding an unnamed file, and neither on this repository (integrity); the user guide's simulation page describes the experience pass (community)
+- Needs: M18
+- Extends: roles — the end user's card in a folder of fragments, and the rule for a card's folder (C12); workflows — the experience pass of simulate (C12); templates — the experience line of a scenario's last run (C12); integrity — the pre-flight checks the fragments of a card (C12); community — the simulation page names the experience pass (C12)
+
 ## Backlog
 
 - none

@@ -125,6 +125,17 @@ When a specification describes an interface a person sees and operates — a web
 
 Tasks that build the interface start with a draft the person can look at and are verified by looking at the result, as the planning and execution workflows say.
 
+### 5.6 Game Design
+
+When the product is a game, or a specification states a game mechanic, the `game-developer` role writes the design in measures, so that a mechanic can be checked and tuned without rewriting it:
+
+- **Pillars**: the product's description names the experiences every mechanic must serve, and the anti-pillars it rejects.
+- **A hypothesis that can fail**: each mechanic states what the player does, what they should feel, and what a playtest would see if that holds — a choice made, a retry, a time, a count.
+- **Parameter ranges**: each tuning parameter has a safe range and says what raising or lowering it does. The specification holds the range and the acceptance; the tuned value lives in the game's data, so tuning a number changes no specification.
+- **Feel in measures**: responsive, heavy or floaty becomes a time from input to reaction, a count of frames, a height or a duration. A mechanic is stated in what the player does and perceives, never in a game engine's structures.
+
+Menus and the on-screen display are interfaces and follow 5.5. When the mechanic is built, a machine checks what it can — the rules, the states reached, a captured frame, scripted players for a game with discrete rules — and whether it is fun or how it feels is recorded as waiting for a playtest, never as passed. Nothing waits for that playtest: the person's verdict arrives later as an interruption or an amendment.
+
 ## 6. Safety & Integrity
 
 ### 6.1 Consistency Check (Pre-flight)

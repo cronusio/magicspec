@@ -29,9 +29,10 @@ The manifest leaves out the version file and every file the project's version-co
 
 ### integrity.4 — The pre-flight check of a workspace
 
-`check-prerequisites` reports, as one structured result, which required artifacts of the workspace exist and every warning with its code and its one remedy: an engine folder that differs from its manifest or whose files end their lines with a carriage return followed by a line feed instead of a line feed alone, a registry entry with no file or a file with no entry, a name that breaks the naming rules, a specification the plan does not mention, a version or status that differs between a specification and its registry row, a projection that is stale or retired, a role card that is missing, dormant or hands off to nothing, a constitution edited outside the workflows, and, on a document set, each finding of the checker.
+`check-prerequisites` reports, as one structured result, which required artifacts of the workspace exist and every warning with its code and its one remedy: an engine folder that differs from its manifest or whose files end their lines with a carriage return followed by a line feed instead of a line feed alone, a registry entry with no file or a file with no entry, a name that breaks the naming rules, a specification the plan does not mention, a version or status that differs between a specification and its registry row, a projection that is stale or retired, a role card that is missing, dormant or hands off to nothing, or whose folder lacks a fragment its table names or holds one it does not name, a constitution edited outside the workflows, and, on a document set, each finding of the checker.
 
 - Accept: a fixture registry entry with no file yields a `GHOST_REGISTRY` warning naming the entry and the remedy, and an engine file changed yields `ENGINE_INTEGRITY`
+- Rev: 2 — C12
 
 ### integrity.5 — What stops a workflow
 
