@@ -207,9 +207,9 @@ module.exports = () => {
         );
         assert.ok(
             lineWith(readShipped('skills/magicspec/workflows/help.md'), '**Input Pass**:').includes(
-                'before `spec` is offered with it',
+                'Typed text the router passed on goes through the pass before a command is offered with it.',
             ),
-            'help passes typed text through the pass before offering spec',
+            'help passes typed text through the pass before offering a command',
         );
         // goal starts with the intake (IP-6): its statement runs the pass, a phase and a count are names, and the card says the comprehension check is performed in `goal` too.
         assert.ok(

@@ -702,10 +702,10 @@ module.exports = () => {
         assert.ok(body.includes('`workflows/help.md`'), 'the help body is named');
         assert.match(
             body,
-            /any other word → the same help with the typed text kept/,
-            'unknown word',
+            /A word one edit from a command name or an alias .* → the same help with the typed text kept/,
+            'a misspelt word',
         );
-        assert.match(body, /one edit away from a command name/, 'a typo offers the command first');
+        assert.match(body, /one edit from a command name/, 'a typo offers the command first');
         assert.match(body, /Input in quotation marks is an idea for `spec`/, 'quotes force spec');
         assert.match(body, /\*\*Required\*\* and absent → ask for it once/, 'required, absent');
         assert.match(body, /\*\*Optional\*\* and absent → run the default/, 'optional, absent');

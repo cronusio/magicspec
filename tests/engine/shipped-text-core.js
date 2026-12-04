@@ -66,6 +66,8 @@ module.exports = () => {
             'flags a mention after a backtick, a quote, whitespace and a line start; spares paths, resolving commands, a hyphen-ended token and the maintenance commands',
         );
 
+        // Text that names no command is a valid form; its examples open as a sentence does, with a capital,
+        // so a lowercase word after the skill's name stays a command the scan resolves.
         // The shipped tree: `skills/magicspec/` (bodies, scripts, templates), docs, README.
         // A command resolves through its body, or as an alias the router's table gives a command
         // (`graph` is the alias of the graph mode of `analyze`, which has no body of its own).
@@ -187,6 +189,30 @@ module.exports = () => {
                 });
         }
         assert.deepStrictEqual(hits, [], 'no shipped text prints the colon spelling');
+        // A plugin installation types text with no command as /magicspec <text>, never as the doubled name (router.6).
+        const doubled = [];
+        for (const rel of scanned) {
+            readShipped(rel)
+                .split(/\r?\n/)
+                .forEach((line, index) => {
+                    if (line.includes('/magicspec:magicspec'))
+                        doubled.push(`${rel}:${index + 1}: ${line.trim()}`);
+                });
+        }
+        assert.deepStrictEqual(doubled, [], 'no shipped text prints /magicspec:magicspec');
+        const distribution = readShipped('docs/distribution.md');
+        assert.ok(
+            distribution.includes(
+                'Text with no command needs no entry and is typed `/magicspec <text>`.',
+            ),
+            'the distribution page names the plugin form of text with no command',
+        );
+        assert.ok(
+            readShipped('README.md').includes(
+                'text with no command is typed `/magicspec <text>` in a plugin installation too',
+            ),
+            'the readme names it',
+        );
     });
 
     // A context-fill tier: a table cell holding only a percentage range,
@@ -2291,7 +2317,38 @@ module.exports = () => {
         assert.ok(checklist.includes('☐ Chore Lane:') && checklist.includes('☐ Scope Path:'));
     });
 
-    test('the router reads text that names no command against the plan first — planned work is run, a neutral change its chore lane, a request for the specification spec, any other change to behaviour goal — and offers that command first for an unknown word, as run and help read it (router.2, router.4)', () => {
+    test("the spec body hands a convention the router's reading found beside an idea to rule before it writes, and typed after spec splits off only a marked one (workflows.3)", () => {
+        const spec = readShipped('skills/magicspec/workflows/spec.md');
+        const capture = lineWith(spec, '- **T4 Capture**:') ?? '';
+        assert.ok(
+            capture.includes(
+                'or the router ran this workflow for text that names no command and found a convention beside the idea (`SKILL.md`, Dispatch step 3) → the rule is handed to `rule.md`',
+            ),
+            capture,
+        );
+        const t4 = lineWith(spec, '- **T4 Rule**:') ?? '';
+        for (const needle of [
+            "or the router's reading of text that names no command found a convention beside the idea",
+            'Hand the rule to the Operational Logic of `rule.md` (§Updating RULES.md) before writing.',
+            'Typed after `spec` itself, only a convention the person marks ("remember that", "project rule:") is split off at once',
+            'an unmarked always or never there is left to trigger T1',
+            'immediately complies with the newly discovered rule',
+        ])
+            assert.ok(t4.includes(needle), `the T4 Rule states: ${needle}`);
+        assert.ok(
+            t4.indexOf('before writing') < t4.indexOf('**Cross-Check**'),
+            'the rule is handed before the specification is written to comply with it',
+        );
+        const checklist = sectionOf(spec, '### Task Completion Checklist');
+        assert.ok(
+            checklist.includes(
+                "a convention the router's reading found beside the idea handed to `rule` before the first write",
+            ),
+            'the checklist line',
+        );
+    });
+
+    test("the router runs text that names no command as it reads — what the product should do spec, a convention rule, both spec handing the rule first, a defect fix, both ways spec — and opens the help only for a misspelt command or another command's act (router.2, router.4)", () => {
         const router = readShipped('skills/magicspec/SKILL.md');
         const dispatch = sectionOf(router, '## Dispatch');
         const step3 = dispatch.slice(
@@ -2300,27 +2357,35 @@ module.exports = () => {
         );
         const reading = lineWith(
             step3,
-            '**Text that names no command is read against the plan first.**',
+            '**Text naming no command runs as it reads, with one `[DR]` line and its override.**',
         );
-        assert.ok(reading, 'step 3 reads text against the plan');
+        assert.ok(reading, 'step 3 runs text that names no command as it reads');
         for (const needle of [
-            'Work a task, phase or specification of the plan already holds → `run`',
-            'a change that alters no specified behaviour → `run` with the text quoted (its chore lane)',
-            'a request for the specification itself — to specify, to amend a specification, a quoted idea — → `spec`',
-            'any other change to behaviour, new or already built → `goal`',
+            'What the product should do → `spec`',
+            'a convention for the work (always, never, from now on) → `rule`',
+            'both → `spec`, which hands the convention to `rule` first',
+            'a defect report → `fix`',
+            'read both ways → `spec`',
+            "Another command's act (planned work, a chore, a build, a delivery, a report) → the help with the text kept, that command first",
             'A command typed first is rerouted only by the two rules above',
         ])
             assert.ok(reading.includes(needle), `the reading states: ${needle}`);
-        // The order of the branches is the order of the reading: the plan first, then the chore lane, then spec, then goal.
+        // The order of the branches: spec, rule, both, fix, the tie, then the acts that open the help.
         const at = [
-            '→ `run`;',
-            '(its chore lane)',
-            '→ `spec`',
-            '→ `goal`',
-        ].map((s) => reading.indexOf(s));
+            '→ `spec`;',
+            '→ `rule`;',
+            'both → `spec`',
+            '→ `fix`;',
+            'read both ways',
+            "Another command's act",
+        ].map((n) => reading.indexOf(n));
         assert.ok(
             at.every((n, i) => n !== -1 && (i === 0 || n > at[i - 1])),
-            'run, the chore lane, spec, goal',
+            'spec, rule, both, fix, the tie, the acts',
+        );
+        assert.ok(
+            !router.includes('is read against the plan first') && !router.includes('→ `goal`'),
+            'the reading against the plan, which ran nothing and offered goal, is gone',
         );
         // The misplaced-argument and defect rules come before it and stay the only reroutes of a typed command.
         assert.ok(
@@ -2330,43 +2395,62 @@ module.exports = () => {
             'the two rerouting rules precede the reading',
         );
 
-        // An unknown first word: the command one edit away first, else the command the reading names.
-        const unknown =
-            lineWith(dispatch, 'It is any other word → the same help with the typed text kept') ??
-            '';
+        // A misspelt command opens the help only when it is no word of the text; any other text goes to step 3.
+        const misspelt =
+            lineWith(dispatch, 'A word one edit from a command name or an alias') ?? '';
+        for (const needle of [
+            '(a letter added, removed or changed)',
+            "and no word of the text's language",
+            'the same help with the typed text kept, that command first',
+            'nothing runs before the user has chosen',
+            'Any other text → step 3.',
+        ])
+            assert.ok(misspelt.includes(needle), `the misspelt word: ${needle}`);
         assert.ok(
-            unknown.includes('the command one edit away from a command name or an alias') &&
-                unknown.includes('else the command step 3 reads the whole text as') &&
-                unknown.includes('Nothing runs before the user has chosen'),
-            unknown,
-        );
-        assert.ok(
-            !router.includes('runs `spec` with the whole text as the idea'),
-            'an unknown word is no longer offered spec by its words alone',
+            !dispatch.includes('It is any other word → the same help'),
+            'any other word no longer opens the help',
         );
         assert.ok(
             lineWith(dispatch, 'Input in quotation marks is an idea for `spec`'),
             'quoted text stays an idea',
         );
 
-        // The help offers what the router reads, and run reads quoted text against the plan before its chore lane.
+        // The help offers what the router passes on; the constitution and the rule body say the same.
         const help = readShipped('skills/magicspec/workflows/help.md');
         const kept = lineWith(help, '**Typed text kept**') ?? '';
+        for (const needle of [
+            "(the router passed a word one edit from a command, or text that asks for another command's act)",
+            '*run that command*',
+            'the command whose act the text asks for',
+            '*run what the whole text reads as* (`spec`, `rule` or `fix`, as Dispatch step 3 reads it) comes second',
+            '*choose a command instead*',
+        ])
+            assert.ok(kept.includes(needle), `help's typed text: ${needle}`);
         assert.ok(
-            kept.includes("*run the command the router's reading against the plan names*") &&
-                kept.includes('Dispatch step 3: `run`, its chore lane, `spec` or `goal`') &&
-                kept.includes("the reading's choice second"),
-            kept,
+            !help.includes('reading against the plan') && !help.includes('did not recognize'),
+            'help no longer offers the reading against the plan',
         );
+        const constitution = readShipped('skills/magicspec/CONSTITUTION.md');
+        const e7 = constitution
+            .slice(
+                constitution.indexOf('- **E7 (Command Intake)**'),
+                constitution.indexOf(
+                    '### Exemptions',
+                    constitution.indexOf('- **E7 (Command Intake)**'),
+                ),
+            )
+            .replace(/\s+/g, ' ');
+        for (const needle of [
+            "with a misspelt command or with text asking for another command's act asks which command to run",
+            'other text runs `spec`, `rule` or `fix` as it reads, with a `[DR]` line',
+        ])
+            assert.ok(e7.includes(needle), `E7 states: ${needle}`);
+        const rule = readShipped('skills/magicspec/workflows/rule.md');
         assert.ok(
-            !kept.includes('with the typed text as the idea'),
-            'help no longer offers spec first',
-        );
-        const run = readShipped('skills/magicspec/workflows/run.md');
-        assert.ok(run.includes('**Text is read against the plan first**'));
-        assert.ok(
-            sectionOf(run, '## Chore Lane').includes('Next: /magicspec goal "{change}"'),
-            'a change that is not neutral goes to goal, as the router reads it',
+            lineWith(rule, '**Triggers:**').includes(
+                'text after `/magicspec` that names no command and states a convention for the work',
+            ),
+            'the rule body is entered by the reading',
         );
     });
 };

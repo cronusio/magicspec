@@ -50,7 +50,7 @@ Examples: `/magicspec spec`, `/magicspec spec "a holiday booking feature"`, `/ma
 - **Wording Amendment**: an amendment that changes how many records are worded and no behaviour keeps the meaning of each, checked by an equal count of statements before and after. See `workflows/spec.md §Wording Amendment`.
 - **Apply Review**: `apply review {id}` writes the recommendations of a review record of an idea or a specification, and writes nothing of the record. See `workflows/spec.md §Applying a Review`.
 - **Delta Edits**: use surgical search-and-replace for specs >200 lines.
-- **T4 Capture**: input contains "remember that..." / "project rule:" → the rule is handed to `rule.md`'s Operational Logic, which records a user-stated rule at the strength stated and admits an agent-originated one only on evidence (see `workflows/spec.md §Updating RULES.md`).
+- **T4 Capture**: input contains "remember that..." / "project rule:", or the router ran this workflow for text that names no command and found a convention beside the idea (`SKILL.md`, Dispatch step 3) → the rule is handed to `rule.md`'s Operational Logic, which records a user-stated rule at the strength stated and admits an agent-originated one only on evidence (see `workflows/spec.md §Updating RULES.md`).
 - **Reads**: the idea, the constitution, the registry, and the specifications on the idea's topic. A missing record of an earlier stage is reported as a finding and never guessed.
 - **Pipeline**: `/magicspec spec` → `/magicspec plan` → `/magicspec task` → `/magicspec run`. One stage per invocation: this workflow ends by recording its result in the registry and the specifications and naming the next command; it never starts `/magicspec plan` itself, unless the request's own words asked for the following stage too.
 - **Finalization**: after dispatch, run `node scripts/executor.js finalize --workflow=spec --workspace={active-workspace}` and display output verbatim. Never auto-commit. See `workflows/spec.md §Finalization Protocol`.
@@ -239,7 +239,7 @@ graph TD
 
 - **Ambiguity (C25)**: do NOT ask clarifying questions about spec content. Record the open question as `<!-- TBD: {question} -->` inline within the Draft spec body and continue writing. (Workspace routing (WI-4) and hard forks are forecast, not asked; the Step 0.5 Idea Intake Gate (E6) is the one intake survey; existence and parent guards remain HALTs with one recommended path.) Step 0.5 resolves intake gaps **before** dispatch and covers only incoherence (F1), essence ambiguity (F2) and insufficient intent (F3). Every ambiguity reaching this point is detail-level by definition and still routes to a TBD marker. The user resolves TBDs and forecast premises by editing the Draft or invoking `/magicspec spec amend`.
 - **Conflict**: flag contradictions with `RULES.md` or existing Stable specs. Intra-input: flag ALL conflicts within the same message before mapping; their precedence is settled at Step 0.5 (F1) — asked in the intake survey, or, when the requester delegates, forecast and recorded as a premise; never guessed silently.
-- **T4 Rule**: if input contains "remember that...", group the rule update with the dispatch proposal for atomic approval. Hand the rule to the Operational Logic of `rule.md` (§Updating RULES.md) before writing. **Cross-Check**: ensure the proposed specification logic immediately complies with the newly discovered rule before presenting the proposal.
+- **T4 Rule**: if input contains "remember that...", or the router's reading of text that names no command found a convention beside the idea, group the rule update with the dispatch proposal for atomic approval. Hand the rule to the Operational Logic of `rule.md` (§Updating RULES.md) before writing. Typed after `spec` itself, only a convention the person marks ("remember that", "project rule:") is split off at once; an unmarked always or never there is left to trigger T1 (§Updating RULES.md). **Cross-Check**: ensure the proposed specification logic immediately complies with the newly discovered rule before presenting the proposal.
 - **Actionable Outcome**: in Trust Mode (C9), after silent status promotion, append: `[Auto-SDD] {Spec} promoted to Stable; updated registry.`
 
 ### Creating a New Specification
@@ -458,7 +458,7 @@ Checklist — {task description}
   ☐ Registry: INDEX.md updated (Status, Layer, Version; Description only if what or when changed)
   ☐ Lifecycle: Status transitions valid (Draft -> RFC -> Stable) & C12 Quarantine applied
   ☐ Batch Stabilization: MVC criteria applied; field normalization done (if batch mode)
-  ☐ Rules: RULES.md triggers (T1-T4) checked/applied
+  ☐ Rules: RULES.md triggers (T1-T4) checked/applied; a convention the router's reading found beside the idea handed to `rule` before the first write
   ☐ Admission (RA): each agent-originated rule candidate passed the admission gate or was narrated as declined; a user-stated rule recorded at its stated strength
   ☐ Canonical References: If promoting to `Stable`, `## Canonical References` should be filled.
      Empty or stub rows → flag `CANONICAL_MISSING` (advisory, non-blocking — does NOT block promotion; matches `analyze.md` Mode C). MVC remains the sole batch/stabilization gate.

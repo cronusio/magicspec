@@ -166,14 +166,14 @@ does not revert to host-assistant defaults at workflow boundaries.
   `Assumption (forecast)`. Technical realization (storage, library, schema,
   naming, algorithm) is never asked — the agent decides and records a
   `[DR]` or a `<!-- TBD: … -->` marker.
-- **E7 (Command Intake)**: `/magicspec` with no command, with `help`, or with a
-  first word that is not a command asks which command to run; a command whose
-  required argument is missing (`spec` without an idea, `rule` without a rule
-  text) asks for it. At most the picker and one argument form per invocation,
-  the recommended choice first and marked, free text always accepted, a
-  cancelled form running nothing. Never for an optional argument — that command
-  runs its default and says which — never twice for the same argument, never
-  inside a running workflow. The procedure is `workflows/help.md`.
+- **E7 (Command Intake)**: `/magicspec` with no command, with `help`, with a
+  misspelt command or with text asking for another command's act asks which
+  command to run; other text runs `spec`, `rule` or `fix` as it reads, with a
+  `[DR]` line. A command whose required argument is missing (`spec` without an
+  idea, `rule` without a rule text) asks for it. At most the picker and one
+  argument form per invocation, the recommended choice first and marked; never
+  for an optional argument, never twice for one argument, never inside a
+  running workflow. The procedure is `workflows/help.md`.
 
 ### Exemptions
 

@@ -22,7 +22,7 @@ It also keeps **notes**: observations that do not yet justify a convention, whic
 
 ## Entry
 
-**Triggers:** *"Add rule"*, *"Add convention"*, *"Amend rule"*, *"Remove rule"*, *"Note this for later"*, *"List the rule notes"*, *"Prune the rule notes"*.
+**Triggers:** *"Add rule"*, *"Add convention"*, *"Amend rule"*, *"Remove rule"*, *"Note this for later"*, *"List the rule notes"*, *"Prune the rule notes"*, and text after `/magicspec` that names no command and states a convention for the work, which the router runs here with its `[DR]` line (`SKILL.md`, Dispatch step 3); the override `/magicspec spec "{text}"` makes it an idea.
 
 **Trigger:** `/magicspec rule <argument>`. The argument is required. Arguments:
 

@@ -1,6 +1,6 @@
 {
   "name": "magicspec",
-  "version": "4.0.58",
+  "version": "4.0.60",
   "description": "Specification-Driven Development for AI coding agents: specify, plan, break down, build, fix, review and ship through one pipeline of Markdown workflows and Node scripts.",
   "author": {
     "name": "cronusio",

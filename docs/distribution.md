@@ -47,7 +47,7 @@ The repository root holds two marketplace files, each listing one plugin, `magic
 | Codex | `.agents/plugins/marketplace.json` (it also reads the Claude Code file) | `codex plugin marketplace add cronusio/magicspec` | `.codex-plugin/plugin.json` |
 | Antigravity | — (installs from the folder's address) | `agy plugin install https://github.com/cronusio/magicspec/tree/master/skills/magicspec` | `.antigravity-plugin/plugin.json` |
 
-A host that namespaces a plugin's components would name the skill `/magicspec:magicspec`; the entries of `commands/` give Claude Code `/magicspec:<command>` instead, and each hands its command to the router, so the router stays the one place that routes. The entries are kept out of the model's own choice of skills. `/magicspec <command>` keeps working and is the form the engine prints.
+A host that namespaces a plugin's components still resolves the skill's own name: in a Claude Code plugin installation `/magicspec <command>` and `/magicspec <text>` reach the router as in a folder installation, and the entries of `commands/` add `/magicspec:<command>`, each handing its command to the router, so the router stays the one place that routes. Text with no command needs no entry and is typed `/magicspec <text>`. The entries are kept out of the model's own choice of skills. `/magicspec <command>` keeps working and is the form the engine prints.
 
 The manifests and the entries are written by `scripts/sync-plugin.js`, a maintenance tool that the engine version event runs before it writes `.checksums`; they are never edited by hand. The maintenance skill `skills/magicspec-dev/` is marked `metadata.internal`, so `npx skills add cronusio/magicspec` installs the engine alone.
 

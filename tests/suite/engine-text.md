@@ -332,37 +332,47 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Guards tested:** quoting does not un-ship a token (the quoting precondition holds for the engine's own authored files in the engine's own repository, not in a consumer project); a use of a path and an illustration of a forbidden form are told apart by the self-containment test, not by syntax; a contributor page about the SDD workflow is exempt; an unclear occurrence is reported.
 - **Regression for:** none yet — measured on five consumer projects' tracked product markdown: 92 of 279 matches sat inside code spans or fences, and in two of the five every match did, so a blanket "a quoted occurrence is a mention" made the scan report nothing there.
 
-### T271 — An Unknown First Word Opens the Help With the Typed Text Kept, and Nothing Runs Before the Choice
+### T271 — Text That Names No Command Runs as It Reads, and Only Another Command's Act Opens the Help
 
-- **Workflow:** the router `SKILL.md` (Dispatch step 1) and `help.md` (Step 3, item 3)
+- **Workflow:** the router `SKILL.md` (Dispatch steps 1 and 3), `help.md` (Step 3, item 3) and `rule.md` (Entry)
 - **Synthetic State (Test A):** the router and project of T268; the host's question form holds four choices.
 - **Action A:** the user types `/magicspec holiday booking feature`.
 - **Expected A:**
-  - [ ] `holiday` equals no command name and is no more than one edit from any, so the router does not run `spec` at once and does not guess a command: it opens the help with the typed text kept.
-  - [ ] The list is printed, then the first question carries, first and marked recommended, the choice the reading against the plan names (Dispatch step 3): no task of the plan holds a holiday booking feature and it is new behaviour, so *run `/magicspec goal` with "holiday booking feature"*; last the choice *choose a command instead*.
-  - [ ] The typed text is not read for a command or a language: neither `booking` nor `feature` is taken for either.
-  - [ ] Choosing the first choice reads `workflows/goal.md` with the whole text as the statement; nothing was written before the choice.
-- **Synthetic State (Test B — control):** the user types `/magicspec "plan a holiday booking feature"` (quoted).
+  - [ ] `holiday` equals no command name and is no more than one edit from any, so Dispatch step 3 reads the whole text: it states what the product should do, so `spec` runs at once with the text as the idea, and one `[DR]` line names `spec` and its override `/magicspec rule "holiday booking feature"`. No help, no picker.
+  - [ ] The idea passes the Input Pass and Step 0.5 of `workflows/spec.md` like any idea typed after `spec`.
+- **Synthetic State (Test B):** the user types `/magicspec always write a test before the code it covers`.
 - **Expected B:**
-  - [ ] The quoted text is an idea for `spec` even though its first word is a command name: no help, no picker; the idea passes Step 0.5.
-- **Synthetic State (Test C — control):** the user types `/magicspec plan a holiday booking feature` where `plan` is a command of the table and the remaining text cannot be its argument.
+  - [ ] The text is a convention for the work, so `rule` runs with it and the `[DR]` line carries the override `/magicspec spec "…"`; nothing is asked.
+- **Synthetic State (Test C):** the user types `/magicspec every export is logged, and remember that a log never holds personal data`.
 - **Expected C:**
-  - [ ] The text is parsed as that command; judged against the *Argument* column it cannot be that command's argument, so it is routed to `spec` with one `[DR]` line carrying the override. (With a table that has no `plan` row, Test A applies.)
-- **Guards tested:** the command is required, so a typo of a command name never becomes a specification unasked; the quoted form forces the idea reading; an accidental command name is routed by one `[DR]`, not a question.
-- **Regression for:** none yet — new with the one-command surface.
+  - [ ] The text holds both, so `spec` runs; the convention is handed to `rule` before any specification is written, and the specification of the export log complies with it.
+- **Synthetic State (Test D):** the user types `/magicspec carry out the next planned tasks`.
+- **Expected D:**
+  - [ ] The text asks for another command's act, so nothing runs: the help opens with the typed text kept, the first, marked choice *run `/magicspec run` with "carry out the next planned tasks"*, the last *choose a command instead*.
+- **Synthetic State (Test E — control):** the user types `/magicspec "plan a holiday booking feature"` (quoted).
+- **Expected E:**
+  - [ ] The quoted text is an idea for `spec` even though its first word is a command name: no help, no picker; the idea passes Step 0.5.
+- **Synthetic State (Test F — control):** the user types `/magicspec plan a holiday booking feature` where `plan` is a command of the table and the remaining text cannot be its argument.
+- **Expected F:**
+  - [ ] The text is parsed as that command; judged against the *Argument* column it cannot be that command's argument, so it is routed to `spec` with one `[DR]` line carrying the override.
+- **Guards tested:** an idea, a convention, both and a defect run as they read with one `[DR]` line; only a request for another command's act waits for a choice; the quoted form forces the idea reading; an accidental command name is routed by one `[DR]`, not a question.
+- **Regression for:** none yet — the reading that runs replaced the reading against the plan, which ran nothing and offered `goal` for an idea.
 
-### T272 — A Word One Edit From a Command Offers That Command First
+### T272 — A Word One Edit From a Command Offers That Command First, Unless It Is a Word
 
-- **Workflow:** the router `SKILL.md` (Dispatch step 1) and `help.md` (Step 3, item 3)
+- **Workflow:** the router `SKILL.md` (Dispatch steps 1 and 3) and `help.md` (Step 3, item 3)
 - **Synthetic State (Test A):** the router and project of T268.
 - **Action A:** the user types `/magicspec tsk engine`.
 - **Expected A:**
-  - [ ] `tsk` is one letter removed from `task`: the first, marked choice is *run `/magicspec task` with "engine"*, the second the command the reading against the plan names for "tsk engine", the third *choose a command instead*. Nothing runs before the user has chosen.
-- **Synthetic State (Test B — control):** the user types `/magicspec taks engine`.
+  - [ ] `tsk` is one letter removed from `task` and no English word: the help opens with the typed text kept; the first, marked choice is *run `/magicspec task` with "engine"*, the second *run what the whole text reads as*, the third *choose a command instead*. Nothing runs before the user has chosen.
+- **Synthetic State (Test B):** the user types `/magicspec tasks show their due date`.
 - **Expected B:**
-  - [ ] Two letters swapped are more than one letter added, removed or changed, so no command is offered as a correction: the first, marked choice is the command the reading against the plan names for "taks engine". Nothing runs unasked.
-- **Guards tested:** the did-you-mean command comes before the reading against the plan; its argument is the rest of the typed text; the edit rule is the one the router states.
-- **Regression for:** none yet — new with the one-command surface.
+  - [ ] `tasks` is one letter from `task` but a word of the text's language, so it is no misspelt command: Dispatch step 3 reads the text, which states what the product should do, and `spec` runs with one `[DR]` line.
+- **Synthetic State (Test C — control):** the user types `/magicspec taks engine`.
+- **Expected C:**
+  - [ ] Two letters swapped are more than one letter added, removed or changed, so no command is offered as a correction; the text goes to Dispatch step 3 and is read as a whole.
+- **Guards tested:** the did-you-mean command comes first only for a non-word; its argument is the rest of the typed text; the edit rule is the one the router states.
+- **Regression for:** none yet — new with the one-command surface; Test B new with the reading that runs.
 
 ### T274 — `/magicspec run` Without an Argument Runs Its Default and Says Which
 

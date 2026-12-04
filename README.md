@@ -23,7 +23,7 @@ The repository is a plugin marketplace, and the plugin holds only the engine fol
 | Antigravity | `agy plugin install https://github.com/cronusio/magicspec/tree/master/skills/magicspec` | `/magicspec spec`, `/magicspec plan`, … |
 | Any other agent with skills (Cursor, Gemini CLI, Qwen Code, OpenCode, GitHub Copilot, …) | `npx skills add cronusio/magicspec` | as the agent invokes a skill |
 
-In Claude Code the plugin's command entries only hand their command to the same router, so `/magicspec:spec` and `/magicspec spec` do the same thing, and every text the engine prints uses the second form. The plugin updates with your agent (`/plugin update magicspec@magicspec` in Claude Code).
+In Claude Code the plugin's command entries only hand their command to the same router, so `/magicspec:spec` and `/magicspec spec` do the same thing, and every text the engine prints uses the second form; text with no command is typed `/magicspec <text>` in a plugin installation too. The plugin updates with your agent (`/plugin update magicspec@magicspec` in Claude Code).
 
 The first command in a project creates its `.magicspec/` folder. To add the always-on rule and the pre-commit hook, ask the agent once per project: *"Run MagicSpec's `init --host=claude` from the plugin's folder"* (name your hosts: `claude`, `codex`, `qwen`, `antigravity`). In a plugin installation `init` makes no link to the plugin's folder, which every plugin update replaces; after an update, run it again when the pre-flight reports a projection out of date.
 
@@ -178,7 +178,7 @@ Never edit the skill folder or regenerate its `.checksums`: on a mismatch, resto
 
 ## ⌨️ Commands
 
-Every command is typed as `/magicspec <command> [argument]` (`$magicspec <command> [argument]` in Codex; a Claude Code plugin installation also lists `/magicspec:<command>`). A bare `/magicspec` or `/magicspec help` lists them and offers one to run; a command missing a required argument asks for it. Plain requests work too: the agent routes *"create a spec for user authentication"* to `spec`.
+Every command is typed as `/magicspec <command> [argument]` (`$magicspec <command> [argument]` in Codex; a Claude Code plugin installation also lists `/magicspec:<command>`). A bare `/magicspec` or `/magicspec help` lists them and offers one to run; a command missing a required argument asks for it. Text with no command runs as it reads: `/magicspec Users can export their bookings as a table` writes a specification, `/magicspec Always write a test before the code it covers` records a rule, text that holds both records the rule and then writes the specification, and a defect report goes to `fix`; a request for another command's work opens the list with that command first. Plain requests work too: the agent routes *"create a spec for user authentication"* to `spec`.
 
 | Command | What it does |
 | --- | --- |
