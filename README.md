@@ -214,6 +214,4 @@ Questions and bugs: open an [issue](https://github.com/cronusio/magicspec/issues
 
 **Active Development** (v4.0.35).
 
----
-
 [^1]: Cursor, Gemini CLI, Qwen Code, OpenCode, GitHub Copilot, etc. — any agent that can invoke a skill from a folder or a package, and that can run Node.js scripts in the project.
