@@ -12,12 +12,6 @@ MagicSpec adds a structured pipeline — *Thought → Spec → Plan → Task →
 
 The engine needs **Node.js 18 or newer** to run its scripts and adds nothing to your project's build.
 
-| Host | Skill folder | Always-on rule | How you type a command |
-| --- | --- | --- | --- |
-| Claude Code | `.claude/skills/magicspec` | `.claude/rules/magicspec.md` | `/magicspec <command> [argument]` |
-| Codex | `.agents/skills/magicspec` | a pointer block in `AGENTS.md` | `$magicspec <command> [argument]` |
-| Qwen Code | `.agents/skills/magicspec` (or `.qwen/skills/magicspec`) | `.qwen/rules/magicspec.md` | `/magicspec <command> [argument]` |
-
 ### 1. With an AI agent (recommended)
 
 Paste this prompt into your AI coding assistant, opened in the target project:
