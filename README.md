@@ -21,7 +21,7 @@ The repository is a plugin marketplace, and the plugin holds only the engine fol
 | Claude Code | `/plugin marketplace add cronusio/magicspec`, then `/plugin install magicspec@magicspec` | `/magicspec:spec`, `/magicspec:plan`, … one entry per command |
 | Codex | `codex plugin marketplace add cronusio/magicspec`, then install `magicspec` from `/plugins` | `$magicspec spec`, `$magicspec plan`, … |
 | Antigravity | `agy plugin install https://github.com/cronusio/magicspec/tree/master/skills/magicspec` | `/magicspec spec`, `/magicspec plan`, … |
-| Any other agent with skills (Cursor, Gemini CLI, Qwen Code, OpenCode, GitHub Copilot, …) | `npx skills add cronusio/magicspec` | as the agent invokes a skill |
+| Any other agent with skills[^1] | `npx skills add cronusio/magicspec` | as the agent invokes a skill |
 
 In Claude Code the plugin's command entries only hand their command to the same router, so `/magicspec:spec` and `/magicspec spec` do the same thing, and every text the engine prints uses the second form; text with no command is typed `/magicspec <text>` in a plugin installation too. The plugin updates with your agent (`/plugin update magicspec@magicspec` in Claude Code).
 
@@ -213,3 +213,7 @@ Questions and bugs: open an [issue](https://github.com/cronusio/magicspec/issues
 [MIT](./LICENSE) © Oleg Alexandrov.
 
 **Active Development** (v4.0.35).
+
+---
+
+[^1]: Cursor, Gemini CLI, Qwen Code, OpenCode, GitHub Copilot, etc. — any agent that can invoke a skill from a folder or a package, and that can run Node.js scripts in the project.
