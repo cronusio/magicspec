@@ -122,7 +122,8 @@ The workflow then records as built each milestone whose observation holds on you
 | --- | --- |
 | `archives/` of the workspace | unchanged; the 3.x files join it under `archives/3x/` |
 | `simulations/` | unchanged; a scenario that cites a 3.x specification is listed to be rewritten |
-| the other workspaces, `.magicspec/RULES.md` | unchanged |
+| the other workspaces, and `.magicspec/RULES.md` while another workspace is on the 3.x layout | unchanged |
+| `.magicspec/INDEX.md`, `RULES.md` and `CONTEXT.md`, once no 3.x workspace is left | moved to `.magicspec/.archives/3x/`; the engine version they stated is carried into `workspace.json` |
 | `.magicspec/README.md` | unchanged, where it is |
 | your code | unchanged |
 

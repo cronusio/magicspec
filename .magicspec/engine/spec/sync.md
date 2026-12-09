@@ -10,12 +10,12 @@ After an edit outside the workflows or a new release of the engine, recomputes e
 
 ### sync.1 — Areas in a fixed order
 
-`sync` runs its areas in order — the registries and the live memory first, then the projections, the version anchors, the registered documentation blocks, and the graph last so the wiki and the index see what the others wrote; an area or a workspace named as argument limits the run to it, and `--dry-run` writes nothing.
+`sync` runs its areas in order — the layout first, which moves a folder that the state folder holds under the name an earlier engine gave it to its present name (`graph/` to `.graph/`, `archives/` to `.archives/`) and leaves a folder that is a registered workspace where it is, then the registries and the live memory, then the projections, the version anchors, the registered documentation blocks, and the graph last so the wiki and the index see what the others wrote; an area or a workspace named as argument limits the run to it, and `--dry-run` writes nothing.
 
 A workspace in the document set format has no registry of its own: while the project keeps a global registry — a workspace is still on the 3.x layout — the workspace's row there holds the number of component files under its `spec/` folder, and `sync` keeps that number current. A project with no global registry gets none written.
 
-- Accept: `sync --dry-run` on a fixture with a stale registry count reports the area and changes no byte; after `sync` the row of a document set holds the number of its component files; on a project whose state folder holds no global registry `sync` creates none
-- Rev: 3 — C4
+- Accept: `sync --dry-run` on a fixture with a stale registry count reports the area and changes no byte; after `sync` the row of a document set holds the number of its component files; on a project whose state folder holds no global registry `sync` creates none; on a fixture whose state folder holds `graph/` and `archives/3x/` `sync` moves them to `.graph/` and `.archives/3x/` with their files, a second run writes nothing, and a registered workspace named `graph` keeps its folder
+- Rev: 4 — C16
 
 ### sync.2 — Writes only what differs and needs no judgement
 

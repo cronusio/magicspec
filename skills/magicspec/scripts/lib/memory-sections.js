@@ -73,7 +73,7 @@ const PATH_SEPARATOR = ' › ';
 function kindOf(rel) {
     const parts = rel.split('/');
     const name = parts[parts.length - 1];
-    if (parts.includes('archives')) return 'archive';
+    if (parts.includes('archives') || parts.includes('.archives')) return 'archive';
     if (parts.includes('specifications')) return 'spec';
     if (name === 'RULES.md') return 'rules';
     if (name === 'PLAN.md') return 'plan';

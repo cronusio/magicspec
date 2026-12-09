@@ -164,3 +164,113 @@
 - Built by: M22
 - Evidence: router.2 — "any other word opens the help with the typed text kept and offers first the command one edit away from it … or else the command that the reading of the text by router.4 names", so an idea typed with no command runs nothing until the person picks `spec`; router.4 — "any other change to behaviour, new or already built, is `goal`", and no reading names `rule`
 - Why: an idea is the most frequent thing typed after the engine's name, and naming the command `spec` right after `magicspec` repeats it; the engine can tell an idea from a convention itself
+
+## C16 — The folders the engine keeps at the root of the state folder begin with a full stop
+
+- Source: the simulation pass of 2026-12-05 (finding SQ-02: `create-workspace --name=graph` and `--name=archives` succeed and put the workspace in the engine's own folder, which the printed ignore line keeps out of version control) and the owner's direction of 2026-12-09, translated from Russian: "make all the folders in the root of the state folder except the workspace folders dotted, invisible on Linux like the cache, or make a separate folder for the workspaces — think which is better"; and, after the choice: "after the new structure of the workspaces is built, raise the minor version to 4.1.0, since the changes claim a minor"
+- Kind: revision
+- Status: built
+- Affects: kernel.3, sync.1, migration.4, kernel.b2, sync.b2, graph.b2, graph.b4, migration.b2, bootstrap.b1, asset:skills/magicspec/CONSTITUTION.md, asset:skills/magicspec/workflows/analyze.md, asset:skills/magicspec/workflows/spec.md, asset:skills/magicspec/workflows/plan.md, asset:skills/magicspec/references/retrospective.md, asset:docs/graph.md, asset:docs/migration.md, asset:docs/sync.md, asset:README.md
+- Changes: kernel.3 — the folders the engine keeps at the root of the state folder (the graph, the archives of the earlier layout, the caches) are named with a leading full stop, which no workspace name has, so no workspace shares its name with one of them (revised); sync.1 — a first area, the layout, moves a folder held under its earlier name to its present name and leaves a registered workspace's folder alone (revised); migration.4 — the 3.x files of the project go under `.archives/3x/` of the state folder (revised); the assets — every path of the graph, the wiki, the query file and the root archive in the shipped text, the guides and the readme
+- Built by: M23
+- Evidence: kernel.3 — "found by its present name", and no sentence names a folder of the engine at the root of the state folder; bootstrap.6 — "validates the name" with a name rule that lets `graph` and `archives` through; the pre-flight reports no folder the state folder holds beside the registered workspaces
+- Why: a workspace name and an engine folder share one namespace, and a name that cannot begin with a full stop is the one rule that keeps them apart without a list that grows with every folder the engine adds; the owner chose the dotted names, and the records the person works with stay at the root of the state folder
+
+## C17 — A workspace name is never one that a file system reserves, and an unreadable registry says what to do
+
+- Source: the simulation pass of 2026-12-05 (SQ-01: `create-workspace --name=CON` reports a created workspace whose live state is written to the console device on Windows, and `git add` of the state folder then fails; SQ-11 and SQ-13: a name that differs only in letter case is refused with a misleading line, the usage line shows the required name as optional, and a truncated `workspace.json` gives a bare parse error); the owner's request of 2026-12-09 to correct everything in the plan
+- Kind: fix
+- Status: built
+- Affects: kernel.4, bootstrap.6, kernel.b2, bootstrap.b3, kernel.b1, asset:skills/magicspec/scripts/lib/commands.js
+- Changes: kernel.4 — a name a file system reserves for a device is not a valid name, and a registry that cannot be read stops the run with one line naming the file and the remedy (revised); bootstrap.6 — `create-workspace` refuses a device name and a name that differs from a registered one only in letter case, names `--name` as required, and prints an undo line that works with the project as it stands (revised)
+- Built by: M23
+- Evidence: bootstrap.6 — "validates the name" with no sentence on what a name may not be; kernel.4 — "not a valid name" with no sentence on the reserved names
+- Why: a name that loses what is written under it and breaks the commit of the whole state folder is the worst result a creation can have, and it is found only on one platform
+
+## C18 — The writers of the project's records keep what they write whole
+
+- Source: the simulation pass of 2026-12-05 (SQ-03: three finalizations started at once each raise the project version from the same value; SQ-04: `mark-built` records a milestone whose task is not done and leaves the live state naming that task as next; SQ-05: `release-changelog` writes an empty release, writes the same version twice and accepts a version below the newest; SQ-06: `record-diagnostic` accepts any code and a message of any length); the owner's request of 2026-12-09
+- Kind: fix
+- Status: built
+- Affects: kernel.8, finalizer.2, finalizer.3, doc_set.7, diagnostics.1, finalizer.b2, doc_set.b3, diagnostics.b1
+- Changes: kernel.8 — the project version and its changelog are a guarded record (revised); finalizer.2 — raising the version and adding the bullets is one step taken by one run at a time, which reads the version when it takes the step (revised); finalizer.3 — `release-changelog` refuses an unreleased section with no entry, a version already released and a version below the newest (revised); doc_set.7 — `mark-built` refuses a milestone with a must or should task that has no Done line (revised); diagnostics.1 — a code is capital letters, digits and underscores, a message is kept to 500 characters (revised)
+- Built by: M24
+- Evidence: kernel.8 — "the live memory of a workspace" is the only guarded record named; doc_set.7 — says what the command writes and no precondition; finalizer.3 — says what the command writes and no refusal; diagnostics.1 — "a malformed finding is dropped" with no sentence on what malformed is beyond the four fields
+- Why: each of these writes a record that later steps and other people read as true, and a record written wrong is found a release later
+
+## C19 — The checks name what is wrong in the terms of the project's layout, and the short help works everywhere
+
+- Source: the simulation pass of 2026-12-05 (SQ-07: the pre-flight of a document set lists the registry, plan and ledger of the earlier layout as missing; SQ-08: after the move to the document set the pre-flight blames a constitution the migration moved; SQ-12: a committed copy of the engine is scanned as project code; SQ-09, SQ-10, SQ-14 to SQ-17: `-h` of one command fails, the whitelist printed after a finalization is the earlier layout's, a usage line shows another form, a label is cut in the middle of a name, option forms differ); the owner's request of 2026-12-09
+- Kind: fix
+- Status: built
+- Affects: integrity.4, kernel.2, kernel.5, integrity.b2, kernel.b2, kernel.b6, finalizer.b4, asset:skills/magicspec/scripts/update-state.js, asset:skills/magicspec/scripts/detect-communities.js, asset:skills/magicspec/scripts/release-changelog.js
+- Changes: integrity.4 — on a document set the pre-flight reports the set's documents, a moved constitution is no drift, a workspace registered under a reserved name and a folder held under an earlier engine name are findings with their remedies (revised); kernel.2 — `-h` is answered like `--help` by every subcommand (revised); kernel.5 — the copy of the engine that a host keeps inside the project is not scanned (revised)
+- Built by: M24
+- Evidence: integrity.4 — "which required artifacts of the workspace exist" names no artifact of the document set; kernel.2 — "given `--help`" says nothing of the short form; kernel.5 — a floor of names that does not hold the engine's own copy
+- Why: a check that describes a 4.0 project with the files of the earlier layout sends an agent to create them, and a scan that reads the engine as the project reports the engine's own structure as the project's
+
+## C20 — What the agent-driven run of the scenarios found is repaired, and the engine decides what it used to leave to the person
+
+- Source: the agent-driven run of the engine's scenarios of 2026-12-09 (S-2, S-3, S-5, S-9, S-11, S-12, S-13, S-15, S-20 and the friction every driver met: a stack no one named stalls the first version, `init` prints the ignore lines for the person to add, the picker asks for an optional argument, `mark-built` over-claims units and corrupts a text that holds a dollar, a project with no version control lists the wrong artifacts, a finished goal is announced at every session start); the owner's request of 2026-12-09 to restore maximum automation
+- Kind: fix
+- Status: built
+- Affects: workflows.3, workflows.5, router.2, router.3, bootstrap.3, bootstrap.5, doc_set.2, doc_set.3, doc_set.4, doc_set.7, audit.2, finalizer.1, finalizer.2, finalizer.5, constitution.4, constitution.6, session.1, session.3, bootstrap.b1, bootstrap.b3, doc_set.b1, doc_set.b3, audit.b1, finalizer.b1, finalizer.b2, finalizer.b4, session.b1, session.b2, workflows.b1, router.b1, constitution.b1, diagnostics.b2
+- Changes: workflows.3 — the stack layer is always written and the stack is decided by the forecast, never asked (revised); bootstrap.3 — `init` writes the ignore block itself (revised); router.3 — the picker runs the default of an optional argument (revised); doc_set.7 — the map lists the units built and survives a dollar sequence (revised); finalizer.5 — a simulation finding names the repair on a document set (revised); constitution.4 — the three kinds of consent are defined (revised)
+- Built by: M25
+- Evidence: workflows.3 — "a stack not yet named is left to a later input", so a goal with no stack stalls; bootstrap.3 — "prints the lines"; router.3 — silent on the picker; doc_set.7 — "the current revision of every unit of the components it closes"; finalizer.5 — no sentence on a finding of a simulation; constitution.4 — "consent" with no definition
+- Why: each of these asks the person, or stops, where the engine can decide and record its premise, and a person who cannot answer a question about a stack or an ignore file is left with a command that does nothing
+
+## C21 — An idea typed after `/magicspec` is specified and built without stopping
+
+- Source: the owner's request of 2026-12-09 to restore maximum automation for a person of any level — from one who knows nothing of technology and has an idea to a senior who knows the agent can do the work unseen — and the study of that day: an idea typed after `/magicspec` wrote only a specification and left the person to learn `plan`, `task` and `run`; a request for another command's work opened a picker; a bare `goal` on an empty project ended on one line; the picker recommended a single stage; the rule template told the agent to stop and ask; the installation prompt asked the version and the hosts
+- Kind: revision
+- Status: built
+- Affects: router.2, router.3, router.4, workflows.7, constitution.4, router.b1, workflows.b2, constitution.b1
+- Changes: router.4 — text that says what the product should do runs `goal`, and another command's act runs that command (revised); router.2 — quoted text is read by router.4 (revised); router.3 — a default with nothing to run asks for the argument, the picker recommends `goal` (revised); workflows.7 — a bare `goal` on a project with nothing written asks what to build (revised); constitution.4 — the command intake runs a reading and the idea intake covers `goal` (revised)
+- Built by: M26
+- Evidence: router.4 — "runs `spec`" and "runs nothing: the help opens with the typed text kept"; router.2 — "quoted text is always an idea for `spec`"; router.3 — silent on a default that has nothing to run; workflows.7 — silent on a project with nothing written; constitution.4 — silent on the reading of text and on an idea given to `goal`
+- Why: the pipeline is automatic only inside `goal`, and a person who does not know the commands never reaches it; one input that goes from the idea to the built product, with questions left only for intent and consent, serves every level
+
+## C22 — The builder reads the dead ends of its task, and a built repair sends the scenarios to run again
+
+- Source: the second agent-driven run of the scenarios of 2026-12-09 (S-2 variant, S-11 friction): the run body of a document set gives the builder the pack and nothing else, so an Open line that records a dead end never reaches it; after a repair is built and every milestone is done the finalization says nothing is pending while the scenario still reads failed
+- Kind: fix
+- Status: built
+- Affects: workflows.5, finalizer.5
+- Changes: workflows.5 — the builder is given the Open lines of its task (revised); finalizer.5 — a built repair of a failing scenario step names `simulate` (revised)
+- Built by: M27
+- Evidence: workflows.5 — "reads nothing else of the documents"; finalizer.5 — "All milestones are done — nothing pending" with a failing step recorded
+- Why: a dead end recorded to stop a repeat must reach the one who would repeat it, and a finding is closed only by a run, so the engine names it
+
+## C23 — A stopped goal restarts its count, and init leaves a 3.x workspace alone
+
+- Source: the cleanup pass of 2026-12-09 and the scenario S-12 finding 5: a goal that stopped for no progress kept `withoutProgress` at 3, so continuing it stopped at once; `init` wrote a 4.0 live-state file into a workspace of the earlier layout
+- Kind: fix
+- Status: built
+- Affects: bootstrap.1, workflows.7
+- Changes: bootstrap.1 — a workspace folder of the earlier layout receives no live state (revised); workflows.7 — a goal stopped for no progress is continued with the count set back to zero (revised)
+- Built by: M28
+- Evidence: bootstrap.1 — "the folder of the first workspace … holding only its live state" over a folder with INDEX.md; workflows.7 — the continue branch names no reset
+- Why: running a goal again is a new attempt, and a command that migrates is the only one that may change a layout
+
+## C24 — The map row lists a file once, the analysis of a workspace holding next/ takes the reverse mode, and a scenario run records the product's own version
+
+- Source: the third agent-driven run of the scenarios of 2026-12-09 (S-23 defect 1, S-20 defect 2, S-11 friction): a new map row listed `src/sum.js` twice when two tasks created it; the `first-time` row of the analysis said Mode B runs for a workspace whose registry lists specifications, against the reverse mode for a workspace holding `next/`; two files could be read as the product's version
+- Kind: fix
+- Status: built
+- Affects: doc_set.7
+- Changes: doc_set.7 — a file two tasks create is listed once in the row (revised); the texts of the analysis, the scenario run and the task template are corrected, and a mark in a profile's vocabulary section adds no stack word, without a change of requirement
+- Built by: M29
+- Evidence: doc_set.7 — "from the Creates of the milestone's tasks" with two tasks naming one file; `analyze.md` — the `first-time` row against its Entry bullet
+- Why: a row names each file once, and a text must not send a workspace to a mode its own entry rules out
+
+## C25 — The engine snapshot has a writer, and a pre-flight warning names the stage that owns its finding
+
+- Source: the scenario runs of 2026-12-09 (S-20 and S-23 friction: no script writes `engineVersion`) and the feedback note n8 (the `DOC_SET` warnings name `/magicspec spec` whatever the finding)
+- Kind: fix
+- Status: built
+- Affects: constitution.2, integrity.4
+- Changes: constitution.2 — the audit records the snapshot by a script (revised); integrity.4 — a `DOC_SET` warning names the owning stage (revised)
+- Built by: M30
+- Evidence: constitution.2 — "recorded by the last audit" with no writer; integrity.4 — `/magicspec spec engine` beside the next-step line `/magicspec plan engine`
+- Why: an agent that edits a registry by hand can damage it, and a remedy that disagrees with the next step is two instructions for one fact

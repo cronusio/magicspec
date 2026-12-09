@@ -278,6 +278,40 @@ module.exports = () => {
         }
     });
 
+    test('resolve-workspace: a task recorded on the Now line of a document set is work in flight, and a Now line that says none is not (kernel.4)', () => {
+        const dir = createTempWorkspace();
+        try {
+            const designDir = writeRoutingFixture(
+                dir,
+                routingRegistry({
+                    default: 'api',
+                }),
+            );
+            const state = path.join(designDir, 'web', 'memory', 'state.md');
+            fs.mkdirSync(path.dirname(state), {
+                recursive: true,
+            });
+            fs.writeFileSync(state, '# State\n\n- Now: none\n- Next: none\n');
+            const idle = routeJson(dir, [
+                '--command',
+                'run',
+            ]);
+            assert.strictEqual(idle.signal, 'default');
+            fs.writeFileSync(state, '# State\n\n- Now: M1.T1\n- Next: none\n');
+            const flying = routeJson(dir, [
+                '--command',
+                'run',
+            ]);
+            assert.strictEqual(flying.signal, 'work-in-flight');
+            assert.strictEqual(flying.workspace, 'web');
+            assert.deepStrictEqual(flying.in_flight, [
+                'web',
+            ]);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('resolve-workspace: with no path or topic signal the workspace with work in flight wins, then the default, then the widest scope coverage, then registry order', () => {
         const dir = createTempWorkspace();
         try {
@@ -769,6 +803,143 @@ module.exports = () => {
             assert.match(failed.stderr, /injected failure/);
             assert.ok(fs.readFileSync(registryPath).equals(before), 'the registry is unchanged');
             assert.ok(!fs.existsSync(path.join(dir, '.magicspec', 'docs')), 'no folder is left');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('create-workspace: a name that a file system reserves for a device, a name that differs from a registered one only in letter case and a missing --name are refused with nothing written (bootstrap.6, kernel.4)', () => {
+        const dir = createTempWorkspace();
+        try {
+            writeInitRegistry(dir);
+            const registryPath = path.join(dir, '.magicspec', 'workspace.json');
+            const before = fs.readFileSync(registryPath);
+            const tree = filesUnder(path.join(dir, '.magicspec'));
+            for (const name of [
+                'con',
+                'AUX',
+                'Com3',
+                'lpt9',
+                'NUL',
+            ]) {
+                const refused = runCreate(dir, [
+                    `--name=${name}`,
+                ]);
+                assert.strictEqual(refused.status, 1, `${name}: ${refused.stdout}`);
+                assert.match(refused.stderr, /reserve for a device/, name);
+            }
+            const byCase = runCreate(dir, [
+                '--name=Main',
+            ]);
+            assert.strictEqual(byCase.status, 1);
+            assert.match(byCase.stderr, /'main' is already registered[^\n]*letter case/);
+            const bare = runCreate(dir, [
+                'docs',
+            ]);
+            assert.strictEqual(bare.status, 1);
+            assert.match(bare.stderr, /Unexpected argument[^\n]*--name=<name>/);
+            const none = runCreate(dir, []);
+            assert.strictEqual(none.status, 1);
+            assert.match(none.stderr, /Missing required option '--name'/);
+            assert.match(none.stderr, /Usage: [^\n]*create-workspace --name=<value>/);
+            assert.ok(fs.readFileSync(registryPath).equals(before), 'the registry is unchanged');
+            assert.deepStrictEqual(
+                filesUnder(path.join(dir, '.magicspec')),
+                tree,
+                'nothing is written',
+            );
+            const other = runCreate(dir, [
+                '--name=Console',
+            ]);
+            assert.strictEqual(other.status, 0, other.stderr);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('create-workspace: the undo line names a version-control command only when the registry is tracked (bootstrap.6)', () => {
+        const dir = createTempWorkspace();
+        try {
+            writeInitRegistry(dir);
+            const plain = runCreate(dir, [
+                '--name=docs',
+            ]);
+            assert.strictEqual(plain.status, 0, plain.stderr);
+            const plainLine = plain.stdout.split('\n').find((l) => l.startsWith('(Revert:')) ?? '';
+            assert.ok(plainLine.includes('delete the folder .magicspec/docs/'), plainLine);
+            assert.ok(!/\bgit\b/.test(plainLine), 'no command of version control is named');
+
+            const init = spawnSync(
+                'git',
+                [
+                    'init',
+                    '-q',
+                ],
+                {
+                    cwd: dir,
+                },
+            );
+            assert.strictEqual(init.status, 0);
+            const untracked = runCreate(dir, [
+                '--name=notes',
+            ]);
+            assert.strictEqual(untracked.status, 0, untracked.stderr);
+            const untrackedLine =
+                untracked.stdout.split('\n').find((l) => l.startsWith('(Revert:')) ?? '';
+            assert.ok(
+                !/\bgit\b/.test(untrackedLine),
+                `a repository that does not hold the registry gets the plain form: ${untrackedLine}`,
+            );
+            const add = spawnSync(
+                'git',
+                [
+                    'add',
+                    '.magicspec/workspace.json',
+                ],
+                {
+                    cwd: dir,
+                },
+            );
+            assert.strictEqual(add.status, 0);
+            const tracked = runCreate(dir, [
+                '--name=web',
+            ]);
+            assert.strictEqual(tracked.status, 0, tracked.stderr);
+            const trackedLine =
+                tracked.stdout.split('\n').find((l) => l.startsWith('(Revert:')) ?? '';
+            assert.ok(trackedLine.includes('git restore .magicspec/workspace.json'), trackedLine);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('the runner stops with one line that names the file and the remedy when the registry cannot be read as JSON, and refuses a registered device name (kernel.4)', () => {
+        const dir = createTempWorkspace();
+        try {
+            writeInitRegistry(dir);
+            const registryPath = path.join(dir, '.magicspec', 'workspace.json');
+            const whole = fs.readFileSync(registryPath, 'utf8');
+            fs.writeFileSync(registryPath, whole.slice(0, Math.floor(whole.length / 2)));
+            const broken = spawnSync(
+                process.execPath,
+                [
+                    path.join(dir, 'skills', 'magicspec', 'scripts', 'executor.js'),
+                    'check-prerequisites',
+                    '--workspace=main',
+                ],
+                {
+                    cwd: dir,
+                    encoding: 'utf8',
+                    env: routingEnv(),
+                },
+            );
+            assert.strictEqual(broken.status, 1, broken.stdout + broken.stderr);
+            const lines = broken.stderr.trim().split('\n');
+            assert.strictEqual(lines.length, 1, broken.stderr);
+            assert.match(
+                lines[0],
+                /^HALT: \.magicspec\/workspace\.json cannot be read as JSON \(.*\)\. Restore it from version control or correct it by hand, then run the command again\.$/,
+            );
         } finally {
             cleanup(dir);
         }

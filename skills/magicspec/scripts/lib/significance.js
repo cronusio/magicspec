@@ -34,7 +34,50 @@ const { QUIET, fileStatus, fileNumstat: gitFileNumstat } = require('./git-utils'
  * @param {...string} documents - Paths relative to the workspace folder.
  * @returns {string[]}
  */
-const setDocuments = (...documents) => documents.map((d) => `${STATE_DIR_NAME}/{ws}/${d}`);
+const setDocuments = (...documents) =>
+    documents.map((d) => {
+        const pattern = `${STATE_DIR_NAME}/{ws}/${d}`;
+        SET_PATTERNS.add(pattern);
+        return pattern;
+    });
+
+/** The patterns that belong to the document set layout, to tell them from the 3.x ones. */
+const SET_PATTERNS = new Set();
+
+/** The patterns a workflow writes in both layouts: the line that names what was checked keeps them for either. */
+const SHARED_PATTERNS = new Set();
+
+/**
+ * A pattern a workflow writes alike in a 3.x workspace and in a document set.
+ *
+ * @param {string} pattern - The pattern, with `{ws}` for the workspace.
+ * @returns {string}
+ */
+const sharedPattern = (pattern) => {
+    SHARED_PATTERNS.add(pattern);
+    return pattern;
+};
+
+/**
+ * The patterns of a whitelist that belong to the format of a workspace, for the line that names
+ * what was checked: a document set is told only its own documents, and a 3.x workspace only its own.
+ *
+ * @param {string[]} patterns - Resolved patterns.
+ * @param {boolean} inSet - Whether the workspace is in the document set format.
+ * @param {string} workspace - The workspace the patterns were resolved for.
+ * @returns {string[]}
+ */
+function patternsOfFormat(patterns, inSet, workspace) {
+    const resolve = (/** @type {Set<string>} */ s) =>
+        new Set(
+            [
+                ...s,
+            ].map((p) => p.replace(/\{ws\}/g, workspace)),
+        );
+    const set = resolve(SET_PATTERNS);
+    const shared = resolve(SHARED_PATTERNS);
+    return patterns.filter((p) => shared.has(p) || set.has(p) === inSet);
+}
 
 /**
  * Workflow → list of glob patterns that count as significant: the paths of a 3.x workspace, then the
@@ -84,15 +127,15 @@ const WHITELIST = {
     ],
     // A simulation writes the `Last run` record of the scenario files and nothing else.
     'magic.simulate': [
-        `${STATE_DIR_NAME}/{ws}/simulations/**/*.md`,
+        sharedPattern(`${STATE_DIR_NAME}/{ws}/simulations/**/*.md`),
     ],
     // A review writes its records `reviews/R{n}.md`, in a 3.x workspace and in a document set alike.
     'magic.review': [
-        `${STATE_DIR_NAME}/{ws}/reviews/**/*.md`,
+        sharedPattern(`${STATE_DIR_NAME}/{ws}/reviews/**/*.md`),
     ],
     // A measurement writes its reports `measures/{kind}.md` and the debt register, in both layouts.
     'magic.measure': [
-        `${STATE_DIR_NAME}/{ws}/measures/**/*.md`,
+        sharedPattern(`${STATE_DIR_NAME}/{ws}/measures/**/*.md`),
     ],
     // A delivery stage writes nothing under the workspace folder: what it carries is committed, pushed
     // or released, never left as a change in the working tree, so no path of it can count.
@@ -336,6 +379,35 @@ function snapshotHashes(rootDir, relPaths) {
 }
 
 /**
+ * The files of the state folder, project-relative with forward slashes, leaving out the folders of
+ * the engine's own state (the ones named with a leading full stop).
+ *
+ * @param {string} rootDir - Project root.
+ * @returns {string[]}
+ */
+function stateFolderFiles(rootDir) {
+    const found = [];
+    const visit = (/** @type {string} */ rel) => {
+        let entries;
+        try {
+            entries = fs.readdirSync(path.join(rootDir, rel), {
+                withFileTypes: true,
+            });
+        } catch {
+            return;
+        }
+        for (const entry of entries) {
+            if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
+            const child = `${rel}/${entry.name}`;
+            if (entry.isDirectory()) visit(child);
+            else found.push(child);
+        }
+    };
+    visit(STATE_DIR_NAME);
+    return found;
+}
+
+/**
  * Compares two snapshot maps. Returns the list of paths whose hash differs
  * (added, removed, or modified).
  *
@@ -350,7 +422,8 @@ function diffSnapshots(prev, next) {
     ]);
     const out = [];
     for (const k of keys) {
-        if (prev?.[k] !== next?.[k]) out.push(k);
+        // A file that is in neither snapshot (null is a file that is not there) is no change.
+        if ((prev?.[k] ?? null) !== (next?.[k] ?? null)) out.push(k);
     }
     return out;
 }
@@ -409,12 +482,16 @@ function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
     if (probe.available) {
         candidates = probe.paths.filter((p) => matchAny(p, compiled));
     } else {
-        // Fallback: hash all files matching the whitelist on disk and diff
-        // against lastSnapshot. Patterns with `**` cannot be enumerated
-        // without a globbing pass — for the snapshot fallback we expand
-        // only the literal paths and any direct matches under tracked dirs.
+        // Fallback: hash every file the whitelist names — the literal paths and the files of the
+        // state folder that a pattern with a wildcard matches — and diff against lastSnapshot.
         const literalPaths = patterns.filter((p) => !p.includes('*'));
-        const next = snapshotHashes(cwd, literalPaths);
+        const globbed = stateFolderFiles(cwd).filter((p) => matchAny(p, compiled));
+        const next = snapshotHashes(cwd, [
+            ...new Set([
+                ...literalPaths,
+                ...globbed,
+            ]),
+        ]);
         const diffPaths = diffSnapshots(lastSnapshot || {}, next);
         candidates = diffPaths;
     }
@@ -465,6 +542,7 @@ function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
 
 module.exports = {
     WHITELIST,
+    patternsOfFormat,
     DEFAULT_CATEGORIES,
     compileGlob,
     matchAny,

@@ -90,15 +90,21 @@ function buildChangelogBullet(workflow, workspace, files) {
  * @returns {string}
  */
 function specBullet(workspace, files) {
-    const specs = files.filter((f) => f.path.includes('/specifications/'));
+    const specs = files.filter(
+        (f) => f.path.includes('/specifications/') || /\/spec\/[^/]+\.md$/.test(f.path),
+    );
     if (specs.length === 0) {
         // A rule captured during a spec session changes RULES.md and nothing else.
-        if (files.length > 0 && files.every((f) => f.path.endsWith('RULES.md'))) {
+        if (files.length > 0 && files.every((f) => /(^|\/)rules\.md$/i.test(f.path))) {
             return files.some((f) => f.path === `${STATE_DIR_NAME}/RULES.md`)
                 ? `Updated global project rules (${workspace})`
                 : `Updated workspace rules (${workspace})`;
         }
-        return `Updated spec registry (${workspace})`;
+        // A document set has no registry: what changed is its product, stack or change records.
+        const inSet = files.some((f) => /\/(product|changes)\.md$|\/stack\//.test(f.path));
+        return inSet
+            ? `Updated the specification set (${workspace})`
+            : `Updated spec registry (${workspace})`;
     }
     const verb = specs.every((f) => f.status === 'added') ? 'Added' : 'Updated';
     // Changelog text is user-facing; keep specification identifiers out of it.

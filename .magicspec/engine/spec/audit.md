@@ -16,9 +16,10 @@ Gives the audit its measurements: how well the specifications cover the project'
 
 ### audit.2 — Coverage on a document set
 
-On a document set `analyze-coverage` reports instead each requirement no task observes, each one no check observes, a map row whose path is missing and a file no map row holds.
+On a document set `analyze-coverage` reports instead each requirement no task observes, each one no check observes, a map row whose path is missing and a file no map row holds. A test file and the changelog the engine writes need no map row.
 
-- Accept: a fixture set whose map names a missing path yields the line naming the row and the path
+- Accept: a fixture set whose map names a missing path yields the line naming the row and the path; a test file outside every row's folder is not reported
+- Rev: 2 — C20
 
 ### audit.3 — Rationale kept only in code
 

@@ -22,7 +22,7 @@ Recomputes every piece of state that is fully computed from other files and rewr
 **Trigger:** `/magicspec sync [argument]`. Arguments:
 
 - *(empty)* — every area, every registered workspace
-- `{area}` — that area only: `registry`, `state`, `projections`, `versions`, `docs` or `graph`
+- `{area}` — that area only: `layout`, `registry`, `state`, `projections`, `versions`, `docs` or `graph`
 - `{workspace}` — every area, that workspace
 - `--dry-run` — with any of the above: the same computation, every write listed, nothing written
 
@@ -30,6 +30,7 @@ Examples: `/magicspec sync`, `/magicspec sync projections`, `/magicspec sync {wo
 
 | Area | Source | Derived state written |
 | --- | --- | --- |
+| `layout` | the folders of the state folder | a folder held under the name an earlier engine gave it (`graph/`, `archives/`) moved, with its files, to its present name (`.graph/`, `.archives/`); a folder that is a registered workspace stays, and a name held under both forms is a disagreement |
 | `registry` | specification files, workspace registries | the specification count of each workspace row of the global registry, and a row for a registered workspace the table lacks |
 | `state` | task ledger, phase workbooks | live memory's progress counters |
 | `projections` | the installed skill folder | the always-on rule projection and the managed block of each host, and the readme of the state folder: written when missing, rewritten when it carries the engine's marker and holds another text; a readme without the marker is the project's own and is not listed |
@@ -41,7 +42,7 @@ Examples: `/magicspec sync`, `/magicspec sync projections`, `/magicspec sync {wo
 
 ## Core Invariants (Mandatory)
 
-1. **Derived state only (SY-1)**: the script writes only what is fully computed from other files. It never writes a requirement, a specification's version or status, a rule, a task's state, a plan, a decision or the `engineVersion` snapshot, and it never writes inside the skill folder.
+1. **Derived state only (SY-1)**: the script writes only what is fully computed from other files; the one move it makes, the `layout` area's rename of a folder to its present name, changes no byte of a file. It never writes a requirement, a specification's version or status, a rule, a task's state, a plan, a decision or the `engineVersion` snapshot, and it never writes inside the skill folder.
 2. **Disagreement is reported, not settled (SY-2)**: a specification header that differs from its registry row, a registered file missing from the disk, a registered block whose source is missing, a failed engine integrity check — each is listed with its place and the one command that resolves it. The run continues with the rest and changes nothing at that place.
 3. **Idempotent and previewable (SY-3, SY-7)**: a value is rewritten only when its recomputed content differs, and `--dry-run` lists every write without making one.
 4. **No deletion (SY-5)**: a derived file that no source produces any more is listed with the command that removes it; this workflow removes nothing.
@@ -53,7 +54,7 @@ Examples: `/magicspec sync`, `/magicspec sync projections`, `/magicspec sync {wo
 
 1. **Run**: `node scripts/executor.js sync [{area} | {workspace}] [--dry-run]`.
    - A word that is an area runs that area; a word that is a registered workspace limits the run to it; any other word exits 1 listing the areas and the workspaces. A workspace named like an area is reached with `--workspace {name}`.
-   - The areas run in the order registry, state, projections, versions, docs, graph, so that the wiki and the index see what the others wrote.
+   - The areas run in the order layout, registry, state, projections, versions, docs, graph, so that every area finds the folders where they now belong and the wiki and the index see what the others wrote.
    - A failed engine integrity check skips `projections` only and is listed with the restore command.
 2. **Relay the report verbatim** in a fenced block: the counts line, one line per write, disagreement and stale file, and the `Next:` line the script prints. With nothing to write and nothing to report the report is one line.
 3. **End at the report.** The next step is the one the report names: the command of the first disagreement or stale file, else the step live memory records. It is named, never started, and a disagreement is never settled by this workflow.

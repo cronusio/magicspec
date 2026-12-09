@@ -16,21 +16,24 @@ Makes the document set checkable without a model: a checker that reports every s
 
 ### doc_set.2 — Addresses and the neutral layer
 
-The checker reports an address defined twice, an address that resolves to nothing — in a field or anywhere in a unit's text, values inside code spans excepted — a neutral unit that references a stack unit, a word of a stack's vocabulary in a neutral document, a template comment left in a neutral document, and a component file with no row in the component table.
+The checker reports an address defined twice, an address that resolves to nothing — in a field or anywhere in a unit's text, values inside code spans excepted — a neutral unit that references a stack unit, a word of a stack's vocabulary in a neutral document, a template comment left in a neutral document, and a component file with no row in the component table. It also reports a requirement of a component that has binding units when none of them realizes it, a withdrawn requirement excepted.
 
-- Accept: a neutral specification mentioning a binding unit, and one holding a vocabulary word, each yield their finding
+- Accept: a neutral specification mentioning a binding unit, and one holding a vocabulary word, each yield their finding; a requirement that no binding unit lists under `Realizes` yields its finding
+- Rev: 2 — C20
 
 ### doc_set.3 — Tasks and their packs
 
-The checker reports a task without Builds or a valid priority, whose Done when has no observation, whose Creates names no tests, that comes after a task of lower priority, whose computed pack exceeds the budget (10000 tokens unless given, a token being counted as the number of UTF-16 code units of the text divided by four, rounded up), that produces a unit using a name only a later task produces, or that produces a unit using another component's name without consuming it.
+The checker reports a task without Builds or a valid priority, whose Done when has no observation, whose Creates names no tests, that comes after a task of lower priority, whose computed pack exceeds the budget (10000 tokens unless given, a token being counted as the number of UTF-16 code units of the text divided by four, rounded up), that produces a unit using a name only a later task produces, or that produces a unit using another component's name without consuming it. It also reports a task that extends a file a task of its own milestone creates without being after it, directly or through the tasks it is after.
 
-- Accept: a task whose pack exceeds the given budget yields a finding with its size and the budget
+- Accept: a task whose pack exceeds the given budget yields a finding with its size and the budget; a task whose Creates reads `(extends M2.T1)` and whose After omits `M2.T1` yields its finding
+- Rev: 2 — C20
 
 ### doc_set.4 — Milestones and rules
 
-The checker reports a milestone without a valid priority or that needs one of lower priority, whose observation does not name a component it closes, that closes a component whose required dependency is closed by a milestone it does not need, that needs a milestone for no dependency, integration or growth, or that is observed through a component not yet closed; a component closed by no milestone or by several; a scope item observed by no milestone of its priority; an optional dependency between two milestones without an owner; and, once the plan has a milestone, a rule without the milestone it applies from or whose checker is closed later.
+The checker reports a milestone without a valid priority or that needs one of lower priority, whose observation does not name a component it closes, that closes a component whose required dependency is closed by a milestone it does not need, that needs a milestone for no dependency, integration or growth, or that is observed through a component not yet closed; a component closed by no milestone or by several; a scope item observed by no milestone of its priority; an optional dependency between two milestones without an owner; and, once the plan has a milestone, a rule without the milestone it applies from or whose checker is closed later. A scope item is observed at its own priority or above: a milestone of a higher priority that closes its component builds it earlier than needed.
 
-- Accept: a plan in which a component is closed twice, and one in which a rule has no From line, each yield their finding
+- Accept: a plan in which a component is closed twice, and one in which a rule has no From line, each yield their finding; a `should` scope item whose component a `must` milestone closes yields no finding, and one named under `observed in` a milestone of a lower priority does
+- Rev: 2 — C20
 
 ### doc_set.5 — Changes
 
@@ -46,10 +49,10 @@ The checker reports a change without a valid kind or status, a fix, revision or 
 
 ### doc_set.7 — A milestone recorded as built
 
-`mark-built <milestone>` adds the milestone's Done line to the live state, a map row for each component it builds that has none and the current revision of every unit of the components it closes, extends or revises, moves every change it builds from placed to built, and removes the built revision's lines of a unit now built; a second run writes nothing. It also removes the `- Open:` lines of the milestone and of its tasks.
+`mark-built <milestone>` adds the milestone's Done line to the live state, a map row for each component it builds that has none and the current revision of every unit of the components it closes, extends or revises, moves every change it builds from placed to built, and removes the built revision's lines of a unit now built; a second run writes nothing. It also removes the `- Open:` lines of the milestone and of its tasks. A milestone with a task of priority must or should that has no Done line in the live state is not recorded as built: nothing is written, the tasks are named and the exit status is 1. It lists in a component's Provides only the units its tasks build — the units their Context and Consumes name and the behaviour units those realize —, keeps the revision before the present one, and the `Was` line, for a unit that a placed change names and the milestone does not build, writes a map with its header when none exists, and treats the text it rewrites as text, never as a replacement pattern. A map row's path is the folder of the source files, never of a test. A file that two tasks of the milestone create is listed once in the row's interface column.
 
-- Accept: after `mark-built` the state holds one Done line for the milestone and the map one row per component it closes; a second run changes no byte; an Open line of the milestone recorded before is gone after it
-- Rev: 2 — C7
+- Accept: after `mark-built` the state holds one Done line for the milestone and the map one row per component it closes; a second run changes no byte; an Open line of the milestone recorded before is gone after it; a milestone with a must task that has no Done line is refused naming that task, and no byte changes; a unit of a component the milestone closes that no task builds is not listed, a unit text holding a dollar and a backtick is written back unchanged, and a missing map is created; two tasks of one milestone that create the same file leave that file once in the new row
+- Rev: 5 — C24
 
 ### doc_set.8 — The order of change statuses
 

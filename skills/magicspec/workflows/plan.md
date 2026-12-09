@@ -191,7 +191,7 @@ node scripts/executor.js export-wiki
 
 Best-effort — log `[Graph-Refresh] export-wiki failed: {err}. Wiki may be stale.` on failure and continue. Skip in a pure dependency-graph audit (no plan written).
 
-**Read-side tip (planning)**: before building the dependency matrix in Step 3, prefer reading `.magicspec/graph/wiki/index.md` and per-spec wiki articles over scanning every raw spec file. The wiki gives layer/status/version/refs at ~10× lower token cost than full spec reads. Fall back to direct `.magicspec/specifications/` reads only when the wiki is absent or `WIKI_STALE` was reported by the most recent `analyze` Mode C run.
+**Read-side tip (planning)**: before building the dependency matrix in Step 3, prefer reading `.magicspec/.graph/wiki/index.md` and per-spec wiki articles over scanning every raw spec file. The wiki gives layer/status/version/refs at ~10× lower token cost than full spec reads. Fall back to direct `.magicspec/specifications/` reads only when the wiki is absent or `WIKI_STALE` was reported by the most recent `analyze` Mode C run.
 
 ## On a 4.0 Workspace
 

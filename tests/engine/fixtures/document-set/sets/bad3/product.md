@@ -8,7 +8,7 @@ A demo product that prints a greeting.
 
 - P1 In (must): greeting → hello
 - P2 In (could): logging → log; observed in M3
-- P5 In (should): the greeting in a browser → hello
+- P5 In (should): a second greeting → extra
 - P3 Out: farewell
 
 ## Glossary

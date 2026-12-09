@@ -14,7 +14,7 @@ The core design goal is to **keep humans out of the loop as much as possible** �
 
 MagicSpec is designed to support two fundamental modes of operation:
 
-- **Type A — "AI Trust" (High Velocity)**: The user provides a high-level idea or intent. The engine runs the pipeline (`spec → plan → task → run`) one stage per command, and each stage names the next; `/magicspec goal` chains the stages until the goal is met. The user sees the outcome of each stage and the one command that follows.
+- **Type A — "AI Trust" (High Velocity)**: The user types the idea in plain words after `/magicspec`. The engine asks only what the idea leaves open, then runs the whole pipeline (`spec → plan → task → run`, then the scenarios and their repairs) through `goal` without stopping, and reports once. It asks nothing else but consent for what cannot be undone or goes outside the project.
 - **Type B — "Expert Audit" (High Rigor)**: The user is a senior engineer who wants full transparency. They can inspect the `.magicspec/` workspace at any time to review the product description, the rules, the component specifications, the plan and the changes. Every fact has one address, so every decision can be traced to the unit it rests on.
 
 #### Trust Mode

@@ -18,7 +18,7 @@ const { graphPaths, isDryRun } = require('./utils');
 //
 // Extraction cache for the spec graph: one entry per spec content hash.
 //
-// Storage: $designDir/graph/.cache/{hash}.json
+// Storage: $designDir/.graph/.cache/{hash}.json
 // Value:   { refs: [...], parent: "..." | null, conventions: [14, 23] }
 
 /**

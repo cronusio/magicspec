@@ -11,5 +11,5 @@
 - Consumes: {addresses of behaviour and binding units this task uses from earlier work}
 - Context: {other addresses: units to realize, the stack rules that govern the task (a neutral rule only where no stack rule realizes it), decisions, map entries}
 - Produces: {binding unit address, or `exact name and signature`} → {the addresses of every task that uses it, separated by commas}; … — or — for work no later task of this milestone uses
-- Creates: {files, modules, interface items — and the task's test files, in the place the stack profile names for tests; an earlier task's file this one extends, source or test, as `` `{file}` (extends M{n}.T{k}) ``}
+- Creates: {files, modules, interface items — and the task's test files, in the place the stack profile names for tests (a task with none to write says `no test: {reason}`); an earlier task's file this one extends, source or test, as `` `{file}` (extends M{n}.T{k}) ``}
 - Done when: {observable check with its expected result} — Observe: {test | example | command}; …

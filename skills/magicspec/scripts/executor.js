@@ -40,7 +40,8 @@ const {
     resolveProjectRoot,
     STATE_DIR_NAME,
     LEGACY_STATE_DIR_NAME,
-    WORKSPACE_NAME_RE,
+    isWorkspaceName,
+    workspaceNameProblem,
     executorHint,
     registeredWorkspaceNames,
     unknownWorkspaceMessage,
@@ -95,7 +96,7 @@ if (!commands.isCommand(scriptName)) {
 }
 
 const commandEntry = commands.COMMANDS[scriptName];
-if (!commandEntry.ownHelp && (args.includes('--help') || args.includes('-h'))) {
+if (args.includes('--help') || args.includes('-h')) {
     console.log(commands.helpText(scriptName, executorHint()));
     process.exit(0);
 }
@@ -188,9 +189,9 @@ let workspaceSource = flagValues['--workspace']
       ? 'environment'
       : null;
 
-if (workspaceName && !WORKSPACE_NAME_RE.test(workspaceName)) {
+if (workspaceName && !isWorkspaceName(workspaceName)) {
     console.error(
-        `HALT: Invalid workspace name '${workspaceName}'. Must match ${WORKSPACE_NAME_RE}.`,
+        `HALT: Invalid workspace name '${workspaceName}'. ${workspaceNameProblem(workspaceName)}`,
     );
     process.exit(1);
 }
@@ -200,16 +201,24 @@ const workspaceJsonPath = path.join(projectRoot, STATE_DIR_NAME, 'workspace.json
 let workspaceData = null;
 
 if (fs.existsSync(workspaceJsonPath)) {
+    // A registry that cannot be read as data stops the run here, with the file and the remedy.
     try {
         workspaceData = JSON.parse(fs.readFileSync(workspaceJsonPath, 'utf8'));
+    } catch (e) {
+        console.error(
+            `HALT: ${STATE_DIR_NAME}/workspace.json cannot be read as JSON (${e.message}). Restore it from version control or correct it by hand, then run the command again.`,
+        );
+        process.exit(1);
+    }
+    try {
         if (!workspaceName && workspaceData.default) {
             workspaceName = workspaceData.default;
             workspaceSource = 'default';
             // The registry is part of the repository: a default that arrives from it passes
             // the same guard as one given on the command line before it names a folder.
-            if (typeof workspaceName !== 'string' || !WORKSPACE_NAME_RE.test(workspaceName)) {
+            if (!isWorkspaceName(workspaceName)) {
                 console.error(
-                    `HALT: Invalid default workspace name in ${STATE_DIR_NAME}/workspace.json. Must match ${WORKSPACE_NAME_RE}.`,
+                    `HALT: Invalid default workspace name in ${STATE_DIR_NAME}/workspace.json. ${workspaceNameProblem(workspaceName)}`,
                 );
                 process.exit(1);
             }
@@ -255,7 +264,7 @@ if (fs.existsSync(workspaceJsonPath)) {
             }
         }
     } catch (e) {
-        console.error(`Error parsing workspace.json: ${e.message}`);
+        console.error(`HALT: ${STATE_DIR_NAME}/workspace.json could not be used: ${e.message}`);
         process.exit(1);
     }
 } else if (workspaceName) {

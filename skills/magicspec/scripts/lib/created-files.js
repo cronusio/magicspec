@@ -29,6 +29,10 @@ function fileNamesIn(creates) {
     ];
 }
 
+/** A test file, which is no part of a component's interface and has no map row of its own. */
+const TEST_FILE = /(^|\/)(tests?|spec)\/|[._-](test|spec)\.[A-Za-z0-9]+$/;
+
 module.exports = {
+    TEST_FILE,
     fileNamesIn,
 };

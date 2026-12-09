@@ -331,6 +331,70 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
+    // 6. check-prerequisites.js — the layout of the state folder and the names in it
+    // ───────────────────────────────────────────────────────────────────────────
+    test('check-prerequisites.js gives one finding with its remedy for a workspace registered under a device name and for a folder held under an earlier engine name, and none for a registered workspace of that name (integrity.4)', () => {
+        const tempDir = makeRequiredProject();
+        try {
+            const state = path.join(tempDir, '.magicspec');
+            fs.mkdirSync(path.join(state, 'graph', 'wiki'), {
+                recursive: true,
+            });
+            fs.mkdirSync(path.join(state, 'archives', '3x'), {
+                recursive: true,
+            });
+            fs.writeFileSync(
+                path.join(state, 'workspace.json'),
+                JSON.stringify({
+                    workspaces: {
+                        con: {
+                            format: '4',
+                        },
+                        ok: {
+                            format: '4',
+                        },
+                    },
+                }),
+            );
+            const report = runCheckPrerequisites(tempDir);
+            const reserved = report.warnings.filter((w) => w.type === 'WORKSPACE_NAME_RESERVED');
+            assert.strictEqual(reserved.length, 1, JSON.stringify(report.warnings));
+            assert.match(reserved[0].message, /'con'/);
+            assert.ok(reserved[0].fix, 'the finding carries its remedy');
+            const earlier = report.warnings.filter((w) => w.type === 'LAYOUT_EARLIER');
+            assert.strictEqual(earlier.length, 2, JSON.stringify(report.warnings));
+            assert.ok(
+                earlier.every((w) => /sync layout$/.test(w.fix)),
+                'the remedy is sync',
+            );
+            assert.ok(earlier.some((w) => /\.magicspec\/graph\//.test(w.message)));
+            assert.ok(earlier.some((w) => /\.magicspec\/archives\//.test(w.message)));
+
+            fs.writeFileSync(
+                path.join(state, 'workspace.json'),
+                JSON.stringify({
+                    workspaces: {
+                        graph: {
+                            format: '4',
+                        },
+                        archives: {
+                            format: '4',
+                        },
+                    },
+                }),
+            );
+            const registered = runCheckPrerequisites(tempDir);
+            assert.strictEqual(
+                registered.warnings.filter((w) => w.type === 'LAYOUT_EARLIER').length,
+                0,
+                'a folder that is a registered workspace is a workspace',
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
     // 6. check-prerequisites.js — the fragments of a card kept in a folder
     // ───────────────────────────────────────────────────────────────────────────
     test('check-prerequisites.js reports a fragment a card names but lacks and a file of its folder no row names, a program among them, and fails on neither (roles.8)', () => {

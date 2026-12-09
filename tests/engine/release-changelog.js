@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execSync, spawnSync } = require('child_process');
 const {
     createTempWorkspace,
     requireFromFixture,
@@ -77,6 +77,103 @@ module.exports = () => {
         }
     });
 
+    test('release-changelog.js answers -h like --help, and refuses with exit 1 and no byte written an empty unreleased section, a version that has a heading and a version below the newest released (finalizer.3)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const changelogPath = path.join(tempDir, 'CHANGELOG.md');
+            const scriptPath = path.join(
+                tempDir,
+                'skills',
+                'magicspec',
+                'scripts',
+                'release-changelog.js',
+            );
+            const run = (args) =>
+                spawnSync(
+                    'node',
+                    [
+                        scriptPath,
+                        ...args,
+                    ],
+                    {
+                        cwd: tempDir,
+                        encoding: 'utf8',
+                    },
+                );
+            const withEntry = [
+                '# Changelog',
+                '',
+                '## [Unreleased]',
+                '',
+                '### Added',
+                '',
+                '- Something new.',
+                '',
+                '## [2.0.0] - 2026-01-01',
+                '',
+                '### Added',
+                '',
+                '- Older.',
+                '',
+            ].join('\n');
+            fs.writeFileSync(changelogPath, withEntry);
+            const short = run([
+                '-h',
+            ]);
+            assert.strictEqual(short.status, 0, short.stderr);
+            assert.match(short.stdout, /^release-changelog — /);
+            assert.strictEqual(
+                short.stdout,
+                run([
+                    '--help',
+                ]).stdout,
+                '-h prints what --help prints',
+            );
+
+            const empty = withEntry.replace('- Something new.\n', '');
+            fs.writeFileSync(changelogPath, empty);
+            const none = run([
+                '--version=2.1.0',
+                '--date=2026-02-01',
+            ]);
+            assert.strictEqual(none.status, 1, none.stdout);
+            assert.match(none.stderr, /holds no entry/);
+            assert.strictEqual(
+                fs.readFileSync(changelogPath, 'utf8'),
+                empty,
+                'empty section: no byte',
+            );
+
+            fs.writeFileSync(changelogPath, withEntry);
+            const twice = run([
+                '--version=2.0.0',
+                '--date=2026-02-01',
+            ]);
+            assert.strictEqual(twice.status, 1, twice.stdout);
+            assert.match(twice.stderr, /Version 2\.0\.0 already has a heading/);
+            const below = run([
+                '--version=1.9.9',
+                '--date=2026-02-01',
+            ]);
+            assert.strictEqual(below.status, 1, below.stdout);
+            assert.match(below.stderr, /1\.9\.9 is below 2\.0\.0/);
+            assert.strictEqual(
+                fs.readFileSync(changelogPath, 'utf8'),
+                withEntry,
+                'the two version refusals write no byte',
+            );
+
+            const ok = run([
+                '--version=2.1.0',
+                '--date=2026-02-01',
+            ]);
+            assert.strictEqual(ok.status, 0, ok.stderr);
+            assert.match(fs.readFileSync(changelogPath, 'utf8'), /## \[2\.1\.0\] - 2026-02-01/);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
     test('release-changelog.js rotates [Unreleased] into a dated version heading, defaulting version/date (R11 §4.4)', () => {
         const tempDir = createTempWorkspace();
         try {
@@ -129,7 +226,16 @@ module.exports = () => {
             fs.mkdirSync(path.join(tempDir, '.magicspec'), {
                 recursive: true,
             });
-            fs.writeFileSync(path.join(tempDir, '.magicspec', '.version'), '4.5.6\n');
+            fs.writeFileSync(path.join(tempDir, '.magicspec', '.version'), '10.5.6\n');
+            fs.writeFileSync(
+                changelogPath,
+                fs
+                    .readFileSync(changelogPath, 'utf8')
+                    .replace(
+                        '## [Unreleased]\n',
+                        '## [Unreleased]\n\n### Fixed\n\n- Another thing.\n',
+                    ),
+            );
             const out2 = execSync(`node "${scriptPath}"`, {
                 cwd: tempDir,
                 encoding: 'utf8',
@@ -137,7 +243,7 @@ module.exports = () => {
             const today = new Date().toISOString().slice(0, 10);
             assert.match(
                 out2,
-                new RegExp(`Rotated \\[Unreleased\\] → \\[4\\.5\\.6\\] - ${today}`),
+                new RegExp(`Rotated \\[Unreleased\\] → \\[10\\.5\\.6\\] - ${today}`),
                 'falls back to .magicspec/.version and today when flags are omitted',
             );
         } finally {

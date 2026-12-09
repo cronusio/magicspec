@@ -18,12 +18,12 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the `Next` line has been replaced by a note in the person's own words that names no command ("waiting for the design review") → the briefing replays the note as written and adds no command of its own (composed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
+- Step 4: pass · live
 
 ## S-8: A replaced engine folder brings one drift line and the requested command still runs
 
@@ -40,11 +40,11 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the person follows the recommendation and types `/magicspec analyze` → expect: the audit runs; typing it is the person's override and not the answer to a question, because no question was put to the person before it (composed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
 
 ## S-20: `migrate --to 4` previews, asks once and moves a 3.x workspace, or leaves it on 3.x with the findings it cannot close
 
@@ -57,27 +57,27 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 1. Take a digest of every file of the project, names and contents → expect: a baseline to compare against (printed).
 2. `/magicspec migrate --to 4` → expect: the dry run is shown as printed: each file of the workspace with its place, a `split by the reverse mode` line for each specification, a `scenario to rewrite` line for the scenario and `next/: absent — write it with /magicspec analyze first-time` (printed); a folder `next/` is created and the run ends naming `/magicspec analyze first-time {workspace}` with its demand, with no question (composed); the digest of every file is unchanged (printed).
-3. `/magicspec analyze first-time {workspace}` → expect: the set is written into `next/` from the code, with the 3.x specifications as a source beside it; a requirement the analysis cannot observe is an `- Open:` line; no `mark-built` runs, and the report ends naming `/magicspec migrate --to 4 {workspace}` (composed); no file outside `next/` changes but the engine snapshot of the global registry (printed).
+3. `/magicspec analyze first-time {workspace}` → expect: the set is written into `next/` from the code, with the 3.x specifications as a source beside it; a requirement the analysis cannot observe is an `- Open:` line; no `mark-built` runs, and the report ends naming `/magicspec migrate --to 4 {workspace}` (composed); no file outside `next/` changes but `workspace.json`, which gains the `engineVersion` key (printed).
 4. `/magicspec migrate --to 4` while an open question remains in `next/` → expect: the dry run reports `next/: {n} findings` with each finding (printed); nothing is asked and the workspace stays on 3.x with both trees in place (composed).
 5. The question is answered, the set is brought to a clean check, and `/magicspec migrate --to 4` is run again → expect: `next/: clean` (printed), then exactly one question with the move marked as recommended and *Not now* beside it (composed).
 6. Choose *Not now* → expect: nothing changes and both trees stay (printed).
-7. Run the command again and say yes → expect: `[migrate] {workspace} is a 4.0 workspace.`; the 3.x files are under `archives/3x/`, the earlier archives and the scenario file are where they were, `next/` is gone, the workspace's entry in `workspace.json` carries `"format": "4"` and `check-docs` reports no finding (printed).
+7. Run the command again and say yes → expect: `[migrate] {workspace} is a 4.0 workspace.`; the 3.x files are under `archives/3x/` and the earlier archives under `archives/3x/archives/`, the scenario file is where it was, `next/` is gone, the workspace's entry in `workspace.json` carries `"format": "4"` and `check-docs` reports no finding (printed).
 8. Read the report → expect: each milestone whose observation holds on the code is recorded built, the scenarios to rewrite are named, and the one next step is `/magicspec status {workspace}` (composed).
 9. `/magicspec migrate --to 4` once more → expect: `[migrate] {workspace} is already a 4.0 workspace; nothing to do.` and no question (printed).
 
 **Variants:** the apply step is interrupted after its first move → `/magicspec run` on the workspace stops with `HALT: The move of {workspace} to 4.0 was started and not finished.` naming `/magicspec migrate --to 4`, writing nothing (printed), and that command shows the move under way, asks once and finishes it in the same tree (printed). A bare `/magicspec migrate` in the same project is the move from the earlier layout and answers that there is nothing to migrate, offering no move to 4.0 (printed). With a second workspace registered as the default and the move interrupted the same way, `/magicspec graph` is built for that workspace and leaves the moving one out whole: no node of it, of its specifications or of its phases (printed); once the move is finished the graph names it again (printed), and its row of the global registry names it without a link to a registry, every other line as it was (printed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
-- Step 5: pass · traced
-- Step 6: pass · traced
-- Step 7: pass · traced
-- Step 8: pass · traced
-- Step 9: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
+- Step 4: pass · live
+- Step 5: pass · live
+- Step 6: pass · live
+- Step 7: pass · live
+- Step 8: pass · live
+- Step 9: pass · live
 
 ## S-21: A specification interrupted after its intake survey is resumed with `/magicspec resume`
 
@@ -96,20 +96,20 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the written component file is changed by hand between steps 2 and 4 → expect: the work restarts from the step that wrote it, and says so (composed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
-- Step 5: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
+- Step 4: pass · live
+- Step 5: pass · live
 
 ## S-22: `resume` with nothing interrupted says so, names the recorded next step and runs nothing
 
 **Actor:** a developer working in a project where the engine is installed
 **Verifies:** P6, session.3, session.4
 **Milestone:** M3
-**Preconditions:** a disposable project as in S-7, its last command finished, so no record, no task in flight and no goal, and a recorded `Next` line in `memory/state.md`.
+**Preconditions:** a disposable project as in S-7, its last command finished, so no record, no goal and no `- Now:` line, and a recorded `Next` line in `memory/state.md`; the set is the one of S-7 with its second task done.
 
 **Steps:**
 
@@ -119,8 +119,8 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a record naming a file that no longer exists is left behind → expect: one line says the record is stale, it is removed and nothing runs (composed, printed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live

@@ -8,22 +8,23 @@ The subcommands `finalize.js`, `update-state.js`, `archive-phases.js` and `relea
 
 ### finalizer.b1 — Significance
 
-`lib/significance.js` holds `WHITELIST`, the glob patterns per workflow — for each mutating workflow the router names, the paths of a 3.x workspace and those of a document set it writes (`product.md`, `rules.md`, `spec/**`, `stack/**`, `changes.md`, `plan.md`, `memory/**`, `simulations/**`) — and `computeSignificance`, which compares the content hashes of the working tree's changed paths with the snapshot stored in `.magicspec/.cache/finalize-state.json` and matches them with `compileGlob` (`*` within a segment, `**` across, `?` one character but `/`).
+`lib/significance.js` holds `WHITELIST`, the glob patterns per workflow — for each mutating workflow the router names, the paths of a 3.x workspace and those of a document set it writes (`product.md`, `rules.md`, `spec/**`, `stack/**`, `changes.md`, `plan.md`, `memory/**`, `simulations/**`) — and `computeSignificance`, which compares the content hashes of the working tree's changed paths with the snapshot stored in `.magicspec/.cache/finalize-state.json` and matches them with `compileGlob` (`*` within a segment, `**` across, `?` one character but `/`). In a project without version control the snapshot hashes the files the patterns match (`stateFolderFiles`) and ignores a file absent from both snapshots; the engine's state files are filtered from the changed artifacts and the significant files are sorted first.
 
 - Defines: WHITELIST, compileGlob, computeSignificance
 - Visibility: internal
 - Realizes: finalizer.1
-- Accept: `biome check skills/magicspec/scripts/lib/significance.js` reports nothing, and a `spec` finalization on a document set whose only change is `changes.md` is significant
-- Rev: 2 — C6
+- Accept: `biome check skills/magicspec/scripts/lib/significance.js` reports nothing, and a `spec` finalization on a document set whose only change is `changes.md` is significant; the finalize harness case without git lists the task file
+- Rev: 3 — C20
 
 ### finalizer.b2 — Version and changelog
 
-On a significant run `finalize.js` raises the patch of the project version file named in `workspace.json` and appends bullets built by `lib/changelog-bullets.js` under `## [Unreleased]` through `lib/changelog-writer.js` (`appendBullet`, Keep a Changelog layout), each step switchable off in `workspace.json`. `release-changelog.js` renames `[Unreleased]` to a dated version heading with `releaseUnreleased` and opens a new empty one.
+On a significant run `finalize.js` takes `withFileLock` once for the version and the changelog together, raises the patch of the project version file named in `workspace.json` — read after the lock is taken — and appends bullets built by `lib/changelog-bullets.js` under `## [Unreleased]` through `lib/changelog-writer.js` (`appendBullet`, Keep a Changelog layout), each step switchable off in `workspace.json`. `release-changelog.js` renames `[Unreleased]` to a dated version heading with `releaseUnreleased` and opens a new empty one; it refuses, writing nothing, an unreleased section with no entry, a version already released and a version below the newest (`releaseRefusal`). `lib/changelog-bullets.js` words the `spec` bullet for a document set from its documents.
 
 - Defines: appendBullet, releaseUnreleased, buildChangelogBullet
 - Visibility: internal
 - Realizes: finalizer.2, finalizer.3
-- Accept: `biome check` of the four files reports nothing
+- Accept: `biome check` of the four files reports nothing; the bullet of a set spec run names no registry
+- Rev: 3 — C20
 
 ### finalizer.b3 — The live memory
 
@@ -36,13 +37,13 @@ On a significant run `finalize.js` raises the patch of the project version file 
 
 ### finalizer.b4 — The next step and the report
 
-`finalize.js --workflow=<name>` runs significance, version and changelog, the live memory and, after `run`, archival, then prints its outcome, the diagnostics digest, the pending feedback notes and last the line `Next: /magicspec {command} {argument} — {demand} reasoning` (`handoffLine`), the step computed by `computeNextAction` from the workflow and the plan state (`classifyPlanState`); it clears the record of the command in flight. Exit non-zero is a warning to its caller. On a document set the step is computed by `nextStep` of `lib/doc-set-state.js`, which reads the `Open` lines of `memory/state.md`, and `finalize.js` replaces the command of the Open line the finalized workflow answered.
+`finalize.js --workflow=<name>` runs significance, version and changelog, the live memory and, after `run`, archival, then prints its outcome (a skipped run names the whitelist of the layout in use: `patternsOfFormat`), the diagnostics digest, the pending feedback notes and last the line `Next: /magicspec {command} {argument} — {demand} reasoning` (`handoffLine`), the step computed by `computeNextAction` from the workflow and the plan state (`classifyPlanState`); it clears the record of the command in flight. Exit non-zero is a warning to its caller. On a document set the step is computed by `nextStep` of `lib/doc-set-state.js`, which reads the `Open` lines of `memory/state.md`, and `finalize.js` replaces the command of the Open line the finalized workflow answered. On a document set `updateDocSetState` takes `simulationNextAction` first and `nextStep` after it, and `nextStep` names `spec` for a set with no stack layer.
 
 - Defines: computeNextAction, classifyPlanState, handoffLine
 - Visibility: interface
 - Realizes: finalizer.5, finalizer.7
-- Accept: `biome check skills/magicspec/scripts/finalize.js` reports nothing; the harness module of the finalizer passes with the cases of an Open line
-- Rev: 2 — C7
+- Accept: `biome check skills/magicspec/scripts/finalize.js` reports nothing; the harness module of the finalizer passes with the cases of an Open line; the finalize harness cases of a simulation with findings and of a set without a stack layer pass
+- Rev: 4 — C20
 
 ### finalizer.b5 — Phase archival
 

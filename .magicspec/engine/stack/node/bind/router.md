@@ -8,13 +8,13 @@
 
 ### router.b1 — The skill entry and the command table
 
-`SKILL.md` opens with a YAML header between `---` lines — `name: magicspec` (at most 64 characters), a third-person `description` (at most 1024 characters) and `argument-hint` — then states the grammar `/magicspec <command> [argument]`, the command table (command, group, what it does, argument, when it is missing, demand; a command runs `workflows/{command}.md`) whose cells say what a command is not for where another is near, the dispatch steps that name the command, read text that names none as a specification, a rule, both or a defect report and run it or offer the command another act needs, meet the argument contract and route a misplaced argument or a defect report, and the pointer to `CONSTITUTION.md` for a host that did not load it.
+`SKILL.md` opens with a YAML header between `---` lines — `name: magicspec` (at most 64 characters), a third-person `description` (at most 1024 characters) and `argument-hint` — then states the grammar `/magicspec <command> [argument]`, the command table (command, group, what it does, argument, when it is missing, demand; a command runs `workflows/{command}.md`) whose cells say what a command is not for where another is near, the dispatch steps that name the command, read text that names none as a goal, a rule, both, a defect report or another command's act and run it, meet the argument contract and route a misplaced argument or a defect report, and the pointer to `CONSTITUTION.md` for a host that did not load it. `SKILL.md` counts a swap of two neighbouring letters as one edit, and `references/context.md` writes `--text="{request}"` for a request that begins with `--`.
 
 - Defines: —
 - Visibility: interface
 - Realizes: router.1, router.2, router.3, router.4, router.5
-- Accept: every body of `skills/magicspec/workflows/` has one row and every row's command has the body of its name; `SKILL.md` and `skills/magicspec-dev/SKILL.md` hold together at most 16200 characters
-- Rev: 3 — C15
+- Accept: every body of `skills/magicspec/workflows/` has one row and every row's command has the body of its name; `SKILL.md` and `skills/magicspec-dev/SKILL.md` hold together at most 16200 characters; the shipped-text case of the misspelt word passes
+- Rev: 5 — C21
 
 ### router.b2 — The command entries of the plugin
 

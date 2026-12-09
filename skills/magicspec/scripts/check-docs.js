@@ -40,7 +40,7 @@ const { countTokens } = require('./lib/count-tokens');
 const {
     resolveProjectRoot,
     resolveDesignRoot,
-    WORKSPACE_NAME_RE,
+    isWorkspaceName,
     readOptionValue,
     runMain,
 } = require('./utils');
@@ -219,7 +219,7 @@ class DocSet {
         this.mapRevs = new Map();
         /** @type {{ address: string, where: string }[]} the map's rows, with the path of each */
         this.mapRows = [];
-        /** @type {{ address: string, kind: string | null, status: string | null, affects: string[], assets: string[], builtBy: string[] }[]} */
+        /** @type {{ address: string, kind: string | null, status: string | null, affects: string[], assets: string[], builtBy: string[], source: string }[]} */
         this.changes = [];
         /** @type {string[]} */
         this.findings = [];
@@ -575,7 +575,14 @@ function parseSpecs(set) {
  */
 function addVocabulary(set, profile) {
     const vocab = sections(profile, 2).find((s) => /^## Vocabulary/.test(s.heading));
-    const words = vocab ? vocab.text.split(/\r?\n/).slice(1).join(' ') : '';
+    // A mark (`- Assumption:`, `- Open:`) kept in the section is a sentence, not words.
+    const words = vocab
+        ? vocab.text
+              .split(/\r?\n/)
+              .slice(1)
+              .filter((line) => !/^\s*-\s*(Assumption|Open):/.test(line))
+              .join(' ')
+        : '';
     for (const word of words.split(/[,;]/)) {
         const w = word.replace(/`/g, '').trim().toLowerCase();
         if (w) set.vocabulary.add(w);
@@ -1091,6 +1098,30 @@ function checkAddresses(set) {
 }
 
 /**
+ * A requirement of a component that has binding units is realized by one of them: a binding unit
+ * names it under Realizes, or the requirement is withdrawn. Nothing else builds it.
+ * @param {DocSet} set
+ */
+function checkRealized(set) {
+    const realized = new Set(
+        set.refSites.filter((s) => s.field === 'Realizes').flatMap((s) => s.refs),
+    );
+    const bound = new Set(
+        [
+            ...set.units.keys(),
+        ]
+            .map((a) => /^([a-z][a-z0-9_]*)\.b\d+$/.exec(a)?.[1])
+            .filter(Boolean),
+    );
+    for (const [address, [unit]] of set.units) {
+        const key = /^([a-z][a-z0-9_]*)\.\d+$/.exec(address)?.[1];
+        if (!key || !bound.has(key) || unit.layer !== 'neutral' || realized.has(address)) continue;
+        if (revisionOf(unit.text)?.withdrawn) continue;
+        set.findings.push(`${unit.file}: ${address} is realized by no binding unit`);
+    }
+}
+
+/**
  * The files of the neutral layer.
  * @param {DocSet} set
  * @returns {string[]} Paths relative to the set.
@@ -1179,6 +1210,26 @@ function checkTaskOrder(set, task, byAddress) {
 }
 
 /**
+ * A task that extends a file a task of its own milestone creates is After that task, directly or
+ * through the tasks it is After: the file must exist before it is extended. A task of an earlier
+ * milestone is before it by the order of the plan.
+ * @param {DocSet} set
+ * @param {Task} task
+ * @param {Map<string, Task>} byAddress
+ */
+function checkTaskExtends(set, task, byAddress) {
+    const named = [
+        ...(task.creates ?? '').matchAll(/\(extends (M\d+\.T\d+)\)/g),
+    ].map((m) => m[1]);
+    if (named.length === 0) return;
+    const before = reachable(task.after, (a) => byAddress.get(a)?.after ?? []);
+    const milestone = task.address.split('.')[0];
+    for (const address of named)
+        if (address.startsWith(`${milestone}.`) && !before.has(address))
+            set.findings.push(`${task.address} extends a file of ${address} but is not After it`);
+}
+
+/**
  * @param {DocSet} set
  * @param {number} budget
  */
@@ -1192,6 +1243,7 @@ function checkTasks(set, budget) {
     for (const task of set.tasks) {
         checkTaskFields(set, task);
         checkTaskOrder(set, task, byAddress);
+        checkTaskExtends(set, task, byAddress);
         const tokens = packTokens(set, task.address);
         if (tokens > budget)
             set.findings.push(
@@ -1725,7 +1777,8 @@ function checkExtends(set, ctx) {
 }
 
 /**
- * One scope item In is observed at its own priority.
+ * One scope item In is observed at its own priority or above: a milestone of a higher priority
+ * that closes its component builds it earlier than needed, and nothing is lost.
  * @param {DocSet} set
  * @param {PlanContext} ctx
  * @param {string} backlog
@@ -1734,20 +1787,21 @@ function checkExtends(set, ctx) {
 function checkScopeItem(set, ctx, backlog, item) {
     if (item.observedIn) {
         const m = ctx.byAddress.get(item.observedIn);
-        if (m && RANK[m.priority ?? ''] !== item.priority)
+        if (m && (RANK[m.priority ?? ''] ?? 0) < item.priority)
             set.findings.push(
-                `product.md: ${item.address} (${rankName(item.priority)}) is observed in ${m.address} (${m.priority})`,
+                `product.md: ${item.address} (${rankName(item.priority)}) is observed in ${m.address} (${m.priority}), a lower priority`,
             );
         return;
     }
     const own = item.keys.some(
-        (k) => RANK[ctx.byAddress.get(closerOf(ctx, k) ?? '')?.priority ?? ''] === item.priority,
+        (k) =>
+            (RANK[ctx.byAddress.get(closerOf(ctx, k) ?? '')?.priority ?? ''] ?? 0) >= item.priority,
     );
     const backlogged =
         item.priority === RANK.could && new RegExp(`\\b${item.address}\\b`).test(backlog);
     if (!own && !backlogged)
         set.findings.push(
-            `product.md: ${item.address} (${rankName(item.priority)}) is observed by no milestone of its priority — name one with "observed in M{n}"`,
+            `product.md: ${item.address} (${rankName(item.priority)}) is observed by no milestone of its priority or above — name one with "observed in M{n}"`,
         );
 }
 
@@ -1941,6 +1995,7 @@ function parseChanges(set) {
                 .filter((a) => a.startsWith('asset:'))
                 .map((a) => a.slice('asset:'.length)),
             builtBy: addressList(field(text, 'Built by')),
+            source: field(text, 'Source') ?? '',
         };
         set.changes.push(change);
         set.refer('changes.md', address, 'Affects', change.affects);
@@ -2417,6 +2472,7 @@ function checkDocSet(set, budget = DEFAULT_BUDGET) {
             set.findings.push(`spec or binding for ${key}: no row in the component map`);
     }
     checkAddresses(set);
+    checkRealized(set);
     checkVocabulary(set);
     checkComments(set);
     checkTasks(set, budget);
@@ -2446,7 +2502,7 @@ function locateSet() {
     const envDir = process.env.MAGIC_WORKSPACE_DIR;
     const dir = envDir ? path.resolve(projectRoot, envDir) : designAbs;
     const name =
-        path.dirname(dir) === designAbs && WORKSPACE_NAME_RE.test(path.basename(dir))
+        path.dirname(dir) === designAbs && isWorkspaceName(path.basename(dir))
             ? path.basename(dir)
             : null;
     if (!name)

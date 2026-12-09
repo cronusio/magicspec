@@ -1040,7 +1040,7 @@ for (const name of ['http', 'https', 'net']) {
             ]);
             assert.strictEqual(result.status, 0, result.stdout + result.stderr);
             assert.ok(
-                fs.existsSync(path.join(dir, '.magicspec/graph/wiki/index.md')),
+                fs.existsSync(path.join(dir, '.magicspec/.graph/wiki/index.md')),
                 'the wiki was written',
             );
             assert.match(

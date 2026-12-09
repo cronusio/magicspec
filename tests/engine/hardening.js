@@ -218,7 +218,7 @@ module.exports = () => {
             ]);
             assert.strictEqual(run.status, 0, run.stdout + run.stderr);
             const html = fs.readFileSync(
-                path.join(tempDir, '.magicspec', 'graph', 'graph.html'),
+                path.join(tempDir, '.magicspec', '.graph', 'graph.html'),
                 'utf8',
             );
 

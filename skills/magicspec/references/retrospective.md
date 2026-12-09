@@ -30,7 +30,7 @@ Feedback loop for SDD engine health. Diagnoses bottlenecks without altering core
 - **Health**: PLAN.md phase completion + TASKS.md metrics (Done/Blocked/Cancelled).
 - **Growth**: RULES.md §7 entry count and history scan.
 - **Drift**: cross-reference INDEX ↔ PLAN ↔ TASKS for orphans/phantoms.
-- **Graph Snapshot**: `node scripts/executor.js build-spec-graph --json > .magicspec/graph/snapshot.json` (create `.magicspec/graph/` first if it is absent). If `.magicspec/graph/before.json` exists, run `node scripts/executor.js diff-spec-graph .magicspec/graph/before.json .magicspec/graph/snapshot.json` to surface structural deltas (new/removed nodes, coverage shifts, god-node evolution). Rename snapshot to `before.json` after use (rolling baseline).
+- **Graph Snapshot**: `node scripts/executor.js build-spec-graph --json > .magicspec/.graph/snapshot.json` (create `.magicspec/.graph/` first if it is absent). If `.magicspec/.graph/before.json` exists, run `node scripts/executor.js diff-spec-graph .magicspec/.graph/before.json .magicspec/.graph/snapshot.json` to surface structural deltas (new/removed nodes, coverage shifts, god-node evolution). Rename snapshot to `before.json` after use (rolling baseline).
 
 ### 3. Analyze (L2 only)
 
@@ -80,7 +80,7 @@ Phase archival — moving `tasks/phase-N.md` → `archives/tasks/` and rewriting
 Retro Checklist — {Level}
   ☐ Context: Zero-Prompt resolution; only RETROSPECTIVE.md and the graph snapshots (`graph/snapshot.json`, `graph/before.json`) modified
   ☐ Data: INDEX (statuses), PLAN (coverage), TASKS (metrics) analyzed
-  ☐ Graph Snapshot: build-spec-graph --json saved to .magicspec/graph/snapshot.json
+  ☐ Graph Snapshot: build-spec-graph --json saved to .magicspec/.graph/snapshot.json
   ☐ Graph Diff: diff-spec-graph executed if graph/before.json exists; structural deltas noted
   ☐ DORA Metrics: Delivery performance (DF/CFR) recorded for L2
   ☐ Deep Audit: Shadow logic and Logic-to-Spec parity verified

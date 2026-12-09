@@ -355,6 +355,19 @@ const ROOT_ONLY_NOISE_DIRS = Object.freeze([
 ]);
 
 /**
+ * The folders in which a host keeps a copy of the engine or its projections inside a project. They
+ * are the engine and not the project's code, so every scan leaves them out whatever the ignore file
+ * says, the way it leaves out the folders of the floor.
+ *
+ * @type {ReadonlyArray<string>}
+ */
+const ENGINE_COPY_DIRS = Object.freeze([
+    '.claude/skills/magicspec',
+    '.agents/skills/magicspec',
+    '.qwen/skills/magicspec',
+]);
+
+/**
  * Whether a scanner skips a directory entry by name.
  *
  * @param {Set<string>|ReadonlyArray<string>} skipNames - The scanner's skip set (the floor plus its own excludes).
@@ -363,6 +376,7 @@ const ROOT_ONLY_NOISE_DIRS = Object.freeze([
  * @returns {boolean} True when the name is in the set and, for a root-only name, the entry is at the root.
  */
 function isSkippedDir(skipNames, name, relPath) {
+    if (ENGINE_COPY_DIRS.includes(String(relPath))) return true;
     const listed = skipNames instanceof Set ? skipNames.has(name) : skipNames.includes(name);
     if (!listed) return false;
     return !ROOT_ONLY_NOISE_DIRS.includes(name) || !String(relPath).includes('/');
@@ -607,8 +621,15 @@ function resolveProjectRoot(opts = {}) {
 // Graph Artifact Locations (Single Source of Truth)
 // ───────────────────────────────────────────────────────────────────────────
 
-/** Name of the folder, inside the state folder, that holds everything the graph derives. */
-const GRAPH_DIR_NAME = 'graph';
+/**
+ * Name of the folder, inside the state folder, that holds everything the graph derives. It begins
+ * with a full stop, as every folder the engine keeps at the root of the state folder does: a
+ * workspace name cannot, so a workspace never shares its name with one of them.
+ */
+const GRAPH_DIR_NAME = '.graph';
+
+/** Name of the folder, inside the state folder, that holds the records of the earlier layout (`3x/`). */
+const ARCHIVES_DIR_NAME = '.archives';
 
 /**
  * Locates the artifacts the graph subsystem derives. They all live in one folder
@@ -711,6 +732,37 @@ function retireLegacyGraph(designAbs, rootDir, group) {
  * this — a directory legitimately contains separators.
  */
 const WORKSPACE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+
+/**
+ * The names a file system reserves for a device, in any letter case. A folder of such a name cannot
+ * be written on Windows (what is written under it goes to the device and is lost), and a project
+ * that holds one cannot be checked out there, so no command accepts one as a workspace name.
+ */
+const RESERVED_DEVICE_NAME_RE = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+
+/**
+ * Why a name cannot be a workspace name: the one sentence every guard prints after its own lead.
+ *
+ * @param {unknown} name - The name that was given.
+ * @returns {string|null} The reason, or null when the name is a valid workspace name.
+ */
+function workspaceNameProblem(name) {
+    if (typeof name !== 'string' || !WORKSPACE_NAME_RE.test(name)) {
+        return `Must match ${WORKSPACE_NAME_RE}.`;
+    }
+    if (RESERVED_DEVICE_NAME_RE.test(name)) {
+        return `It is a name that file systems reserve for a device (CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9), so what is written under it is lost; choose another name.`;
+    }
+    return null;
+}
+
+/**
+ * @param {unknown} name - The name that was given.
+ * @returns {boolean} True when the name may be a workspace name.
+ */
+function isWorkspaceName(name) {
+    return workspaceNameProblem(name) === null;
+}
 
 /**
  * The one sentence for a workspace name the registry does not hold: it names the name and
@@ -1284,10 +1336,12 @@ module.exports = {
     retireLegacyGraph,
     parseFlags,
     GRAPH_DIR_NAME,
+    ARCHIVES_DIR_NAME,
     STATE_DIR_NAME,
     LEGACY_STATE_DIR_NAME,
     BUILD_NOISE_DIRS,
     ROOT_ONLY_NOISE_DIRS,
+    ENGINE_COPY_DIRS,
     isSkippedDir,
     walkFiles,
     listMarkdownFiles,
@@ -1296,6 +1350,8 @@ module.exports = {
     realOrNull,
     runMain,
     WORKSPACE_NAME_RE,
+    workspaceNameProblem,
+    isWorkspaceName,
     unknownWorkspaceMessage,
     registeredWorkspaceNames,
     unregisteredWorkspaceMessage,

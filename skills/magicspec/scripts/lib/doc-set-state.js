@@ -233,8 +233,8 @@ function changeStep(changes, waitsForTasks, workspace) {
  * stack layer has no milestone; what a placed change waits for; the next ready task; the command
  * an Open line on a milestone or task not done ends with, so a step never repeats an observation
  * recorded as not holding; the tasks of a milestone not done; the observation of one whose tasks
- * are written. It names the `spec` command only as the command of an Open line: a set without a
- * stack layer and a finished plan name no command.
+ * are written. It names the `spec` command as the command of an Open line, and for a set whose
+ * stack layer is not written, which `spec` decides and writes; a finished plan names no command.
  *
  * @param {object} set - The parts of the loaded set it reads.
  * @param {{ address: string }[]} set.milestones
@@ -242,15 +242,20 @@ function changeStep(changes, waitsForTasks, workspace) {
  * @param {{ kind: string | null, status: string | null, builtBy: string[] }[]} set.changes
  * @param {Set<string>} done
  * @param {{ next: string | null, hasStack: boolean, workspace: string,
- *   lines?: { address: string, command: string | null }[] }} at - `next` is the next ready task
- *   that no Open line holds, `lines` the Open lines of the state (`openLines`).
+ *   lines?: { address: string, command: string | null }[], rerun?: boolean }} at - `next` is the next
+ *   ready task that no Open line holds, `lines` the Open lines of the state (`openLines`), `rerun`
+ *   that a scenario step still recorded as failing has its repair built, so the scenarios run again.
  * @returns {string} The `Next Action` text.
  */
-function nextStep({ milestones, tasks, changes }, done, { next, hasStack, workspace, lines = [] }) {
+function nextStep(
+    { milestones, tasks, changes },
+    done,
+    { next, hasStack, workspace, lines = [], rerun = false },
+) {
     if (milestones.length === 0)
         return hasStack
             ? `Run /magicspec plan ${workspace} to write the milestones`
-            : 'The stack layer is not written yet — nothing to plan';
+            : `Run /magicspec spec ${workspace} to write the stack layer`;
     const open = milestones.map((m) => m.address).filter((m) => !done.has(m));
     const untasked = (/** @type {string} */ m) =>
         open.includes(m) && !tasks.some((t) => t.address.startsWith(`${m}.`));
@@ -266,8 +271,10 @@ function nextStep({ milestones, tasks, changes }, done, { next, hasStack, worksp
     if (blocker) return `Resolve the Open line of ${blocker.address} with ${blocker.command}`;
     const milestone = open.find(untasked);
     if (milestone) return `Run /magicspec task ${workspace} to write the tasks of ${milestone}`;
-    return open.length
-        ? `Run /magicspec run ${workspace} to observe ${open[0]} and record it built`
+    if (open.length)
+        return `Run /magicspec run ${workspace} to observe ${open[0]} and record it built`;
+    return rerun
+        ? `Run /magicspec simulate ${workspace} to run the scenarios of the repairs again`
         : 'All milestones are done — nothing pending';
 }
 

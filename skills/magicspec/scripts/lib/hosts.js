@@ -694,8 +694,61 @@ function versionControlLines(hostNames, rootDir) {
     };
 }
 
+/** Marks of the block `init` keeps in `.gitignore`. */
+const IGNORE_BEGIN = '# >>> magicspec (managed by init; rewritten on every run) >>>';
+const IGNORE_END = '# <<< magicspec <<<';
+
+/**
+ * The text of a file split around the managed block.
+ *
+ * @param {string} text
+ * @returns {{ found: boolean, before: string, after: string }} The text before the block and the
+ *   text after it; when there is none, all the text is before it.
+ */
+function aroundIgnoreBlock(text) {
+    const begin = text.indexOf(IGNORE_BEGIN);
+    const end = begin === -1 ? -1 : text.indexOf(IGNORE_END, begin);
+    if (begin === -1 || end === -1)
+        return {
+            found: false,
+            before: text,
+            after: '',
+        };
+    return {
+        found: true,
+        before: text.slice(0, begin),
+        after: text.slice(end + IGNORE_END.length).replace(/^\r?\n/, ''),
+    };
+}
+
+/**
+ * Writes the `.gitignore` lines of `versionControlLines` as one managed block, so the person never
+ * edits the file by hand: the block is created, or replaced in place when a later run needs other
+ * lines. A line the file holds outside the block is not repeated. A project that is this engine's
+ * own repository (it holds the maintenance tooling) commits the engine, so nothing is written there.
+ *
+ * @param {string} rootDir - Project root.
+ * @param {string[]} lines - The lines to ignore.
+ * @returns {'written' | 'unchanged' | 'skipped'}
+ */
+function writeIgnoreBlock(rootDir, lines) {
+    if (fs.existsSync(path.join(rootDir, 'scripts', 'generate-checksums.js'))) return 'skipped';
+    const file = path.join(rootDir, '.gitignore');
+    const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    const { found, before, after } = aroundIgnoreBlock(text);
+    const held = new Set((before + after).split(/\r?\n/).map((l) => l.trim()));
+    const wanted = lines.filter((l) => !held.has(l));
+    const block = wanted.length ? `${IGNORE_BEGIN}\n${wanted.join('\n')}\n${IGNORE_END}\n` : '';
+    const gap = before === '' || before.endsWith('\n') ? '' : '\n';
+    const next = found ? before + block + after : before + (block ? gap + block : '');
+    if (next === text) return 'unchanged';
+    fs.writeFileSync(file, next);
+    return 'written';
+}
+
 module.exports = {
     HOSTS,
+    writeIgnoreBlock,
     RULE_MARKER,
     BLOCK_BEGIN,
     BLOCK_END,

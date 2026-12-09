@@ -76,7 +76,7 @@ Label propagation over the combined code and markdown dependency graph finds clu
 node skills/magicspec/scripts/executor.js export-wiki
 ```
 
-Generates `.magicspec/graph/wiki/` — a per-spec article set with an index, linked in the style of a wiki. Agents navigating the wiki obtain layer, status, version, and references at a fraction of the token cost of reading raw specification files.
+Generates `.magicspec/.graph/wiki/` — a per-spec article set with an index, linked in the style of a wiki. Agents navigating the wiki obtain layer, status, version, and references at a fraction of the token cost of reading raw specification files.
 
 The wiki is a derivative artifact: any specification, plan, or rules change invalidates it. Re-export after writing to `.magicspec/`. An audit reports `WIKI_STALE` when the index is older than its sources. Each export also refreshes the artifact index of section 6 as its last step.
 
@@ -149,7 +149,7 @@ Generated only on an explicit visualization trigger — never automatically.
 node skills/magicspec/scripts/executor.js build-spec-graph --html
 ```
 
-Output: `.magicspec/graph/graph.html`, a self-contained interactive view with community coloring, a node inspector, and search. Open it in a browser.
+Output: `.magicspec/.graph/graph.html`, a self-contained interactive view with community coloring, a node inspector, and search. Open it in a browser.
 
 ## 8. Advisory Signal
 

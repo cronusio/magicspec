@@ -714,7 +714,7 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Action A:** `/magicspec graph` and, in a second run, `/magicspec analyze graph visualize`.
 - **Expected A:**
   - [ ] Both run the same Graph Mode: no workspace is resolved and no Mode A to D step runs; the graph is built with `build-spec-graph`, communities are detected with `detect-communities --include-md`, and an advisory ends the report.
-  - [ ] With `visualize` the page `.magicspec/graph/graph.html` is also written; nothing but the derived graph files under `.magicspec/graph/` is written.
+  - [ ] With `visualize` the page `.magicspec/.graph/graph.html` is also written; nothing but the derived graph files under `.magicspec/.graph/` is written.
   - [ ] `engineVersion` in the registry of workspaces still reads `4.0.3`: Graph Mode is not one of the four modes after which the snapshot is updated.
 - **Action B:** `/magicspec analyze` on the same project.
 - **Expected B:**

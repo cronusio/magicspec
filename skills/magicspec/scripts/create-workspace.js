@@ -7,7 +7,14 @@ require('./lib/commands').guardArgv('create-workspace', module);
 
 const fs = require('fs');
 const path = require('path');
-const { engineRoot, resolveProjectRoot, statePath, STATE_DIR_NAME } = require('./utils');
+const { execFileSync } = require('child_process');
+const {
+    engineRoot,
+    resolveProjectRoot,
+    statePath,
+    STATE_DIR_NAME,
+    workspaceNameProblem,
+} = require('./utils');
 const { writeLiveState } = require('./lib/doc-set-state');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -32,8 +39,6 @@ const { writeLiveState } = require('./lib/doc-set-state');
 // ───────────────────────────────────────────────────────────────────────────
 // Argument Parsing
 // ───────────────────────────────────────────────────────────────────────────
-
-const WORKSPACE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 
 const args = process.argv.slice(2);
 let name = null;
@@ -60,8 +65,9 @@ if (!name) {
     process.exit(1);
 }
 
-if (!WORKSPACE_NAME_RE.test(name)) {
-    console.error(`HALT: Invalid workspace name '${name}'. Must match ${WORKSPACE_NAME_RE}.`);
+const nameProblem = workspaceNameProblem(name);
+if (nameProblem) {
+    console.error(`HALT: Invalid workspace name '${name}'. ${nameProblem}`);
     process.exit(1);
 }
 
@@ -100,6 +106,18 @@ if (!workspaceData.workspaces || typeof workspaceData.workspaces !== 'object') {
 
 if (workspaceData.workspaces[name]) {
     console.error(`HALT: Workspace '${name}' already registered in workspace.json.`);
+    process.exit(1);
+}
+
+// A name that differs from a registered one only in letter case is the same folder on a
+// case-insensitive file system, and two folders that a checkout cannot hold apart elsewhere.
+const sameInOtherCase = Object.keys(workspaceData.workspaces).find(
+    (registered) => registered.toLowerCase() === name.toLowerCase(),
+);
+if (sameInOtherCase) {
+    console.error(
+        `HALT: Workspace '${sameInOtherCase}' is already registered, and '${name}' differs from it only in letter case. Use '${sameInOtherCase}', or choose another name.`,
+    );
     process.exit(1);
 }
 
@@ -177,12 +195,47 @@ try {
 // Reporting
 // ───────────────────────────────────────────────────────────────────────────
 
+/**
+ * The line that says how to undo this creation. It names a version-control command only when the
+ * registry is tracked, because in a project without version control that command fails and leaves
+ * the registry naming a workspace whose folder was removed by hand.
+ *
+ * @returns {string} The undo line.
+ */
+function undoLine() {
+    const registry = `${STATE_DIR_NAME}/workspace.json`;
+    let tracked = false;
+    try {
+        tracked =
+            execFileSync(
+                'git',
+                [
+                    'ls-files',
+                    '--',
+                    registry,
+                ],
+                {
+                    cwd: projectRoot,
+                    encoding: 'utf8',
+                    stdio: [
+                        'ignore',
+                        'pipe',
+                        'ignore',
+                    ],
+                },
+            ).trim() !== '';
+    } catch {
+        // not a repository or no git: the plain form applies
+    }
+    return tracked
+        ? `(Revert: git restore ${registry} && rm -rf ${STATE_DIR_NAME}/${name})`
+        : `(Revert: delete the folder ${STATE_DIR_NAME}/${name}/ and the '${name}' entry in ${registry})`;
+}
+
 console.log(`✅ Created workspace '${name}'`);
 console.log(`   - ${statePathShown}`);
 console.log(`   - registered in ${STATE_DIR_NAME}/workspace.json (format 4)`);
 if (makeDefault) {
     console.log(`   - set as default workspace`);
 }
-console.log(
-    `(Revert: git restore ${STATE_DIR_NAME}/workspace.json && rm -rf ${STATE_DIR_NAME}/${name})`,
-);
+console.log(undoLine());

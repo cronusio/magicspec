@@ -6,7 +6,7 @@
 
 ## Scope
 
-<!-- A document written from this template keeps none of its comments. A scope item is observed at its own priority: by a milestone of that priority that closes one of its components, or by the milestone it names after `observed in`; a `could` item may wait in the plan's Backlog instead. -->
+<!-- A document written from this template keeps none of its comments. A scope item is observed at its own priority or above: by a milestone of that priority or a higher one that closes one of its components, or by the milestone it names after `observed in`; a `could` item may wait in the plan's Backlog instead. Scope items, cross-cutting decisions and needs share one `P{n}` counter: an address is used once in the whole document. -->
 
 - P{n} In ({must | should | could}): {capability} → {component keys}[; observed in M{n}]
 - P{n} Out: {what the product deliberately does not do}

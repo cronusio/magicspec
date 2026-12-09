@@ -14,17 +14,21 @@ const {
     statePath,
     resolveInsideProject,
     STATE_DIR_NAME,
-    WORKSPACE_NAME_RE,
+    GRAPH_DIR_NAME,
+    isWorkspaceName,
+    workspaceNameProblem,
     unregisteredWorkspaceMessage,
     hasEngineWriteTooling,
 } = require('./utils');
 const { stripQuoted } = require('./lib/scan-hygiene');
 const { ensureInitialized, bumpPatch, writeVersion } = require('./lib/project-version');
+const { withFileLock } = require('./lib/file-lock');
 const {
     computeSignificance,
     gitChangedPaths,
     gitFileStatus,
     gitFileNumstat,
+    patternsOfFormat,
 } = require('./lib/significance');
 const { createIfMissing, appendBullet } = require('./lib/changelog-writer');
 const { deriveChangelogCategory, buildChangelogBullet } = require('./lib/changelog-bullets');
@@ -133,8 +137,10 @@ function parseArgs() {
     const workspace = values['--workspace'] || null;
     // Reaches `path.join(designAbs, workspace)` on direct invocation (no
     // MAGIC_WORKSPACE_DIR), so it must satisfy the same guard executor.js applies.
-    if (workspace && !WORKSPACE_NAME_RE.test(workspace)) {
-        console.error(`❌ Invalid workspace name '${workspace}'. Must match ${WORKSPACE_NAME_RE}.`);
+    if (workspace && !isWorkspaceName(workspace)) {
+        console.error(
+            `❌ Invalid workspace name '${workspace}'. ${workspaceNameProblem(workspace)}`,
+        );
         process.exit(1);
     }
 
@@ -170,9 +176,9 @@ function resolveWorkspace(cliWorkspace) {
         try {
             const data = JSON.parse(fs.readFileSync(workspaceJson, 'utf8'));
             if (data.default) {
-                if (typeof data.default !== 'string' || !WORKSPACE_NAME_RE.test(data.default)) {
+                if (typeof data.default !== 'string' || !isWorkspaceName(data.default)) {
                     throw new Error(
-                        `Invalid default workspace in ${STATE_DIR_NAME}/workspace.json. Must match ${WORKSPACE_NAME_RE}.`,
+                        `Invalid default workspace in ${STATE_DIR_NAME}/workspace.json. ${workspaceNameProblem(data.default)}`,
                     );
                 }
                 return data.default;
@@ -704,6 +710,21 @@ function earlyWorkflowNextAction(workflow, workspace, wsDir) {
 }
 
 /**
+ * Whether a scenario step still recorded as failing has a repair that is built: a change of the set
+ * reads `built` and its `Source` names the scenario, so only a new run can close the finding.
+ *
+ * @param {{ status: string | null, source: string }[]} changes
+ * @param {string} wsDir
+ * @returns {boolean}
+ */
+function repairedFindingsOpen(changes, wsDir) {
+    const built = changes.filter((c) => c.status === 'built');
+    return readSimulationFindings(wsDir).some((f) =>
+        built.some((c) => new RegExp(`(^|[^\\w-])${f.scenario}(?![\\w-])`).test(c.source)),
+    );
+}
+
+/**
  * Resolves any unresolved simulation findings before plan state is considered.
  *
  * @param {string} workflow
@@ -1029,12 +1050,16 @@ function updateDocSetState(opts, workspace, wsDir) {
         const done = doneAddresses(answered);
         const lines = openLines(answered);
         const next = nextReadyTask(set.tasks, done, heldAddresses(lines, done));
-        const nextAction = nextStep(set, done, {
-            next,
-            hasStack: fs.existsSync(path.join(wsDir, 'stack')),
-            workspace,
-            lines,
-        });
+        // Findings a simulation just recorded outrank whatever the set waits for: they go to the repair.
+        const nextAction =
+            simulationNextAction(opts.workflow, workspace, wsDir) ??
+            nextStep(set, done, {
+                next,
+                hasStack: fs.existsSync(path.join(wsDir, 'stack')),
+                workspace,
+                lines,
+                rerun: repairedFindingsOpen(set.changes, wsDir),
+            });
         if (opts.dryRun) {
             console.log(`[state] (dry-run) Would set ${stateFile}: Next=${next ?? 'none'}.`);
             return {
@@ -1104,14 +1129,29 @@ function collectChangedFiles(fallbackFiles) {
             omitted: 0,
         };
     }
-    const capped = probe.paths.slice(0, MAX_LISTED_FILES);
+    // The engine's own state (caches, the graph) is no change of the project's: leave it out, and
+    // list the significant files first so the cap cuts the rest.
+    const own = [
+        `${STATE_DIR_NAME}/.cache/`,
+        `${STATE_DIR_NAME}/${GRAPH_DIR_NAME}/`,
+    ];
+    const significant = new Set(fallbackFiles.map((f) => f.path));
+    const paths = probe.paths
+        .filter((p) => !own.some((o) => p.startsWith(o)))
+        .sort((a, b) => Number(significant.has(b)) - Number(significant.has(a)));
+    if (paths.length === 0)
+        return {
+            files: fallbackFiles,
+            omitted: 0,
+        };
+    const capped = paths.slice(0, MAX_LISTED_FILES);
     return {
         files: capped.map((p) => ({
             path: p,
             status: gitFileStatus(projectRoot, p),
             ...gitFileNumstat(projectRoot, p),
         })),
-        omitted: probe.paths.length - capped.length,
+        omitted: paths.length - capped.length,
     };
 }
 
@@ -1607,7 +1647,12 @@ function reportUnreadableHashes(snapshot) {
  */
 function finalizeSkipped(context) {
     const { opts, workspace, wsDir, currentVersion, designAbs, state, sig } = context;
-    emitSkip(opts.workflow, workspace, sig.patterns, currentVersion);
+    emitSkip(
+        opts.workflow,
+        workspace,
+        patternsOfFormat(sig.patterns, isDocSetWorkspace(wsDir, workspace), workspace),
+        currentVersion,
+    );
     const stateResult = updateSessionState(opts, workspace, wsDir);
     releaseInvocation(opts, designAbs, workspace, stateResult);
     if (stateResult.updated) {
@@ -1639,13 +1684,13 @@ function finalizeSkipped(context) {
  */
 function finalizeSignificant(context) {
     const { opts, config, workspace, wsDir, designAbs, versionPath, sig } = context;
-    const { previous, next } = updateProjectVersion(
-        config,
-        opts,
-        versionPath,
-        context.currentVersion,
-    );
-    const changelogResult = updateProjectChangelog(context);
+    // Raising the version and adding the bullets is one step taken by one run at a time: runs
+    // started together would each raise the version from the value they read before the others
+    // wrote it, and give two finalizations one version.
+    const { previous, next, changelogResult } = withFileLock(`${versionPath}.lock`, () => ({
+        ...updateProjectVersion(config, opts, versionPath),
+        changelogResult: updateProjectChangelog(context),
+    }));
     const archivedPhases = archiveFinalizedPhases(context);
     const stateResult = updateSessionState(opts, workspace, wsDir);
     releaseInvocation(opts, designAbs, workspace, stateResult);
@@ -1683,19 +1728,19 @@ function finalizeSignificant(context) {
 }
 
 /**
- * Bumps the project version when enabled and reports both version values.
+ * Bumps the project version when enabled and reports both version values. The version is read
+ * here, when the step is taken, and not when the run began.
  *
  * @param {Object} config
  * @param {Object} opts
  * @param {string} versionPath
- * @param {string} currentVersion
  * @returns {{previous: string, next: string}}
  */
-function updateProjectVersion(config, opts, versionPath, currentVersion) {
-    const previous = currentVersion;
-    let next = currentVersion;
+function updateProjectVersion(config, opts, versionPath) {
+    const previous = ensureInitialized(versionPath).version;
+    let next = previous;
     if (config.autoBump && !opts.noBump) {
-        next = bumpPatch(currentVersion);
+        next = bumpPatch(previous);
         writeVersion(versionPath, next);
     }
     return {

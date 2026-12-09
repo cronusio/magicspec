@@ -10,7 +10,7 @@ It removes the pauses between workflows and nothing inside them. Every review, p
 
 **Triggers:** *"Work toward this goal"*, *"Keep going until it works"*, *"Do all of it without stopping"*, *"Pursue this goal"*, *"Run the phase to the end"*, *"Do the next five tasks"*, *"Continue the goal"*, *"Goal"*.
 
-**Slash command:** `/magicspec goal [scope]`
+**Slash command:** `/magicspec goal [scope]`, or `/magicspec` followed by what the product should do: text that names no command and says what to build runs this workflow as a goal statement, with one `[DR]` line whose override is `/magicspec spec "{text}"`. On a project with nothing written yet, a bare `goal` asks once what to build.
 
 > **Full implementation:** `skills/magicspec/workflows/goal.md` — the engine reads this file before executing any steps.
 

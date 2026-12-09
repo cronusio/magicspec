@@ -12,6 +12,7 @@ const {
     normalizePath,
     executorHint,
     STATE_DIR_NAME,
+    ARCHIVES_DIR_NAME,
     LEGACY_STATE_DIR_NAME,
 } = require('../utils');
 const { NEXT_TREE, MOVED_FILES, moveInFlight } = require('./doc-set-state');
@@ -34,8 +35,9 @@ const { unlinkWorkspaceRow } = require('./sync-registry');
 // there too (`archives/tasks/` as `archives/3x/archives/tasks/`). Once no registered workspace is
 // left on the 3.x layout, the root files of the state folder follow: the engine snapshot of the
 // global registry is carried into the `engineVersion` key of the registry of workspaces, and the
-// global registry, the global constitution and the context file go to `archives/3x/` of the state
-// folder. A workspace already in the format has the same moves planned for what remains of them.
+// global registry, the global constitution and the context file go to `.archives/3x/` of the state
+// folder, a name no workspace can take. A workspace already in the format has the same moves planned
+// for what remains of them.
 
 /**
  * Where each file of a 3.x workspace goes in the 4.0 layout. The dry run prints it and the
@@ -93,6 +95,9 @@ const ARCHIVES = 'archives';
 
 /** The global registry, which states the engine snapshot. */
 const GLOBAL_REGISTRY = 'INDEX.md';
+
+/** Where the root files go: `3x/` of the engine's own archive folder of the state folder. */
+const ROOT_MOVED_FILES = `${ARCHIVES_DIR_NAME}/3x`;
 
 /** The 3.x files at the root of the state folder that leave it with the last 3.x workspace. */
 const ROOT_FILES = Object.freeze([
@@ -599,7 +604,7 @@ function rootPlan(ws) {
     if (left.length > 0) return null;
     const plan = planNamed(
         ws.designAbs,
-        path.join(ws.designAbs, MOVED_FILES),
+        path.join(ws.designAbs, ROOT_MOVED_FILES),
         ROOT_FILES.filter((name) => fs.existsSync(path.join(ws.designAbs, name))),
     );
     return {
@@ -631,7 +636,7 @@ function moveRoot(ws) {
         ? `, and the engine version is in ${SNAPSHOT_KEY} of workspace.json`
         : '';
     return [
-        `[migrate] The 3.x root files of ${STATE_DIR_NAME}/ are under ${MOVED_FILES}/${snapshot}.`,
+        `[migrate] The 3.x root files of ${STATE_DIR_NAME}/ are under ${ROOT_MOVED_FILES}/${snapshot}.`,
     ];
 }
 

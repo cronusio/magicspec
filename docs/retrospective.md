@@ -86,7 +86,7 @@ Not performed by the retrospective. Moving `tasks/phase-N.md` → `archives/task
 
 ### Graph Snapshot
 
-Each run saves `build-spec-graph --json` to `.magicspec/graph/snapshot.json`. When `.magicspec/graph/before.json` exists, `diff-spec-graph` reports the structural deltas (new or removed nodes, coverage shifts, god-node evolution), and the snapshot is then renamed to `before.json` as the rolling baseline.
+Each run saves `build-spec-graph --json` to `.magicspec/.graph/snapshot.json`. When `.magicspec/.graph/before.json` exists, `diff-spec-graph` reports the structural deltas (new or removed nodes, coverage shifts, god-node evolution), and the snapshot is then renamed to `before.json` as the rolling baseline.
 
 ## 8. The Feedback Loop
 

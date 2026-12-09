@@ -71,9 +71,9 @@ The Specification Knowledge Graph is managed by `/magicspec graph`.
 - Before architectural / cross-module / "how does X relate to Y" questions, run
   `node scripts/executor.js build-spec-graph`. Read its god nodes, communities,
   coverage stats. For structured traversal add `--json --out`: it writes
-  `.magicspec/graph/query.json` and prints one line, and you read only the part you
+  `.magicspec/.graph/query.json` and prints one line, and you read only the part you
   need. Plain `--json` prints the whole graph.
-- If `.magicspec/graph/wiki/index.md` exists, navigate it instead of raw spec files for
+- If `.magicspec/.graph/wiki/index.md` exists, navigate it instead of raw spec files for
   structure. The graph and the wiki hold no specification text: a question that
   names a mechanic ("what covers Z", "where is P defined") is answered by searching
   `.magicspec/{workspace}/specifications/` (`spec/` on 4.0) for it and reading the
@@ -86,7 +86,7 @@ The Specification Knowledge Graph is managed by `/magicspec graph`.
 - `/magicspec graph` — full analysis: god nodes, orphans, missing Implements,
   community detection, advisory signal.
 - `/magicspec graph` + *"Visualize graph"* / *"Graph HTML"* → renders
-  `.magicspec/graph/graph.html` (interactive vis.js).
+  `.magicspec/.graph/graph.html` (interactive vis.js).
 
 ## 3. Finalization Protocol (Post-Workflow)
 
@@ -136,14 +136,14 @@ does not revert to host-assistant defaults at workflow boundaries.
   action is queued and asked only when the mode stops, and no gate or check is relaxed.
 - **DA-4 (Decision Record grammar)**: every autonomous resolution of an
   elective fork is narrated as exactly one line:
-  `[DR] {decision} — {criterion}. (Override: {command})` — the override hint
-  preserves the user's control point.
+  `[DR] {decision} — {criterion}. (Override: {command})`.
 - Questions are reserved for consent — destructive or irreversible actions,
   external release artifacts, and constitutional amendments — for the
   idea intake survey (E6) and for the command intake (E7). A consent question is one question with at most
-  three fixed options, the forecast's winner marked as the default.
+  three fixed options, the forecast's winner marked as the default. A safety
+  measure (a backup, a dry run, a disposable copy) is a default, never a question.
 - **DA-10 (Consequence Forecast)**: a fork the evidence does not settle —
-  which workspace, which scan mode, which architecture, which fix — is
+  which workspace, which architecture, which fix — is
   decided by walking each candidate (status quo, primary, each alternative,
   and a hedge that does the shared part now and defers the rest) through
   five scenarios: Expected, Wrong premise, Boundary, Adversarial, Change
@@ -153,7 +153,7 @@ does not revert to host-assistant defaults at workflow boundaries.
   reversible rework, except at intake (E6). The winner is narrated as a
   `[DR]`, and a premise only the requester can confirm is written into the
   spec as `Assumption (forecast)` with its override.
-- **E6 (Idea Intake Gate)**: `/magicspec spec {idea}` may ask before writing
+- **E6 (Idea Intake Gate)**: `spec` or `goal` with an idea may ask before writing
   specs — but only after the agent has exhausted what the repository can
   answer, and only when the idea is internally contradictory, admits two
   readings that would produce materially different specifications, or
@@ -166,11 +166,10 @@ does not revert to host-assistant defaults at workflow boundaries.
   `Assumption (forecast)`. Technical realization (storage, library, schema,
   naming, algorithm) is never asked — the agent decides and records a
   `[DR]` or a `<!-- TBD: … -->` marker.
-- **E7 (Command Intake)**: `/magicspec` with no command, with `help`, with a
-  misspelt command or with text asking for another command's act asks which
-  command to run; other text runs `spec`, `rule` or `fix` as it reads, with a
-  `[DR]` line. A command whose required argument is missing (`spec` without an
-  idea, `rule` without a rule text) asks for it. At most the picker and one
+- **E7 (Command Intake)**: `/magicspec` with no command, with `help` or with a
+  misspelt command asks which command to run; other text runs as it reads —
+  `goal`, `rule`, `fix` or the command whose act it asks for — with a `[DR]` line. A command missing an argument it needs (`spec` without an idea,
+  `goal` with nothing to continue) asks for it. At most the picker and one
   argument form per invocation, the recommended choice first and marked; never
   for an optional argument, never twice for one argument, never inside a
   running workflow. The procedure is `workflows/help.md`.
@@ -191,7 +190,7 @@ Before finishing any task that involved magicspec workflows, verify §1–§10 w
       mismatch (or `unknown` snapshot) narrated exactly one informational drift line
       and proceeded — never prompted `[y/n]`, never auto-diverted into `/magicspec analyze`.
 - [ ] **§2 Spec Graph** — ran `build-spec-graph` before architectural questions;
-      navigated `.magicspec/graph/wiki/index.md` (if present) instead of raw spec files;
+      navigated `.magicspec/.graph/wiki/index.md` (if present) instead of raw spec files;
       ran `export-wiki` after any `.magicspec/` change this session.
 - [ ] **§3 Finalization** — after `/magicspec spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs`, ran
       `node scripts/executor.js finalize --workflow=<...> --workspace={active-workspace}` and displayed its stdout **verbatim**.
@@ -232,10 +231,8 @@ to report one or to send the engine a wish.
 
 ## 10. Session Resume Check (Cold Context)
 
-A new or cleared session, or one continuing after a compaction, starts with no memory of the
-work in flight. The engine records that work at events it can observe — a task marked
-`In Progress`, dead ends written to `Attempts`, the `STATE.md` update every finalize makes —
-so a cold context recovers it automatically.
+A new, cleared or compacted session has no memory of the work in flight; the engine
+recorded it (a task `In Progress`, `Attempts`, each finalize), so a cold context recovers it.
 
 ### Procedure
 
@@ -252,8 +249,9 @@ call while it holds no `STATE.md` for the workspace in its current context. A
    divergence in one line (Memory Fence, `references/context.md`). `/magicspec resume` continues that work.
 3. If it prints nothing, say nothing.
 
-A missing or failing script counts as silence: this rule fails open and never
-halts a session.
+A missing or failing script counts as silence: the rule fails open. One exception:
+a script that prints a `HALT:` line because a move to 4.0 is under way and not
+finished — relay that line, its command is the next step.
 
 ### Exemptions
 

@@ -555,7 +555,7 @@ module.exports = () => {
 
         // The commands whose argument is optional never ask for it.
         for (const row of routerRows().filter((r) => r.missing.startsWith('optional'))) {
-            // The help picker is the one place an optional argument is offered.
+            // The help body names the picker, so it mentions the commands; it asks only for required arguments.
             if (row.name === 'help') continue;
             const body = fs.readFileSync(
                 path.join(skillSrc, 'workflows', `${row.file}.md`),
@@ -706,10 +706,14 @@ module.exports = () => {
             'a misspelt word',
         );
         assert.match(body, /one edit from a command name/, 'a typo offers the command first');
-        assert.match(body, /Input in quotation marks is an idea for `spec`/, 'quotes force spec');
+        assert.match(
+            body,
+            /Input in quotation marks is text naming no command \(step 3\)/,
+            'quotes are never a command',
+        );
         assert.match(body, /\*\*Required\*\* and absent → ask for it once/, 'required, absent');
         assert.match(body, /\*\*Optional\*\* and absent → run the default/, 'optional, absent');
-        assert.match(body, /route it to `spec` instead and narrate one `\[DR\]` line/, 'misfit');
+        assert.match(body, /route it to `goal` instead and narrate one `\[DR\]` line/, 'misfit');
     });
 
     test('the text of the skill folder names no earlier place, resolves every link and lists every section in its contents (skill folder)', () => {

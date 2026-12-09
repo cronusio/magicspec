@@ -39,7 +39,7 @@ Detection produces exactly one outcome for the calling workflow:
 Scan user input + workflow argument for these signals **in order**. Detection is **semantic** (any natural language), not literal — English exemplars are reference anchors, not exhaustive.
 
 1. **Explicit creation intent** — input states the goal of creating/adding a workspace. Anchors: `new workspace`, `separate workspace`, `another workspace`, `add a workspace`, `spin up a workspace`. If a name token co-located → `create:{name}`. If no name inferable → `ambiguous`.
-2. **Stack/platform delta** — input names a stack/platform/runtime/deployment surface (e.g., `mobile`, `iOS`, `Android`, `Go backend`, `Rust`, `web`, `cli`, `worker`, `desktop`, `extension`) absent from every existing workspace's lexicon. Match → `create:{normalized-token}`.
+2. **Stack/platform delta** — input names a stack/platform/runtime/deployment surface (e.g., `mobile`, `iOS`, `Android`, `Go backend`, `Rust`, `web`, `cli`, `worker`, `desktop`, `extension`) absent from every existing workspace's lexicon. Match → `create:{normalized-token}`; a sole workspace that holds no document yet has no lexicon to differ from, and the outcome is `existing:{it}`.
 3. **Domain delta** — input names a top-level product surface (e.g., `landing`, `admin`, `analytics`, `mobile-app`, `dashboard`) absent from every existing workspace's lexicon. Match → `create:{normalized-token}`.
 
 A workspace's **lexicon** = union of `description`, `scope` path segments (from `workspace.json`), spec filenames in `.magicspec/{ws}/specifications/` (suffix-stripped, layer-prefix removed), and the top-level heading of those spec files.
@@ -82,7 +82,7 @@ Every command that acts on one workspace's artifacts — `spec`, `task`, `run`, 
 
 `node scripts/executor.js resolve-workspace --command {command} --text "{request}"`
 
-adding `--workspace {name}` when the invocation named a registered workspace and `--paths {a,b}` for files the work touches that the text does not name, and take the `Workspace:` line of its output as the active workspace. `{request}` is the rest of the argument, plus the user's own words of this turn when they name files or a topic. When there is no text at all, leave `--text` out: the script refuses an empty value. The script reads the registry, the specification folders and the phase workbooks, writes nothing, and never creates a workspace. `graph` builds one graph of every workspace and does not route.
+adding `--workspace {name}` when the invocation named a registered workspace and `--paths {a,b}` for files the work touches that the text does not name, and take the `Workspace:` line of its output as the active workspace. `{request}` is the rest of the argument, plus the user's own words of this turn when they name files or a topic. When there is no text at all, leave `--text` out: the script refuses an empty value. A request that begins with `--` (`--to 4`, `--scope src`) is written `--text="{request}"`, since a following `--` word reads as the next flag. The script reads the registry, the specification folders and the phase workbooks, writes nothing, and never creates a workspace. `graph` builds one graph of every workspace and does not route.
 
 | Priority | Source | Condition | Action |
 | --- | --- | --- | --- |

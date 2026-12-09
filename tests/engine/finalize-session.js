@@ -12,7 +12,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execSync, spawnSync } = require('child_process');
+const { execSync, execFile, spawnSync } = require('child_process');
 const {
     TESTS_DIR,
     commitAllInFixture,
@@ -822,6 +822,11 @@ module.exports = () => {
             const skipped = run('spec');
             assert.match(skipped, /No significant changes detected for \/magicspec spec/);
             assert.match(skipped, /Whitelist checked: .*\.magicspec\/main\/changes\.md/);
+            assert.doesNotMatch(
+                skipped,
+                /Whitelist checked:[^\n]*(INDEX\.md|STATE\.md|TASKS\.md|specifications)/,
+                'the line names the documents of the format of the workspace, not those of the earlier layout',
+            );
             assert.strictEqual(version(), '0.1.0', 'a skipped run leaves the version');
 
             // The record of a change is the whole change of a spec run on a set.
@@ -835,6 +840,139 @@ module.exports = () => {
                 /\(main\)/,
                 'a changelog entry is written',
             );
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('finalize after a simulation on a document set names the repair of its findings, and the next stage once none is left (workflows.6)', () => {
+        const dir = createTempWorkspace(true);
+        try {
+            const { put, run } = createSetFinalizeFixture(dir, {
+                '.magicspec/main/changes.md': '# Changes\n',
+            });
+            put(
+                '.magicspec/main/simulations/sum.md',
+                '# Sum\n\n## S-1: A negative argument\n\n**Last run:** 2026-12-09 · v1\n\n- Step 1: pass · live\n- Step 2: fail · live — observed: printed 7\n',
+            );
+            const first = run('simulate');
+            assert.match(first, /Run \/magicspec fix main to repair 1 simulation finding/, first);
+            put(
+                '.magicspec/main/simulations/sum.md',
+                '# Sum\n\n## S-1: A negative argument\n\n**Last run:** 2026-12-09 · v1\n\n- Step 1: pass · live\n- Step 2: pass · live\n',
+            );
+            assert.doesNotMatch(run('simulate'), /\/magicspec fix main/);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('finalize waits for the lock on the project version file and raises the version only after it is released (kernel.8, finalizer.2)', async () => {
+        const tempDir = createTempWorkspace(true);
+        try {
+            const { put, version } = createSetFinalizeFixture(tempDir, {
+                '.magicspec/main/changes.md': '# Changes\n',
+            });
+            put('.magicspec/main/changes.md', '# Changes\n\n## C1 — A change\n');
+            const lock = path.join(tempDir, '.magicspec', '.version.lock');
+            fs.writeFileSync(lock, 'held by another run\n');
+            const held = 3000;
+            const started = Date.now();
+            setTimeout(
+                () =>
+                    fs.rmSync(lock, {
+                        force: true,
+                    }),
+                held,
+            );
+            const result = await new Promise((resolve) =>
+                execFile(
+                    process.execPath,
+                    [
+                        path.join(tempDir, 'skills', 'magicspec', 'scripts', 'finalize.js'),
+                        '--workflow=spec',
+                        '--workspace=main',
+                    ],
+                    {
+                        cwd: tempDir,
+                        encoding: 'utf8',
+                    },
+                    (error, stdout) =>
+                        resolve({
+                            error,
+                            stdout,
+                            elapsed: Date.now() - started,
+                        }),
+                ),
+            );
+            const { error, stdout, elapsed } =
+                /** @type {{error: unknown, stdout: string, elapsed: number}} */ (result);
+            assert.strictEqual(error, null, stdout);
+            assert.ok(elapsed >= held, `the run waited for the lock (${elapsed} ms)`);
+            assert.strictEqual(version(), '0.1.1', 'and raised the version once it held it');
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('finalize: runs started together each raise the project version from the value they read when they take the step, so three runs give three versions and three changelog entries (kernel.8, finalizer.2)', async () => {
+        const tempDir = createTempWorkspace(true);
+        try {
+            const { put, version } = createSetFinalizeFixture(tempDir, {
+                '.magicspec/main/changes.md': '# Changes\n',
+            });
+            put('.magicspec/main/changes.md', '# Changes\n\n## C1 — A change\n');
+            const finalizePath = path.join(
+                tempDir,
+                'skills',
+                'magicspec',
+                'scripts',
+                'finalize.js',
+            );
+            const runs = [
+                0,
+                1,
+                2,
+            ].map(
+                () =>
+                    new Promise((resolve) =>
+                        execFile(
+                            process.execPath,
+                            [
+                                finalizePath,
+                                '--workflow=spec',
+                                '--workspace=main',
+                            ],
+                            {
+                                cwd: tempDir,
+                                encoding: 'utf8',
+                            },
+                            (error, stdout) =>
+                                resolve({
+                                    error,
+                                    stdout,
+                                }),
+                        ),
+                    ),
+            );
+            const results = /** @type {{error: unknown, stdout: string}[]} */ (
+                await Promise.all(runs)
+            );
+            for (const r of results) assert.strictEqual(r.error, null, r.stdout);
+            const raised = results
+                .map((r) => /\| Project version \| (\S+) → (\S+) \|/.exec(r.stdout))
+                .map((m) => m?.[2])
+                .sort();
+            assert.deepStrictEqual(
+                raised,
+                [
+                    '0.1.1',
+                    '0.1.2',
+                    '0.1.3',
+                ],
+                'each run reports a version of its own',
+            );
+            assert.strictEqual(version(), '0.1.3', 'and the file holds the last');
         } finally {
             cleanup(tempDir);
         }

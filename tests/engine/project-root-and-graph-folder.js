@@ -250,7 +250,7 @@ module.exports = () => {
             const wiki = run(nested, 'export-wiki', []);
             assert.strictEqual(wiki.status, 0, wiki.stdout + wiki.stderr);
             assert.ok(
-                fs.existsSync(path.join(tempDir, '.magicspec', 'graph', 'wiki', 'index.md')),
+                fs.existsSync(path.join(tempDir, '.magicspec', '.graph', 'wiki', 'index.md')),
                 `${mode}: the wiki is written under the project`,
             );
             assertNoStrayProject(nested, `${mode}: the graph scripts`);
@@ -677,12 +677,12 @@ module.exports = () => {
         const { graphPaths } = require(path.join(scriptsDir, 'utils.js'));
         const design = path.join(path.sep, 'p', '.magicspec');
         const p = graphPaths(design);
-        assert.strictEqual(p.dir, path.join(design, 'graph'));
-        assert.strictEqual(p.cache, path.join(design, 'graph', '.cache'));
-        assert.strictEqual(p.wiki, path.join(design, 'graph', 'wiki'));
-        assert.strictEqual(p.html, path.join(design, 'graph', 'graph.html'));
-        assert.strictEqual(p.snapshot, path.join(design, 'graph', 'snapshot.json'));
-        assert.strictEqual(p.before, path.join(design, 'graph', 'before.json'));
+        assert.strictEqual(p.dir, path.join(design, '.graph'));
+        assert.strictEqual(p.cache, path.join(design, '.graph', '.cache'));
+        assert.strictEqual(p.wiki, path.join(design, '.graph', 'wiki'));
+        assert.strictEqual(p.html, path.join(design, '.graph', 'graph.html'));
+        assert.strictEqual(p.snapshot, path.join(design, '.graph', 'snapshot.json'));
+        assert.strictEqual(p.before, path.join(design, '.graph', 'before.json'));
         assert.deepStrictEqual(
             p.legacy.map((x) => path.basename(x)).sort(),
             [
@@ -709,10 +709,13 @@ module.exports = () => {
             assert.strictEqual(page.status, 0, page.stdout + page.stderr);
 
             const design2 = path.join(tempDir, '.magicspec');
-            assert.ok(fs.existsSync(path.join(design2, 'graph', 'wiki', 'index.md')), 'wiki index');
-            assert.ok(fs.existsSync(path.join(design2, 'graph', 'graph.html')), 'page');
             assert.ok(
-                fs.readdirSync(path.join(design2, 'graph', '.cache')).length > 0,
+                fs.existsSync(path.join(design2, '.graph', 'wiki', 'index.md')),
+                'wiki index',
+            );
+            assert.ok(fs.existsSync(path.join(design2, '.graph', 'graph.html')), 'page');
+            assert.ok(
+                fs.readdirSync(path.join(design2, '.graph', '.cache')).length > 0,
                 'the extraction cache is populated',
             );
             for (const name of LEGACY_GRAPH_NAMES) {
@@ -752,18 +755,18 @@ module.exports = () => {
                     `${name} is gone from the old place`,
                 );
             }
-            assert.ok(fs.existsSync(path.join(design, 'graph', 'wiki', 'index.md')));
+            assert.ok(fs.existsSync(path.join(design, '.graph', 'wiki', 'index.md')));
             assert.ok(
-                !fs.existsSync(path.join(design, 'graph', 'wiki', 'old.md')),
+                !fs.existsSync(path.join(design, '.graph', 'wiki', 'old.md')),
                 'the old wiki is not carried over',
             );
             assert.strictEqual(
-                fs.readFileSync(path.join(design, 'graph', 'before.json'), 'utf8'),
+                fs.readFileSync(path.join(design, '.graph', 'before.json'), 'utf8'),
                 '{"which":"legacy-before"}',
                 'the baseline is moved, not lost',
             );
             assert.strictEqual(
-                fs.readFileSync(path.join(design, 'graph', 'snapshot.json'), 'utf8'),
+                fs.readFileSync(path.join(design, '.graph', 'snapshot.json'), 'utf8'),
                 '{"which":"legacy-snapshot"}',
             );
             assert.ok(
@@ -779,7 +782,7 @@ module.exports = () => {
                 !fs.existsSync(path.join(design, 'spec-graph.html')),
                 'the old page is retired by the new one',
             );
-            assert.ok(fs.existsSync(path.join(design, 'graph', 'graph.html')));
+            assert.ok(fs.existsSync(path.join(design, '.graph', 'graph.html')));
         } finally {
             cleanup(tempDir);
         }
@@ -804,7 +807,7 @@ module.exports = () => {
             assert.deepStrictEqual(
                 JSON.parse(
                     fs.readFileSync(
-                        path.join(tempDir, '.magicspec', 'graph', 'query.json'),
+                        path.join(tempDir, '.magicspec', '.graph', 'query.json'),
                         'utf8',
                     ),
                 ),
@@ -828,14 +831,14 @@ module.exports = () => {
         const { tempDir } = makeRootFixture();
         try {
             const design = writeLegacyGraph(tempDir);
-            fs.mkdirSync(path.join(design, 'graph'), {
+            fs.mkdirSync(path.join(design, '.graph'), {
                 recursive: true,
             });
-            fs.writeFileSync(path.join(design, 'graph', 'before.json'), '{"which":"current"}');
+            fs.writeFileSync(path.join(design, '.graph', 'before.json'), '{"which":"current"}');
             const wiki = runScript('executor', tempDir, tempDir, 'export-wiki', []);
             assert.strictEqual(wiki.status, 0, wiki.stdout + wiki.stderr);
             assert.strictEqual(
-                fs.readFileSync(path.join(design, 'graph', 'before.json'), 'utf8'),
+                fs.readFileSync(path.join(design, '.graph', 'before.json'), 'utf8'),
                 '{"which":"current"}',
             );
             assert.ok(!fs.existsSync(path.join(design, 'graph-before.json')));
@@ -864,7 +867,7 @@ module.exports = () => {
             }
 
             // A graph folder that cannot be created: the run fails before it retires anything.
-            fs.writeFileSync(path.join(design, 'graph'), 'a file where the folder should be');
+            fs.writeFileSync(path.join(design, '.graph'), 'a file where the folder should be');
             const failed = runScript('executor', tempDir, tempDir, 'export-wiki', []);
             assert.notStrictEqual(failed.status, 0, 'the export fails');
             for (const name of LEGACY_GRAPH_NAMES) {

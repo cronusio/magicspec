@@ -15,6 +15,7 @@ const {
     resolveProjectRoot,
     engineRoot,
     normalizePath,
+    executorHint,
     STATE_DIR_NAME,
     unregisteredWorkspaceMessage,
 } = require('./utils');
@@ -1045,7 +1046,7 @@ function runCli() {
  */
 function printRunCliUsage() {
     console.error(
-        'Usage: node update-state.js --workspace=<dir> ' +
+        `Usage: ${executorHint()} update-state --workspace=<dir> ` +
             '[--task=<id>] [--status=<s>] [--phase=<n>] ' +
             '[--next-action=<text>] [--decision=<text>] ' +
             '[--constraint-title=<t>] [--constraint-desc=<d>] ' +

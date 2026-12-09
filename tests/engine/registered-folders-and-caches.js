@@ -635,7 +635,7 @@ module.exports = () => {
             },
         );
 
-    const extractionFolder = (dir) => path.join(dir, '.magicspec', 'graph', '.cache');
+    const extractionFolder = (dir) => path.join(dir, '.magicspec', '.graph', '.cache');
     const extractionEntries = (dir) => fs.readdirSync(extractionFolder(dir)).sort();
     // The entry a specification has in the cache, by the cache's own key.
     const extractionEntryOf = (dir, file) =>
@@ -808,25 +808,25 @@ module.exports = () => {
     // introduces a cache adds its row here and in the specification's inventory in the same change.
     const cacheInventory = [
         {
-            cache: 'graph/.cache/',
+            cache: '.graph/.cache/',
             owner: 'graph-cache.js',
             mark: 'inUse',
             rebuildable: true,
         },
         {
-            cache: 'graph/query.json',
+            cache: '.graph/query.json',
             owner: 'build-spec-graph.js',
             mark: 'query.json',
             rebuildable: true,
         },
         {
-            cache: 'graph/graph.html',
+            cache: '.graph/graph.html',
             owner: 'build-spec-graph.js',
             mark: 'DEFAULT_HTML_PATH',
             rebuildable: true,
         },
         {
-            cache: 'graph/wiki/',
+            cache: '.graph/wiki/',
             owner: 'export-wiki.js',
             mark: 'pruneWiki',
             rebuildable: true,
@@ -954,7 +954,7 @@ module.exports = () => {
                         env: routingEnv(),
                     },
                 );
-            const wiki = path.join(dir, '.magicspec', 'graph', 'wiki');
+            const wiki = path.join(dir, '.magicspec', '.graph', 'wiki');
             assert.strictEqual(exportWiki().status, 0);
             const first = fs.readdirSync(wiki).sort();
             assert.ok(first.includes('index.md'));
@@ -986,7 +986,7 @@ module.exports = () => {
     test('the query snapshot and the interactive page are single files that the next build replaces', () => {
         const { dir, specs } = writeCacheFixture();
         try {
-            const graphFolder = path.join(dir, '.magicspec', 'graph');
+            const graphFolder = path.join(dir, '.magicspec', '.graph');
             const nodeIds = () =>
                 JSON.parse(fs.readFileSync(path.join(graphFolder, 'query.json'), 'utf8')).nodes.map(
                     (node) => node.id,
@@ -1205,7 +1205,7 @@ module.exports = () => {
             path.join(design, '.cache', 'feedback-note.md'),
             'a note the person wrote\n',
         );
-        fs.writeFileSync(path.join(design, 'graph', 'snapshot.json'), '{"baseline":true}');
+        fs.writeFileSync(path.join(design, '.graph', 'snapshot.json'), '{"baseline":true}');
         const backup = path.join(dir, 'magicspec-migration-backup-2026-01-02');
         fs.mkdirSync(backup);
         fs.writeFileSync(path.join(backup, 'old.txt'), 'the safety copy');
@@ -1221,7 +1221,7 @@ module.exports = () => {
     const keptFiles = (design, backup) => [
         path.join(design, '.cache', 'diagnostics.jsonl'),
         path.join(design, '.cache', 'feedback-note.md'),
-        path.join(design, 'graph', 'snapshot.json'),
+        path.join(design, '.graph', 'snapshot.json'),
         path.join(design, 'workspace.json'),
         path.join(backup, 'old.txt'),
     ];
@@ -1238,19 +1238,19 @@ module.exports = () => {
             assert.match(listed.stdout, /^Would remove \(dry run\):$/m);
             for (const [shown, kind] of [
                 [
-                    '.magicspec/graph/.cache/',
+                    '.magicspec/.graph/.cache/',
                     /3 files/,
                 ],
                 [
-                    '.magicspec/graph/query.json',
+                    '.magicspec/.graph/query.json',
                     /1 file,/,
                 ],
                 [
-                    '.magicspec/graph/graph.html',
+                    '.magicspec/.graph/graph.html',
                     /1 file,/,
                 ],
                 [
-                    '.magicspec/graph/wiki/',
+                    '.magicspec/.graph/wiki/',
                     /files/,
                 ],
                 [
@@ -1308,19 +1308,19 @@ module.exports = () => {
             assert.match(removed.stdout, /^Removed:$/m);
             for (const gone of [
                 [
-                    'graph',
+                    '.graph',
                     '.cache',
                 ],
                 [
-                    'graph',
+                    '.graph',
                     'query.json',
                 ],
                 [
-                    'graph',
+                    '.graph',
                     'graph.html',
                 ],
                 [
-                    'graph',
+                    '.graph',
                     'wiki',
                 ],
                 [
@@ -1364,7 +1364,7 @@ module.exports = () => {
                 ]).status,
                 0,
             );
-            assert.ok(fs.existsSync(path.join(design, 'graph', 'query.json')));
+            assert.ok(fs.existsSync(path.join(design, '.graph', 'query.json')));
         } finally {
             cleanup(dir);
         }
@@ -1375,7 +1375,7 @@ module.exports = () => {
         const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-outside-'));
         try {
             fs.writeFileSync(path.join(outside, 'precious.md'), 'not a cache');
-            const wiki = path.join(design, 'graph', 'wiki');
+            const wiki = path.join(design, '.graph', 'wiki');
             fs.rmSync(wiki, {
                 recursive: true,
                 force: true,
@@ -1390,7 +1390,7 @@ module.exports = () => {
             );
         } finally {
             try {
-                fs.rmSync(path.join(design, 'graph', 'wiki'), {
+                fs.rmSync(path.join(design, '.graph', 'wiki'), {
                     recursive: false,
                     force: true,
                 });
@@ -1492,7 +1492,6 @@ module.exports = () => {
                 );
             const stateFile = path.join(dir, '.magicspec', '.cache', 'docs-state.json');
             const legacyDir = path.join(dir, '.cache');
-            const legacyFile = path.join(legacyDir, '.docs-state.json');
 
             run();
             assert.ok(fs.existsSync(stateFile), 'the state is written under the state folder');
@@ -1505,32 +1504,6 @@ module.exports = () => {
             fs.writeFileSync(doc, aged);
             run();
             assert.strictEqual(fs.readFileSync(doc, 'utf8'), aged);
-
-            // The earlier location: its state is read (the note stays as it was), the new file is written
-            // and the old one removed — and the old folder with it only when nothing else is in it.
-            fs.mkdirSync(legacyDir);
-            fs.renameSync(stateFile, legacyFile);
-            fs.writeFileSync(path.join(legacyDir, 'other.txt'), 'someone else');
-            run();
-            assert.strictEqual(fs.readFileSync(doc, 'utf8'), aged, 'the earlier state was honored');
-            assert.ok(fs.existsSync(stateFile));
-            assert.ok(!fs.existsSync(legacyFile));
-            assert.ok(
-                fs.existsSync(path.join(legacyDir, 'other.txt')),
-                'a folder holding other files stays',
-            );
-            fs.rmSync(path.join(legacyDir, 'other.txt'));
-            fs.renameSync(stateFile, legacyFile);
-            run();
-            assert.ok(!fs.existsSync(legacyDir), 'an empty earlier folder goes with its file');
-
-            // A preview retires nothing.
-            fs.mkdirSync(legacyDir);
-            fs.renameSync(stateFile, legacyFile);
-            run({
-                MAGIC_DRY_RUN: '1',
-            });
-            assert.ok(fs.existsSync(legacyFile), 'a dry run leaves the earlier state where it is');
         } finally {
             cleanup(dir);
         }

@@ -35,7 +35,7 @@ const EXECUTOR_OPTIONS = Object.freeze([
     ],
 ]);
 
-/** @type {Record<string, {summary: string, options?: Record<string, {kind: string, help: string}>, positional?: string[], ownHelp?: boolean, provisions?: boolean, usesSqlite?: boolean}>} */
+/** @type {Record<string, {summary: string, options?: Record<string, {kind: string, help: string, required?: boolean}>, positional?: string[], overflowHint?: string, provisions?: boolean, usesSqlite?: boolean}>} */
 const COMMANDS = {
     'analyze-coverage': {
         summary: 'Classify project files by how well the specifications cover them.',
@@ -187,9 +187,11 @@ const COMMANDS = {
     },
     'create-workspace': {
         summary: 'Create a workspace folder and register it in workspace.json.',
+        overflowHint: 'The name is given as --name=<name>.',
         options: {
             '--name': {
                 kind: 'eq',
+                required: true,
                 help: 'Workspace name (required), as --name=<name>',
             },
             '--description': {
@@ -246,7 +248,7 @@ const COMMANDS = {
         },
     },
     'export-wiki': {
-        summary: 'Export the graph as a Markdown wiki under graph/wiki/.',
+        summary: 'Export the graph as a Markdown wiki under .graph/wiki/.',
         options: {
             '--from-file': {
                 kind: 'space',
@@ -491,9 +493,13 @@ const COMMANDS = {
             },
         },
     },
+    'record-engine-snapshot': {
+        summary:
+            'Set the engineVersion key of workspace.json to the engine .version, the snapshot the upgrade detection compares against.',
+        options: {},
+    },
     'release-changelog': {
         summary: 'Rotate CHANGELOG.md [Unreleased] into a dated release section.',
-        ownHelp: true,
         options: {
             '--version': {
                 kind: 'value',
@@ -557,7 +563,7 @@ const COMMANDS = {
     },
     sync: {
         summary:
-            'Bring derived state up to date: registries, projections, graph, live-memory progress, version anchors, registered documentation blocks. Reports every disagreement with its command; deletes nothing.',
+            'Bring derived state up to date: the folder layout, registries, projections, graph, live-memory progress, version anchors, registered documentation blocks. Reports every disagreement with its command; deletes nothing.',
         positional: [
             '[area|workspace]',
         ],
@@ -669,7 +675,7 @@ function validateArgv(name, argv) {
 /**
  * The same check for any entry of the same shape (the maintenance scripts keep a table of their own).
  *
- * @param {{options?: Record<string, {kind: string, help: string}>, positional?: string[], ownHelp?: boolean}} entry - A command entry.
+ * @param {{options?: Record<string, {kind: string, help: string, required?: boolean}>, positional?: string[], overflowHint?: string}} entry - A command entry.
  * @param {string[]} argv - The arguments after the command.
  * @returns {string[]} Messages for what is wrong; empty when the arguments are acceptable.
  */
@@ -677,24 +683,24 @@ function validateEntry(entry, argv) {
     const options = entry.options || {};
     const positionalMax = (entry.positional || []).length;
     const errors = [];
-    const positionals = countEntryPositionals(entry, argv, options, errors);
+    const positionals = countEntryPositionals(argv, options, errors);
     reportPositionalOverflow(entry, positionals, positionalMax, errors);
+    if (errors.length === 0) reportMissingRequired(options, argv, errors);
     return errors;
 }
 
 /**
  * Scans arguments and records option errors while counting positional values.
  *
- * @param {Object} entry
  * @param {string[]} argv
  * @param {Object} options
  * @param {string[]} errors
  * @returns {number}
  */
-function countEntryPositionals(entry, argv, options, errors) {
+function countEntryPositionals(argv, options, errors) {
     let positionals = 0;
     for (let index = 0; index < argv.length; index++) {
-        const result = validateArgumentToken(entry, argv, options, errors, index);
+        const result = validateArgumentToken(argv, options, errors, index);
         positionals += result.positionals;
         if (result.stop) break;
         if (result.consumedNext) index++;
@@ -705,14 +711,13 @@ function countEntryPositionals(entry, argv, options, errors) {
 /**
  * Validates one argument token and reports its effect on the scan.
  *
- * @param {Object} entry
  * @param {string[]} argv
  * @param {Object} options
  * @param {string[]} errors
  * @param {number} index
  * @returns {{positionals: number, consumedNext?: boolean, stop?: boolean}}
  */
-function validateArgumentToken(entry, argv, options, errors, index) {
+function validateArgumentToken(argv, options, errors, index) {
     const token = argv[index];
     if (token === '--')
         return {
@@ -722,11 +727,6 @@ function validateArgumentToken(entry, argv, options, errors, index) {
     if (isPositional(token))
         return {
             positionals: 1,
-        };
-    // A command that prints its own help is passed the request, not refused for it.
-    if (entry.ownHelp && (token === '--help' || token === '-h'))
-        return {
-            positionals: 0,
         };
 
     const { key, hasEq } = optionToken(token);
@@ -746,6 +746,22 @@ function validateArgumentToken(entry, argv, options, errors, index) {
 }
 
 /**
+ * Records the options marked required that the arguments do not hold. A request for help is
+ * answered before this check, so it never reaches it.
+ *
+ * @param {Object} options - The entry's options.
+ * @param {string[]} argv - The arguments after the command.
+ * @param {string[]} errors
+ * @returns {void}
+ */
+function reportMissingRequired(options, argv, errors) {
+    const given = new Set(argv.map((token) => optionToken(token).key));
+    for (const [flag, spec] of Object.entries(options)) {
+        if (spec.required && !given.has(flag)) errors.push(`Missing required option '${flag}'.`);
+    }
+}
+
+/**
  * Records the positional argument count error, if any.
  *
  * @param {Object} entry
@@ -758,7 +774,7 @@ function reportPositionalOverflow(entry, positionals, positionalMax, errors) {
     if (positionals <= positionalMax) return;
     const error =
         positionalMax === 0
-            ? `Unexpected argument${positionals > 1 ? 's' : ''}: this command takes none.`
+            ? `Unexpected argument${positionals > 1 ? 's' : ''}: this command takes none.${entry.overflowHint ? ` ${entry.overflowHint}` : ''}`
             : `Too many arguments: expected ${positionalMax} (${entry.positional.join(' ')}).`;
     errors.push(error);
 }
@@ -918,6 +934,22 @@ function usageLine(name) {
 }
 
 /**
+ * How an option is written in the usage and the help: one form for every option that takes its
+ * value either way (`--flag=<value>`), and the other forms only for the options that accept
+ * nothing else.
+ *
+ * @param {string} flag - The option.
+ * @param {{kind: string}} spec - Its metadata.
+ * @returns {string} The option with its value placeholder.
+ */
+function optionForm(flag, spec) {
+    if (spec.kind === 'bool') return flag;
+    if (spec.kind === 'optSpace') return `${flag} [value]`;
+    if (spec.kind === 'space') return `${flag} <value>`;
+    return `${flag}=<value>`;
+}
+
+/**
  * @param {string} name - The command's name.
  * @param {{options?: Record<string, {kind: string, help: string}>, positional?: string[]}} entry - Its entry.
  * @returns {string} The one-line usage.
@@ -927,15 +959,8 @@ function usageFor(name, entry) {
         name,
     ];
     for (const [flag, spec] of Object.entries(entry.options || {})) {
-        const shown =
-            spec.kind === 'bool'
-                ? flag
-                : spec.kind === 'eq'
-                  ? `${flag}=<value>`
-                  : spec.kind === 'optSpace'
-                    ? `${flag} [value]`
-                    : `${flag} <value>`;
-        parts.push(`[${shown}]`);
+        const shown = optionForm(flag, spec);
+        parts.push(spec.required ? shown : `[${shown}]`);
     }
     for (const p of entry.positional || []) parts.push(p);
     return parts.join(' ');
@@ -965,14 +990,8 @@ function helpFor(name, entry, prefix, viaExecutor = false, usageTail = null) {
         '',
         `Usage: ${prefix} ${usage}`.trimEnd(),
     ];
-    const shown = (flag, spec) => {
-        if (spec.kind === 'bool') return flag;
-        if (spec.kind === 'eq') return `${flag}=<value>`;
-        if (spec.kind === 'optSpace') return `${flag} [value]`;
-        return `${flag} <value>`;
-    };
     const rows = Object.entries(entry.options || {}).map(([flag, spec]) => [
-        shown(flag, spec),
+        optionForm(flag, spec),
         spec.help,
     ]);
     rows.push([
@@ -1025,11 +1044,10 @@ function guardArgv(name, scriptModule) {
     const argv = process.argv.slice(2);
     const entry = COMMANDS[name];
     if (!entry) return;
-    if (!entry.ownHelp && (argv.includes('--help') || argv.includes('-h'))) {
+    if (argv.includes('--help') || argv.includes('-h')) {
         console.log(helpText(name, 'node <engine>/scripts/executor.js'));
         process.exit(0);
     }
-    if (argv.includes('--help') || argv.includes('-h')) return;
     // `--workspace` and `--root` belong to the executor; a script started by hand may still be given them.
     const own = [];
     for (let i = 0; i < argv.length; i++) {

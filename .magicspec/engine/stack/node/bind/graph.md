@@ -17,12 +17,13 @@ The subcommands `build-spec-graph.js`, `export-wiki.js`, `detect-communities.js`
 
 ### graph.b2 — The wiki
 
-`export-wiki.js` writes `.magicspec/graph/wiki/index.md`, one page per workspace and one per specification (on a document set one per document, `lib/doc-set-wiki.js`), with the link helpers of `lib/wiki-text.js` (`slugify`, `joinMarkdown`), then refreshes the memory index; a failure is a finding and leaves the earlier wiki.
+`export-wiki.js` writes `.magicspec/.graph/wiki/index.md`, one page per workspace and one per specification (on a document set one per document, `lib/doc-set-wiki.js`), with the link helpers of `lib/wiki-text.js` (`slugify`, `joinMarkdown`), then refreshes the memory index; a failure is a finding and leaves the earlier wiki.
 
 - Defines: slugify, joinMarkdown
 - Visibility: internal
 - Realizes: graph.3
 - Accept: `biome check` of the three files reports nothing
+- Rev: 2 — C16
 
 ### graph.b3 — Clusters, snapshots and queries
 
@@ -35,9 +36,10 @@ The subcommands `build-spec-graph.js`, `export-wiki.js`, `detect-communities.js`
 
 ### graph.b4 — Rebuildable caches
 
-`clean-cache.js` deletes the entries `rebuildableCaches` lists — the extraction cache, `query.json`, `graph.html`, the wiki, `finalize-state.json`, the memory index and the packs — never `diagnostics.jsonl`, `feedback.json`, a saved snapshot or a migration backup (`findBackups` names those), following no link.
+`clean-cache.js` deletes the entries `rebuildableCaches` lists — the extraction cache, `.graph/query.json`, `.graph/graph.html`, the wiki under `.graph/`, `finalize-state.json`, the memory index and the packs — never `diagnostics.jsonl`, `feedback.json`, a saved snapshot or a migration backup (`findBackups` names those), following no link.
 
 - Defines: rebuildableCaches, findBackups
 - Visibility: interface
 - Realizes: graph.6
 - Accept: `biome check skills/magicspec/scripts/clean-cache.js` reports nothing
+- Rev: 2 — C16

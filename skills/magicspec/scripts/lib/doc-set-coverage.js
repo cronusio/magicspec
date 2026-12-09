@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadDocSet, computePack, revisionOf } = require('../check-docs');
 const { engineRel, normalizePath, STATE_DIR_NAME } = require('../utils');
+const { TEST_FILE } = require('./created-files');
 const { HOSTS } = require('./hosts');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -130,7 +131,13 @@ function compareMap(dir, root, files) {
             .filter((r) => !fs.existsSync(path.join(root, r.path)))
             .sort((a, b) => byPath(a.path, b.path)),
         unmapped: files
-            .filter((f) => !outside.some((folder) => f.startsWith(folder)) && !holds(f))
+            .filter(
+                (f) =>
+                    !outside.some((folder) => f.startsWith(folder)) &&
+                    !TEST_FILE.test(f) &&
+                    f !== 'CHANGELOG.md' &&
+                    !holds(f),
+            )
             .sort(byPath),
     };
 }

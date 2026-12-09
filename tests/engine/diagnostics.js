@@ -139,6 +139,58 @@ module.exports = () => {
         }
     });
 
+    test('diagnostics.record() drops a finding whose code is not capital letters, digits and underscores beginning with a letter, with one warning, and keeps a message to 500 characters (diagnostics.1)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const diagnostics = requireFromFixture(tempDir, 'lib', 'diagnostics.js');
+            const warnings = [];
+            const warn = console.warn;
+            console.warn = (...args) => warnings.push(args.join(' '));
+            try {
+                for (const code of [
+                    'lower-case',
+                    '1_STARTS_WITH_DIGIT',
+                    'HAS SPACE',
+                    '_LEADING',
+                ]) {
+                    assert.strictEqual(
+                        diagnostics.record({
+                            severity: 'warning',
+                            source: 'test',
+                            code,
+                            message: 'm',
+                        }),
+                        false,
+                        code,
+                    );
+                }
+            } finally {
+                console.warn = warn;
+            }
+            assert.strictEqual(warnings.length, 4, 'one warning for each dropped finding');
+            assert.ok(
+                warnings.every((w) => /malformed finding: code /.test(w)),
+                warnings.join('\n'),
+            );
+            assert.deepStrictEqual(diagnostics.read(), [], 'nothing reached the sink');
+
+            assert.strictEqual(
+                diagnostics.record({
+                    severity: 'warning',
+                    source: 'test',
+                    code: 'WITH_DIGIT_2',
+                    message: 'x'.repeat(20000),
+                }),
+                true,
+            );
+            const [stored] = diagnostics.drain();
+            assert.strictEqual(stored.message.length, 500);
+            assert.ok(stored.message.endsWith('…'), 'cut with an ellipsis');
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
     test('diagnostics.read() drains every parseable line even when one is truncated (DG-9 corollary)', () => {
         const tempDir = createTempWorkspace();
         try {

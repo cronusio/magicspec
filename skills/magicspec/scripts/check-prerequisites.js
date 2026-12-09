@@ -15,12 +15,15 @@ const {
     engineRoot,
     engineRel,
     executorHint,
+    registeredWorkspaceNames,
+    workspaceNameProblem,
     STATE_DIR_NAME,
 } = require('./utils');
 const { execSync, execFileSync } = require('child_process');
 const { stripQuoted } = require('./lib/scan-hygiene');
 const diagnostics = require('./lib/diagnostics');
 const { isDocSetWorkspace } = require('./lib/doc-set-state');
+const { earlierFolders } = require('./lib/state-layout');
 
 // Every path below is relative to the project root: run from there whatever directory the caller is in.
 process.chdir(resolveProjectRoot());
@@ -807,6 +810,9 @@ function checkConfigDrift() {
     }
 
     for (const rPath of rulesToCheck) {
+        // On a document set a global constitution that is gone was moved to the archive by the move
+        // to the set: that is not an edit made outside the workflows.
+        if (inSet && !fs.existsSync(rPath)) continue;
         const posixPath = normalizePath(rPath);
         try {
             const diff = execFileSync(
@@ -842,6 +848,45 @@ function checkConfigDrift() {
 checkConfigDrift();
 
 // ═══════════════════════════════════════════════════════════════════════════
+// STATE FOLDER LAYOUT (Names the Engine Keeps Apart)
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Reports a registered workspace whose name a file system reserves for a device (what is written
+ * under it is lost, and `git add` of the state folder fails), and a folder that the state folder
+ * still holds under the name an earlier engine gave it.
+ */
+function checkStateLayout() {
+    let registered = [];
+    try {
+        registered = registeredWorkspaceNames(
+            JSON.parse(fs.readFileSync(path.join(STATE_DIR_NAME, 'workspace.json'), 'utf8')),
+        );
+    } catch {
+        return; // a registry that cannot be read is reported by the runner
+    }
+    for (const name of registered) {
+        if (workspaceNameProblem(name) === null) continue;
+        warn(
+            'WORKSPACE_NAME_RESERVED',
+            `Workspace '${name}' is registered under a name that a file system reserves for a device, so what is written under it is lost.`,
+            `Rename the folder ${STATE_DIR_NAME}/${name}/ and its entry in ${STATE_DIR_NAME}/workspace.json to another name`,
+        );
+    }
+    for (const { from, to, both } of earlierFolders(STATE_DIR_NAME, registered)) {
+        warn(
+            'LAYOUT_EARLIER',
+            both
+                ? `'${STATE_DIR_NAME}/${from}/' is held beside '${STATE_DIR_NAME}/${to}/', the name the engine gives that folder now.`
+                : `'${STATE_DIR_NAME}/${from}/' is held under the name an earlier engine gave it; the engine now uses '${STATE_DIR_NAME}/${to}/'.`,
+            `${executorHint()} sync layout`,
+        );
+    }
+}
+
+checkStateLayout();
+
+// ═══════════════════════════════════════════════════════════════════════════
 // 4.0 DOCUMENT SET (the checker in place of the registry)
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -860,9 +905,40 @@ const REGISTRY_FINDINGS = new Set([
     'REGISTRY_MISMATCH',
     'NAMING_VIOLATION',
 ]);
+/**
+ * The artifacts a document set is made of, in place of the registry, plan and ledger of the earlier
+ * layout: the product, the rules, the plan, the live state and the component files.
+ *
+ * @param {string} dir - The workspace folder.
+ * @returns {Record<string, unknown>} The same shape as the earlier layout's artifacts block.
+ */
+function setArtifactsOf(dir) {
+    const entry = (rel) => ({
+        exists: fs.existsSync(path.join(dir, rel)),
+        path: normalizePath(path.join(dir, rel)),
+    });
+    let components = 0;
+    try {
+        components = fs.readdirSync(path.join(dir, 'spec')).filter((n) => n.endsWith('.md')).length;
+    } catch {
+        // no spec/ folder yet: no component files
+    }
+    return {
+        'product.md': entry('product.md'),
+        'rules.md': entry('rules.md'),
+        'plan.md': entry('plan.md'),
+        'memory/state.md': entry('memory/state.md'),
+        specs: {
+            count: components,
+        },
+    };
+}
+
 let docSet = null;
+let setArtifacts = null;
 try {
     const { locateSet, loadDocSet, checkDocSet } = require('./check-docs');
+    const { ownerOf } = require('./lib/doc-set-sync');
     const where = locateSet();
     if (where.isSet && where.dir) {
         const result = checkDocSet(loadDocSet(where.dir));
@@ -879,8 +955,9 @@ try {
         for (let i = warnings.length - 1; i >= 0; i--) {
             if (REGISTRY_FINDINGS.has(warnings[i].type)) warnings.splice(i, 1);
         }
+        setArtifacts = setArtifactsOf(where.dir);
         for (const finding of result.findings)
-            warn('DOC_SET', finding, `/magicspec spec ${where.name}`);
+            warn('DOC_SET', finding, `/magicspec ${ownerOf(finding)} ${where.name}`);
     }
 } catch {
     // A set the checker cannot read is reported by check-docs itself; the pre-flight goes on.
@@ -907,7 +984,7 @@ if (jsonOutput) {
         ok,
         checked_at: date,
         design_dir: designDir,
-        artifacts: {
+        artifacts: setArtifacts ?? {
             'INDEX.md': {
                 exists: indexExists,
                 path: normalizePath(indexPath),
@@ -946,7 +1023,9 @@ if (jsonOutput) {
         // A pre-flight that finds nothing wrong still says so: silence is also what a script
         // that failed to run looks like.
         console.log(
-            `Pre-flight: ok — ${specCount} specification(s), ${stableCount} Stable` +
+            (setArtifacts
+                ? `Pre-flight: ok — ${setArtifacts.specs.count} component file(s)`
+                : `Pre-flight: ok — ${specCount} specification(s), ${stableCount} Stable`) +
                 (warnings.length > 0 ? `; ${warnings.length} advisory finding(s):` : '.'),
         );
         for (const w of warnings) {

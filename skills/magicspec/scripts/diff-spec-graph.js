@@ -20,15 +20,15 @@ const path = require('path');
 //
 // Typical workflow:
 //   # Save snapshot before a sprint
-//   node skills/magicspec/scripts/executor.js build-spec-graph --json > .magicspec/graph/before.json
+//   node skills/magicspec/scripts/executor.js build-spec-graph --json > .magicspec/.graph/before.json
 //
 //   # ... implement tasks ...
 //
 //   # Save snapshot after the sprint
-//   node skills/magicspec/scripts/executor.js build-spec-graph --json > .magicspec/graph/snapshot.json
+//   node skills/magicspec/scripts/executor.js build-spec-graph --json > .magicspec/.graph/snapshot.json
 //
 //   # Compare
-//   node skills/magicspec/scripts/executor.js diff-spec-graph .magicspec/graph/before.json .magicspec/graph/snapshot.json
+//   node skills/magicspec/scripts/executor.js diff-spec-graph .magicspec/.graph/before.json .magicspec/.graph/snapshot.json
 
 // ═══════════════════════════════════════════════════════════════════════════
 // INPUT PARSING

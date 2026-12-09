@@ -312,7 +312,7 @@ module.exports = () => {
                 /^\[Sync\] 3 written · \d+ in sync · 0 disagreements · 0 stale$/,
             );
             assert.ok(
-                lines.some((l) => /^ {2}written {5}graph: \.magicspec\/graph\/wiki\//.test(l)),
+                lines.some((l) => /^ {2}written {5}graph: \.magicspec\/\.graph\/wiki\//.test(l)),
                 first.stdout,
             );
             assert.ok(
@@ -385,7 +385,7 @@ module.exports = () => {
                 lines.some(
                     (l) =>
                         l.startsWith('  would write ') &&
-                        l.includes('graph: .magicspec/graph/wiki/'),
+                        l.includes('graph: .magicspec/.graph/wiki/'),
                 ),
                 result.stdout,
             );
@@ -546,7 +546,7 @@ module.exports = () => {
             assert.strictEqual(unknown.status, 1);
             assert.match(
                 unknown.stderr,
-                /^Unknown area or workspace 'nothing'\. Areas: registry, state/,
+                /^Unknown area or workspace 'nothing'\. Areas: layout, registry, state/,
             );
         } finally {
             cleanup(dir);
@@ -751,7 +751,7 @@ module.exports = () => {
             ]);
             assert.strictEqual(preview.status, 0, preview.stderr);
             assert.ok(
-                /would write graph: \.magicspec\/graph\/wiki\/ — \d+ pages? \(.*\), then the artifact index/.test(
+                /would write graph: \.magicspec\/\.graph\/wiki\/ — \d+ pages? \(.*\), then the artifact index/.test(
                     preview.stdout,
                 ),
                 preview.stdout,
@@ -761,7 +761,7 @@ module.exports = () => {
                 'a dry run writes neither pages nor the index',
             );
             assert.ok(
-                !fs.existsSync(path.join(dir, '.magicspec/graph')),
+                !fs.existsSync(path.join(dir, '.magicspec/.graph')),
                 'no graph folder was created',
             );
 
@@ -769,10 +769,10 @@ module.exports = () => {
                 'graph',
             ]);
             assert.ok(
-                /written +graph: \.magicspec\/graph\/wiki\//.test(first.stdout),
+                /written +graph: \.magicspec\/\.graph\/wiki\//.test(first.stdout),
                 first.stdout,
             );
-            assert.ok(fs.existsSync(path.join(dir, '.magicspec/graph/wiki/index.md')));
+            assert.ok(fs.existsSync(path.join(dir, '.magicspec/.graph/wiki/index.md')));
             assert.ok(
                 fs.existsSync(path.join(dir, '.magicspec/.cache')),
                 'the index was refreshed after a page was written',
@@ -797,22 +797,139 @@ module.exports = () => {
             assert.ok(sameTree(before, treeHashes(dir)), 'an unchanged graph writes no page');
             assert.deepStrictEqual(indexFiles(), indexBefore, 'and does not touch the index');
 
-            simPutter(dir)('.magicspec/graph/wiki/spec__ws__gone.md', '# Gone\n');
+            simPutter(dir)('.magicspec/.graph/wiki/spec__ws__gone.md', '# Gone\n');
             const stale = syncRun(dir, [
                 'graph',
             ]);
             assert.ok(
-                /stale {7}\.magicspec\/graph\/wiki\/spec__ws__gone\.md — no source → node .*executor\.js export-wiki/.test(
+                /stale {7}\.magicspec\/\.graph\/wiki\/spec__ws__gone\.md — no source → node .*executor\.js export-wiki/.test(
                     stale.stdout,
                 ),
                 stale.stdout,
             );
             assert.ok(
-                fs.existsSync(path.join(dir, '.magicspec/graph/wiki/spec__ws__gone.md')),
+                fs.existsSync(path.join(dir, '.magicspec/.graph/wiki/spec__ws__gone.md')),
                 'the page is kept (SY-5)',
             );
         } finally {
             cleanup(dir);
+        }
+    });
+
+    test('sync layout: a folder held under the name an earlier engine gave it moves with its files, a second run and a preview write nothing, a registered workspace of that name keeps its folder, and both forms present is one disagreement (sync.1, kernel.3)', () => {
+        const fixture = (workspaces) => {
+            const dir = makeSimConsumer();
+            const put = simPutter(dir);
+            put(
+                '.magicspec/workspace.json',
+                JSON.stringify({
+                    workspaces,
+                }),
+            );
+            return {
+                dir,
+                put,
+            };
+        };
+        const withBoth = fixture({
+            ws: {
+                format: '4',
+            },
+        });
+        try {
+            const { dir, put } = withBoth;
+            put('.magicspec/graph/before.json', '{"nodes":1}');
+            put('.magicspec/graph/wiki/index.md', '# Index\n');
+            put('.magicspec/archives/3x/INDEX.md', '# Registry\n');
+            const bytes = (rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
+            const before = treeHashes(dir);
+            const preview = syncRun(dir, [
+                'layout',
+                '--dry-run',
+            ]);
+            assert.strictEqual(preview.status, 0, preview.stderr);
+            assert.match(
+                preview.stdout,
+                /would write layout: \.magicspec\/graph\/ — moved to `\.graph\/`/,
+            );
+            assert.match(
+                preview.stdout,
+                /would write layout: \.magicspec\/archives\/ — moved to `\.archives\/`/,
+            );
+            assert.ok(sameTree(before, treeHashes(dir)), 'a preview writes nothing');
+            const run = syncRun(dir, [
+                'layout',
+            ]);
+            assert.strictEqual(run.status, 0, run.stderr);
+            assert.match(run.stdout, /^\[Sync\] 2 written/);
+            assert.strictEqual(bytes('.magicspec/.graph/before.json'), '{"nodes":1}');
+            assert.strictEqual(bytes('.magicspec/.graph/wiki/index.md'), '# Index\n');
+            assert.strictEqual(bytes('.magicspec/.archives/3x/INDEX.md'), '# Registry\n');
+            assert.ok(
+                !fs.existsSync(path.join(dir, '.magicspec/graph')),
+                'the earlier name is gone',
+            );
+            assert.ok(
+                !fs.existsSync(path.join(dir, '.magicspec/archives')),
+                'and so is the archive',
+            );
+            const settled = treeHashes(dir);
+            const again = syncRun(dir, [
+                'layout',
+            ]);
+            assert.strictEqual(
+                again.stdout.trim(),
+                '[Sync] in sync — nothing to write, nothing to report.',
+            );
+            assert.ok(sameTree(settled, treeHashes(dir)), 'a second run writes nothing');
+        } finally {
+            cleanup(withBoth.dir);
+        }
+
+        const registered = fixture({
+            graph: {
+                format: '4',
+            },
+        });
+        try {
+            registered.put('.magicspec/graph/product.md', '# A workspace named graph\n');
+            const run = syncRun(registered.dir, [
+                'layout',
+            ]);
+            assert.strictEqual(run.status, 0, run.stderr);
+            assert.strictEqual(
+                run.stdout.trim(),
+                '[Sync] in sync — nothing to write, nothing to report.',
+            );
+            assert.ok(
+                fs.existsSync(path.join(registered.dir, '.magicspec/graph/product.md')),
+                'a registered workspace keeps its folder',
+            );
+            assert.ok(!fs.existsSync(path.join(registered.dir, '.magicspec/.graph')));
+        } finally {
+            cleanup(registered.dir);
+        }
+
+        const both = fixture({
+            ws: {
+                format: '4',
+            },
+        });
+        try {
+            both.put('.magicspec/graph/old.json', '1');
+            both.put('.magicspec/.graph/new.json', '2');
+            const before = treeHashes(both.dir);
+            const run = syncRun(both.dir, [
+                'layout',
+            ]);
+            assert.strictEqual(run.status, 0, run.stderr);
+            assert.match(
+                run.stdout,
+                /disagree +\.magicspec\/graph\/ — the folder is held under both/,
+            );
+            assert.ok(sameTree(before, treeHashes(both.dir)), 'neither folder is touched');
+        } finally {
+            cleanup(both.dir);
         }
     });
 
@@ -1126,7 +1243,10 @@ module.exports = () => {
                 tempDir,
             );
             assert.strictEqual(cache.loadCached(spec, designAbs, tempDir), null);
-            assert.ok(!fs.existsSync(path.join(designAbs, 'graph')), 'no graph folder was created');
+            assert.ok(
+                !fs.existsSync(path.join(designAbs, '.graph')),
+                'no graph folder was created',
+            );
 
             delete process.env.MAGIC_DRY_RUN;
             cache.saveCached(
@@ -1139,7 +1259,7 @@ module.exports = () => {
                 designAbs,
                 tempDir,
             );
-            const folder = path.join(designAbs, 'graph', '.cache');
+            const folder = path.join(designAbs, '.graph', '.cache');
             const stale = path.join(folder, `${'0'.repeat(64)}.json`);
             fs.writeFileSync(stale, '{}');
             process.env.MAGIC_DRY_RUN = '1';

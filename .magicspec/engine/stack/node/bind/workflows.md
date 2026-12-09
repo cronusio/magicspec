@@ -8,22 +8,23 @@ One Markdown body per command under `skills/magicspec/workflows/` and the shared
 
 ### workflows.b1 — The pipeline bodies
 
-`spec.md`, `plan.md`, `task.md` and `run.md` under `skills/magicspec/workflows/`, each opening with a YAML header holding its `description`, then its section list, its invariants, its steps — the subcommands it runs written as `node scripts/executor.js {name}` — its section `On a 4.0 Workspace`, its finalization step and its checklist; each ends naming the next command with its demand.
+`spec.md`, `plan.md`, `task.md` and `run.md` under `skills/magicspec/workflows/`, each opening with a YAML header holding its `description`, then its section list, its invariants, its steps — the subcommands it runs written as `node scripts/executor.js {name}` — its section `On a 4.0 Workspace`, its finalization step and its checklist; each ends naming the next command with its demand. `spec.md` writes the stack layer always and decides it by the forecast, `run.md` goes on with the written tasks when only the plan's findings remain, `status.md` computes the step from the state and renders a note of the owner's words verbatim, and `help.md` runs the default of an optional argument from the picker.
 
 - Defines: —
 - Visibility: interface
 - Realizes: workflows.1, workflows.3, workflows.4, workflows.5, workflows.10, workflows.11
-- Accept: every `executor.js {name}` the bodies name is a subcommand of the command table
+- Accept: every `executor.js {name}` the bodies name is a subcommand of the command table; the shipped-text cases that pin those sentences pass
+- Rev: 2 — C20
 
 ### workflows.b2 — The other bodies
 
-`fix.md`, `simulate.md`, `goal.md`, `resume.md`, `review.md`, `measure.md`, `ship.md`, `docs.md`, `guard.md`, `analyze.md` (its graph mode included), `rule.md`, `status.md`, `migrate.md`, `sync.md` and `help.md` under `skills/magicspec/workflows/`, in the same shape; the graph body is a section of `analyze.md`.
+`fix.md`, `simulate.md`, `goal.md`, `resume.md`, `review.md`, `measure.md`, `ship.md`, `docs.md`, `guard.md`, `analyze.md` (its graph mode included), `rule.md`, `status.md`, `migrate.md`, `sync.md` and `help.md` under `skills/magicspec/workflows/`, in the same shape; the graph body is a section of `analyze.md`. `goal.md` asks once what to build on a project with nothing written, and `help.md` recommends `goal` for the pipeline stage the project waits for.
 
 - Defines: —
 - Visibility: interface
 - Realizes: workflows.6, workflows.7, workflows.8, workflows.9, workflows.10, workflows.11, workflows.12, workflows.13, workflows.14, workflows.15, workflows.16
-- Accept: every link between bodies and modules resolves to a file of the skill folder, and no body exists without a row of the router
-- Rev: 2 — C5
+- Accept: every link between bodies and modules resolves to a file of the skill folder, and no body exists without a row of the router; the shipped-text case of the idea taken to the built product passes
+- Rev: 3 — C21
 
 ### workflows.b3 — The shared modules
 

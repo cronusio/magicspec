@@ -8,7 +8,7 @@ The Rule Workflow manages the `.magicspec/RULES.md` file, which acts as the proj
 
 **Triggers:** *"Add rule"*, *"Add convention"*, *"Amend rule"*, *"Remove rule"*, *"Note this for later"*, *"List the rule notes"*, *"Prune the rule notes"*.
 
-**Slash command:** `/magicspec rule`, or `/magicspec` followed by the convention itself: text that names no command and states how the work is done — an always, a never, something to keep from now on — runs this workflow with one `[DR]` line whose override is `/magicspec spec "{text}"`.
+**Slash command:** `/magicspec rule`, or `/magicspec` followed by the convention itself: text that names no command and states how the work is done — an always, a never, something to keep from now on — runs this workflow with one `[DR]` line whose override is `/magicspec goal "{text}"`.
 
 > **Full implementation:** `skills/magicspec/workflows/rule.md` — the engine reads this file before executing any steps.
 

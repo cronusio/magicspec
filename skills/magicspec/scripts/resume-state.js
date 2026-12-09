@@ -11,7 +11,7 @@ const {
     resolveDesignRoot,
     resolveProjectRoot,
     STATE_DIR_NAME,
-    WORKSPACE_NAME_RE,
+    isWorkspaceName,
 } = require('./utils');
 const { stripQuoted } = require('./lib/scan-hygiene');
 const { collectInFlight } = require('./lib/in-flight');
@@ -89,9 +89,9 @@ function readRegistry(designAbs) {
         const data = JSON.parse(fs.readFileSync(path.join(designAbs, 'workspace.json'), 'utf8'));
         if (!data?.workspaces || typeof data.workspaces !== 'object') return null;
         return {
-            names: Object.keys(data.workspaces).filter((name) => WORKSPACE_NAME_RE.test(name)),
+            names: Object.keys(data.workspaces).filter((name) => isWorkspaceName(name)),
             defaultName:
-                typeof data.default === 'string' && WORKSPACE_NAME_RE.test(data.default)
+                typeof data.default === 'string' && isWorkspaceName(data.default)
                     ? data.default
                     : null,
         };
@@ -112,7 +112,7 @@ function workspaceFromEnv(designAbs) {
     const abs = path.resolve(projectRoot, envDir);
     if (abs === designAbs || path.dirname(abs) !== designAbs) return null;
     const name = path.basename(abs);
-    return WORKSPACE_NAME_RE.test(name) ? name : null;
+    return isWorkspaceName(name) ? name : null;
 }
 
 /**
@@ -130,7 +130,7 @@ function listWorkspaces(designAbs, request) {
     });
 
     if (request.workspace !== null) {
-        return WORKSPACE_NAME_RE.test(request.workspace)
+        return isWorkspaceName(request.workspace)
             ? [
                   at(request.workspace),
               ]
@@ -314,7 +314,15 @@ const EMPTY_VALUE = /^(—|-|none|)$/i;
 function inspectDocSet(workspace, invocation) {
     const state = readText(path.join(workspace.dir, 'memory', 'state.md'));
     const record = readText(path.join(workspace.dir, ...GOAL_FILE));
-    const goal = record.text === undefined ? null : parseGoalSection(record.text);
+    const recorded = record.text === undefined ? null : parseGoalSection(record.text);
+    // A goal every criterion of which is met, with no consent queued, is finished: there is
+    // nothing in it to resume, and a session start must not announce it.
+    const finished =
+        recorded !== null &&
+        recorded.criteria.length > 0 &&
+        recorded.criteria.every((c) => c.state === 'met') &&
+        recorded.consents.length === 0;
+    const goal = finished ? null : recorded;
     const values = (/** @type {string} */ label) =>
         [
             ...(state.text ?? '').matchAll(new RegExp(`^- ${label}:[ \\t]*(.*)$`, 'gm')),
@@ -525,11 +533,17 @@ function main() {
         // Machine-readable and unbounded: the caps below are for a human line.
         console.log(
             JSON.stringify({
-                in_flight: summaries.some((summary) => summary.tasks.length > 0),
+                in_flight: summaries.some((summary) => summary.tasks.length > 0 || summary.now),
                 workspaces: summaries.map((summary) => ({
                     workspace: summary.workspace,
                     source: summary.source,
                     tasks: summary.tasks,
+                    ...(summary.source === 'memory'
+                        ? {
+                              now: summary.now,
+                              open: summary.open,
+                          }
+                        : {}),
                     changed_files: summary.changedFiles,
                     next_action: summary.nextAction,
                     ...(summary.invocation === null

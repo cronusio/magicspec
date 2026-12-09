@@ -18,6 +18,23 @@ const {
     writeTreeFile,
 } = require('./lib/base');
 
+/**
+ * The scan of `detect-communities.js` in a fixture, as a function that runs it and returns its JSON.
+ *
+ * @param {string} tempDir - The fixture root, holding a copy of the engine.
+ * @returns {() => any}
+ */
+const communitiesRun = (tempDir) => () =>
+    JSON.parse(
+        execSync(
+            `node "${path.join(tempDir, 'skills', 'magicspec', 'scripts', 'detect-communities.js')}" --include-md --json`,
+            {
+                cwd: tempDir,
+                encoding: 'utf8',
+            },
+        ),
+    );
+
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
     // 10. detect-communities.js — gitignore-aware scan (Invariant 7 parity)
@@ -45,20 +62,7 @@ module.exports = () => {
             fs.writeFileSync(path.join(tmpDir, 'fix-a.md'), '# Fix A\n[Fix B](./fix-b.md)\n');
             fs.writeFileSync(path.join(tmpDir, 'fix-b.md'), '# Fix B\n');
 
-            const scriptPath = path.join(
-                tempDir,
-                'skills',
-                'magicspec',
-                'scripts',
-                'detect-communities.js',
-            );
-            const run = () =>
-                JSON.parse(
-                    execSync(`node "${scriptPath}" --include-md --json`, {
-                        cwd: tempDir,
-                        encoding: 'utf8',
-                    }),
-                );
+            const run = communitiesRun(tempDir);
 
             // Control — no .gitignore: SKIP_DIRS has no '.tmp', so fixtures ARE scanned.
             const before = run();
@@ -75,6 +79,106 @@ module.exports = () => {
             assert.ok(
                 !JSON.stringify(after.communities).includes('.tmp/'),
                 'no community member may reference a gitignored .tmp/ path',
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('every scan leaves out the copy of the engine a host keeps inside the project, whatever the ignore file says (kernel.5)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const { isSkippedDir, ENGINE_COPY_DIRS } = requireFromFixture(tempDir, 'utils.js');
+            for (const rel of ENGINE_COPY_DIRS) {
+                assert.ok(isSkippedDir(new Set(), 'magicspec', rel), `${rel} is skipped`);
+            }
+            assert.deepStrictEqual(
+                [
+                    ...ENGINE_COPY_DIRS,
+                ].sort(),
+                [
+                    '.agents/skills/magicspec',
+                    '.claude/skills/magicspec',
+                    '.qwen/skills/magicspec',
+                ],
+            );
+            assert.ok(
+                !isSkippedDir(new Set(), 'magicspec', 'src/skills/magicspec'),
+                "a folder of that name elsewhere is the project's own",
+            );
+
+            const designDir = path.join(tempDir, '.magicspec');
+            fs.mkdirSync(designDir, {
+                recursive: true,
+            });
+            fs.writeFileSync(path.join(designDir, 'real-a.md'), '# Real A\n[B](./real-b.md)\n');
+            fs.writeFileSync(path.join(designDir, 'real-b.md'), '# Real B\n');
+            const run = communitiesRun(tempDir);
+            const without = run();
+            for (const host of [
+                '.claude',
+                '.agents',
+                '.qwen',
+            ]) {
+                const copy = path.join(tempDir, host, 'skills', 'magicspec', 'references');
+                fs.mkdirSync(copy, {
+                    recursive: true,
+                });
+                fs.writeFileSync(path.join(copy, 'a.md'), '# A\n[B](./b.md)\n');
+                fs.writeFileSync(path.join(copy, 'b.md'), '# B\n');
+            }
+            const withCopies = run();
+            assert.strictEqual(
+                withCopies.graph.total_files,
+                without.graph.total_files,
+                'the committed copies of the engine add no file to the scan',
+            );
+            const listed = JSON.stringify(withCopies.communities);
+            for (const rel of ENGINE_COPY_DIRS)
+                assert.ok(!listed.includes(rel), `${rel} is not listed`);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('detect-communities.js shows a long community label without cutting a name: the leading folders go and are marked (kernel.2)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const folder = path.join(
+                tempDir,
+                'alpha-very-long-directory-name-for-labels',
+                'subfolder-with-another-long-name',
+            );
+            fs.mkdirSync(folder, {
+                recursive: true,
+            });
+            for (const n of [
+                1,
+                2,
+                3,
+            ]) {
+                fs.writeFileSync(
+                    path.join(folder, `f${n}.md`),
+                    `# F${n}\n[x](./f${(n % 3) + 1}.md)\n`,
+                );
+            }
+            const scriptPath = path.join(
+                tempDir,
+                'skills',
+                'magicspec',
+                'scripts',
+                'detect-communities.js',
+            );
+            const out = execSync(`node "${scriptPath}" --include-md`, {
+                cwd: tempDir,
+                encoding: 'utf8',
+            });
+            const row = out.split('\n').find((l) => /^ {2}\[.*\bf\d\.md/.test(l)) ?? '';
+            const label = /^ {2}\[([^\]]*)\]/.exec(row)?.[1].trim() ?? '';
+            assert.ok(label.startsWith('…/'), row);
+            assert.ok(
+                /^…\/(subfolder-with-another-long-name\/)?f\d\.md$/.test(label),
+                `only whole names remain: ${label}`,
             );
         } finally {
             cleanup(tempDir);

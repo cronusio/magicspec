@@ -18,12 +18,12 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a request whose own words ask for the following stage too ("specify this and plan it") runs both stages, says in one line that the request asked for the second, and still ends after it with that stage's own handoff line, naming `task` (composed). The project is a git repository with no commit yet → the stages run the same way and no finalization prints a line of git's, neither a `fatal:` line nor a line-ending warning (printed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
+- Step 4: pass · live
 
 ## S-2: A stage started in a new session continues from the files
 
@@ -35,18 +35,18 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 **Steps:**
 
 1. In the first new session type `/magicspec task` → expect: the milestone is decomposed into tasks whose `Done when` lines follow the recorded assumption, integers only, and no question asks the person to decide again what the assumption settled (composed).
-2. Compare the handoff line of the invocation with the `Next` line of `memory/state.md` → expect: both name the same command with the same workspace argument (printed).
-3. Read the last lines of the output → expect: one line states that the checkpoint was saved (printed).
+2. Compare the handoff line of the invocation with the `Next` line of `memory/state.md` → expect: the handoff line names the stage that follows, `/magicspec run {workspace}`, and the `Next` line names the task that stage takes first, or `none` when no task is ready (printed).
+3. Read the output → expect: one line states that the checkpoint was saved (printed).
 4. In a second new session type `/magicspec run` → expect: the tasks are built from their packs alone, and the tool the run builds refuses a decimal as the recorded assumption says (composed).
 
-**Variants:** the earlier session ended while a task was in flight: `/magicspec run` in the new session takes that task first, reads the dead ends recorded on it and does not repeat one without saying what is different this time (composed).
+**Variants:** the earlier session ended while a task was in flight: `/magicspec run` in the new session takes the task of the `- Now:` line first, reads the `- Open:` lines that name it and does not repeat an approach one records as not holding without saying what is different this time (composed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live — observed: the checkpoint line is in the summary table of the finalization (line 11 of 36), once; the step read "last lines" until this run and now reads "the output"
+- Step 4: pass · live
 
 ## S-3: A finished milestone with a change not yet planned names planning, never specifying or auditing
 
@@ -58,15 +58,15 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 **Steps:**
 
 1. `/magicspec run` → expect: the last task is built and the milestone is recorded done (composed); the change that no milestone builds is reported by the checker and is not planned by the run (composed); exactly one next step is named, `/magicspec plan {workspace}` (printed).
-2. Read the `Next` line of `memory/state.md` → expect: it names that one command and names neither `/magicspec spec` nor `/magicspec analyze` (printed).
-3. `/magicspec status` → expect: the briefing replays that line and recommends the same one command (composed).
+2. Read the printed handoff line and the `Next` line of `memory/state.md` → expect: the handoff line is that one command and neither line names `/magicspec spec` or `/magicspec analyze`; the `Next` line holds the next ready task or `none`, never a command (printed).
+3. `/magicspec status` → expect: the briefing computes from the state, a placed change with no milestone, the same one command and recommends it (composed).
 
 **Variants:** the person types the one command named, `/magicspec plan`, and `plan.md` then holds a milestone that revises the changed component and is named under the change's `Built by`: the invocation ends naming `/magicspec task {workspace}` (composed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
 - Step 3: pass · traced
 
 ## S-15: An idea on a 4.0 workspace reaches a built first milestone
@@ -83,18 +83,18 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 3. `/magicspec plan` → expect: `plan.md` holds milestones whose first is observed by running the product, and every rule gains its `From` (composed; `plan.md` §On a 4.0 Workspace, step 2); `check-docs` reports 0 findings and no task file exists (printed; step 5); the invocation ends with `Next: /magicspec task {workspace} — standard reasoning` (printed).
 4. `/magicspec task` → expect: `stack/{stack}/tasks/M1.md` holds the tasks of the first milestone, every binding unit it builds in exactly one task, and a task whose `Done when` runs the use the milestone is observed by (composed; `task.md` §On a 4.0 Workspace, step 4); `pack` prints each task's pack within its budget and `check-docs` reports 0 findings (printed; steps 5 and 6); the invocation ends with `Next: /magicspec run {workspace} — standard reasoning` (printed).
 5. `/magicspec run` → expect: each task is built from its pack by a builder that reads the pack file and the workspace and nothing else of the documents, and is recorded done in `memory/state.md` only once its observations hold (composed; `run.md` §On a 4.0 Workspace, steps 3 to 6).
-6. The same invocation closes the milestone → expect: the milestone's `Observed by` is run on the built product (composed; step 7); `mark-built M1` prints the map rows it wrote, `memory/state.md` gains `- Done: M1`, and `memory/map.md` names for each built component its files, never a task address (printed; doc_set.7); the finalization writes the `Next` line and ends naming the stage the set waits for (printed; finalizer.5).
+6. The same invocation closes the milestone → expect: the milestone's `Observed by` is run on the built product (composed; step 7); `mark-built M1` prints how many map rows it wrote, `memory/state.md` gains `- Done: M1`, and `memory/map.md` names for each built component its files, never a task address (printed; doc_set.7); the finalization writes the `Next` line and ends naming the stage the set waits for (printed; finalizer.5).
 
-**Variants:** an input after the first version, "an item due today is listed first": `/magicspec spec` records it in `changes.md` before editing a unit, edits the units at a new revision and sets the change `placed` (composed; `spec.md` §On a 4.0 Workspace, step 3); until the later stages run, `check-docs` reports only the change without its milestone and its stale units (printed; step 4); the invocation ends with `Next: /magicspec plan {workspace} — deep reasoning` (printed). A stack not named by the idea: no stack layer is written, the finalization names no command, and the invocation asks for the stack through `/magicspec spec` (composed; step 6).
+**Variants:** an input after the first version, "an item due today is listed first": `/magicspec spec` records it in `changes.md` before editing a unit, edits the units at a new revision and sets the change `placed` (composed; `spec.md` §On a 4.0 Workspace, step 3); until the later stages run, `check-docs` reports only the change without its milestone and its stale units (printed; step 4); the invocation ends with `Next: /magicspec plan {workspace} — deep reasoning` (printed). A stack not named by the idea: the stack is chosen by the forecast and narrated as `[DR] Stack: {stack} — {criterion}.`, kept as an `- Assumption:` line on the profile, the layer is written and the invocation ends naming `/magicspec plan` (printed); a set that has only its neutral layer ends naming `/magicspec spec {workspace}` to write the stack layer (printed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
-- Step 5: pass · traced
-- Step 6: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
+- Step 4: pass · live
+- Step 5: pass · live
+- Step 6: pass · live
 
 ## S-18: An existing project with no documents on a 4.0 workspace gets a set written from its code
 
@@ -109,14 +109,14 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 2. `/magicspec analyze first-time` → expect: the neutral layer, a reading by a reader of another stack and the stack layer are written from the code, a behaviour the code leaves in doubt standing as an `Open` line (composed; The Reverse Mode, step 1); `check-docs` reports 0 findings after each layer (printed).
 3. The same invocation writes the memory files, the milestones and their tasks → expect: `memory/map.md` holds its table header and no row until a milestone is recorded, every milestone has a task file and `pack` prints each task's pack within its budget (composed and printed; steps 2 and 3).
 4. The same invocation replays the build → expect: each task's `Observe` runs against the existing code, a task is recorded `- Done:` only when all hold, and no product file differs from before the command (composed; step 4; printed: the files).
-5. Each milestone whose `Observed by` holds is recorded → expect: `mark-built M{n}` prints the map rows it wrote and `memory/map.md` gains them, the existing files of each component under its path (printed; doc_set.7); the report ends with `check-docs` at 0 findings and the files `analyze-coverage` finds under no row (composed; step 6).
+5. Each milestone whose `Observed by` holds is recorded → expect: `mark-built M{n}` prints how many map rows it wrote and `memory/map.md` gains them, the existing files of each component under its path (printed; doc_set.7); the report ends with `check-docs` at 0 findings and the files `analyze-coverage` finds under no row (composed; step 6).
 
 **Variants:** an observation fails because the code does not do what a unit states → the unit gains an `Open` line, the task stays not done, its milestone is not recorded and the product code is not changed (composed; step 4). A workspace that already holds `product.md` is not written again: one line says so and names `/magicspec spec {workspace}` (composed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
-- Step 5: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
+- Step 4: pass · live
+- Step 5: pass · live

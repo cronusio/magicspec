@@ -293,7 +293,7 @@ module.exports = () => {
         for (const needle of [
             '- `graph` — the specification knowledge graph of every workspace',
             '`/magicspec graph` is the alias of this form',
-            '- `graph visualize` — the same, and the interactive page `.magicspec/graph/graph.html` besides',
+            '- `graph visualize` — the same, and the interactive page `.magicspec/.graph/graph.html` besides',
         ])
             assert.ok(entry.includes(needle), `Entry states: ${needle}`);
         const routing = sectionOf(analyze, '## Argument Routing');
@@ -309,7 +309,7 @@ module.exports = () => {
         for (const needle of [
             '`/magicspec analyze graph [visualize]`, and `/magicspec graph [visualize]` as its alias',
             'It resolves no workspace',
-            'writes nothing but the derived graph files under `.magicspec/graph/`',
+            'writes nothing but the derived graph files under `.magicspec/.graph/`',
             'it leaves the engine snapshot alone',
             '### Graph Step 1: Build the Specification Knowledge Graph',
             'node scripts/executor.js build-spec-graph',
@@ -319,7 +319,7 @@ module.exports = () => {
             '`BOUNDARY_DRIFT`',
             '### Graph Step 3: Visualization (on request only)',
             'node scripts/executor.js build-spec-graph --html',
-            '`.magicspec/graph/graph.html`',
+            '`.magicspec/.graph/graph.html`',
             '### Graph Step 4: Advisory',
             '🟢 **Green**',
             '🔴 **Red**',

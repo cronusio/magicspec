@@ -13,17 +13,17 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 1. `/magicspec simulate` → expect: the failed step is recorded under that scenario's last run with its observed outcome and its mode, and the passing steps are recorded as passed (composed); the report shows one finding (composed); the invocation ends naming `/magicspec fix {workspace}` as the one next step (printed).
 2. `/magicspec fix` with no argument → expect: the argument form offers that failed step among its suggestions, the recommended one first (composed).
-3. Choose the step → expect: the tool is repaired so it prints the right sum, and a lasting check is left behind that fails without the repair, a test or a scenario (composed); a repair without that check is not reported as done (composed).
-4. `/magicspec simulate` again → expect: the failing lines of the scenario are replaced by the new run's lines, the step passes, no finding is reported and `fix` is not named as the next step (composed).
+3. Choose the step → expect: the defect is recorded as a change of kind `fix` whose `Source` names the step, placed, and the invocation ends naming `/magicspec plan {workspace}` (printed); the stage writes no product code (printed).
+4. The milestone the plan adds is built (`plan`, `task`, `run`), its regression check seen to fail without the repair and to pass with it, and `/magicspec simulate` runs again → expect: the failing lines of the scenario are replaced by the new run's lines, the step passes, no finding is reported and `fix` is not named as the next step (composed).
 
 **Variants:** a repair that leaves the step failing → the second run replaces the lines with the new observed outcome and names `/magicspec fix {workspace}` again as the one next step (printed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
+- Step 4: pass · live
 
 ## S-12: A goal runs through the stages without pausing and reports once
 
@@ -43,14 +43,14 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a step needs consent, such as deleting a file the goal does not own → it is not performed and not skipped in silence: it is queued with its reason, the work that does not depend on it goes on, the report counts it under the queued consents, and the question is asked once, in queue order, only after the mode has stopped (composed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
-- Step 5: pass · traced
-- Step 6: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
+- Step 4: pass · live
+- Step 5: pass · live
+- Step 6: pass · live
 
 ## S-14: A bare goal takes the next milestone, and on a finished set follows the remaining chain or asks where to end
 
@@ -69,13 +69,13 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a goal recorded with a criterion not yet met → a bare `goal` continues it with one `Continuing:` line and takes no milestone (composed). A host that cannot ask takes the whole chain as one `[DR]` line with its override and an `Assumption (forecast)` (composed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
-- Step 5: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
+- Step 4: pass · live
+- Step 5: pass · live
 
 ## S-17: A defect on a 4.0 workspace becomes a change of kind `fix`, placed and built by its milestone
 
@@ -93,12 +93,12 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the report describes what the units state and the product does → the change is recorded `satisfied` with the stating units as its `Evidence`, no product file differs and nothing is planned for it (composed; `fix.md` §On a 4.0 Workspace, step 3); `check-docs` accepts it (printed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
+- Step 4: pass · live
 
 ## S-19: An audit of a 4.0 workspace reports where the map, the code and the product disagree, and writes no document
 
@@ -116,9 +116,9 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a component key written where the bindings use it as a name is no finding (composed; `references/rules/containment.md`).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
+- Step 4: pass · live

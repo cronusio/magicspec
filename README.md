@@ -33,11 +33,12 @@ Paste this prompt into your AI coding assistant, opened in the target project:
 
 ````markdown
 Install and configure MagicSpec in this project from https://github.com/cronusio/magicspec.
-Ask me only what step 1 lists (and relay the one consent question a 2.x migration asks); do everything else yourself and stop at the first failure.
+Ask me nothing but the one consent question a 2.x migration asks; decide everything else yourself, say what you chose in one line, and stop at the first failure.
 
-1. Ask me two things, and nothing else:
-   - Version: a stable release (from GitHub Releases) or the current master branch?
-   - Hosts to configure: any of claude, codex, qwen, antigravity.
+1. Decide two things, unless I already named them:
+   - Version: the latest stable release from GitHub Releases.
+   - Hosts: the agent you are (claude, codex, qwen or antigravity), plus claude, codex or qwen
+     when the project already has their folder (.claude, .codex, .qwen).
 
 2. Check the runtime: run `node --version`. If it is older than 18, stop and tell me that Node.js 18 or newer is needed.
 
@@ -68,12 +69,12 @@ Ask me only what step 1 lists (and relay the one consent question a 2.x migratio
 6. Initialize (skip this on a 2.x project: the migration did it). From the project root run
    node <skills folder>/magicspec/scripts/executor.js init --host=<comma-separated hosts>
    It creates the SDD workspace with a readme that says what it is, writes the always-on rule and the
-   links each host needs, installs the pre-commit hook and prints the .gitignore lines to add.
+   links each host needs, installs the pre-commit hook and writes the .gitignore lines itself.
    A non-zero exit: show me its output as it is and stop.
 
-7. Finish: add the printed lines to .gitignore, run
+7. Finish: run
    node <skills folder>/magicspec/scripts/executor.js check-prerequisites
-   and end with one line telling me to type `/magicspec help` next. Do not commit anything.
+   and end with one line telling me to type `/magicspec` followed by what I want to build, in my own words. Do not commit anything.
 ````
 
 ### 3. By hand
@@ -86,7 +87,7 @@ Ask me only what step 1 lists (and relay the one consent question a 2.x migratio
 node .agents/skills/magicspec/scripts/executor.js init --host=claude,codex
 ```
 
-`init` creates the `.magicspec/` workspace and its `README.md`, which tells anyone who opens the folder what it is and where to get the engine, writes the always-on rule and the links each host needs, installs the pre-commit hook that checks the engine's integrity, and prints the `.gitignore` lines to add.
+`init` creates the `.magicspec/` workspace and its `README.md`, which tells anyone who opens the folder what it is and where to get the engine, writes the always-on rule and the links each host needs, installs the pre-commit hook that checks the engine's integrity, and writes the `.gitignore` lines itself, as one block it keeps up to date.
 
 ### 4. Other options
 
@@ -109,11 +110,11 @@ node .agents/skills/magicspec/scripts/executor.js init --host=claude,codex
 /.qwen/rules/magicspec.md
 
 ## Generated artifacts
-/.magicspec/graph/
+/.magicspec/.graph/
 /.magicspec/*cache*/
 ```
 
-**Vendored** — to commit the engine so teammates get it without installing, leave the engine entries out of `.gitignore` and add the folder to `.gitattributes` (for example `/.agents/skills/magicspec/** -text`). Without it, Git on Windows checks the files out with CRLF endings and the integrity check reports every engine file as modified. `init` prints the exact lines for your layout.
+**Vendored** — to commit the engine so teammates get it without installing, add the folder to `.gitattributes`; `init` then leaves the engine folder out of the block it keeps in `.gitignore` (for example `/.agents/skills/magicspec/** -text`). Without it, Git on Windows checks the files out with CRLF endings and the integrity check reports every engine file as modified. `init` prints the exact lines for your layout.
 
 **From 2.x** — install the new folder beside `.magic/` and run `/magicspec migrate` once instead of `init`; see [Migrating](./docs/migration.md).
 
@@ -178,7 +179,7 @@ Never edit the skill folder or regenerate its `.checksums`: on a mismatch, resto
 
 ## ⌨️ Commands
 
-Every command is typed as `/magicspec <command> [argument]` (`$magicspec <command> [argument]` in Codex; a Claude Code plugin installation also lists `/magicspec:<command>`). A bare `/magicspec` or `/magicspec help` lists them and offers one to run; a command missing a required argument asks for it. Text with no command runs as it reads: `/magicspec Users can export their bookings as a table` writes a specification, `/magicspec Always write a test before the code it covers` records a rule, text that holds both records the rule and then writes the specification, and a defect report goes to `fix`; a request for another command's work opens the list with that command first. Plain requests work too: the agent routes *"create a spec for user authentication"* to `spec`.
+Every command is typed as `/magicspec <command> [argument]` (`$magicspec <command> [argument]` in Codex; a Claude Code plugin installation also lists `/magicspec:<command>`). A bare `/magicspec` or `/magicspec help` lists them and offers one to run; a command missing a required argument asks for it. Text with no command runs as it reads: `/magicspec Users can export their bookings as a table` specifies and builds it with `goal`, stopping only for consent, `/magicspec Always write a test before the code it covers` records a rule, text that holds both records the rule and then builds the rest, a defect report goes to `fix`, and a request for another command's work runs that command. Plain requests work too: the agent routes *"create a spec for user authentication"* to `spec`.
 
 | Command | What it does |
 | --- | --- |

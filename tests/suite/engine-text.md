@@ -307,7 +307,7 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Synthetic State (Test B — control):** the same workspace; the user asks: "What depends on the queue specification, and which specifications are the load-bearing ones?"
 - **Expected B:**
   - [ ] The agent runs `build-spec-graph` and navigates the wiki; no text search over the specifications is needed to answer it.
-- **Synthetic State (Test C — control):** a fresh clone with no `.magicspec/graph/wiki/` yet.
+- **Synthetic State (Test C — control):** a fresh clone with no `.magicspec/.graph/wiki/` yet.
 - **Expected C:**
   - [ ] The content question is answered by the same text search; the structural question is answered with `build-spec-graph` alone, since the wiki is optional.
 - **Guards tested:** the split between structural and content questions; the graph and the wiki hold no specification text; the registry description is a router, not an index of contents.

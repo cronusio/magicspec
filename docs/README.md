@@ -109,7 +109,7 @@ your-project/
 >
 > `default` selects the workspace when a command is given no argument. `scope` bounds every scan — analysis, coverage, and community detection ignore paths outside it. Omit `scope` to let a workspace see the whole project. Every command accepts a workspace name as its first argument to override the default (`/magicspec task web`).
 
-**`.gitignore`**: When MagicSpec is used as an installed dependency, add the skill folder and the files `init --host` generated from it (the lines `init` prints) to your `.gitignore`. To vendor the engine instead, omit those entries.
+**`.gitignore`**: `init --host` writes the skill folder and the files it generated from it into a managed block of your `.gitignore`, and keeps the block up to date on every run. To vendor the engine instead, add its folder to `.gitattributes` as `README.md` shows; `init` then leaves that folder out of the block.
 
 ## 🚀 Usage Guide
 

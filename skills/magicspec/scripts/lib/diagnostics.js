@@ -117,12 +117,48 @@ function safeRecheckEnv(env) {
     return out;
 }
 
+/** The form of a finding's code: capital letters, digits and underscores, beginning with a letter. */
+const CODE_RE = /^[A-Z][A-Z0-9_]*$/;
+
+/** The longest message a finding keeps; a longer one is cut and ends with an ellipsis. */
+const MESSAGE_MAX_CHARS = 500;
+
 /** DG-10: upper bound on one recheck spawn — a hung check must not hang the digest it is trying to render. */
 const RECHECK_TIMEOUT_MS = 5000;
 
 // ───────────────────────────────────────────────────────────────────────────
 // Validation
 // ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * Keeps a message to its longest form.
+ *
+ * @param {string} message - A message on one line.
+ * @returns {string} The message, cut with an ellipsis when it passes the limit.
+ */
+function cutMessage(message) {
+    return message.length > MESSAGE_MAX_CHARS
+        ? `${message.slice(0, MESSAGE_MAX_CHARS - 1)}…`
+        : message;
+}
+
+/**
+ * Why a finding cannot be recorded, or null when its required fields hold.
+ *
+ * @param {any} finding
+ * @returns {string|null}
+ */
+function refusalOf(finding) {
+    if (!finding || typeof finding !== 'object') return 'finding must be an object';
+    const { severity, source, code, message } = finding;
+    if (!SEVERITIES.has(severity)) return `invalid severity '${severity}'`;
+    if (!source || typeof source !== 'string') return 'missing source';
+    if (!code || typeof code !== 'string') return 'missing code';
+    if (!CODE_RE.test(code.trim()))
+        return `code '${code.slice(0, 40)}' is not capital letters, digits and underscores beginning with a letter`;
+    if (!message || typeof message !== 'string') return 'missing message';
+    return null;
+}
 
 /**
  * Validates and normalizes a finding per DG-2/DG-3. Total and silent-by-
@@ -133,33 +169,13 @@ const RECHECK_TIMEOUT_MS = 5000;
  * @returns {{ok: true, value: Object}|{ok: false, reason: string}}
  */
 function normalize(finding) {
-    if (!finding || typeof finding !== 'object') {
+    const reason = refusalOf(finding);
+    if (reason)
         return {
             ok: false,
-            reason: 'finding must be an object',
+            reason,
         };
-    }
     const { severity, source, code, message, locus, remedy, recheck } = finding;
-    if (!SEVERITIES.has(severity))
-        return {
-            ok: false,
-            reason: `invalid severity '${severity}'`,
-        };
-    if (!source || typeof source !== 'string')
-        return {
-            ok: false,
-            reason: 'missing source',
-        };
-    if (!code || typeof code !== 'string')
-        return {
-            ok: false,
-            reason: 'missing code',
-        };
-    if (!message || typeof message !== 'string')
-        return {
-            ok: false,
-            reason: 'missing message',
-        };
 
     // A finding is one JSONL line — an embedded newline would corrupt the
     // format the sink's append-safety and bounded-corruption guarantees rest on.
@@ -173,7 +189,7 @@ function normalize(finding) {
         severity,
         source: oneLine(source),
         code: oneLine(code),
-        message: oneLine(message),
+        message: cutMessage(oneLine(message)),
     };
     if (locus) value.locus = oneLine(locus);
     if (remedy) value.remedy = oneLine(remedy);

@@ -57,7 +57,7 @@ The engine folder (`skills/magicspec/` in this repository, the skill folder of a
 1. **Read first** — open and fully read every file that will be affected.
 2. **Analyse impact** — trace how the changed file is referenced by other engine files and by the projections generated from the folder.
 3. **Verify continuity** — confirm that after the change all workflows remain fully functional.
-4. **Never edit blindly** — if the scope of impact is unclear, stop and ask before proceeding.
+4. **Never edit blindly** — if the scope of impact is unclear, trace it further (the callers, the projections, the tests that cover it) before editing; what the trace cannot settle is decided by the consequence forecast and recorded, never guessed.
 5. **Document the change** — record modifications in the relevant spec and commit message.
 6. **Atomic Update** — apply changes simultaneously across all related files (scripts, workflows, and documentation) to maintain full engine consistency.
 7. **No-Change, No-Bump** — NEVER trigger a version bump (C14) if no physical files in the engine folder were modified (e.g., during dry runs or purely cognitive tasks).

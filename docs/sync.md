@@ -20,10 +20,13 @@ Key Goals:
 - **Previewable**: `--dry-run` lists every write it would make and writes nothing.
 - **No deletion**: a derived file that no source produces any more is listed with the command that removes it.
 
-## 2. The Six Areas
+## 2. The Seven Areas
+
+They run in this order: the layout first, so that every other area finds the folders where they now belong, and the graph last, so that the wiki sees what the others wrote.
 
 | Area | Source | What it writes |
 | --- | --- | --- |
+| `layout` | the folders of the state folder | a folder held under the name an earlier engine gave it moves, with its files, to its present name: `graph/` to `.graph/` and `archives/` to `.archives/`. The folders the engine keeps beside your workspaces begin with a full stop, which no workspace name has, so a workspace can never share its name with one of them. A folder that is a registered workspace stays where it is, and a name held under both forms is a disagreement: both are named and neither is touched |
 | `registry` | the specification files and each workspace registry | the specification count of each workspace row of the global registry, and a row for a registered workspace the table lacks. It writes no version line, no history row and no engine-version snapshot |
 | `state` | the task ledger and the phase workbooks | the progress counters of live memory; a recorded goal and every hand-written section stay as they are |
 | `projections` | the installed skill folder | the always-on rule copy and the managed block of each host, and the readme of the state folder (`.magicspec/README.md`), written when missing and rewritten when it carries the engine's marker and holds another text; a readme of your own, without the marker, is left as it is and not listed. A failed engine integrity check skips this area only, and the report says to restore the folder from the release archive |
@@ -38,7 +41,7 @@ Key Goals:
 | Input | Result |
 | --- | --- |
 | `/magicspec sync` | every area, every registered workspace |
-| `/magicspec sync projections` | that area only |
+| `/magicspec sync projections` | that area only (`layout`, `registry`, `state`, `projections`, `versions`, `docs` or `graph`) |
 | `/magicspec sync {workspace}` | every area, that workspace |
 | `/magicspec sync --dry-run` | with any of the above: the same computation, no write |
 

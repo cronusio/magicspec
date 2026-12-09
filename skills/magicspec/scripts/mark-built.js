@@ -8,8 +8,8 @@ require('./lib/commands').guardArgv('mark-built', module);
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadDocSet, locateSet, notSetLine, revisionOf } = require('./check-docs');
-const { fileNamesIn } = require('./lib/created-files');
-const { openLines } = require('./lib/doc-set-state');
+const { fileNamesIn, TEST_FILE } = require('./lib/created-files');
+const { openLines, doneAddresses } = require('./lib/doc-set-state');
 const { runMain } = require('./utils');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -21,13 +21,12 @@ const { runMain } = require('./utils');
 // `memory/map.md` gains a row for each component it builds
 // that has none and the current revision of every unit of the components it closes, extends or
 // revises, every change it builds goes from `placed` to `built`, and a unit now built at its
-// revision loses its `Was` lines. A second run on the same milestone writes nothing.
+// revision loses its `Was` lines. A second run on the same milestone writes nothing. A milestone
+// with a task of priority must or should that has no Done line is not recorded: nothing is
+// written, the tasks are named and the exit status is 1.
 //
 // Usage:
 //   node skills/magicspec/scripts/executor.js mark-built <milestone>
-
-/** A test file, which is no part of a component's interface. */
-const TEST_FILE = /(^|\/)(tests?|spec)\/|[._-](test|spec)\.[A-Za-z0-9]+$/;
 
 // ───────────────────────────────────────────────────────────────────────────
 // State and Changes
@@ -105,14 +104,75 @@ function withChangesBuilt(text, built) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
+ * The units a placed change names that the milestone does not build: their present revision is
+ * written but not built, so the map keeps the revision before it and the `Was` line stays.
+ *
+ * @param {ReturnType<typeof loadDocSet>} set
+ * @param {string} milestone
+ * @returns {Set<string>}
+ */
+function unbuiltUnits(set, milestone) {
+    return new Set(
+        set.changes
+            .filter((c) => c.status === 'placed' && !c.builtBy.includes(milestone))
+            .flatMap((c) => c.affects),
+    );
+}
+
+/**
+ * The units the tasks of a milestone build: the units their `Context` and `Consumes` name and the
+ * behaviour units those binding units realize.
+ *
+ * @param {ReturnType<typeof loadDocSet>} set
+ * @param {string} milestone
+ * @returns {Set<string>}
+ */
+function unitsBuiltBy(set, milestone) {
+    const claimed = new Set();
+    for (const t of set.tasks) {
+        if (!t.address.startsWith(`${milestone}.`)) continue;
+        for (const a of [
+            ...(t.context ?? []),
+            ...(t.consumes ?? []),
+        ]) {
+            for (const unit of claimedWith(set, a)) claimed.add(unit);
+        }
+    }
+    return claimed;
+}
+
+/**
+ * A unit a task names and the behaviour units it realizes; nothing for an address that is no unit.
+ *
+ * @param {ReturnType<typeof loadDocSet>} set
+ * @param {string} address
+ * @returns {string[]}
+ */
+function claimedWith(set, address) {
+    if (!set.units.has(address)) return [];
+    const text = set.units.get(address)?.[0]?.text ?? '';
+    const realized = /^- Realizes:[ \t]*(.*)$/m.exec(text)?.[1] ?? '';
+    return [
+        address,
+        ...realized
+            .split(',')
+            .map((r) => r.trim())
+            .filter((r) => set.units.has(r)),
+    ];
+}
+
+/**
  * The Provides of a component as built: its units, requirements first, each at its revision
- * (`address` at 1, `address@n` above), a withdrawn unit left out.
+ * (`address` at 1, `address@n` above), a withdrawn unit left out, a unit of `held` at the
+ * revision before its present one and left out when it has none.
  *
  * @param {ReturnType<typeof loadDocSet>} set
  * @param {string} key
+ * @param {Set<string>} held - Units whose present revision is not built.
+ * @param {Set<string>|null} wanted - The only units to list, or null for all of them.
  * @returns {string}
  */
-function providesOf(set, key) {
+function providesOf(set, key, held, wanted) {
     const own = new RegExp(`^${key}\\.(b?)(\\d+)$`);
     const units = [
         ...set.units.keys(),
@@ -132,8 +192,16 @@ function providesOf(set, key) {
             a,
             r: revisionOf(set.units.get(a)?.[0]?.text ?? ''),
         }))
-        .filter(({ r }) => !r?.withdrawn)
-        .map(({ a, r }) => (r && r.rev > 1 ? `${a}@${r.rev}` : a));
+        .filter(
+            ({ a, r }) =>
+                !r?.withdrawn &&
+                !(held.has(a) && (r?.rev ?? 1) <= 1) &&
+                (wanted === null || wanted.has(a)),
+        )
+        .map(({ a, r }) => {
+            const rev = (r?.rev ?? 1) - (held.has(a) ? 1 : 0);
+            return rev > 1 ? `${a}@${rev}` : a;
+        });
     return provided.length ? provided.join(', ') : '—';
 }
 
@@ -167,7 +235,9 @@ function commonFolder(files) {
  */
 function newRow(header, key, created, provides) {
     const source = created.filter((f) => !TEST_FILE.test(f));
-    const files = source.length ? source : created;
+    const files = [
+        ...new Set(source.length ? source : created),
+    ];
     const where = commonFolder(files);
     const api = files.map((f) => (where === '.' ? f : path.posix.relative(where, f))).join(', ');
     const cell = (/** @type {string} */ name) => {
@@ -190,6 +260,19 @@ function newRow(header, key, created, provides) {
  * @returns {{ text: string, count: number }}
  */
 function withMap(set, text, milestone) {
+    const held = unbuiltUnits(set, milestone);
+    const built = unitsBuiltBy(set, milestone);
+    // The units of a component the milestone builds: its tasks' units, and what the row already lists.
+    const wantedFor = (/** @type {string} */ key, /** @type {string} */ listed) => {
+        const own = [
+            ...built,
+        ].filter((a) => a.startsWith(`${key}.`));
+        if (own.length === 0) return null;
+        return new Set([
+            ...own,
+            ...listed.split(',').map((u) => u.trim().replace(/@\d+$/, '')),
+        ]);
+    };
     const m = set.milestones.find((x) => x.address === milestone);
     const keys = new Set(
         m
@@ -218,7 +301,7 @@ function withMap(set, text, milestone) {
         if (!(cells[0] ?? '').replace(/`/g, '').startsWith('map:') || !keys.has(key)) return line;
         seen.add(key);
         count++;
-        cells[providesAt] = providesOf(set, key);
+        cells[providesAt] = providesOf(set, key, held, wantedFor(key, cells[providesAt] ?? ''));
         return `| ${cells.join(' | ')} |`;
     });
     const rows = [];
@@ -227,7 +310,7 @@ function withMap(set, text, milestone) {
         const created = set.tasks
             .filter((t) => t.address.startsWith(`${milestone}.`) && t.builds === key)
             .flatMap((t) => fileNamesIn(t.creates ?? ''));
-        rows.push(newRow(header, key, created, providesOf(set, key)));
+        rows.push(newRow(header, key, created, providesOf(set, key, held, wantedFor(key, ''))));
         count++;
     }
     let end = out.length;
@@ -263,7 +346,10 @@ function dropWasLines(dir) {
         const file = path.join(dir, unit.file);
         const kept = unit.text.split('\n').filter((l) => !/^- Was \(rev \d+\): /.test(l));
         removed += unit.text.split('\n').length - kept.length;
-        fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(unit.text, kept.join('\n')));
+        fs.writeFileSync(
+            file,
+            fs.readFileSync(file, 'utf8').replace(unit.text, () => kept.join('\n')),
+        );
     }
     return removed;
 }
@@ -284,6 +370,33 @@ function writeIfChanged(file, before, after) {
 }
 
 /**
+ * Writes `memory/map.md` with its title and table header when the workspace has none, from the
+ * map template of the engine; nothing is written when the template cannot be read.
+ *
+ * @param {string} mapPath
+ * @returns {void}
+ */
+function writeEmptyMap(mapPath) {
+    try {
+        const template = fs.readFileSync(
+            path.join(__dirname, '..', 'templates', 'set', 'map.md'),
+            'utf8',
+        );
+        const head = template
+            .split('\n')
+            .filter((l) => !/^<!--/.test(l) && !/^\| map:\{key\}/.test(l))
+            .join('\n')
+            .replace(/\n{3,}/g, '\n\n');
+        fs.mkdirSync(path.dirname(mapPath), {
+            recursive: true,
+        });
+        fs.writeFileSync(mapPath, `${head.trimEnd()}\n`);
+    } catch {
+        // no template to copy from: the rows are reported as zero, as before
+    }
+}
+
+/**
  * Records one milestone as built.
  *
  * @param {string} dir - The folder of the workspace.
@@ -299,6 +412,19 @@ function markBuilt(dir, milestone) {
     }
     const statePath = path.join(dir, 'memory', 'state.md');
     const state = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '# State\n';
+    const done = doneAddresses(state);
+    const undone = set.tasks.filter(
+        (t) =>
+            t.address.startsWith(`${milestone}.`) &&
+            (t.priority === 'must' || t.priority === 'should') &&
+            !done.has(t.address),
+    );
+    if (undone.length > 0) {
+        console.error(
+            `[mark-built] ${milestone} is not built: ${undone.map((t) => t.address).join(', ')} ${undone.length === 1 ? 'has' : 'have'} no Done line in memory/state.md. Nothing was written.`,
+        );
+        return 1;
+    }
     fs.mkdirSync(path.dirname(statePath), {
         recursive: true,
     });
@@ -322,6 +448,7 @@ function markBuilt(dir, milestone) {
 
     const mapPath = path.join(dir, 'memory', 'map.md');
     let rows = 0;
+    if (!fs.existsSync(mapPath)) writeEmptyMap(mapPath);
     if (fs.existsSync(mapPath)) {
         const before = fs.readFileSync(mapPath, 'utf8');
         const result = withMap(set, before, milestone);

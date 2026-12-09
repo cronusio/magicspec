@@ -1926,7 +1926,7 @@ module.exports = () => {
         // writes the engine snapshot into the registry of workspaces in every mode.
         assert.ok(
             analyze.includes('`INDEX.md` registry fields') &&
-                analyze.includes('set the `engineVersion` key of `.magicspec/workspace.json`'),
+                analyze.includes('node scripts/executor.js record-engine-snapshot'),
             'analyze.md must still write the registry fields and the engine snapshot (the premise of the delegation)',
         );
         for (const stale of [
@@ -2018,7 +2018,7 @@ module.exports = () => {
         assert.ok(
             snapshot.includes(
                 '`engineVersion` key of the registry of workspaces, `.magicspec/workspace.json`',
-            ) && snapshot.includes('change no other key'),
+            ) && snapshot.includes('changes no other key'),
             'the analyze snapshot step writes the key of the registry of workspaces and nothing else',
         );
         assert.ok(
@@ -2332,6 +2332,87 @@ module.exports = () => {
                 .filter((l) => /^\d+\. \*\*/.test(l)).length,
             7,
             'the seven engine steps are unchanged in number',
+        );
+    });
+
+    test('shipped text takes a person of any level from the idea to the built product: an idea runs goal, a bare goal on an empty project asks what to build, the picker recommends goal for a pipeline stage, and the rule template traces instead of asking (router.3, router.4, workflows.7, constitution.4)', () => {
+        const flat = (/** @type {string} */ rel) => readShipped(rel).replace(/\s+/g, ' ');
+        const goal = flat('skills/magicspec/workflows/goal.md');
+        for (const needle of [
+            'on a project with nothing written yet, ask once what to build',
+            'Nothing is asked, except on a project with nothing written yet — no specification and no plan — where the argument form of `workflows/help.md` Step 4 asks once what to build (E7), and the answer runs as a statement',
+            'With no plan and no registered specification — nothing written yet — the argument form',
+            'With no unit written yet in `product.md` or `spec/`, the argument form',
+            '[DR] Routed to goal — {what it builds}, specified and built without stopping. (Override: /magicspec spec "{text}")',
+            'A goal that stopped for no progress is continued with `withoutProgress` set back to 0',
+        ])
+            assert.ok(goal.includes(needle), `goal.md: ${needle}`);
+        const help = flat('skills/magicspec/workflows/help.md');
+        for (const needle of [
+            'A pipeline stage found this way is recommended as `goal`, which takes that stage and every one after it without stopping, and on a project with nothing written asks what to build.',
+            'a pipeline stage is recommended as `goal`, as Step 1 says',
+        ])
+            assert.ok(help.includes(needle), `help.md: ${needle}`);
+        const router = flat('skills/magicspec/SKILL.md');
+        assert.ok(
+            router.includes('otherwise the active phase; with neither, asked for |'),
+            'the goal row says a bare goal with nothing to continue asks',
+        );
+        const template = flat('skills/magicspec/templates/rules.md');
+        assert.ok(
+            !template.includes('stop and ask'),
+            'the rule template never tells the agent to stop and ask',
+        );
+        assert.ok(
+            template.includes(
+                'what the trace cannot settle is decided by the consequence forecast and recorded',
+            ),
+            'the rule template traces and forecasts',
+        );
+        const constitution = flat('skills/magicspec/CONSTITUTION.md');
+        for (const needle of [
+            'Questions are reserved for consent — destructive or irreversible actions, external release artifacts, and constitutional amendments',
+            'A safety measure (a backup, a dry run, a disposable copy) is a default, never a question.',
+            'a script that prints a `HALT:` line because a move to 4.0 is under way and not finished — relay that line',
+        ])
+            assert.ok(constitution.includes(needle), `the constitution: ${needle}`);
+        const run = flat('skills/magicspec/workflows/run.md');
+        assert.ok(
+            run.includes(
+                'the `- Open:` lines of `memory/state.md` that name the task (the dead ends an earlier attempt recorded)',
+            ),
+            'the builder of a set reads the dead ends recorded for its task',
+        );
+        const context = flat('skills/magicspec/references/context.md');
+        assert.ok(
+            context.includes(
+                'a sole workspace that holds no document yet has no lexicon to differ from, and the outcome is `existing:{it}`',
+            ),
+            'a first idea in the only, empty workspace creates no second workspace',
+        );
+        assert.ok(
+            goal.includes('and with nothing pending `Next: none — nothing pending`'),
+            'the goal report names no command when nothing is pending',
+        );
+        const readme = flat('README.md');
+        assert.ok(
+            readme.includes('Ask me nothing but the one consent question a 2.x migration asks') &&
+                !readme.includes('Ask me two things'),
+            'the installation prompt decides the version and the hosts',
+        );
+    });
+
+    test("shipped text: a scenario run records the product's own version, and first-time analysis of a workspace holding next/ takes the reverse mode (workflows.8)", () => {
+        const flat = (/** @type {string} */ rel) => readShipped(rel).replace(/\s+/g, ' ');
+        assert.ok(
+            flat('skills/magicspec/workflows/analyze.md').includes(
+                'Mode B runs instead, except on a workspace whose folder holds `next/`, which takes The Reverse Mode',
+            ),
+        );
+        assert.ok(
+            flat('skills/magicspec/workflows/simulate.md').includes(
+                "never the state folder's `.version`",
+            ),
         );
     });
 };

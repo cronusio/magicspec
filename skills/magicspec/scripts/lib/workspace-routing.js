@@ -5,7 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const {
     BUILD_NOISE_DIRS,
-    WORKSPACE_NAME_RE,
+    isWorkspaceName,
+    workspaceNameProblem,
     compilePathSet,
     isSkippedDir,
     loadGitignore,
@@ -13,7 +14,7 @@ const {
     registeredWorkspaceNames,
     unknownWorkspaceMessage,
 } = require('../utils');
-const { collectInFlight } = require('./in-flight');
+const { hasWorkInFlight } = require('./in-flight');
 const { isMoveTree } = require('./doc-set-state');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -527,9 +528,7 @@ function resolvePrimarySignals(context, result) {
  * @returns {object|null} Resolved result, or null when the signal is not decisive.
  */
 function resolveInFlightSignal(result, names, designAbs, command, pathCount) {
-    result.in_flight = names.filter(
-        (name) => collectInFlight(path.join(designAbs, name)).length > 0,
-    );
+    result.in_flight = names.filter((name) => hasWorkInFlight(path.join(designAbs, name)));
     if (result.in_flight.length !== 1) return null;
     return decideWorkspace(
         result,
@@ -604,12 +603,12 @@ function resolveWorkspace(input) {
         registry && typeof registry.workspaces === 'object' && registry.workspaces
             ? registry.workspaces
             : {};
-    const names = registeredWorkspaceNames(registry).filter((name) => WORKSPACE_NAME_RE.test(name));
+    const names = registeredWorkspaceNames(registry).filter((name) => isWorkspaceName(name));
 
     if (explicit) {
-        if (!WORKSPACE_NAME_RE.test(explicit.value)) {
+        if (!isWorkspaceName(explicit.value)) {
             throw new RoutingError(
-                `Invalid workspace name '${explicit.value}'. Must match ${WORKSPACE_NAME_RE}.`,
+                `Invalid workspace name '${explicit.value}'. ${workspaceNameProblem(explicit.value)}`,
             );
         }
         if (!names.includes(explicit.value)) {

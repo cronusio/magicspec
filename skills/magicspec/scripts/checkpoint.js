@@ -13,7 +13,7 @@ const {
     resolveProjectRoot,
     unregisteredWorkspaceMessage,
     STATE_DIR_NAME,
-    WORKSPACE_NAME_RE,
+    isWorkspaceName,
 } = require('./utils');
 const {
     startInvocation,
@@ -182,6 +182,8 @@ function step(designAbs, name, argv, values) {
  * @returns {void}
  */
 function run(argv) {
+    // An empty list of files is no list: a step that wrote nothing passes `--files=` and is recorded as it is.
+    argv = argv.filter((a) => a !== '--files=');
     const { values, flags, errors } = parseFlags(argv, {
         valueFlags: [
             '--workspace',
@@ -209,7 +211,7 @@ function run(argv) {
 
     const { designAbs } = resolveDesignRoot(resolveProjectRoot());
     const name = workspaceName(designAbs, values['--workspace']);
-    if (!name || !WORKSPACE_NAME_RE.test(name)) return warn('no workspace was named');
+    if (!name || !isWorkspaceName(name)) return warn('no workspace was named');
     const unregistered = unregisteredWorkspaceMessage(path.join(designAbs, name));
     if (unregistered) return warn(unregistered);
 

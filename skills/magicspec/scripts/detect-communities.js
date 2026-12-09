@@ -745,6 +745,25 @@ function printSummary(report) {
 }
 
 /**
+ * A label that fits a column without being cut inside a name: the leading folders are dropped
+ * (and marked) until the rest fits, and a single name longer than the column is shown whole.
+ *
+ * @param {string} label - A community label, usually a path.
+ * @param {number} width - The width of the column.
+ * @returns {string}
+ */
+function shortLabel(label, width) {
+    if (label.length <= width) return label;
+    const parts = label.split('/');
+    let dropped = false;
+    while (parts.length > 1 && `…/${parts.join('/')}`.length > width) {
+        parts.shift();
+        dropped = true;
+    }
+    return dropped ? `…/${parts.join('/')}` : parts.join('/');
+}
+
+/**
  * Prints the community list in report order.
  *
  * @param {object[]} communities - Detected communities.
@@ -760,7 +779,7 @@ function printCommunityRows(communities, alignments, modularity, threshold) {
         const align = alignments.get(comm.label);
         const mod = modularity.get(comm.label) || 0;
         const oversized = comm.size > threshold ? ' ⚠ OVERSIZED' : '';
-        console.log(`  [${comm.label.slice(0, 40).padEnd(40)}]${oversized}`);
+        console.log(`  [${shortLabel(comm.label, 40).padEnd(40)}]${oversized}`);
         console.log(`    Nodes: ${comm.size}  Cohesion: ${comm.cohesion}  Modularity: ${mod}`);
         if (align) console.log(`    Best workspace: ${align.workspace} (Jaccard: ${align.score})`);
         const top5 = comm.members.slice(0, 5);
@@ -795,7 +814,7 @@ function printSplitSuggestionRows(suggestions) {
  * @returns {void}
  */
 function printSplitSuggestion(suggestion) {
-    console.log(`  Community: ${suggestion.community.slice(0, 50)}`);
+    console.log(`  Community: ${shortLabel(suggestion.community, 50)}`);
     console.log(`  Size: ${suggestion.size} nodes (>${OVERSIZED_THRESHOLD_PCT}% of graph)`);
     console.log(`  ${suggestion.suggestion}`);
     for (let i = 0; i < suggestion.sub_clusters.length; i++) {

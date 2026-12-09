@@ -13,6 +13,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const { TESTS_DIR, cleanup } = require('./lib/base');
 const {
     SIM_SCRIPTS,
@@ -29,7 +30,7 @@ const FINISHED = '[migrate] docs is a 4.0 workspace.';
 const ALREADY = '[migrate] docs is already a 4.0 workspace; nothing to do.';
 const SETTLED =
     '[migrate] docs is already a 4.0 workspace; what remained of the 3.x layout is archived.';
-const ROOT_MOVED = '[migrate] The 3.x root files of .magicspec/ are under archives/3x/';
+const ROOT_MOVED = '[migrate] The 3.x root files of .magicspec/ are under .archives/3x/';
 const ROOT_MOVED_PLAIN = `${ROOT_MOVED}.`;
 const ROOT_MOVED_SNAPSHOT = `${ROOT_MOVED}, and the engine version is in engineVersion of workspace.json.`;
 const ROOT_FILES = [
@@ -100,7 +101,7 @@ const readerOutputs = (/** @type {string} */ dir) => {
     };
     const graph = run('build-spec-graph', '--json', '--no-cache');
     run('export-wiki');
-    const wiki = path.join(dir, '.magicspec', 'graph', 'wiki');
+    const wiki = path.join(dir, '.magicspec', '.graph', 'wiki');
     const { listArtifacts } = require(path.join(SIM_SCRIPTS, 'lib', 'memory-sections.js'));
     return {
         graph,
@@ -205,9 +206,9 @@ module.exports = () => {
                 '  split by the reverse mode: l2-greeting-cli.md',
                 '  scenario to rewrite: simulations/greeting.md S-1',
                 '.magicspec/ (once no 3.x workspace is left):',
-                '  INDEX.md → archives/3x/INDEX.md',
-                '  RULES.md → archives/3x/RULES.md',
-                '  CONTEXT.md → archives/3x/CONTEXT.md',
+                '  INDEX.md → .archives/3x/INDEX.md',
+                '  RULES.md → .archives/3x/RULES.md',
+                '  CONTEXT.md → .archives/3x/CONTEXT.md',
                 '  Engine Version 3.0.0 of INDEX.md → engineVersion of workspace.json',
                 'next/: clean',
             ]);
@@ -323,7 +324,7 @@ module.exports = () => {
             assert.strictEqual(registry.workspaces.docs.description, 'The greeting command.');
             assert.strictEqual(registry.engineVersion, '3.0.0', 'the snapshot is carried');
             for (const name of ROOT_FILES) {
-                assert.ok(fs.existsSync(at(`archives/3x/${name}`)), `${name} is archived`);
+                assert.ok(fs.existsSync(at(`.archives/3x/${name}`)), `${name} is archived`);
                 assert.ok(!fs.existsSync(at(name)), `${name} has left the state folder`);
             }
             const checked = simExec(dir, [
@@ -339,6 +340,51 @@ module.exports = () => {
                 assert.strictEqual(again.stdout.trim(), ALREADY);
             }
             assert.ok(sameTree(after, treeHashes(dir)), 'a second run changes nothing');
+        });
+    });
+
+    test('migrate to 4: after the apply the pre-flight reports no drift of the constitution the move archived (integrity.4)', () => {
+        onMoveProject((dir) => {
+            const git = (/** @type {string[]} */ ...args) =>
+                spawnSync(
+                    'git',
+                    [
+                        '-c',
+                        'user.name=t',
+                        '-c',
+                        'user.email=t@example.com',
+                        ...args,
+                    ],
+                    {
+                        cwd: dir,
+                        encoding: 'utf8',
+                    },
+                );
+            assert.strictEqual(git('init', '-q').status, 0);
+            git('add', '-A');
+            assert.strictEqual(git('commit', '-q', '-m', 'before the move').status, 0);
+            const preflight = () =>
+                JSON.parse(
+                    simExec(dir, [
+                        'check-prerequisites',
+                        '--json',
+                        '--workspace=docs',
+                    ]).stdout,
+                );
+            assert.ok(
+                preflight().warnings.some(
+                    (/** @type {{type: string}} */ w) => w.type === 'CONFIG_DRIFT',
+                ) === false,
+                'no drift before the move',
+            );
+            assert.strictEqual(migrate(dir, '--apply').status, 0);
+            const after = preflight();
+            assert.ok(
+                !after.warnings.some(
+                    (/** @type {{type: string}} */ w) => w.type === 'CONFIG_DRIFT',
+                ),
+                'a constitution moved to the archive is not an edit made outside the workflows',
+            );
         });
     });
 
@@ -681,7 +727,7 @@ module.exports = () => {
             const before = fs.readFileSync(at('INDEX.md'), 'utf8').split('\n');
             const run = migrate(dir, '--apply');
             assert.strictEqual(run.status, 0, run.stdout + run.stderr);
-            const after = fs.readFileSync(at('archives/3x/INDEX.md'), 'utf8').split('\n');
+            const after = fs.readFileSync(at('.archives/3x/INDEX.md'), 'utf8').split('\n');
             assert.deepStrictEqual(
                 after,
                 before.map((line) => line.replace('[docs](docs/INDEX.md)', () => 'docs')),
@@ -699,7 +745,7 @@ module.exports = () => {
                 'no global registry',
             );
             assert.ok(!fs.existsSync(at('INDEX.md')), 'and none is written');
-            assert.ok(!fs.existsSync(at('archives/3x/INDEX.md')), 'nor archived');
+            assert.ok(!fs.existsSync(at('.archives/3x/INDEX.md')), 'nor archived');
             assert.ok(
                 !('engineVersion' in JSON.parse(fs.readFileSync(at('workspace.json'), 'utf8'))),
                 'with no registry there is no snapshot to carry',
@@ -757,8 +803,8 @@ module.exports = () => {
                 assert.strictEqual(migrate(dir, '--apply').status, 0);
                 // The state of a project that an earlier 4.0 engine moved: the root files in
                 // place, the workspace's archives beside its set.
-                for (const name of ROOT_FILES) fs.renameSync(at(`archives/3x/${name}`), at(name));
-                fs.rmSync(at('archives'), {
+                for (const name of ROOT_FILES) fs.renameSync(at(`.archives/3x/${name}`), at(name));
+                fs.rmSync(at('.archives'), {
                     recursive: true,
                 });
                 fs.renameSync(at('docs/archives/3x/archives/tasks'), at('docs/archives/tasks'));
@@ -781,9 +827,9 @@ module.exports = () => {
                     'docs is already a 4.0 workspace; what remains of the 3.x layout:',
                     '  archives/tasks → archives/3x/archives/tasks',
                     '.magicspec/ (once no 3.x workspace is left):',
-                    '  INDEX.md → archives/3x/INDEX.md',
-                    '  RULES.md → archives/3x/RULES.md',
-                    '  CONTEXT.md → archives/3x/CONTEXT.md',
+                    '  INDEX.md → .archives/3x/INDEX.md',
+                    '  RULES.md → .archives/3x/RULES.md',
+                    '  CONTEXT.md → .archives/3x/CONTEXT.md',
                     `  Engine Version 3.0.0 of INDEX.md → engineVersion of workspace.json${held ? ` (kept: the key already holds ${held})` : ''}`,
                 ]);
                 assert.ok(sameTree(before, treeHashes(dir)), 'a dry run writes nothing');
@@ -802,11 +848,10 @@ module.exports = () => {
                         .sort(),
                     [
                         'README.md',
-                        'archives',
                         'docs',
                         'workspace.json',
                     ],
-                    'the state folder keeps the readme, the registry of workspaces, the archive and the workspace',
+                    'the state folder keeps, besides the folders that begin with a full stop, the readme, the registry of workspaces and the workspace',
                 );
                 assert.strictEqual(
                     fs.readFileSync(at('README.md'), 'utf8'),
@@ -833,7 +878,7 @@ module.exports = () => {
             assert.strictEqual(run.status, 0, run.stdout + run.stderr);
             assert.strictEqual(run.stdout.trim(), FINISHED, 'no root file moves yet');
             for (const name of ROOT_FILES) assert.ok(fs.existsSync(at(name)), name);
-            assert.ok(!fs.existsSync(at('archives')));
+            assert.ok(!fs.existsSync(at('.archives')));
             assert.ok(
                 !('engineVersion' in JSON.parse(fs.readFileSync(at('workspace.json'), 'utf8'))),
             );
@@ -848,18 +893,18 @@ module.exports = () => {
                 ROOT_MOVED_SNAPSHOT,
             ]);
             for (const name of ROOT_FILES)
-                assert.ok(fs.existsSync(at(`archives/3x/${name}`)), name);
+                assert.ok(fs.existsSync(at(`.archives/3x/${name}`)), name);
         });
     });
 
     test('migrate to 4: a root file that would land on another stops the move before anything is moved', () => {
         onMoveProject((dir, at) => {
-            fs.mkdirSync(at('archives/3x'), {
+            fs.mkdirSync(at('.archives/3x'), {
                 recursive: true,
             });
-            fs.writeFileSync(at('archives/3x/CONTEXT.md'), '# Another\n');
-            stopsBeforeMoving(dir, /would write over archives\/3x\/CONTEXT\.md/);
-            assert.match(migrate(dir).stdout, /archives\/3x\/CONTEXT\.md is there/);
+            fs.writeFileSync(at('.archives/3x/CONTEXT.md'), '# Another\n');
+            stopsBeforeMoving(dir, /would write over \.archives\/3x\/CONTEXT\.md/);
+            assert.match(migrate(dir).stdout, /\.archives\/3x\/CONTEXT\.md is there/);
         });
     });
 
@@ -882,7 +927,7 @@ module.exports = () => {
                 'migrate',
                 '--help',
             ]);
-            assert.match(help.stdout, /--to <value>/);
+            assert.match(help.stdout, /--to=<value>/);
         });
     });
 
@@ -939,11 +984,11 @@ module.exports = () => {
             ],
             [
                 'the report says where the root files of the state folder go and the revert brings them back',
-                'under `.magicspec/archives/3x/`, their engine snapshot carried to the `engineVersion` key of `workspace.json`',
+                'under `.magicspec/.archives/3x/`, their engine snapshot carried to the `engineVersion` key of `workspace.json`',
             ],
             [
                 'the revert covers the root files and their archive',
-                'and `.magicspec/archives/3x/`, whose copies stay untracked',
+                'and `.magicspec/.archives/3x/`, whose copies stay untracked',
             ],
         ]) {
             assert.ok(section.toLowerCase().includes(needle.toLowerCase()), what);

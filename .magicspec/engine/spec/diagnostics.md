@@ -10,9 +10,10 @@ Keeps every non-fatal finding of a run until it can be shown — a subcommand's 
 
 ### diagnostics.1 — One sink for every finding
 
-A finding is recorded with its severity, its source, a code and a message into one sink under the state folder, besides whatever the subcommand prints where it occurs. Recording never fails a run: a malformed finding is dropped with one warning, and a sink that cannot be written is ignored.
+A finding is recorded with its severity, its source, a code and a message into one sink under the state folder, besides whatever the subcommand prints where it occurs. Recording never fails a run: a malformed finding is dropped with one warning, and a sink that cannot be written is ignored. A code is capital letters, digits and underscores that begins with a letter, and a message is kept to 500 characters, cut with an ellipsis; a finding with another code is malformed.
 
-- Accept: a finding recorded by a subcommand appears in the sink with its four fields, and recording into an unwritable folder leaves the subcommand's exit status unchanged
+- Accept: a finding recorded by a subcommand appears in the sink with its four fields, and recording into an unwritable folder leaves the subcommand's exit status unchanged; a finding whose code is `lower-case` is dropped with one warning, and a message of 20000 characters is stored as 500
+- Rev: 2 — C18
 
 ### diagnostics.2 — A bounded sink
 

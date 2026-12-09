@@ -17,11 +17,11 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a task is in flight in both `api` and `web` when the new session starts → the work in flight is not one workspace's, so it decides nothing and the default, `api`, is used, the line naming `api` with the default as its signal (printed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
+- Step 1: pass · live
+- Step 2: pass · live
+- Step 3: pass · live
 
 ## S-10: An unknown workspace stops the command, writes nothing, and the listed names work
 
@@ -38,11 +38,11 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the same name given through the environment instead of the argument stops the same way and writes nothing (printed); the one command that may create a workspace is `/magicspec spec` — asked to open a new workspace `mobile` it creates it whole or not at all, and afterwards `/magicspec task mobile` is accepted (composed).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-09 · v4.1.0
 
 - Step 1: pass · live
-- Step 2: pass · traced
-- Step 3: pass · traced
+- Step 2: pass · live
+- Step 3: pass · live
 
 ## S-16: `goal M3..M5` on a 4.0 workspace records its goal in `memory/goal.md` and stops when the milestones are built
 

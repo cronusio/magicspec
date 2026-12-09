@@ -64,6 +64,7 @@ Examples: `/magicspec status`, `/magicspec status {workspace}`, `/magicspec stat
 6. **Engine line** — compare `.version` against the `engineVersion` snapshot in `.magicspec/workspace.json`:
    - Match → `Engine: {version} (in sync)`
    - Differ or unknown → `Engine: {local} (snapshot {snap} — drift; /magicspec analyze revalidates)`
+   - No snapshot recorded yet → `Engine: {local} (no snapshot yet; the first /magicspec analyze records it)`
 7. **Next** — exactly one recommended command, or the nothing-pending statement:
    - A goal is recorded and not every criterion is `met` (a goal with no criteria yet counts as not met) → `/magicspec goal`, which continues it; this comes before every line below. A goal whose criteria are all `met` is done and is passed over.
    - STATE.md `Next Action` states that nothing is pending (it names no command) → render `Next: nothing pending — {the statement}` and recommend no command.
@@ -97,12 +98,12 @@ The briefing stays read-only: the two scripts below write nothing into the proje
 
 1. **Load**: `memory/state.md` (the primary source), `memory/goal.md`, `plan.md`, `memory/decisions.md`, the engine version and its snapshot as above, and the output of `node scripts/executor.js check-docs --workspace={active-workspace}` and `node scripts/executor.js resume-state --workspace={active-workspace}`.
 2. **Brief**, in the order above: Header (the workspace, format 4.0); Position (the `Now` and `Next` lines and the resume line), with the `Goal:` line when `memory/goal.md` records one, its scope spelled `M{n}` or `M{n}..M{m}`; Progress (the milestones of `plan.md` that have a `- Done:` line, of all of them); Blockers (the `Open` lines, then the checker's findings, each with the command whose stage owns it: `plan` for `plan.md` and what a missing milestone causes, `task` for a task file and what a missing task causes, `spec` for the rest, an open question included); Decisions (the last three of `memory/decisions.md`); Engine; Next. Other registered workspaces are named as in Step 3 above.
-3. **Next**: `/magicspec goal` while a recorded goal has a criterion not `met`. Otherwise the first row that holds; a task is ready when it is not done and every task in its `After` is done:
+3. **Next**: `/magicspec goal` while a recorded goal has a criterion not `met`. Otherwise the `Next` line of `memory/state.md` when it holds a note in the owner's words that names no task and does not say `none` — rendered `Next: {the text, verbatim}` with no command of the briefing's own, as for the workspaces above; otherwise the first row that holds; a task is ready when it is not done and every task in its `After` is done:
 
    | State of the set | Next |
    | --- | --- |
    | No `product.md` | `/magicspec spec` |
-   | No milestone, and no stack layer | none: the stack layer is not written yet |
+   | No milestone, and no stack layer | `/magicspec spec {workspace}`, which decides and writes the stack layer |
    | No milestone | `/magicspec plan {workspace}` |
    | A placed change, other than a clarification, with no milestone under `Built by` | `/magicspec plan {workspace}` |
    | A milestone of such a change is not done and has no task file | `/magicspec task {workspace}` |

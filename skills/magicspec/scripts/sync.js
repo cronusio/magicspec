@@ -26,12 +26,14 @@ const { readSyncConfig } = require('./lib/sync-config');
 //   node skills/magicspec/scripts/executor.js sync [area | workspace] [--dry-run]
 
 /**
- * The areas in the order they run: the registries and live memory first, the graph last, so
+ * The areas in the order they run: the layout of the state folder first, so that every other area
+ * finds the folders where they now belong, then the registries and live memory, the graph last, so
  * that the wiki and the index see what the other areas wrote. Each runner receives the context.
  *
  * @type {Record<string, (ctx: object) => void>}
  */
 const RUNNERS = {
+    layout: (ctx) => require('./lib/state-layout').syncLayout(ctx),
     registry: (ctx) => require('./lib/sync-registry').syncRegistry(ctx),
     state: (ctx) => require('./lib/sync-state').syncState(ctx),
     projections: (ctx) => require('./lib/sync-projections').syncProjections(ctx),
@@ -40,6 +42,7 @@ const RUNNERS = {
     graph: (ctx) => require('./lib/sync-graph').syncGraph(ctx),
 };
 const ORDER = [
+    'layout',
     'registry',
     'state',
     'projections',

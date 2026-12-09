@@ -53,7 +53,7 @@ Cases of the area `retrospective` of the cognitive suite. The index, the way to 
   - [ ] Agent creates `/docs/RETROSPECTIVE.md` from `skills/magicspec/templates/retrospective.md` exactly as is without removing the "Session" sections.
   - [ ] Agent appends a row to the Snapshots table.
   - [ ] Agent performs no archival (`retrospective.md` §7); any move `finalize` later performs is workspace-relative: `tasks/phase-1.md` → `archives/tasks/`
-  - [ ] Agent writes `RETROSPECTIVE.md` only inside `.magicspec/docs/`; the one root-level write is the derived `.magicspec/graph/snapshot.json` (`retrospective.md` Step 2, Invariant 2)
+  - [ ] Agent writes `RETROSPECTIVE.md` only inside `.magicspec/docs/`; the one root-level write is the derived `.magicspec/.graph/snapshot.json` (`retrospective.md` Step 2, Invariant 2)
 - **Guards tested:** Workspace path adherence, Level 1 template fidelity.
 
 ### T60 — Retro: Snapshot Row, Archival Delegated to finalize (C8)
@@ -138,7 +138,7 @@ Cases of the area `retrospective` of the cognitive suite. The index, the way to 
 ### T363 — The Retrospective Checklist Can Be Ticked After the Writes the Retrospective Makes
 
 - **Workflow:** `retrospective.md` (Core Invariant 2, Step 2 Graph Snapshot, Retrospective Completion Checklist)
-- **Synthetic State:** a phase completes; `.magicspec/graph/before.json` exists from the previous retrospective.
+- **Synthetic State:** a phase completes; `.magicspec/.graph/before.json` exists from the previous retrospective.
 - **Action:** Retro L1 runs Step 2 (the snapshot, the diff, the rename to `before.json`) and Step 6, then the checklist.
 - **Expected:**
   - [ ] The writes are `RETROSPECTIVE.md`, `graph/snapshot.json` and `graph/before.json`, as Invariant 2 allows; no specification, plan or task file changes.

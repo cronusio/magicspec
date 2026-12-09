@@ -129,20 +129,18 @@ module.exports = () => {
         try {
             const { COMMANDS } = require(path.join(SIM_SCRIPTS, 'lib', 'commands.js'));
             const before = treeHashes(dir);
-            for (const [name, entry] of Object.entries(COMMANDS)) {
-                if (!entry.ownHelp) {
-                    const help = simExec(dir, [
-                        name,
-                        '--help',
-                    ]);
-                    assert.strictEqual(help.status, 0, `${name} --help: ${help.stderr}`);
-                    assert.match(
-                        help.stdout,
-                        new RegExp(`^${name} — `),
-                        `${name}: help names the command`,
-                    );
-                    assert.match(help.stdout, /Usage: /, `${name}: help shows the usage`);
-                }
+            for (const name of Object.keys(COMMANDS)) {
+                const help = simExec(dir, [
+                    name,
+                    '--help',
+                ]);
+                assert.strictEqual(help.status, 0, `${name} --help: ${help.stderr}`);
+                assert.match(
+                    help.stdout,
+                    new RegExp(`^${name} — `),
+                    `${name}: help names the command`,
+                );
+                assert.match(help.stdout, /Usage: /, `${name}: help shows the usage`);
                 const bad = simExec(dir, [
                     name,
                     '--no-such-option',
@@ -590,7 +588,7 @@ module.exports = () => {
                 `/${SIM_ENGINE_REL}/`,
                 '/.claude/skills/magicspec/',
                 '/.claude/rules/magicspec.md',
-                '/.magicspec/graph/',
+                '/.magicspec/.graph/',
                 '/.magicspec/*cache*/',
             ]) {
                 assert.ok(
@@ -609,6 +607,192 @@ module.exports = () => {
                 /GIT_HOOKS_NOT_INSTALLED[^\n]*pre-commit hook that this installer did not write/,
                 "the installer's own reason is recorded",
             );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('init leaves a workspace in the 3.x layout as it is and still gives a fresh project its live state', () => {
+        const dir = makeSimConsumer();
+        try {
+            const magic = path.join(dir, '.magicspec');
+            fs.cpSync(path.join(TESTS_DIR, 'engine', 'fixtures', 'migrate-to-4'), magic, {
+                recursive: true,
+            });
+            const before = fs.existsSync(path.join(magic, 'docs', 'memory', 'state.md'));
+            const r = simExec(dir, [
+                'init',
+                '--host=claude',
+            ]);
+            assert.strictEqual(r.status, 0, r.stderr);
+            assert.strictEqual(
+                fs.existsSync(path.join(magic, 'docs', 'memory', 'state.md')),
+                before,
+                'no file of the 4.0 layout appears in a 3.x workspace',
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('record-engine-snapshot sets the engineVersion key to the engine version, keeps every other key and writes nothing the second time', () => {
+        const dir = makeSimConsumer();
+        try {
+            const registry = path.join(dir, '.magicspec', 'workspace.json');
+            fs.mkdirSync(path.dirname(registry), {
+                recursive: true,
+            });
+            fs.writeFileSync(
+                registry,
+                `${JSON.stringify(
+                    {
+                        format: '4',
+                        engineVersion: '0.0.1',
+                        docs: {
+                            stack: 'node',
+                        },
+                    },
+                    null,
+                    2,
+                )}\n`,
+            );
+            const version = fs
+                .readFileSync(path.join(dir, ...SIM_ENGINE_REL.split('/'), '.version'), 'utf8')
+                .trim();
+            const first = simExec(dir, [
+                'record-engine-snapshot',
+            ]);
+            assert.strictEqual(first.status, 0, first.stderr);
+            assert.match(first.stdout, new RegExp(`recorded: ${version.replaceAll('.', '\\.')}`));
+            const written = JSON.parse(fs.readFileSync(registry, 'utf8'));
+            assert.deepStrictEqual(written, {
+                format: '4',
+                engineVersion: version,
+                docs: {
+                    stack: 'node',
+                },
+            });
+            const before = fs.readFileSync(registry, 'utf8');
+            const second = simExec(dir, [
+                'record-engine-snapshot',
+            ]);
+            assert.strictEqual(second.status, 0, second.stderr);
+            assert.match(second.stdout, /already/);
+            assert.strictEqual(fs.readFileSync(registry, 'utf8'), before);
+            fs.rmSync(registry);
+            const missing = simExec(dir, [
+                'record-engine-snapshot',
+            ]);
+            assert.strictEqual(missing.status, 1);
+            assert.match(missing.stderr, /^HALT: /);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('init writes the .gitignore block itself, keeps the lines the file already holds, replaces its own block in place and leaves the engine repository alone', () => {
+        const dir = makeSimConsumer();
+        try {
+            const ignore = path.join(dir, '.gitignore');
+            fs.writeFileSync(ignore, 'node_modules/\n/.magicspec/.graph/\n');
+            const init = () =>
+                simExec(dir, [
+                    'init',
+                    '--host=claude',
+                ]);
+            const first = init();
+            assert.strictEqual(first.status, 0, first.stderr);
+            assert.match(first.stdout, /📋 \.gitignore updated/);
+            const text = fs.readFileSync(ignore, 'utf8');
+            assert.ok(text.startsWith('node_modules/\n/.magicspec/.graph/\n# >>> magicspec'));
+            assert.ok(text.includes('/.claude/skills/magicspec/\n'), 'the host copy is listed');
+            assert.strictEqual(
+                text.split('/.magicspec/.graph/').length,
+                2,
+                'a line the file held before is not repeated',
+            );
+            const second = init();
+            assert.match(second.stdout, /📋 \.gitignore already holds/);
+            assert.strictEqual(
+                fs.readFileSync(ignore, 'utf8'),
+                text,
+                'a second run changes nothing',
+            );
+
+            fs.writeFileSync(path.join(dir, '.gitattributes'), `/${SIM_ENGINE_REL}/** -text\n`);
+            init();
+            assert.ok(
+                !fs.readFileSync(ignore, 'utf8').includes(`/${SIM_ENGINE_REL}/\n`),
+                'a vendored engine folder leaves the block',
+            );
+            fs.rmSync(path.join(dir, '.gitattributes'));
+
+            fs.mkdirSync(path.join(dir, 'scripts'), {
+                recursive: true,
+            });
+            fs.writeFileSync(path.join(dir, 'scripts', 'generate-checksums.js'), '');
+            fs.writeFileSync(ignore, 'node_modules/\n');
+            const own = init();
+            assert.match(own.stdout, /\.gitignore left as it is/);
+            assert.strictEqual(fs.readFileSync(ignore, 'utf8'), 'node_modules/\n');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('update-state without options prints its usage in the executor form, and every command answers -h like --help (kernel.2)', () => {
+        const dir = makeSimConsumer();
+        try {
+            const bare = simExec(dir, [
+                'update-state',
+            ]);
+            assert.strictEqual(bare.status, 1);
+            assert.match(
+                bare.stderr,
+                /^Usage: node [^\n]*executor\.js update-state --workspace=<dir>/,
+            );
+            assert.ok(!bare.stderr.includes('update-state.js'), 'the script file is not named');
+
+            const { COMMANDS } = require(path.join(SIM_SCRIPTS, 'lib', 'commands.js'));
+            for (const name of Object.keys(COMMANDS)) {
+                const long = simExec(dir, [
+                    name,
+                    '--help',
+                ]);
+                const short = simExec(dir, [
+                    name,
+                    '-h',
+                ]);
+                assert.strictEqual(short.status, 0, `${name} -h: ${short.stderr}`);
+                assert.strictEqual(
+                    short.stdout,
+                    long.stdout,
+                    `${name}: -h prints what --help prints`,
+                );
+            }
+            // A script started by hand answers it too: its own guard, not the runner's.
+            for (const name of [
+                'check-docs',
+                'update-state',
+            ]) {
+                const direct = spawnSync(
+                    process.execPath,
+                    [
+                        path.join(SIM_SCRIPTS, `${name}.js`),
+                        '-h',
+                    ],
+                    {
+                        cwd: dir,
+                        encoding: 'utf8',
+                    },
+                );
+                assert.strictEqual(direct.status, 0, `${name}.js -h: ${direct.stderr}`);
+                assert.match(
+                    direct.stdout,
+                    /^\S+ — [^\n]*\n\nUsage:/,
+                    `${name}.js -h prints its usage`,
+                );
+            }
         } finally {
             cleanup(dir);
         }
@@ -814,7 +998,7 @@ module.exports = () => {
                 0,
             );
             const html = fs.readFileSync(
-                path.join(dir, '.magicspec', 'graph', 'graph.html'),
+                path.join(dir, '.magicspec', '.graph', 'graph.html'),
                 'utf8',
             );
             const script = html.match(
@@ -1681,7 +1865,7 @@ module.exports = () => {
             const wiki = simExec(dir, [
                 'export-wiki',
             ]);
-            assert.match(wiki.stdout, /Wiki exported → \.magicspec\/graph\/wiki\n/);
+            assert.match(wiki.stdout, /Wiki exported → \.magicspec\/\.graph\/wiki\n/);
         } finally {
             cleanup(dir);
         }

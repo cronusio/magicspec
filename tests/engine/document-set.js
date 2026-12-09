@@ -299,7 +299,7 @@ module.exports = () => {
         const run = repoText('skills', 'magicspec', 'workflows', 'run.md');
         assert.ok(
             run.includes(
-                'receives the pack file the command names and the workspace, and reads nothing else of the documents.',
+                'receives the pack file the command names, the workspace and the `- Open:` lines of `memory/state.md` that name the task (the dead ends an earlier attempt recorded), and reads nothing else of the documents;',
             ),
         );
     });
@@ -337,6 +337,67 @@ module.exports = () => {
             }
         });
     }
+
+    test('document set: a scope item observed by a milestone of a higher priority is no finding, one named in a lower is, a requirement no binding unit realizes and a task that extends a file without being after its creator are findings', () => {
+        const dir = makeSetProject('bad3');
+        try {
+            const findings = () =>
+                linesOf(
+                    simExec(dir, [
+                        'check-docs',
+                    ]).stdout,
+                );
+            const p5 = '- P5 In (should): a second greeting → extra';
+            rewriteSet(
+                dir,
+                'product.md',
+                p5,
+                '- P5 In (should): the greeting in a browser → hello',
+            );
+            assert.ok(
+                !findings().some((l) => l.startsWith('product.md: P5')),
+                'a should item that a must milestone closes is observed',
+            );
+            rewriteSet(
+                dir,
+                'product.md',
+                '- P5 In (should): the greeting in a browser → hello',
+                '- P5 In (should): the greeting in a browser → hello; observed in M2',
+            );
+            assert.ok(
+                !findings().some((l) => l.startsWith('product.md: P5')),
+                'a should item named under a must milestone is observed',
+            );
+            rewriteSet(dir, 'product.md', 'hello; observed in M2', 'hello; observed in M3');
+            assert.ok(
+                findings().includes(
+                    'product.md: P5 (should) is observed in M3 (could), a lower priority',
+                ),
+            );
+
+            const bind = path.join(dir, '.magicspec', 'docs', 'stack', 'rust', 'bind', 'hello.md');
+            fs.writeFileSync(
+                bind,
+                fs.readFileSync(bind, 'utf8').replaceAll('Realizes: hello.1', 'Realizes: —'),
+            );
+            assert.ok(findings().includes('spec/hello.md: hello.1 is realized by no binding unit'));
+
+            const tasks = path.join(dir, '.magicspec', 'docs', 'stack', 'rust', 'tasks', 'M2.md');
+            fs.writeFileSync(
+                tasks,
+                fs
+                    .readFileSync(tasks, 'utf8')
+                    .replace('- After: M2.T1', '- After: —')
+                    .replace(
+                        '- Creates: `greet_twice` in src/hello.rs',
+                        '- Creates: `src/hello.rs` (extends M2.T1) and its test',
+                    ),
+            );
+            assert.ok(findings().includes('M2.T2 extends a file of M2.T1 but is not After it'));
+        } finally {
+            cleanup(dir);
+        }
+    });
 
     // A rule names the milestone it applies from only once there is a plan.
     const NO_FROM = (/** @type {string} */ rule) =>
@@ -785,6 +846,27 @@ module.exports = () => {
         }
     });
 
+    test('document set: a mark kept in the vocabulary section of a profile is a sentence and adds no stack word', () => {
+        const dir = makeSetProject('good');
+        try {
+            writeIn(
+                dir,
+                '.magicspec/docs/stack/rust/profile.md',
+                '# Stack: rust\n\n## Vocabulary\n\ncrate\n- Assumption: stack rust; printed\n',
+            );
+            writeIn(dir, '.magicspec/docs/spec/hello.md', '\nA hello is printed by it.\n', true);
+            const r = simExec(dir, [
+                'check-docs',
+            ]);
+            assert.deepStrictEqual(
+                linesOf(r.stdout).filter((line) => line.includes('stack vocabulary')),
+                [],
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('document set: a comment left in a neutral file is one finding for that file, and none in a stack file', () => {
         const dir = makeSetProject('good');
         try {
@@ -1087,9 +1169,44 @@ module.exports = () => {
     const readDocs = (/** @type {string} */ dir, /** @type {string} */ rel) =>
         fs.readFileSync(docsFile(dir, rel), 'utf8');
 
+    /** The live state of the good set with its one task of M2 recorded done. */
+    const writeTaskDone = (/** @type {string} */ dir) =>
+        writeIn(
+            dir,
+            '.magicspec/docs/memory/state.md',
+            '# State\n\n- Done: M1 — shared types compile\n- Done: M2.T1 — greet prints\n- Next: none\n',
+        );
+
+    test('document set: mark-built refuses a milestone with a must or should task that has no Done line, names it, and writes nothing (doc_set.7)', () => {
+        const dir = makeSetProject('good');
+        try {
+            const before = treeHashes(dir);
+            const refused = simExec(dir, [
+                'mark-built',
+                'M2',
+            ]);
+            assert.strictEqual(refused.status, 1, refused.stdout + refused.stderr);
+            assert.match(refused.stderr, /M2 is not built: M2\.T1 has no Done line/);
+            assert.ok(
+                sameTree(before, treeHashes(dir)),
+                'the state, the map and the changes are untouched',
+            );
+            writeTaskDone(dir);
+            const done = simExec(dir, [
+                'mark-built',
+                'M2',
+            ]);
+            assert.strictEqual(done.status, 0, done.stderr);
+            assert.match(readDocs(dir, 'memory/state.md'), /^- Done: M2 — /m);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('document set: mark-built records a milestone, revisions and changes, and a second run writes nothing', () => {
         const dir = makeSetProject('good');
         try {
+            writeTaskDone(dir);
             rewriteSet(
                 dir,
                 'spec/hello.md',
@@ -1135,6 +1252,58 @@ module.exports = () => {
         }
     });
 
+    test('document set: mark-built records the revision a placed change leaves unbuilt as the one before it and keeps its Was line, and a Was line holding a dollar sequence is removed without damaging the file (doc_set.7)', () => {
+        const dir = makeSetProject('good');
+        try {
+            writeTaskDone(dir);
+            rewriteSet(
+                dir,
+                'spec/hello.md',
+                '- Accept: the output is "hello"',
+                '- Accept: the output is "hello"\n- Rev: 2 — C1\n- Was (rev 1): `greet()` printed `^[0-9]$` and then "hi".',
+            );
+            writeIn(
+                dir,
+                '.magicspec/docs/changes.md',
+                '# Changes\n\n## C1 — Greet with hello\n\n- Source: owner\n- Kind: revision\n- Status: placed\n- Affects: hello.1\n- Changes: the greeting\n- Built by: —\n- Evidence: none found\n- Why: clarity\n',
+            );
+            const before = readDocs(dir, 'spec/hello.md');
+            const r = simExec(dir, [
+                'mark-built',
+                'M2',
+            ]);
+            assert.strictEqual(r.status, 0, r.stderr);
+            assert.match(readDocs(dir, 'memory/map.md'), /^\| map:hello \| src \| hello\.1 \|$/m);
+            assert.strictEqual(
+                readDocs(dir, 'spec/hello.md'),
+                before,
+                'the unit of a change no milestone built keeps its text and its Was line',
+            );
+            writeIn(
+                dir,
+                '.magicspec/docs/changes.md',
+                readDocs(dir, 'changes.md').replace('- Built by: —', '- Built by: M2'),
+            );
+            const built = simExec(dir, [
+                'mark-built',
+                'M2',
+            ]);
+            assert.strictEqual(built.status, 0, built.stderr);
+            const after = readDocs(dir, 'spec/hello.md');
+            assert.ok(
+                !after.includes('- Was (rev 1)'),
+                'the Was line of the built revision is gone',
+            );
+            assert.strictEqual(
+                after.split('### hello.1').length,
+                before.split('### hello.1').length,
+                'nothing of the unit was pasted into itself',
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('document set: mark-built removes the Open lines of the milestone and of its tasks, keeps those of another, and a second run writes nothing (C7)', () => {
         const dir = makeSetProject('good');
         try {
@@ -1167,9 +1336,17 @@ module.exports = () => {
         }
     });
 
-    test('document set: the map row of mark-built names files, never the task an extends marker names', () => {
+    test('document set: the map row of mark-built names files once, never the task an extends marker names', () => {
         const dir = makeSetProject('good');
         try {
+            writeTaskDone(dir);
+            // A second task of the milestone creates the same file: the row lists it once.
+            writeIn(
+                dir,
+                '.magicspec/docs/tasks/M2.md',
+                '\n## M2.T2 — Describe greet\n\n- Goal: describe the greeting\n- Priority: could\n- After: M2.T1\n- Builds: hello\n- Consumes: map:core\n- Context: hello.1\n- Produces: —\n- Creates: `src/hello.rs` (extends M2.T1)\n- Done when: the text exists — Observe: unit test\n',
+                true,
+            );
             rewriteSet(
                 dir,
                 'tasks/M2.md',
@@ -1294,6 +1471,38 @@ module.exports = () => {
         }
     });
 
+    test('document set: a DOC_SET warning of the pre-flight names the stage that owns its finding', () => {
+        const dir = makeSetProject('good');
+        try {
+            writeTaskDone(dir);
+            rewriteSet(
+                dir,
+                'spec/hello.md',
+                '- Accept: the output is "hello"',
+                '- Accept: the output is "hello"\n- Rev: 2 — C1\n- Was (rev 1): `greet()` printed "hi".',
+            );
+            writeIn(
+                dir,
+                '.magicspec/docs/changes.md',
+                '# Changes\n\n## C1 — Greet with hello\n\n- Source: owner\n- Kind: revision\n- Status: placed\n- Affects: hello.1\n- Changes: the greeting\n- Built by: —\n- Evidence: none found\n- Why: clarity\n',
+            );
+            const r = simExec(dir, [
+                'check-prerequisites',
+                '--json',
+            ]);
+            const docSet = JSON.parse(r.stdout).warnings.filter(
+                (/** @type {{type: string}} */ w) => w.type === 'DOC_SET',
+            );
+            const placed = docSet.filter((/** @type {{message: string}} */ w) =>
+                /C1 is placed but names no milestone/.test(w.message),
+            );
+            assert.strictEqual(placed.length, 1, JSON.stringify(docSet));
+            assert.strictEqual(placed[0].fix, '/magicspec plan docs');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test("document set: the 3.x plan and constitution are not looked for in the folder of a set, where a case-insensitive file system gives their names to the set's own files", () => {
         const dir = makeSetProject('good');
         try {
@@ -1324,25 +1533,34 @@ module.exports = () => {
                     ]).stdout,
                 );
             const without = preflight();
+            assert.deepStrictEqual(
+                Object.keys(without.artifacts),
+                [
+                    'product.md',
+                    'rules.md',
+                    'plan.md',
+                    'memory/state.md',
+                    'specs',
+                ],
+                'the artifacts of a set are its documents, not the registry, plan and ledger of the earlier layout (integrity.4)',
+            );
             assert.strictEqual(
-                without.artifacts['RULES.md'].exists,
-                false,
-                "the set's rules are not the constitution",
+                without.artifacts['rules.md'].exists,
+                true,
+                "the set's own rules.md is found as itself, whatever the file system does with the constitution's name",
             );
             assert.deepStrictEqual(
                 without.missing_required,
                 [],
                 'and a set is not required to have one (C4)',
             );
-            assert.strictEqual(
-                without.artifacts['PLAN.md'].exists,
-                false,
-                'nor its plan the 3.x one',
-            );
             writeIn(dir, '.magicspec/RULES.md', '# Constitution\n');
             const held = preflight();
             assert.deepStrictEqual(held.missing_required, []);
-            assert.strictEqual(held.artifacts['RULES.md'].path, '.magicspec/RULES.md');
+            assert.ok(
+                !('RULES.md' in held.artifacts),
+                'a global constitution is not an artifact of a set',
+            );
             const bloat = JSON.parse(
                 simExec(dir, [
                     'check-bloat',
@@ -1459,9 +1677,27 @@ module.exports = () => {
             assert.strictEqual(step(), 'Run /magicspec run docs to observe M2 and record it built');
             writeIn(dir, state, '- Done: M2 — the greeting prints\n', true);
             assert.strictEqual(step(), 'All milestones are done — nothing pending');
+            // A scenario step that still reads failed while the change that repairs it is built: the scenarios run again.
+            writeIn(
+                dir,
+                '.magicspec/docs/simulations/greet.md',
+                '# Greet\n\n## S-1: Greet\n\n**Steps:**\n\n1. Greet → expect: hello\n\n**Last run:** 2026-12-09 · v1.0.0\n\n- Step 1: fail · live — observed: bye\n',
+            );
+            assert.strictEqual(step(), 'All milestones are done — nothing pending');
+            writeIn(
+                dir,
+                '.magicspec/docs/changes.md',
+                '# Changes\n\n## C1 — The greeting\n\n- Source: scenario S-1, step 1\n- Kind: fix\n- Status: built\n- Affects: hello.1\n- Built by: M2\n',
+            );
+            assert.strictEqual(
+                step(),
+                'Run /magicspec simulate docs to run the scenarios of the repairs again',
+            );
+            fs.rmSync(docsFile(dir, 'changes.md'));
+            fs.rmSync(docsFile(dir, 'simulations/greet.md'));
             // No milestone: the plan is next once the stack layer exists.
             writeIn(dir, '.magicspec/docs/plan.md', '# Plan\n');
-            assert.strictEqual(step(), 'The stack layer is not written yet — nothing to plan');
+            assert.strictEqual(step(), 'Run /magicspec spec docs to write the stack layer');
             writeIn(dir, '.magicspec/docs/stack/rust/profile.md', '# Profile\n');
             assert.strictEqual(step(), 'Run /magicspec plan docs to write the milestones');
         } finally {
@@ -1523,7 +1759,7 @@ module.exports = () => {
             const out = runGood(dir, 'export-wiki');
             assert.match(out, /1 workspaces · 0 specs · 7 documents · 13 units · 1 index/);
             const page = (/** @type {string} */ name) =>
-                fs.readFileSync(path.join(dir, '.magicspec', 'graph', 'wiki', name), 'utf8');
+                fs.readFileSync(path.join(dir, '.magicspec', '.graph', 'wiki', name), 'utf8');
             assert.match(page('index.md'), /\[\[workspace__docs\|docs\]\] — 7 documents/);
             assert.match(
                 page('workspace__docs.md'),
@@ -1631,6 +1867,10 @@ module.exports = () => {
             );
             writeIn(dir, 'src/deep/more.rs', '\n');
             writeIn(dir, 'other/y.rs', '\n');
+            assert.strictEqual(report(), `other/y.rs: no map row\n${summary(0, 1)}`);
+            // A test file and the changelog the engine writes need no row of their own.
+            writeIn(dir, 'test/y.test.js', '\n');
+            writeIn(dir, 'CHANGELOG.md', '\n');
             assert.strictEqual(report(), `other/y.rs: no map row\n${summary(0, 1)}`);
 
             // A scope narrows the files, and a set with no map is not compared.
@@ -1796,6 +2036,22 @@ module.exports = () => {
                 `▶ Resume [docs]: ${named}. Next: /magicspec goal — /magicspec resume`,
             );
             writeIn(dir, '.magicspec/docs/memory/state.md', recorded);
+
+            // A goal whose criteria are all met is finished: a session start does not announce it.
+            const metGoal = {
+                ...goal,
+                criteria: [
+                    {
+                        state: 'met',
+                        text: 'M2..M3 are done',
+                        check: 'the Done lines',
+                    },
+                ],
+            };
+            writeIn(dir, 'met.json', JSON.stringify(metGoal));
+            write('--goal-file=met.json');
+            assert.ok(!resume().includes('goal M2..M3'), resume());
+            write('--goal-file=goal.json');
 
             // A goal beside another flag: the goal is recorded, the rest answered by one line.
             assert.deepStrictEqual(write('--goal-file=goal.json', '--next-action=x'), [

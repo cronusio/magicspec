@@ -8,21 +8,23 @@ The runner `skills/magicspec/scripts/executor.js`, the command table `skills/mag
 
 ### kernel.b1 — The runner and the command guard
 
-`executor.js` takes the subcommand name as its first argument, accepts only a name of lowercase letters, digits and hyphens that the command table lists, and starts `{name}.js` beside it with `process.execPath`, so that a child runs on the Node.js installation of its parent and never on a `node` found first on the search path; before anything else it compares the major number of `process.versions.node` with its constant `MIN_NODE_MAJOR` (18, the same number as the manifest's `engines.node` floor) and refuses an older one with a `HALT:` line. It resolves `--workspace`, then `MAGIC_WORKSPACE`, then the registry's default, refuses an unregistered or malformed name, and hands the child the workspace through its environment. `lib/commands.js` holds the command table — one entry per subcommand with its usage and options — and the guard every subcommand calls first: `guardArgv` answers `--help` with `helpFor` and refuses an option the entry does not list through `validateArgv`, both before the subcommand reads or writes a file.
+`executor.js` takes the subcommand name as its first argument, accepts only a name of lowercase letters, digits and hyphens that the command table lists, and starts `{name}.js` beside it with `process.execPath`, so that a child runs on the Node.js installation of its parent and never on a `node` found first on the search path; before anything else it compares the major number of `process.versions.node` with its constant `MIN_NODE_MAJOR` (18, the same number as the manifest's `engines.node` floor) and refuses an older one with a `HALT:` line. It resolves `--workspace`, then `MAGIC_WORKSPACE`, then the registry's default, refuses an unregistered or malformed name, and hands the child the workspace through its environment. `lib/commands.js` holds the command table — one entry per subcommand with its usage and options — and the guard every subcommand calls first: `guardArgv` answers `--help` and `-h` with `helpFor` and refuses an option the entry does not list, and a required option that is missing, through `validateArgv`, both before the subcommand reads or writes a file. A workspace name is refused when it is malformed or one a file system reserves for a device (`CON`, `NUL`, `COM1` and the like), and an unreadable `workspace.json` stops the run with one line naming the file and the remedy.
 
 - Defines: COMMANDS, guardArgv, validateArgv, helpFor
 - Visibility: interface
 - Realizes: kernel.1, kernel.2, kernel.4, kernel.6
 - Accept: `node skills/magicspec/scripts/executor.js nosuch` and `... ../x` exit 1 naming the refusal; `biome check` and `pnpm run typecheck` report nothing on the two files
+- Rev: 2 — C17
 
 ### kernel.b2 — Paths, flags and the scan floor
 
-`utils.js` resolves the project root (`resolveProjectRoot`: `--root`, then `MAGIC_ROOT`, then the nearest folder upward holding the state folder, then the git root, then the working folder) and the state folder (`resolveDesignRoot`, the earlier folder name only named for migration); it holds the scan floor `BUILD_NOISE_DIRS`, with `ROOT_ONLY_NOISE_DIRS` skipped only under the root, the `.gitignore` reader `loadGitignore` and the walker `walkFiles` that applies both and follows no link, the flag parser `parseFlags`, and `runMain`, which runs a script's main only when the file is the entry point and turns a thrown error into exit 1.
+`utils.js` resolves the project root (`resolveProjectRoot`: `--root`, then `MAGIC_ROOT`, then the nearest folder upward holding the state folder, then the git root, then the working folder) and the state folder (`resolveDesignRoot`, the earlier folder name only named for migration); it holds the names of the folders the engine keeps at the root of the state folder — `GRAPH_DIR_NAME` and `ARCHIVES_DIR_NAME`, each with a leading full stop, beside the cache — and `graphPaths`, the scan floor `BUILD_NOISE_DIRS`, with `ROOT_ONLY_NOISE_DIRS` skipped only under the root and the engine copies a host keeps inside the project (`ENGINE_COPY_DIRS`) skipped wherever they lie, the `.gitignore` reader `loadGitignore` and the walker `walkFiles` that applies both and follows no link, the flag parser `parseFlags`, and `runMain`, which runs a script's main only when the file is the entry point and turns a thrown error into exit 1.
 
-- Defines: resolveProjectRoot, resolveDesignRoot, BUILD_NOISE_DIRS, ROOT_ONLY_NOISE_DIRS, loadGitignore, walkFiles, parseFlags, runMain
+- Defines: resolveProjectRoot, resolveDesignRoot, GRAPH_DIR_NAME, ARCHIVES_DIR_NAME, graphPaths, BUILD_NOISE_DIRS, ROOT_ONLY_NOISE_DIRS, ENGINE_COPY_DIRS, loadGitignore, walkFiles, parseFlags, runMain
 - Visibility: interface
 - Realizes: kernel.3, kernel.5
 - Accept: `biome check skills/magicspec/scripts/utils.js` reports nothing
+- Rev: 2 — C19
 
 ### kernel.b3 — The shared readers
 
@@ -53,9 +55,10 @@ One module per shared reader under `lib/`: `git-utils.js` (`isGitRepo`, `changed
 
 ### kernel.b6 — The command table for every subcommand
 
-The command table holds an entry, with its usage and options, for every subcommand of the engine — those of the document set, integrity, the session, finalization, the audit, the index, the graph, sync and migration included — so that every one of them answers `--help` and refuses an unknown option before any effect, and the command-line contract is pinned by the harness: the hardening of what a finding may run and what reaches git, the root and the state folder from a subfolder, registered workspaces only, and one scan floor for every scanner.
+The command table holds an entry, with its usage and options, for every subcommand of the engine — those of the document set, integrity, the session, finalization, the audit, the index, the graph, sync and migration included — so that every one of them answers `--help` and `-h` and refuses an unknown option and a missing required one before any effect, and prints one option form (`--name=<value>`) in its usage and its help, and the command-line contract is pinned by the harness: the hardening of what a finding may run and what reaches git, the root and the state folder from a subfolder, registered workspaces only, and one scan floor for every scanner.
 
 - Defines: —
 - Visibility: internal
 - Realizes: kernel.2, kernel.3, kernel.4, kernel.5
-- Accept: every subcommand given `--help` exits 0 and given `--nosuch` exits non-zero
+- Accept: every subcommand given `--help` or `-h` exits 0 and given `--nosuch` exits non-zero
+- Rev: 2 — C19

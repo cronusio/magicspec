@@ -10,10 +10,10 @@ Brings a project onto the engine — the state folder, its first workspace, what
 
 ### bootstrap.1 — Initialization creates only what is missing
 
-`init` creates the state folder with the registry of workspaces, from its form, the readme of bootstrap.8 and the folder of the first workspace, registered in the document set format and holding only its live state — written from its form with the one line `- Next: none`, so version control keeps the folder — for the first `spec` to write its documents; it creates no global registry, no global constitution and no context file. A file that already exists is left as it is — the readme is rewritten only as bootstrap.8 states —, so a second run writes nothing.
+`init` creates the state folder with the registry of workspaces, from its form, the readme of bootstrap.8 and the folder of the first workspace, registered in the document set format and holding only its live state — written from its form with the one line `- Next: none`, so version control keeps the folder — for the first `spec` to write its documents; it creates no global registry, no global constitution and no context file. A file that already exists is left as it is — the readme is rewritten only as bootstrap.8 states —, so a second run writes nothing. A workspace folder that still holds the records of the earlier layout is left as it is: `init` writes no live state into it, since the move to the document set is `migrate`.
 
-- Accept: `init` in an empty folder creates the registry of workspaces, the readme and the folder of the first workspace with the format set and only its live state, and nothing else in the state folder; a second run reports nothing created and changes no byte; on that project the pre-flight, `status`, `sync` and the graph run with no finding about a missing registry or constitution
-- Rev: 3 — C10
+- Accept: `init` in an empty folder creates the registry of workspaces, the readme and the folder of the first workspace with the format set and only its live state, and nothing else in the state folder; a second run reports nothing created and changes no byte; on that project the pre-flight, `status`, `sync` and the graph run with no finding about a missing registry or constitution; `init` over a folder that holds the earlier layout's records writes no `memory/state.md` into it
+- Rev: 4 — C23
 
 ### bootstrap.2 — What a host needs to find the engine
 
@@ -24,9 +24,10 @@ For each host named on the command line, `init` writes the always-on rule genera
 
 ### bootstrap.3 — Advice on version control
 
-`init` prints the lines that keep the engine and its projections out of version control, and, when the engine lies inside the project, the one line that stops version control from converting the line endings of a committed engine, which would change its fingerprints and fail the integrity check.
+`init` prints the lines that keep the engine and its projections out of version control, and, when the engine lies inside the project, the one line that stops version control from converting the line endings of a committed engine, which would change its fingerprints and fail the integrity check. `init` writes those lines itself, as one block of `.gitignore` that it creates or replaces in place on every run, repeating no line the file holds elsewhere; it leaves the file alone in the engine's own repository and leaves the engine folder out of the block when `.gitattributes` names it as committed.
 
-- Accept: the printed advice names the engine folder and each projection written
+- Accept: the printed advice names the engine folder and each projection written; `init` on a project with a `.gitignore` holding some of the lines adds one block with the rest, a second run changes no byte, and a `.gitattributes` line for the engine folder takes that folder out of the block
+- Rev: 2 — C20
 
 ### bootstrap.4 — The pre-commit hook
 
@@ -36,16 +37,17 @@ In a project under version control, `init` installs a pre-commit hook that runs 
 
 ### bootstrap.5 — The workspace a command acts on
 
-`resolve-workspace` chooses the workspace and states the signal that chose it, in this order: an explicit argument, the environment, the paths the request names matched against each scope, the topic of the request, the workspace with work in flight, the registry's default, and the workspace whose scope covers the most files. It writes nothing and never creates a workspace; with more than one workspace it prints one routing line with the override.
+`resolve-workspace` chooses the workspace and states the signal that chose it, in this order: an explicit argument, the environment, the paths the request names matched against each scope, the topic of the request, the workspace with work in flight, the registry's default, and the workspace whose scope covers the most files. It writes nothing and never creates a workspace; with more than one workspace it prints one routing line with the override. On a document set the work in flight is a `- Now:` line of its live state that names a task.
 
-- Accept: a fixture with two workspaces resolves a request naming a path in the second workspace's scope to the second, with the paths signal, and an explicit argument overrides every other signal
+- Accept: a fixture with two workspaces resolves a request naming a path in the second workspace's scope to the second, with the paths signal, and an explicit argument overrides every other signal; a document set whose live state holds `- Now: M1.T1` resolves with the work-in-flight signal when the default is another workspace
+- Rev: 2 — C20
 
 ### bootstrap.6 — Creating a workspace is atomic
 
-`create-workspace` validates the name, registers the workspace in the document set format and creates its folder with only its live state, as `init` writes it, for the first `spec`; when any step fails the earlier steps are undone, so the registry never names a workspace without its folder.
+`create-workspace` validates the name — refusing one that a file system reserves for a device (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`, in any letter case), which would lose what is written under it, and one that differs from a registered name only in letter case, which it names as that workspace —, registers the workspace in the document set format and creates its folder with only its live state, as `init` writes it, for the first `spec`; when any step fails the earlier steps are undone, so the registry never names a workspace without its folder, and the line that says how to undo a creation holds only what works in the project as it stands.
 
-- Accept: a created workspace is registered with the format set and its folder holds only its live state; a creation whose folder step fails leaves the registry byte-identical to before
-- Rev: 2 — C4
+- Accept: a created workspace is registered with the format set and its folder holds only its live state; a creation whose folder step fails leaves the registry byte-identical to before; `--name=con` and `--name=Aux` exit 1 and write nothing, `--name=Shop` beside a registered `shop` is refused as `shop`; the undo line printed in a project with no version control names no command of it
+- Rev: 3 — C17
 
 ### bootstrap.7 — Taking the engine out
 

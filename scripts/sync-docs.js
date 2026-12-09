@@ -8,9 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { enginePath } = require('./engine-path');
-const { writeFileSafe, mkdirSafe, isDryRun, STATE_DIR_NAME } = require(
-    enginePath('scripts', 'utils'),
-);
+const { writeFileSafe, mkdirSafe, STATE_DIR_NAME } = require(enginePath('scripts', 'utils'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DOCUMENTATION SYNC — Real Content Sync, Not Version Stamping
@@ -50,10 +48,6 @@ const templatePath = path.join(__dirname, 'templates', 'contributing.md');
 // script and must not ship with the distributable engine folder.
 const stateCacheDir = path.join(projectRoot, STATE_DIR_NAME, '.cache');
 const stateFile = path.join(stateCacheDir, 'docs-state.json');
-// Where the state lived before, in a `.cache/` at the project root: read once so the first sync after
-// the move does not re-stamp every Sync Note, then retired.
-const legacyStateDir = path.join(projectRoot, '.cache');
-const legacyStateFile = path.join(legacyStateDir, '.docs-state.json');
 
 const contributingPath = path.join(projectRoot, 'CONTRIBUTING.md');
 const workspaceRegistryPath = path.join(projectRoot, STATE_DIR_NAME, 'workspace.json');
@@ -76,13 +70,9 @@ function defaultState() {
 }
 
 function readState() {
-    const source = [
-        stateFile,
-        legacyStateFile,
-    ].find((candidate) => fs.existsSync(candidate));
-    if (!source) return defaultState();
+    if (!fs.existsSync(stateFile)) return defaultState();
     try {
-        const raw = JSON.parse(fs.readFileSync(source, 'utf8'));
+        const raw = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
         raw.workflows ||= {};
         raw.skills ||= {};
         return raw;
@@ -94,23 +84,6 @@ function readState() {
 function writeState(state) {
     mkdirSafe(stateCacheDir);
     writeFileSafe(stateFile, JSON.stringify(state, null, 2) + '\n');
-    retireLegacyState();
-}
-
-/**
- * Removes the state file the earlier location left, and that location's folder when nothing else
- * is in it. A preview (dry run) retires nothing.
- */
-function retireLegacyState() {
-    if (isDryRun() || !fs.existsSync(legacyStateFile)) return;
-    fs.rmSync(legacyStateFile, {
-        force: true,
-    });
-    try {
-        fs.rmdirSync(legacyStateDir);
-    } catch {
-        /* the folder holds something else: not ours to remove */
-    }
 }
 
 function sha(content) {

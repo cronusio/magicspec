@@ -10,11 +10,12 @@
     "M2.T1 produces hello.b1, which uses greet_twice of hello.b2, produced only by M2.T2 after it",
     "M3.T1 produces extra.b1, which uses greet of hello.b1, but does not consume it",
     "product.md: log has scope priority could but is required by must work",
+    "plan.md: M3 (could) closes extra, which is should",
     "plan.md: integration hello+extra (M2 with M3) has no owner",
     "rules.md: R2 applies from M1, but its checker extra is closed by M3",
     "rules.md: R3 is checked by ci (closed by M1) over hello — M2 must list Extends: ci",
     "plan.md: M2 Extends extra, closed by M3, which it does not need",
-    "product.md: P5 (should) is observed by no milestone of its priority — name one with \"observed in M{n}\""
+    "product.md: P5 (should) is observed by no milestone of its priority or above — name one with \"observed in M{n}\""
   ],
   "bad4": [
     "rules.md: R1 has no From, while plan.md defines milestones",

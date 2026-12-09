@@ -35,7 +35,7 @@ const {
 //
 // Exports the spec graph as a navigable wiki, reading through the extraction cache.
 //
-// Outputs (under $designDir/graph/wiki/):
+// Outputs (under $designDir/.graph/wiki/):
 //   index.md                                 — entry point
 //   workspace__{name}.md                     — per-workspace overview
 //   spec__{workspace}__{spec-slug}.md        — per-spec article

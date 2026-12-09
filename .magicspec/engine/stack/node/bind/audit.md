@@ -8,12 +8,13 @@ The subcommands `analyze-coverage.js`, `extract-rationale.js` and `check-bloat.j
 
 ### audit.b1 — Coverage
 
-`analyze-coverage.js` walks the workspace's scope with the kernel's walker and labels each file `EXTRACTED` (a path of a Canonical References table, read by the kernel's shared reader), `INFERRED` (a sibling), `AMBIGUOUS` (a neighbouring folder) or `UNCOVERED`, exempting everything under `.magicspec/` from the total, and reports a listed path that is gone. On a document set it calls `setCoverage` of `lib/doc-set-coverage.js` instead: requirements no task and no check observes, map rows whose path is missing, files no row holds.
+`analyze-coverage.js` walks the workspace's scope with the kernel's walker and labels each file `EXTRACTED` (a path of a Canonical References table, read by the kernel's shared reader), `INFERRED` (a sibling), `AMBIGUOUS` (a neighbouring folder) or `UNCOVERED`, exempting everything under `.magicspec/` from the total, and reports a listed path that is gone. On a document set it calls `setCoverage` of `lib/doc-set-coverage.js` instead: requirements no task and no check observes, map rows whose path is missing, files no row holds. The files without a row exclude `TEST_FILE` matches and `CHANGELOG.md`.
 
 - Defines: setCoverage
 - Visibility: interface
 - Realizes: audit.1, audit.2, audit.5
-- Accept: `biome check` of the two files reports nothing
+- Accept: `biome check` of the two files reports nothing; the coverage harness case with a test file outside the rows passes
+- Rev: 2 — C20
 
 ### audit.b2 — Rationale kept only in code
 

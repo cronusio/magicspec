@@ -10,22 +10,24 @@ Closes every mutating command the same way: decides whether what it changed is s
 
 ### finalizer.1 — Significance by a fixed list
 
-`finalize --workflow=<name>` counts a run as significant only when the files it changed — the changes in the working tree since the last finalization, by content fingerprint — match the list of path patterns fixed for that workflow, where `*` matches within one folder or file name, `**` matches across folders and `?` matches one character other than `/`; no other judgement is applied. Each mutating workflow has its list for both layouts of a workspace: on a document set, the documents of the set that workflow writes. A run that is not significant skips the version and the changelog and says why.
+`finalize --workflow=<name>` counts a run as significant only when the files it changed — the changes in the working tree since the last finalization, by content fingerprint — match the list of path patterns fixed for that workflow, where `*` matches within one folder or file name, `**` matches across folders and `?` matches one character other than `/`; no other judgement is applied. Each mutating workflow has its list for both layouts of a workspace: on a document set, the documents of the set that workflow writes. A run that is not significant skips the version and the changelog and says why. Without version control the fingerprints are taken over every file the patterns match, folder patterns included, and the state files of the engine itself are never counted as changed artifacts; the significant files come first in the list.
 
-- Accept: a `spec` run that changed only a file outside its patterns reports a skip naming the patterns; one that changed a specification is significant, and so is one that changed only a unit or `changes.md` of a document set
-- Rev: 2 — C6
+- Accept: a `spec` run that changed only a file outside its patterns reports a skip naming the patterns; one that changed a specification is significant, and so is one that changed only a unit or `changes.md` of a document set; in a project that is no repository a `task` run that wrote `stack/node/tasks/M1.md` is significant and lists that file, not the plan
+- Rev: 3 — C20
 
 ### finalizer.2 — Project version and changelog
 
-A significant run raises the patch number of the project version — the file at the configured path holds the version alone, as major.minor.patch — and adds bullets describing the change to the open unreleased section of the configured changelog, each switchable off in the registry of workspaces; the engine's own version is never touched here.
+A significant run raises the patch number of the project version — the file at the configured path holds the version alone, as major.minor.patch — and adds bullets describing the change to the open unreleased section of the configured changelog, each switchable off in the registry of workspaces; the engine's own version is never touched here. Raising the version and adding the bullets is one step that one run at a time takes, which reads the version it raises when it takes the step. The bullet of a `spec` run on a document set names its documents and no registry.
 
-- Accept: a significant run in a fixture raises the project version by one patch and adds a bullet under the unreleased heading; with the automatic bump switched off the version is unchanged
+- Accept: a significant run in a fixture raises the project version by one patch and adds a bullet under the unreleased heading; with the automatic bump switched off the version is unchanged; three significant runs started at the same time raise it by three; the bullet of a `spec` run on a document set names `product.md` and the specifications it wrote
+- Rev: 3 — C20
 
 ### finalizer.3 — Releasing the changelog is an explicit act
 
-`release-changelog` renames the unreleased section to a dated version heading and opens an empty one; finalization never does it, since only the maintainer knows what a release is.
+`release-changelog` renames the unreleased section to a dated version heading and opens an empty one; finalization never does it, since only the maintainer knows what a release is. It refuses, with exit status 1 and nothing written, an unreleased section that holds no entry, a version that already has a heading and a version below the newest one released.
 
-- Accept: `release-changelog` turns the unreleased section into a dated heading and leaves a new empty unreleased section; a finalization leaves the heading as it was
+- Accept: `release-changelog` turns the unreleased section into a dated heading and leaves a new empty unreleased section; a finalization leaves the heading as it was; the three refusals each leave the changelog byte-identical
+- Rev: 2 — C18
 
 ### finalizer.4 — The live memory is updated, never clobbered
 
@@ -36,10 +38,10 @@ Finalization updates the workspace's live memory: the progress counters are reco
 
 ### finalizer.5 — The next step is computed
 
-The next step is computed from the workflow that ran and the state of the plan — the first actionable task of the active phase, a phase that is blocked, a plan that is complete, a pending backlog item, a registry ahead of the plan — and printed as one handoff line naming one command. On a document set an `- Open:` line on a milestone or task not done that ends with a command makes that command the step, after a ready task of another address and ahead of the observation of that milestone, so the step never repeats an observation recorded as not holding; a task with such a line is not ready, and a line that names no command, such as a wait for consent, leaves the step as it is.
+The next step is computed from the workflow that ran and the state of the plan — the first actionable task of the active phase, a phase that is blocked, a plan that is complete, a pending backlog item, a registry ahead of the plan — and printed as one handoff line naming one command. On a document set an `- Open:` line on a milestone or task not done that ends with a command makes that command the step, after a ready task of another address and ahead of the observation of that milestone, so the step never repeats an observation recorded as not holding; a task with such a line is not ready, and a line that names no command, such as a wait for consent, leaves the step as it is. Findings a simulation has just recorded outrank whatever the document set waits for: the step is the repair, `fix`. A document set whose stack layer is not written names `spec` for it. With every milestone done and a scenario step still recorded as failing whose repair is built — a change that reads `built` and names the scenario under `Source` — the step is `/magicspec simulate {workspace}`, since only a new run closes the finding.
 
-- Accept: after a `task` run whose active phase has an open task the next step names `/magicspec run`; with every phase done and nothing pending it names the completion step; on a set whose tasks are all done and whose live state holds `- Open: M1 — {blocker}; /magicspec migrate --to 4 docs`, the step names that command and not the observation of M1
-- Rev: 2 — C7
+- Accept: after a `task` run whose active phase has an open task the next step names `/magicspec run`; with every phase done and nothing pending it names the completion step; on a set whose tasks are all done and whose live state holds `- Open: M1 — {blocker}; /magicspec migrate --to 4 docs`, the step names that command and not the observation of M1; a `simulate` run that leaves a failed step on a document set ends naming `/magicspec fix {workspace}`, and a set with `product.md` and no `stack/` names `/magicspec spec {workspace}`; a set whose milestones are done, whose scenario step still reads failed and whose built change names that scenario ends naming `/magicspec simulate {workspace}`
+- Rev: 4 — C22
 
 ### finalizer.6 — Finished phases are archived
 

@@ -51,7 +51,8 @@ const HISTORY_SECTION = /^## (Document History|Recent Decisions)\b/;
 /** Folders and files of the state folder that are history, generated, or someone else's output. */
 const SKIPPED_DIRS = new Set([
     'archives',
-    'graph',
+    '.archives',
+    '.graph',
     'node_modules',
 ]);
 const SKIPPED_FILES = new Set([

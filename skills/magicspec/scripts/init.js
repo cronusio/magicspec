@@ -16,7 +16,7 @@ const {
     STATE_DIR_NAME,
 } = require('./utils');
 const diagnostics = require('./lib/diagnostics');
-const { writeLiveState } = require('./lib/doc-set-state');
+const { writeLiveState, isDocSetWorkspace } = require('./lib/doc-set-state');
 const hosts = require('./lib/hosts');
 const { writeReadme, readmeLine } = require('./lib/state-readme');
 
@@ -121,11 +121,19 @@ function createRegistry() {
 
 /**
  * Gives a workspace folder its live state, the one file a workspace in the document set format
- * holds before its first `spec`.
+ * holds before its first `spec`. A workspace still in the 3.x layout (its registry, plan, ledger or
+ * live memory in the folder) is left as it is: `migrate --to 4` moves it.
  *
  * @param {string} workspaceDir - Absolute folder of the workspace.
  */
 function initWorkspace(workspaceDir) {
+    const earlier = [
+        'INDEX.md',
+        'PLAN.md',
+        'TASKS.md',
+        'STATE.md',
+    ].some((file) => fs.existsSync(path.join(workspaceDir, file)));
+    if (earlier && !isDocSetWorkspace(workspaceDir)) return;
     const written = writeLiveState(workspaceDir, templatesDir);
     if (written) console.log(`✅ Created ${shown(written)}`);
 }
@@ -212,13 +220,27 @@ for (const name of requestedHosts) {
 // on another machine cannot make the integrity check fail.
 const guidance = hosts.versionControlLines(requestedHosts, projectRoot);
 console.log('');
+// A project that vendors the engine says so in .gitattributes: its folder stays out of the block.
+const gitattributes = path.join(projectRoot, '.gitattributes');
+const vendored =
+    guidance.engineInProject !== null &&
+    fs.existsSync(gitattributes) &&
+    fs.readFileSync(gitattributes, 'utf8').includes(`/${guidance.engineInProject}/** -text`);
+const ignoreAction = hosts.writeIgnoreBlock(
+    projectRoot,
+    guidance.ignore.filter((line) => !vendored || line !== `/${guidance.engineInProject}/`),
+);
 console.log(
-    '📋 Add to .gitignore (the engine and what is generated from it are installed, like node_modules/):',
+    ignoreAction === 'skipped'
+        ? '📋 .gitignore left as it is (this repository commits the engine); the lines an installed project ignores:'
+        : '📋 .gitignore ' +
+              (ignoreAction === 'written' ? 'updated' : 'already holds') +
+              ' (the engine and what is generated from it are installed, like node_modules/):',
 );
 for (const line of guidance.ignore) console.log(`   ${line}`);
 if (guidance.engineInProject) {
     console.log(
-        '   To commit the engine instead (vendoring), leave its folder out of .gitignore and add to .gitattributes:',
+        '   To commit the engine instead (vendoring), take its folder out of the .gitignore block and add to .gitattributes:',
     );
     console.log(`   /${guidance.engineInProject}/** -text`);
 }

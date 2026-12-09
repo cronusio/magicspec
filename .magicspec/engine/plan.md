@@ -184,6 +184,70 @@
 - Needs: M6, M21
 - Revises: router — text that names no command runs as a specification, a rule or both, and a plugin installation types it as `/magicspec <text>` (C15); workflows — `spec` hands a convention the router's reading found to `rule` (C15)
 
+## M23 — The state folder keeps the engine's folders apart from the workspaces, and a workspace name is always safe
+
+- Priority: must
+- Works after it: the folders the engine keeps at the root of the state folder — the graph and the archives of the earlier layout, besides the caches — begin with a full stop, so no workspace can share a name with one of them; a project on the earlier names is moved by `sync` with its baselines and its archives intact and a registered workspace of that name is left alone; the engine's version is 4.1.0; a workspace name that a file system reserves for a device is refused by every command that takes a name, and an unreadable registry ends a run with one line that names the remedy
+- Observed by: `export-wiki` and `migrate --to 4 --apply` in a scratch project leave only dotted folders beside the workspaces at the root of the state folder; `sync` on a scratch project holding `graph/` and `archives/3x/` moves both, a second `sync` writes nothing, and a registered workspace named `graph` keeps its folder (sync); `create-workspace --name=con` and `--workspace=AUX` exit 1 and write nothing (bootstrap, kernel); a truncated `workspace.json` ends a command with one line that names the file (kernel)
+- Needs: M1, M5
+- Revises: kernel — the folders of the engine at the root of the state folder, the names of workspaces and the unreadable registry (C16, C17); graph — the folder of the graph, its wiki and its caches (C16); sync — the layout area (C16); migration — the root archive (C16); bootstrap — the refusals of a creation (C17)
+
+## M24 — The writers keep their records whole and the checks speak in the terms of the project
+
+- Priority: must
+- Works after it: three finalizations at once raise the project version three times; `mark-built` refuses a milestone with a task not done; `release-changelog` refuses an empty, a repeated and a lower release; a diagnostic with a code that breaks the form is dropped and a long message is cut; the pre-flight of a document set reports the set's documents, no drift of a moved constitution, a reserved workspace name and an engine folder under its earlier name; the scans leave out the engine's copy; every subcommand answers `-h`
+- Observed by: three `finalize` runs started together print three different versions (finalizer); `mark-built` on a fixture with a must task not done exits 1 and changes no byte (doc_set); `release-changelog` refuses its three cases with the changelog byte-identical (finalizer); `record-diagnostic --code lower-case` is dropped and a 20000-character message is stored as 500 (diagnostics); the structured pre-flight of a fresh project names `product.md` (integrity); a fixture with a committed engine copy gives a scan with none of its files (kernel); the help run of every subcommand answers `-h` (kernel)
+- Needs: M23
+- Revises: kernel — the guarded records, the short help and the scan floor (C18, C19); finalizer — the step of the version and the refusals of a release (C18); doc_set — the precondition of `mark-built` (C18); diagnostics — the form of a finding (C18); integrity — the pre-flight of a document set (C19)
+
+## M25 — The run of the scenarios is repaired and the engine decides what it left to the person
+
+- Priority: must
+- Works after it: a first version written from an idea that names no stack holds a stack layer; `init` writes the ignore block; the picker runs an optional default; the checker reports an unrealized requirement and an extending task not after its creator; `mark-built` lists only the units its tasks build; a project without version control lists the task file it wrote; a simulation with findings names `fix`; a finished goal is not announced
+- Observed by: the document-set cases of the new checks, of `mark-built` over an unbuilt change and of a dollar sequence pass (doc_set); the `init` case writes, keeps and leaves the block (bootstrap); the finalization cases of a simulation with findings and of a project without git pass (finalizer); the resume case of a met goal prints nothing (session); the shipped-text cases that pin the new sentences pass (workflows)
+- Needs: M24, M6
+- Revises: bootstrap — the ignore block and the work in flight (C20); doc_set — three checks and the map (C20); audit — the map rows of tests (C20); finalizer — the artifacts of a project without git, the bullet, the step (C20); session — a finished goal and the empty files option (C20); workflows — the stack layer, the run gate, the status, the picker (C20); router — the swapped letters (C20); constitution — the consent kinds (C20); diagnostics — the report in the chat has its binding (C20)
+
+## M26 — An idea is specified and built without stopping
+
+- Priority: must
+- Works after it: text that says what the product should do runs `goal`; another command's act runs that command; a bare `goal` on a project with nothing written asks what to build; the picker recommends `goal` for a pipeline stage; the constitution restores the safety default and the relayed `HALT:` line within its budget
+- Observed by: the shipped-text cases of the router's reading, the goal body, the help, the constitution and the rule template pass, and the two routers and the constitution stay within their budgets (router, workflows, constitution)
+- Needs: M25
+- Revises: router — the reading runs goal and another command's act (C21); workflows — goal on an empty project, the picker recommends goal (C21); constitution — the command intake and the safety default (C21)
+
+## M27 — The builder reads the dead ends and a built repair is run again
+
+- Priority: should
+- Works after it: the builder of a task is given the Open lines that name it; the finalization names `simulate` once the repair of a failing scenario step is built
+- Observed by: the document-set case of the next step after a built repair passes and the shipped-text case of the run body passes (workflows, finalizer)
+- Needs: M26
+- Revises: workflows — the builder reads the dead ends (C22); finalizer — the step after a built repair (C22)
+
+## M28 — A stopped goal restarts its count and init leaves a 3.x workspace alone
+
+- Priority: should
+- Works after it: a goal stopped for no progress is continued from a count of zero; `init` over a workspace of the earlier layout writes nothing into it
+- Observed by: the shipped-text case of the goal body passes and the `init` case over a 3.x workspace passes (bootstrap, workflows)
+- Needs: M27
+- Revises: bootstrap — init leaves an earlier layout alone (C23); workflows — a stopped goal restarts its count (C23)
+
+## M29 — The map row lists a file once and two texts stop contradicting their entries
+
+- Priority: should
+- Works after it: a new map row names a file created by two tasks once; the first-time analysis of a workspace holding `next/` takes the reverse mode; a scenario run records the version of the product
+- Observed by: the map-row case of `mark-built` passes and the shipped-text case of the analysis and the scenario run passes (doc_set, workflows)
+- Needs: M2
+- Revises: doc_set — one listing of a created file (C24)
+
+## M30 — The engine snapshot has a writer and a pre-flight warning names its stage
+
+- Priority: should
+- Works after it: `record-engine-snapshot` sets the snapshot the audit records; a `DOC_SET` warning of the pre-flight names the stage that owns its finding
+- Observed by: the case of the script passes and the pre-flight case passes (constitution, integrity)
+- Needs: M2
+- Revises: constitution — a writer of the snapshot (C25); integrity — the stage a warning names (C25)
+
 ## Backlog
 
 - none

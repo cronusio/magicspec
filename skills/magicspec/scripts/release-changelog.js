@@ -24,22 +24,12 @@ const { readVersion } = require('./lib/project-version');
  */
 function runCli() {
     const args = process.argv.slice(2);
-    const { values, flags, rest, errors } = parseFlags(args, {
+    const { values, rest, errors } = parseFlags(args, {
         valueFlags: [
             '--version',
             '--date',
         ],
-        boolFlags: [
-            '--help',
-        ],
     });
-
-    if (flags['--help']) {
-        console.log(
-            `Usage: ${executorHint()} release-changelog [--version=<version>] [--date=<YYYY-MM-DD>] [--help]`,
-        );
-        process.exit(0);
-    }
 
     if (errors.length > 0) {
         console.error(`HALT: ${errors[0]}`);
@@ -49,7 +39,7 @@ function runCli() {
     if (rest.length > 0) {
         console.error(`HALT: Unknown argument '${rest[0]}'.`);
         console.error(
-            `Usage: ${executorHint()} release-changelog [--version=<version>] [--date=<YYYY-MM-DD>] [--help]`,
+            `Usage: ${executorHint()} release-changelog [--version=<version>] [--date=<YYYY-MM-DD>]`,
         );
         process.exit(1);
     }
@@ -79,6 +69,10 @@ function runCli() {
     if (!result.hadUnreleased) {
         console.log('[release-changelog] No [Unreleased] section found — nothing to rotate.');
         process.exit(0);
+    }
+    if (result.refusal) {
+        console.error(`HALT: ${result.refusal} Nothing was written.`);
+        process.exit(1);
     }
     if (!result.written) {
         console.log(`[release-changelog] No changes written for [${version}] - ${date} (dry-run).`);

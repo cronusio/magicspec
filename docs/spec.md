@@ -8,7 +8,7 @@ The Specification Workflow is the entry point of the Magic SDD process. It conve
 
 **Triggers:** *"Create spec"*, *"Update spec"*, *"Explore"*, *"Brainstorm"*, *"Review registry"*, *"Check specs"*, *"Verify specs"*.
 
-**Slash command:** `/magicspec spec`, or `/magicspec` followed by the idea itself: text that names no command and states what the product should do runs this workflow with one `[DR]` line whose override is `/magicspec rule "{text}"`. Text that also states a convention for the work records the convention through `/magicspec rule` first and writes the specification to comply with it; typed after `spec`, only a convention marked "remember that" or "project rule:" is split off.
+**Slash command:** `/magicspec spec`. Text that names no command and states what the product should do runs `goal`, whose first step is this workflow; typed after `spec`, the same text writes the specification only. Text that also states a convention for the work records the convention through `/magicspec rule` first and writes the specification to comply with it; typed after `spec`, only a convention marked "remember that" or "project rule:" is split off.
 
 > **Full implementation:** `skills/magicspec/workflows/spec.md` — the engine reads this file before executing any steps.
 
