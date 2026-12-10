@@ -380,3 +380,14 @@
 - Built by: M38
 - Evidence: finalizer.8 — "when a built change touched documented behaviour" states a condition no program reads, and the code asked for a `docs/` folder, so a project documented by its readme alone was never told
 - Why: the unit and the code state one condition
+
+## C36 — The runtime floor is a line that is still maintained
+
+- Source: a request of 2026-12-10 to drop all legacy, and the question about Node.js 18 that followed it
+- Kind: revision
+- Status: built
+- Affects: kernel.b1, kernel.b4
+- Changes: kernel.b1 — the runner refuses a Node.js older than 22 (revised); kernel.b4 — the manifest names the same floor (revised)
+- Built by: M39
+- Evidence: kernel.b1 — Node.js 18 reached its end of life in April 2025 and Node.js 20 in April 2026
+- Why: the engine promised to run on lines nobody repairs any more

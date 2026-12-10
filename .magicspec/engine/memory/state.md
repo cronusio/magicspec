@@ -165,3 +165,5 @@
 - Done: M38.T1 — `build-spec-graph` reports the coverage of each map (this repository: 97 of 97 files)
 - Done: M38.T2 — `docs sync` is listed only in a project that keeps documentation
 - Done: M38 — coverage in the graph and the narrowed documentation suggestion
+- Done: M39.T1 — replayed: the cases of the floor pass (7): the runner, the shipped manifest and the harness job name Node.js 22; biome and typecheck clean
+- Done: M39 — the engine states and checks one floor that is still maintained, in the runner, the shipped manifest, the documentation and the harness job

@@ -322,3 +322,12 @@
 - Observed after: M37
 - Extends: graph — coverage from the map (C34)
 - Revises: finalizer — the condition of `docs sync` (C35)
+
+## M39 — The runtime floor is a maintained line
+
+- Priority: should
+- Works after it: the engine states and checks one floor that is still maintained, in the runner, the shipped manifest, the documentation and the harness job
+- Observed by: the cases that tie the floor of the workflow, the runner and the shipped manifest together pass
+- Needs: M1
+- Observed after: M38
+- Revises: kernel — the runtime floor (C36)

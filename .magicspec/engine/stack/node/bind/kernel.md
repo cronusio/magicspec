@@ -8,13 +8,13 @@ The runner `skills/magicspec/scripts/executor.js`, the command table `skills/mag
 
 ### kernel.b1 — The runner and the command guard
 
-`executor.js` takes the subcommand name as its first argument, accepts only a name of lowercase letters, digits and hyphens that the command table lists, and starts `{name}.js` beside it with `process.execPath`, so that a child runs on the Node.js installation of its parent and never on a `node` found first on the search path; before anything else it compares the major number of `process.versions.node` with its constant `MIN_NODE_MAJOR` (18, the same number as the manifest's `engines.node` floor) and refuses an older one with a `HALT:` line. It resolves `--workspace`, then `MAGIC_WORKSPACE`, then the registry's default, refuses an unregistered or malformed name, and hands the child the workspace through its environment. `lib/commands.js` holds the command table — one entry per subcommand with its usage and options — and the guard every subcommand calls first: `guardArgv` answers `--help` and `-h` with `helpFor` and refuses an option the entry does not list, and a required option that is missing, through `validateArgv`, both before the subcommand reads or writes a file. A workspace name is refused when it is malformed or one a file system reserves for a device (`CON`, `NUL`, `COM1` and the like), and an unreadable `workspace.json` stops the run with one line naming the file and the remedy.
+`executor.js` takes the subcommand name as its first argument, accepts only a name of lowercase letters, digits and hyphens that the command table lists, and starts `{name}.js` beside it with `process.execPath`, so that a child runs on the Node.js installation of its parent and never on a `node` found first on the search path; before anything else it compares the major number of `process.versions.node` with its constant `MIN_NODE_MAJOR` (22, the same number as the manifest's `engines.node` floor) and refuses an older one with a `HALT:` line. It resolves `--workspace`, then `MAGIC_WORKSPACE`, then the registry's default, refuses an unregistered or malformed name, and hands the child the workspace through its environment. `lib/commands.js` holds the command table — one entry per subcommand with its usage and options — and the guard every subcommand calls first: `guardArgv` answers `--help` and `-h` with `helpFor` and refuses an option the entry does not list, and a required option that is missing, through `validateArgv`, both before the subcommand reads or writes a file. A workspace name is refused when it is malformed or one a file system reserves for a device (`CON`, `NUL`, `COM1` and the like), and an unreadable `workspace.json` stops the run with one line naming the file and the remedy.
 
 - Defines: COMMANDS, guardArgv, validateArgv, helpFor
 - Visibility: interface
 - Realizes: kernel.1, kernel.2, kernel.4, kernel.6
 - Accept: `node skills/magicspec/scripts/executor.js nosuch` and `... ../x` exit 1 naming the refusal; `biome check` and `pnpm run typecheck` report nothing on the two files
-- Rev: 2 — C17
+- Rev: 3 — C36
 
 ### kernel.b2 — Paths, flags and the scan floor
 
@@ -38,12 +38,13 @@ One module per shared reader under `lib/`: `git-utils.js` (`isGitRepo`, `changed
 
 ### kernel.b4 — The shipped manifest
 
-`skills/magicspec/scripts/package.json` holds `{"type": "commonjs", "engines": {"node": ">=18"}, "repository": "https://github.com/cronusio/magicspec"}`: it makes every script of the folder CommonJS whatever the installing project declares, and its `engines` floor is the same number as the runner's.
+`skills/magicspec/scripts/package.json` holds `{"type": "commonjs", "engines": {"node": ">=22"}, "repository": "https://github.com/cronusio/magicspec"}`: it makes every script of the folder CommonJS whatever the installing project declares, and its `engines` floor is the same number as the runner's.
 
 - Defines: —
 - Visibility: internal
 - Realizes: —
 - Accept: the file parses as JSON with exactly those three keys
+- Rev: 2 — C36
 
 ### kernel.b5 — The harness scaffolding
 

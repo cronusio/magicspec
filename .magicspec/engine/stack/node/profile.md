@@ -2,7 +2,7 @@
 
 ## Tools
 
-JavaScript as CommonJS modules, run on Node.js: version 18 or later for the shipped engine (the runner refuses older), version 24 or later for the repository, whose continuous integration runs current releases. Tests run on Node.js's own test runner (`node:test`, `node:assert`). Node.js's built-in `node:sqlite` meets the full-text need (P25); git meets the version-control need (P24); the GitHub CLI `gh` meets the tracker need (P27). Development checks: pnpm 12, Biome, TypeScript in check-only mode, Fallow; versions pinned in deps.md.
+JavaScript as CommonJS modules, run on Node.js: version 22 or later for the shipped engine (the runner refuses older), version 24 or later for the repository, whose continuous integration runs current releases. Tests run on Node.js's own test runner (`node:test`, `node:assert`). Node.js's built-in `node:sqlite` meets the full-text need (P25); git meets the version-control need (P24); the GitHub CLI `gh` meets the tracker need (P27). Development checks: pnpm 12, Biome, TypeScript in check-only mode, Fallow; versions pinned in deps.md.
 
 ## Notions
 
