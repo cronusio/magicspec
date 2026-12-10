@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.51] - 2026-12-10
+
+The first published release of the 4.1 line. It holds breaking changes: it needs Node.js 22 or newer, and a project on the 2.x or the 3.x layout moves with release v4.0.35 before it takes this one.
+
 ### Removed
 
 - **Breaking:** Node.js 18 and 20 are no longer supported; both lines have reached their end of life. The engine needs Node.js 22 or newer and says so before any command runs.
@@ -44,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `npx skills add cronusio/magicspec` offers the engine alone and warns of nothing: the header of the maintenance skill was not valid YAML, so the installer reported it as skipped, and the other skills of the repository were not marked internal, so it listed them for selection.
 - Finalization suggests `docs sync` for a project documented by its readme alone, and no longer asks for a `docs/` folder.
 - Three of the repository's own skills were offered to installers that take every skill of a repository; only the engine is offered now.
 - A `DOC_SET` warning of the pre-flight names as its remedy the stage that owns the finding (`spec`, `plan` or `task`), the same one `sync` names, instead of `/magicspec spec` for every finding.
