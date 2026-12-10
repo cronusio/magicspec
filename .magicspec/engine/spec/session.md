@@ -27,7 +27,6 @@ Every problem of `checkpoint` is one warning and exit 0; with finalization switc
 
 - Accept: a fixture with an unfinished command record and `- Now: M1.T1` prints the command first, then the task, each naming `/magicspec resume`; a recorded goal whose criteria are all met prints no line, and `--json` on a set with `- Now: M1.T1` reports it in progress
 - Rev: 3 — C27
-- Was (rev 2): `resume-state` reports, from recorded state only, the work a session would be resuming, in this order: the record of a command that did not finish, a task marked in progress in a live phase workbook or the task ledger — or, on a document set, the `Now` line of its live state — and a recorded goal that is not finished. Each line names `/magicspec resume`. With `--all` it reads every registered workspace. A goal all of whose criteria are met and that queues no consent is finished and is not resumed; the structured form reports the `Now` and `Open` lines of a document set. Accept: a fixture with an unfinished command record and a task in progress prints the command first, then the task, each naming `/magicspec resume`; a recorded goal whose criteria are all met prints no line, and `--json` on a set with `- Now: M1.T1` reports it in progress
 
 ### session.4 — Silent, read-only, never failing
 
@@ -41,7 +40,6 @@ The goal a `goal` run pursues lives in `memory/goal.md` of the workspace: the st
 
 - Accept: a goal block written and read back gives the same statement, counters, criteria and queued consents
 - Rev: 2 — C27
-- Was (rev 1): The goal a `goal` run pursues lives in one section of the live memory: the statement, a phase, a range of phases or a task limit, an optional bound, the two counters its stop conditions read, each criterion with its state, and the consents queued for the end; the block is read and written through one shared reader. Accept: a goal block written and read back gives the same statement, counters, criteria and queued consents
 
 ### session.6 — The context summary
 
@@ -49,4 +47,3 @@ The goal a `goal` run pursues lives in `memory/goal.md` of the workspace: the st
 
 - Accept: in a fixture with an ignored folder and a negated file inside it, the summary's tree omits the folder but shows the negated file
 - Rev: 2 — C27
-- Was (rev 1): `generate-context` writes a summary of the workspace — the registry's specifications, the plan's phases, the project tree without ignored entries, ignore negation honoured — for an agent that arrives cold. Accept: in a fixture with an ignored folder and a negated file inside it, the summary's tree omits the folder but shows the negated file

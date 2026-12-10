@@ -1,12 +1,5 @@
 {
   "default": "engine",
-  "finalization": {
-    "enabled": true,
-    "autoBump": true,
-    "autoChangelog": false,
-    "changelogPath": "CHANGELOG.md",
-    "versionPath": ".magicspec/.version"
-  },
   "workspaces": {
     "engine": {
       "description": "Magic SDD core engine logic, workflows, rules, and history.",
@@ -28,5 +21,5 @@
       "format": "4"
     }
   },
-  "engineVersion": "4.1.0"
+  "engineVersion": "4.1.50"
 }

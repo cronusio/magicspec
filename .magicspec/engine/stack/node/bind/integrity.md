@@ -17,10 +17,10 @@ The subcommands `update-engine-meta.js` and `check-prerequisites.js` under `skil
 
 ### integrity.b2 — The pre-flight check
 
-`check-prerequisites.js` prints, with `--json`, one object holding the required artifacts that exist, the warnings — each with its `code` (`ENGINE_INTEGRITY`, `ENGINE_LINE_ENDINGS`, `GHOST_REGISTRY`, `ORPHANED_SPEC`, `NAMING_VIOLATION`, `VERSION_DRIFT`, `STATUS_DRIFT`, `PROJECTION_STALE`, `PROJECTION_RETIRED`, the `ROLE_` codes `WORKSPACE_NAME_RESERVED`, `LAYOUT_EARLIER` and `DOC_SET` among them) and its remedy — and an overall status; only the blocking codes fail it. Its registry scans strip quoted text before matching a name. On a workspace in the document set it lists the set's documents (`setArtifactsOf`) as the required artifacts, takes a constitution the migration moved for no drift, and reports a folder the state folder holds under an earlier engine name or under a reserved workspace name with its remedy.
+`check-prerequisites.js` prints, with `--json`, one object holding the required artifacts that exist, the warnings — each with its `code` (`ENGINE_INTEGRITY`, `ENGINE_LINE_ENDINGS`, `PROJECTION_STALE`, the `ROLE_` codes, the `SETTINGS_` codes, `WORKSPACE_NAME_RESERVED` and `DOC_SET`) and its remedy — and an overall status; a missing required artifact, `ENGINE_INTEGRITY`, `ROLE_MISSING` and `ROLE_HANDOFF_DANGLING` fail it, nothing else. It lists the set's documents as the required artifacts and reports a workspace registered under a reserved name with its remedy.
 
 - Defines: —
 - Visibility: interface
-- Realizes: integrity.4, integrity.5, integrity.6
+- Realizes: integrity.4, integrity.5
 - Accept: `biome check skills/magicspec/scripts/check-prerequisites.js` reports nothing
-- Rev: 2 — C19
+- Rev: 4 — C32

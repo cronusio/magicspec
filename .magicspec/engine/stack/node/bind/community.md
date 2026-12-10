@@ -8,12 +8,13 @@ The repository's documentation and community health files; no code.
 
 ### community.b1 — The readme and the guides
 
-`README.md` with its version badge between the markers the version sync rewrites, and `docs/` with `README.md` (the index) and one guide per command and mechanism — `spec.md`, `plan.md`, `task.md`, `run.md`, `fix.md`, `simulate.md`, `goal.md`, `resume.md`, `analyze.md`, `rule.md`, `status.md`, `graph.md`, `migration.md`, `sync.md`, `init.md`, `retrospective.md`, `document-set.md`, `distribution.md`, `checksums.md`, `context-economy.md`, `development.md`, `dev-test.md`, `conception.md` and `repository-settings.md`; `CHANGELOG.md` in Keep a Changelog form.
+`README.md` with its version badge between the markers the version sync rewrites, and `docs/` with `README.md` (the index) and one guide per command and mechanism — `spec.md`, `plan.md`, `task.md`, `run.md`, `fix.md`, `simulate.md`, `goal.md`, `resume.md`, `analyze.md`, `rule.md`, `status.md`, `graph.md`, `sync.md`, `init.md`, `retrospective.md`, `document-set.md`, `distribution.md`, `checksums.md`, `context-economy.md`, `development.md`, `dev-test.md`, `conception.md` and `repository-settings.md`; `CHANGELOG.md` in Keep a Changelog form.
 
 - Defines: —
 - Visibility: interface
 - Realizes: community.1
 - Accept: every link of `docs/README.md` resolves to a file of `docs/`
+- Rev: 2 — C32
 
 ### community.b2 — Contribution, security and conduct
 

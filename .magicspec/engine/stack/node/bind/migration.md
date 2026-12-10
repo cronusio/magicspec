@@ -14,7 +14,7 @@ The subcommand `migrate.js` under `skills/magicspec/scripts/`, with `lib/migrate
 - Visibility: interface
 - Realizes: migration.1, migration.2, migration.3
 - Accept: `biome check` of the two files reports nothing
-- Rev: 2 — C10
+- Withdrawn: C32 — replaced by nothing
 
 ### migration.b2 — The move of a workspace to the document set
 
@@ -24,4 +24,5 @@ The subcommand `migrate.js` under `skills/magicspec/scripts/`, with `lib/migrate
 - Visibility: interface
 - Realizes: migration.4, migration.5
 - Accept: `biome check skills/magicspec/scripts/lib/migrate-to-4.js` reports nothing
-- Rev: 3 — C16
+- Withdrawn: C32 — replaced by nothing
+

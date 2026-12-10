@@ -8,26 +8,27 @@ The subcommands `analyze-coverage.js`, `extract-rationale.js` and `check-bloat.j
 
 ### audit.b1 — Coverage
 
-`analyze-coverage.js` walks the workspace's scope with the kernel's walker and labels each file `EXTRACTED` (a path of a Canonical References table, read by the kernel's shared reader), `INFERRED` (a sibling), `AMBIGUOUS` (a neighbouring folder) or `UNCOVERED`, exempting everything under `.magicspec/` from the total, and reports a listed path that is gone. On a document set it calls `setCoverage` of `lib/doc-set-coverage.js` instead: requirements no task and no check observes, map rows whose path is missing, files no row holds. The files without a row exclude `TEST_FILE` matches and `CHANGELOG.md`.
+`analyze-coverage.js` walks the project with `projectFiles` of `lib/doc-set-coverage.js`, narrows the files to the workspace's scope and prints the report of `setCoverage` of `lib/doc-set-coverage.js`: requirements no task and no check observes, map rows whose path is missing, files no row holds, and a scope entry that matches no file. The files without a row exclude `TEST_FILE` matches and `CHANGELOG.md`. `compareMap` compares the rows with the files and is also what the graph reads. On a folder that is no registered workspace it prints one line saying so (`notSetLine`).
 
-- Defines: setCoverage
+- Defines: setCoverage, compareMap, projectFiles, mapPathsOf, holdingRow
 - Visibility: interface
-- Realizes: audit.1, audit.2, audit.5
+- Realizes: audit.2, audit.5
 - Accept: `biome check` of the two files reports nothing; the coverage harness case with a test file outside the rows passes
-- Rev: 2 — C20
+- Rev: 4 — C32
 
 ### audit.b2 — Rationale kept only in code
 
-`extract-rationale.js` matches `// MARKER:` and `# MARKER:` comments for the markers `NOTE`, `WHY`, `HACK`, `IMPORTANT`, `TODO`, `FIXME`, `SAFETY`, `WARN` and `PERF` in the files the kernel's walker yields, and lists the files no Canonical References path covers with their counts by marker.
+`extract-rationale.js` matches `// MARKER:` and `# MARKER:` comments for the markers `NOTE`, `WHY`, `HACK`, `IMPORTANT`, `TODO`, `FIXME`, `SAFETY`, `WARN` and `PERF` in the files the kernel's walker yields, and lists the files no map row of a registered set holds (`mapPathsOf`, `holdingRow`) with their counts by marker.
 
 - Defines: —
 - Visibility: interface
 - Realizes: audit.3
 - Accept: `biome check skills/magicspec/scripts/extract-rationale.js` reports nothing
+- Rev: 2 — C27
 
 ### audit.b3 — Size advisories
 
-`check-bloat.js` counts lines (split on LF) of specifications and phase workbooks and bytes of working documents against the default thresholds — 300 and 500 lines, 250 and 400 lines, 30 and 60 KiB — or those under `bloat` in `workspace.json`, and prints each signal with its remedy; it always exits 0.
+`check-bloat.js` counts lines (split on LF) of component files and task files and bytes of working documents against the default thresholds — 300 and 500 lines, 250 and 400 lines, 30 and 60 KiB — or those under `bloat` in `workspace.json`, and prints each signal with its remedy; it always exits 0.
 
 - Defines: —
 - Visibility: interface

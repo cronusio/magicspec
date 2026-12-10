@@ -16,10 +16,10 @@ The rules state that the engine folder and its projections are read-only for eve
 
 ### constitution.2 — Engine upgrade detection
 
-Before every command except those it exempts, the agent compares the engine's version with the snapshot recorded by the last audit in the registry of workspaces; on any difference it prints one informational line recommending the audit and carries on with the requested command, never asking and never diverting. A project with no snapshot there reads the field of the global registry while one exists, and a project with neither has had no audit, so nothing has drifted. The audit records the snapshot by the script `record-engine-snapshot`, which sets that one key to the engine version and writes nothing when it already holds it.
+Before every command except those it exempts, the agent compares the engine's version with the snapshot recorded by the last audit in the registry of workspaces; on any difference it prints one informational line recommending the audit and carries on with the requested command, never asking and never diverting. A project with no snapshot there has had no audit, so nothing has drifted. The audit records the snapshot by the script `record-engine-snapshot`, which sets that one key to the engine version and writes nothing when it already holds it.
 
-- Accept: the section names its exemptions (the audit itself, status, help, migrate, sync, an unreadable version, an environment switch), its single drift line, and the registry of workspaces as the place of the snapshot; `record-engine-snapshot` sets the `engineVersion` key to the engine version, keeps every other key of the registry and writes nothing the second time
-- Rev: 3 — C25
+- Accept: the section names its exemptions (the audit itself, status, help, sync, an unreadable version, an environment switch), its single drift line, and the registry of workspaces as the place of the snapshot; `record-engine-snapshot` sets the `engineVersion` key to the engine version, keeps every other key of the registry and writes nothing the second time
+- Rev: 4 — C32
 
 ### constitution.3 — The rules of the work after a workflow
 
@@ -27,14 +27,13 @@ The rules require the finalization subcommand after each mutating command with i
 
 - Accept: each of those rules is a section with its trigger, its exemptions and, where it has one, the reference module it points to
 - Rev: 2 — C27
-- Was (rev 1): The rules require the finalization subcommand after each mutating command with its output shown verbatim, archival of finished phases by that subcommand, exactly one visible next step after a run that drifted from its plan, and a refreshed graph after any change of the state folder. Accept: each of those rules is a section with its trigger, its exemptions and, where it has one, the reference module it points to
 
 ### constitution.4 — The decision posture between commands
 
-The rules keep the agent deciding by itself between commands: the next step is computed and narrated, an elective fork is resolved by a consequence forecast and recorded as one decision line with its override, and a question is asked only for consent, at idea intake or at command intake. The three kinds of consent are defined: an action that destroys or cannot be undone, an external release artifact, and a constitutional amendment; a safety measure — a backup, a dry run, a disposable copy — is a default the agent applies and never a question. Text that names no command runs as it reads — `goal`, `rule`, `fix` or the command whose act it asks for — and the idea intake applies to an idea given to `goal` as to one given to `spec`.
+The rules keep the agent deciding by itself between commands: the next step is computed and narrated, an elective fork is resolved by a consequence forecast and recorded as one decision line with its override, and a question is asked only for consent, at idea intake or at command intake. The two kinds of consent are defined: an action that destroys or cannot be undone, and an external release artifact; a safety measure — a backup, a dry run, a disposable copy — is a default the agent applies and never a question. Text that names no command runs as it reads — `goal`, `rule`, `fix` or the command whose act it asks for — and the idea intake applies to an idea given to `goal` as to one given to `spec`.
 
-- Accept: the section states the decision line's grammar, the forecast's five scenarios and the three kinds of question allowed; the section defines the three consent kinds and says a safety measure is applied by default; the command intake runs the command a text reads as and asks only for a bare or misspelt command and for an argument a command needs
-- Rev: 3 — C21
+- Accept: the section states the decision line's grammar, the forecast's five scenarios and the three kinds of question allowed; the section defines the two consent kinds and says a safety measure is applied by default; the command intake runs the command a text reads as and asks only for a bare or misspelt command and for an argument a command needs
+- Rev: 4 — C32
 
 ### constitution.5 — Containment of the records
 

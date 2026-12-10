@@ -10,11 +10,10 @@ Makes the document set checkable without a model: a checker that reports every s
 
 ### doc_set.1 — The checker reports, one finding per line
 
-`check-docs` reads the set of the resolved workspace and prints one finding per line and a summary of addresses, tasks, the largest pack and the findings; it exits 1 when there is any finding and 0 otherwise. On a workspace that is not a document set it prints one line saying so and exits 0.
+`check-docs` reads the set of the resolved workspace and prints one finding per line and a summary of addresses, tasks, the largest pack and the findings; it exits 1 when there is any finding and 0 otherwise. On a folder that the registry of workspaces does not register it prints one line saying so and exits 0.
 
-- Accept: on a fixture set with one fault the checker prints that finding and exits 1; on the clean fixture it prints only the summary and exits 0; on a workspace without the format it prints the not-a-set line naming `migrate --to 4` and exits 0
-- Rev: 2 — C27
-- Was (rev 1): `check-docs` reads the set of the resolved workspace and prints one finding per line and a summary of addresses, tasks, the largest pack and the findings; it exits 1 when there is any finding and 0 otherwise. On a workspace that is not a document set it prints one line saying so and exits 0. Accept: on a fixture set with one fault the checker prints that finding and exits 1; on the clean fixture it prints only the summary and exits 0; on a 3.x workspace it prints the not-a-set line and exits 0
+- Accept: on a fixture set with one fault the checker prints that finding and exits 1; on the clean fixture it prints only the summary and exits 0; on a folder that is no registered workspace it prints that line and exits 0
+- Rev: 3 — C32
 
 ### doc_set.2 — Addresses and the neutral layer
 

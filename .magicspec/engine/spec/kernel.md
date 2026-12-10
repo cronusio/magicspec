@@ -23,10 +23,10 @@ A subcommand answers a request for help, in its long form or its short form, and
 
 ### kernel.3 — The project root and the state folder are found, not assumed
 
-The project root is a root given explicitly, else the nearest folder upward from where the runner was started that holds the state folder, else the nearest that is the project's version-control root, else the starting folder; a subcommand started from a subfolder acts on the same project. The state folder is found by its present name, and by its earlier name only to say that the project must be migrated. The folders the engine itself keeps at the root of the state folder — the graph, the archives of the earlier layout, the caches — are named with a leading full stop, which no workspace name has, so that a workspace can never share its name with one of them and the engine's folders stay out of the way of a person listing the records.
+The project root is a root given explicitly, else the nearest folder upward from where the runner was started that holds the state folder, else the nearest that is the project's version-control root, else the starting folder; a subcommand started from a subfolder acts on the same project. The state folder is found by its one name. The folders the engine itself keeps at the root of the state folder — the graph and the caches — are named with a leading full stop, which no workspace name has, so that a workspace can never share its name with one of them and the engine's folders stay out of the way of a person listing the records.
 
-- Accept: a subcommand started from a nested subfolder of a fixture project reports and writes the same paths as one started at its root; after `export-wiki` and `migrate --to 4 --apply` the folders the engine added at the root of the state folder all begin with a full stop
-- Rev: 2 — C16
+- Accept: a subcommand started from a nested subfolder of a fixture project reports and writes the same paths as one started at its root; after `export-wiki` the folders the engine added at the root of the state folder all begin with a full stop
+- Rev: 3 — C32
 
 ### kernel.4 — The workspace reaches the subcommand
 
@@ -61,26 +61,24 @@ A record that several runs read, change and write back at the same time — the 
 - Accept: two concurrent writers of one guarded record both keep their change, and a lock older than its limit is taken over
 - Rev: 2 — C18
 
-### kernel.9 — One answer to which layout a workspace is on
+### kernel.9 — One answer to whether a folder is a workspace
 
-Whether a workspace is a document set — its entry in the registry of workspaces carries `"format": "4"` — or a workspace of the 3.x layout, and whether a move between them is under way, is decided by one shared predicate that every subcommand asks; a workspace mid-move is named as such, never read as either layout. A workspace without the format is a workspace still to move: only the move to the document set and the analysis that writes its set read it, and every other subcommand names the move instead of reading it.
+A folder of the state folder is a workspace when the registry of workspaces registers its name, and one shared predicate decides it for every subcommand that asks. A folder the registry does not register is named as such and none of its files is read.
 
-- Accept: a workspace whose entry carries the format, one without it, and one with moved files under its archive are told apart the same way by every subcommand that reads them; `check-prerequisites`, `finalize` and `resume-state` on a workspace without the format name `migrate --to 4` and read none of its files
-- Rev: 2 — C27
-- Was (rev 1): Whether a workspace is a document set — its entry in the registry of workspaces carries `"format": "4"` — or a workspace of the 3.x layout, and whether a move between them is under way, is decided by one shared predicate that every subcommand asks; a workspace mid-move is named as such, never read as either layout. Accept: a workspace whose entry carries the format, one without it, and one with moved files under its archive are told apart the same way by every subcommand that reads them
+- Accept: `check-docs` and `analyze-coverage` on a folder the registry does not register print the one line that says so and exit 0, reading nothing of it
+- Rev: 3 — C32
 
 ### kernel.10 — One rule for a token in force
 
-A scan that matches tokens in text first takes out code spans, fenced blocks and quoted passages, through one shared step, so a token under quotation is never read as one in force; the shared readers of the checklist lines and the Canonical References table are each defined once.
+A scan that matches tokens in text first takes out code spans, fenced blocks and quoted passages, through one shared step, so a token under quotation is never read as one in force.
 
-- Accept: a unit address, a task identifier and a checklist line inside a fence are each ignored by every scan that reads them
-- Rev: 2 — C27
-- Was (rev 1): A scan that matches tokens in text first takes out code spans, fenced blocks and quoted passages, through one shared step, so a token under quotation is never read as one in force; the shared readers of the phase-workbook names, the checklist lines and the Canonical References table are each defined once. Accept: a registry name, a task identifier and a checklist line inside a fence are each ignored by every scan that reads them
+- Accept: a unit address and a task identifier inside a fence are each ignored by every scan that reads them
+- Rev: 3 — C27
 
 ### kernel.11 — One file of settings
 
-Every setting a person may change to fit the engine to the project lives in one file of the state folder, `.magicspec/settings.json`: finalization (whether it runs, the version bump, the changelog entry, the version and changelog paths), the feedback channel, the semantic ranking of the memory index, the size thresholds of the audit, the switches of the always-on rules (the drift line, the cold-context resume check, the decision posture, the replan after a run), the record of the command in flight and its checkpoints, the refresh of the graph after a change of the state folder, and the commands shown beside the next step. A key that is absent takes its default; the environment variable of a setting, where one exists, outranks the file for one session; a key the engine does not know, and a value of the wrong kind, are each a pre-flight warning, the default standing for the wrong value. `settings` prints every setting in force, its value and where it came from — the file, the environment or the default —, and writes nothing. Settings that a registry of workspaces of an earlier engine still holds are moved into the file by `sync`.
+Every setting a person may change to fit the engine to the project lives in one file of the state folder, `.magicspec/settings.json`: finalization (whether it runs, the version bump, the changelog entry, the version and changelog paths), the feedback channel, the semantic ranking of the memory index, the size thresholds of the audit, the switches of the always-on rules (the drift line, the cold-context resume check, the decision posture, the replan after a run), the record of the command in flight and its checkpoints, the refresh of the graph after a change of the state folder, and the commands shown beside the next step. A key that is absent takes its default; the environment variable of a setting, where one exists, outranks the file for one session; a key the engine does not know, and a value of the wrong kind, are each a pre-flight warning, the default standing for the wrong value. `settings` prints every setting in force, its value and where it came from — the file, the environment or the default —, and writes nothing. The registry of workspaces holds no setting, and none is read from it.
 
-- Accept: a fixture whose settings file turns the record of the command in flight off makes `checkpoint --start` write nothing and exit 0; `MAGIC_FINALIZE=0` beside `"finalization": {"enabled": true}` makes `settings` print the value off from the environment; an unknown key and a string where a boolean belongs each yield one pre-flight warning naming the key; `sync` on a registry holding `finalization` moves it into the settings file and leaves the registry without it, and a second run writes nothing
+- Accept: a fixture whose settings file turns the record of the command in flight off makes `checkpoint --start` write nothing and exit 0; `MAGIC_FINALIZE=0` beside `"finalization": {"enabled": true}` makes `settings` print the value off from the environment; an unknown key and a string where a boolean belongs each yield one pre-flight warning naming the key; a `finalization` key in the registry of workspaces changes nothing
 - Assumption: the state snapshots the request names are the record of the command in flight and its checkpoints — if wrong: the setting is given to the step the request meant, and the record keeps its present behaviour
-- Rev: 1 — C28
+- Rev: 2 — C32

@@ -1,10 +1,10 @@
 # migration — Moving a project between layouts
 
-Depends on: kernel, bootstrap, doc_set, sync
+Depends on: —
 
 ## Purpose
 
-Takes a project from the earlier engine layout to the present skill folder, and one workspace of the 3.x layout to the document set: always a plan first, a move only after consent, and a state read from the files so an interrupted move continues where they stand.
+Withdrawn: the engine moves no project between layouts. Release v4.0.35 is the last that carries those moves.
 
 ## Requirements
 
@@ -13,20 +13,21 @@ Takes a project from the earlier engine layout to the present skill folder, and 
 `migrate` without `--apply` prints what the move would back up, install, rename, write, rewrite and remove, and changes nothing; a project already on the present layout gets the finished message.
 
 - Accept: on a fixture of the earlier layout the plan lists the old engine files, the state folder rename and the readme it would write, and every file is byte-identical afterwards
-- Rev: 2 — C10
+- Withdrawn: C32 — replaced by nothing
 
 ### migration.2 — The move from the earlier layout
 
 `migrate --apply` backs up every file it removes, installs the projections of the hosts named, renames the state folder and gives it its readme as `init` does (bootstrap.8), rewrites the earlier command and folder names in the records it may edit, and removes the old engine last — only the files its old manifest names, and of those only the ones unchanged; a changed one is reported and kept. It never reads a log, so a second run after an interruption continues.
 
 - Accept: after the apply the state folder has its present name and its readme, the old engine folder holds only the file the fixture changed, and a second apply reports nothing left to do
-- Rev: 2 — C10
+- Withdrawn: C32 — replaced by nothing
 
 ### migration.3 — What the rewrite may touch
 
 The rewrite of earlier names edits only the specifications, the plan, the task files, the registries and the live memory, raising each specification's patch version with a history row; history sections, archives, retrospectives, changelogs and the constitution are never rewritten, and a product file that still uses an earlier name is reported, never edited.
 
 - Accept: an earlier command name in an archive and in a product file is left as it was and the product file is listed
+- Withdrawn: C32 — replaced by nothing
 
 ### migration.4 — The move of a workspace to the document set
 
@@ -34,10 +35,12 @@ The rewrite of earlier names edits only the specifications, the plan, the task f
 
 - Accept: with `next/` absent the plan ends with the line naming the analysis that writes it; with a clean `next/` the apply leaves the set at the workspace root, the 3.x files under `archives/3x/` and the format set; on a project whose only workspace is already in the format and whose state folder still holds the global registry and the readme, the dry run plans the move and the apply leaves in the state folder only the registry of workspaces with the snapshot, the project version, the caches, the graph, `.archives/3x/`, the workspace folders and the readme, byte-identical
 - Assumption: every convention of the global constitution was carried into the set's `rules.md` by the analysis that wrote the set — if wrong: the move first lists the conventions of the global constitution that no rule of the set states, and stops
-- Rev: 4 — C16
+- Withdrawn: C32 — replaced by nothing
 
 ### migration.5 — A move under way is visible
 
 While a move to the document set is unfinished, the dry run says so and every other subcommand on the workspace stops and names the move; the scenarios of the workspace stay in place and the plan lists those that must be rewritten.
 
 - Accept: with the product document moved up and the format not yet set, the dry run reports a move under way
+- Withdrawn: C32 — replaced by nothing
+

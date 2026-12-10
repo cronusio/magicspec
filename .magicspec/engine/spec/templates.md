@@ -4,17 +4,16 @@ Depends on: —
 
 ## Purpose
 
-Every artifact a workflow or a subcommand creates is written from a form in the engine folder, so two projects on the same engine hold artifacts of the same shape. The forms cover the 3.x layout and the document set.
+Every artifact a workflow or a subcommand creates is written from a form in the engine folder, so two projects on the same engine hold artifacts of the same shape.
 
 ## Requirements
 
 ### templates.1 — The forms beside the document set
 
-The engine ships, beside the forms of the document set, one form each for the registry of workspaces, the changelog, a retrospective, a scenario file, a role card and a design system; a form's placeholders are replaced when it is instantiated. It ships no form of the 3.x layout — no registry of specifications, constitution, plan, task ledger, phase workbook or live memory of that layout.
+The engine ships, beside the forms of the document set, one form each for the registry of workspaces, the changelog, a retrospective, a scenario file, a role card and a design system; a form's placeholders are replaced when it is instantiated. It ships no form that no subcommand or workflow instantiates.
 
-- Accept: initializing a fresh project produces the registry of workspaces from its form with no placeholder left and instantiates no form of the global registry, the constitution or a workspace registry; the engine folder holds no form of a registry of specifications, a phase workbook or a task ledger
-- Rev: 3 — C27
-- Was (rev 2): The engine ships one form each for the registry of workspaces, the global and the workspace registry of specifications, the constitution, a specification, a short specification, the plan, the task ledger, a phase workbook, the live memory, the changelog, a retrospective, a scenario file, a role card and a design system; a form's placeholders are replaced when it is instantiated. The forms of the 3.x layout serve the workspaces still on it; a new project and a new workspace are given none of them. Accept: initializing a fresh project produces the registry of workspaces from its form with no placeholder left and instantiates no form of the global registry, the constitution or a workspace registry
+- Accept: initializing a fresh project produces the registry of workspaces from its form with no placeholder left and every file of the template folder is named by a subcommand, a workflow or a rule
+- Rev: 4 — C32
 
 ### templates.2 — The thirteen forms of the document set
 
@@ -30,11 +29,10 @@ Beside the forms the engine ships the table that turns a stack's concept into th
 
 ### templates.4 — The registry of workspaces declares its settings
 
-The form of the registry of workspaces carries the default workspace and the workspaces with their scopes and formats, and no setting; the settings a person may change have their own form, the settings file of kernel.11, which carries every setting with its default and no setting that nothing reads.
+The form of the registry of workspaces carries the default workspace and the workspaces with their descriptions and scopes, and no setting; the settings a person may change have their own form, the settings file of kernel.11, which carries every setting with its default and no setting that nothing reads.
 
 - Accept: the form of the registry holds no setting, and every key of the settings form has a subcommand or a rule of the constitution that reads it
-- Rev: 2 — C28
-- Was (rev 1): The form of the registry of workspaces carries the default workspace, the workspaces with their scopes, and the settings a subcommand reads — finalization, its version and changelog paths — and no setting that no subcommand reads. Accept: every key of the form outside the registry of workspaces has a subcommand that reads it
+- Rev: 3 — C32
 
 ### templates.5 — The form of the state folder's readme
 

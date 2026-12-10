@@ -18,19 +18,21 @@ One Markdown body per command under `skills/magicspec/workflows/` and the shared
 
 ### workflows.b2 — The other bodies
 
-`fix.md`, `simulate.md`, `goal.md`, `resume.md`, `review.md`, `measure.md`, `ship.md`, `docs.md`, `guard.md`, `analyze.md` (its graph mode included), `rule.md`, `status.md`, `migrate.md`, `sync.md` and `help.md` under `skills/magicspec/workflows/`, in the same shape; the graph body is a section of `analyze.md`. `goal.md` asks once what to build on a project with nothing written, and `help.md` recommends `goal` for the pipeline stage the project waits for.
+`fix.md`, `simulate.md`, `goal.md`, `resume.md`, `review.md`, `measure.md`, `ship.md`, `docs.md`, `guard.md`, `analyze.md` (its graph mode included), `rule.md`, `status.md`, `sync.md` and `help.md` under `skills/magicspec/workflows/`, in the same shape; the graph body is a section of `analyze.md`. `goal.md` asks once what to build on a project with nothing written, and `help.md` recommends `goal` for the pipeline stage the project waits for.
 
 - Defines: —
 - Visibility: interface
 - Realizes: workflows.6, workflows.7, workflows.8, workflows.9, workflows.10, workflows.11, workflows.12, workflows.13, workflows.14, workflows.15, workflows.16
 - Accept: every link between bodies and modules resolves to a file of the skill folder, and no body exists without a row of the router; the shipped-text case of the idea taken to the built product passes
-- Rev: 3 — C21
+- Rev: 4 — C32
 
 ### workflows.b3 — The shared modules
 
-`skills/magicspec/references/context.md` (workspace resolution, the context load, the memory fence), `init.md` (silent initialization) and `retrospective.md`, which the bodies read where they say so.
+`skills/magicspec/references/context.md` (workspace resolution, the context load, the memory fence) and `init.md` (silent initialization), which the bodies read where they say so.
 
 - Defines: —
 - Visibility: interface
 - Realizes: workflows.2
 - Accept: each module is named by at least one body
+- Rev: 2 — C32
+

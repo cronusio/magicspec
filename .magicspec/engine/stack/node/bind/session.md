@@ -18,22 +18,23 @@ The subcommands `checkpoint.js`, `resume-state.js` and `generate-context.js` und
 
 ### session.b2 — What there is to resume
 
-`resume-state.js` prints, for the resolved workspace or with `--all` for every registered one, one line `▶ Resume [{workspace}]: …` per finding in order — an unfinished command record, a task `In Progress` in a live phase workbook or `TASKS.md` (on a document set the `Now` line of `memory/state.md`), an unfinished goal — each naming `/magicspec resume`; it prints nothing when nothing is found, writes nothing, records an unreadable `STATE.md` as a finding and exits 0. `inspectDocSet` treats a goal whose criteria are all met and that queues no consent as finished, and `--json` carries `now` and `open` for a document set.
+`resume-state.js` prints, for the resolved workspace or with `--all` for every registered one, one line `▶ Resume [{workspace}]: …` per finding in order — an unfinished command record, the `Now` line of `memory/state.md`, an unfinished goal — each naming `/magicspec resume`; it prints nothing when nothing is found, writes nothing, records an unreadable `memory/state.md` as a finding and exits 0. `inspectWorkspace` treats a goal whose criteria are all met and that queues no consent as finished, and `--json` carries `now` and `open`.
 
 - Defines: —
 - Visibility: interface
 - Realizes: session.3, session.4
-- Accept: `biome check skills/magicspec/scripts/resume-state.js` reports nothing; the document-set harness case of a met goal prints nothing
-- Rev: 2 — C20
+- Accept: `biome check skills/magicspec/scripts/resume-state.js` reports nothing; the harness case of a met goal prints nothing
+- Rev: 4 — C32
 
 ### session.b3 — The goal block
 
-`lib/goal-block.js` reads and writes the `## Goal` section of `STATE.md`, and the same section under `# Goal` in `memory/goal.md` of a 4.0 workspace, whose reader also takes a file an earlier engine opened with `## Goal`: `normalizeGoal` validates a goal (statement, scope of a phase, a range, the plan or a task count, an optional bound, the two counters, criteria with their states, queued consents) and throws `GoalError`; `renderGoalSection` and `parseGoalSection` are inverse.
+`lib/goal-block.js` reads and writes the goal section under `# Goal` in `memory/goal.md`: `normalizeGoal` validates a goal (statement, scope of a phase, a range, the plan or a task count, an optional bound, the two counters, criteria with their states, queued consents) and throws `GoalError`; `renderGoalSection` and `parseGoalSection` are inverse.
 
 - Defines: GOAL_HEADING, normalizeGoal, renderGoalSection, parseGoalSection, GoalError
 - Visibility: interface
 - Realizes: session.5
 - Accept: `biome check skills/magicspec/scripts/lib/goal-block.js` reports nothing
+- Rev: 3 — C32
 
 ### session.b4 — The context summary
 

@@ -260,9 +260,9 @@
 
 - Priority: should
 - Works after it: the workflow bodies, the subcommands, the forms, the constitution, the references and the user guides describe and read only the document set; a workspace of the 3.x layout is read only by the move and the analysis that writes its set; the cases of the 3.x layout are gone and the move keeps its own
-- Observed by: the whole harness passes, a search of the engine folder for the 3.x files (`INDEX.md`, `PLAN.md`, `TASKS.md`, `STATE.md`, phase workbooks) finds them only in the move and its readers, and a fresh project runs spec, plan, task and run (kernel, templates, constitution, finalizer, session, integrity, audit, sync, workflows, doc_set)
+- Observed by: the whole harness passes, a search of the engine folder for the 3.x files (`INDEX.md`, `PLAN.md`, `TASKS.md`, `STATE.md`, phase workbooks) finds them only in the move and its readers, and a fresh project runs spec, plan, task and run (kernel, templates, constitution, finalizer, session, integrity, audit, sync, workflows, doc_set, graph)
 - Needs: M1, M2, M3, M4, M5, M6
-- Revises: kernel — a workspace without the format is read only by the move, no phase reader (C27); templates — no form of the 3.x layout (C27); constitution — no phase archival (C27); finalizer — the step from the set alone, no phase archival (C27); session — the set's state and goal only (C27); integrity — no registry, ledger or constitution checks (C27); audit — component and task files (C27); sync — no registry count (C27); workflows — each body describes the set alone (C27); doc_set — the not-a-set line names the move (C27)
+- Revises: kernel — a workspace without the format is read only by the move, no phase reader (C27); templates — no form of the 3.x layout (C27); constitution — no phase archival (C27); finalizer — the step from the set alone, no phase archival (C27); session — the set's state and goal only (C27); integrity — no registry, ledger or constitution checks (C27); audit — component and task files, coverage and rationale from the map of a set (C27); graph — the document sets alone (C27); sync — no registry count (C27); workflows — each body describes the set alone (C27); doc_set — the not-a-set line names the move (C27)
 
 ## M33 — One file of settings
 
@@ -294,3 +294,31 @@
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own
+
+## M36 — Nothing of an earlier engine is left
+
+- Priority: should
+- Works after it: the engine, its forms, bodies, rules, guides and checks read and write one layout of records, and no step moves a project between layouts
+- Observed by: the engine folder holds no `migrate` script or body, the harness passes with no case of an earlier layout, and a `finalization` key in the registry of workspaces changes nothing
+- Needs: M1, M2, M3, M4, M5, M6, M7
+- Observed after: M35
+- Revises: kernel — one layout (C32); bootstrap — one layout (C32); sync — one layout (C32); integrity — one layout (C32); constitution — one layout (C32); workflows — one layout (C32); templates — one layout (C32); doc_set — one layout (C32); session — one layout (C32); finalizer — one layout (C32); audit — one layout (C32); graph — one layout (C32); community — one layout (C32); migration — one layout (C32)
+
+## M37 — The ignore block names everything generated
+
+- Priority: should
+- Works after it: a project's `.gitignore` leaves out the engine and what it generates, keeps every record, and stays current; an installer that takes every skill of the repository takes the engine alone
+- Observed by: the cases of `init` show the block, its warning and its upkeep by `sync`, and every skill of the repository but the engine is marked internal
+- Needs: M1, M5, M7
+- Observed after: M36
+- Revises: bootstrap — the ignore block (C33); sync — its upkeep (C33); maintenance — internal skills (C33)
+
+## M38 — Coverage in the graph and the documentation suggestion
+
+- Priority: should
+- Works after it: the graph says what share of each scope the map holds, and finalization suggests `docs sync` only where the project keeps documentation
+- Observed by: `build-spec-graph` prints the coverage of this repository's workspace, and a project with no documentation gets no `docs sync` line
+- Needs: M3, M4
+- Observed after: M37
+- Extends: graph — coverage from the map (C34)
+- Revises: finalizer — the condition of `docs sync` (C35)

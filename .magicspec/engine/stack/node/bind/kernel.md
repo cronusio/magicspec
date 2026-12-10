@@ -18,22 +18,23 @@ The runner `skills/magicspec/scripts/executor.js`, the command table `skills/mag
 
 ### kernel.b2 — Paths, flags and the scan floor
 
-`utils.js` resolves the project root (`resolveProjectRoot`: `--root`, then `MAGIC_ROOT`, then the nearest folder upward holding the state folder, then the git root, then the working folder) and the state folder (`resolveDesignRoot`, the earlier folder name only named for migration); it holds the names of the folders the engine keeps at the root of the state folder — `GRAPH_DIR_NAME` and `ARCHIVES_DIR_NAME`, each with a leading full stop, beside the cache — and `graphPaths`, the scan floor `BUILD_NOISE_DIRS`, with `ROOT_ONLY_NOISE_DIRS` skipped only under the root and the engine copies a host keeps inside the project (`ENGINE_COPY_DIRS`) skipped wherever they lie, the `.gitignore` reader `loadGitignore` and the walker `walkFiles` that applies both and follows no link, the flag parser `parseFlags`, and `runMain`, which runs a script's main only when the file is the entry point and turns a thrown error into exit 1.
+`utils.js` resolves the project root (`resolveProjectRoot`: `--root`, then `MAGIC_ROOT`, then the nearest folder upward holding the state folder, then the git root, then the working folder) and the state folder (`resolveDesignRoot`); it holds the name of the graph folder the engine keeps at the root of the state folder — `GRAPH_DIR_NAME`, with a leading full stop, beside the cache — and `graphPaths`, the scan floor `BUILD_NOISE_DIRS`, with `ROOT_ONLY_NOISE_DIRS` skipped only under the root and the engine copies a host keeps inside the project (`ENGINE_COPY_DIRS`) skipped wherever they lie, the `.gitignore` reader `loadGitignore` and the walker `walkFiles` that applies both and follows no link, the flag parser `parseFlags`, and `runMain`, which runs a script's main only when the file is the entry point and turns a thrown error into exit 1.
 
-- Defines: resolveProjectRoot, resolveDesignRoot, GRAPH_DIR_NAME, ARCHIVES_DIR_NAME, graphPaths, BUILD_NOISE_DIRS, ROOT_ONLY_NOISE_DIRS, ENGINE_COPY_DIRS, loadGitignore, walkFiles, parseFlags, runMain
+- Defines: resolveProjectRoot, resolveDesignRoot, GRAPH_DIR_NAME, graphPaths, BUILD_NOISE_DIRS, ROOT_ONLY_NOISE_DIRS, ENGINE_COPY_DIRS, loadGitignore, walkFiles, parseFlags, runMain
 - Visibility: interface
 - Realizes: kernel.3, kernel.5
 - Accept: `biome check skills/magicspec/scripts/utils.js` reports nothing
-- Rev: 2 — C19
+- Rev: 3 — C32
 
 ### kernel.b3 — The shared readers
 
-One module per shared reader under `lib/`: `git-utils.js` (`isGitRepo`, `changedPaths`, `fileVersions`, every git call by argument array, absence a result, never a throw), `file-lock.js` (`withFileLock`, a lock file taken over when older than its limit), `count-tokens.js` (`countTokens`: UTF-16 length divided by four, rounded up), `project-version.js` (`readVersion`, `bumpPatch`), `doc-set-state.js` (`isDocSetWorkspace`, `moveInFlight`), `scan-hygiene.js` (`stripQuoted`), `phase-files.js` (`listPhaseFiles`), `checklist.js` (`hasUnfinishedItem`), `canonical-refs.js` (`parseCanonicalRefs`), `simulation-findings.js`, `tracking-entries.js`, `pending-work.js` (`findPendingWork`) and `in-flight.js` (`collectInFlight`).
+One module per shared reader under `lib/`: `git-utils.js` (`isGitRepo`, `changedPaths`, `fileVersions`, every git call by argument array, absence a result, never a throw), `file-lock.js` (`withFileLock`, a lock file taken over when older than its limit), `count-tokens.js` (`countTokens`: UTF-16 length divided by four, rounded up), `project-version.js` (`readVersion`, `bumpPatch`), `doc-set-state.js` (`isRegisteredWorkspace`), `scan-hygiene.js` (`stripQuoted`), `simulation-findings.js` and `in-flight.js` (`collectInFlight`).
 
-- Defines: isGitRepo, changedPaths, fileVersions, withFileLock, countTokens, readVersion, bumpPatch, isDocSetWorkspace, moveInFlight, stripQuoted, listPhaseFiles, hasUnfinishedItem, parseCanonicalRefs, findPendingWork, collectInFlight
+- Defines: isGitRepo, changedPaths, fileVersions, withFileLock, countTokens, readVersion, bumpPatch, isRegisteredWorkspace, stripQuoted, collectInFlight
 - Visibility: interface
 - Realizes: kernel.7, kernel.8, kernel.9, kernel.10
 - Accept: `pnpm run typecheck` exits 0 and `biome check skills/magicspec/scripts/lib` reports nothing
+- Rev: 3 — C32
 
 ### kernel.b4 — The shipped manifest
 
@@ -55,20 +56,20 @@ One module per shared reader under `lib/`: `git-utils.js` (`isGitRepo`, `changed
 
 ### kernel.b6 — The command table for every subcommand
 
-The command table holds an entry, with its usage and options, for every subcommand of the engine — those of the document set, integrity, the session, finalization, the audit, the index, the graph, sync and migration included — so that every one of them answers `--help` and `-h` and refuses an unknown option and a missing required one before any effect, and prints one option form (`--name=<value>`) in its usage and its help, and the command-line contract is pinned by the harness: the hardening of what a finding may run and what reaches git, the root and the state folder from a subfolder, registered workspaces only, and one scan floor for every scanner.
+The command table holds an entry, with its usage and options, for every subcommand of the engine — those of the document set, integrity, the session, finalization, the audit, the index, the graph and sync included — so that every one of them answers `--help` and `-h` and refuses an unknown option and a missing required one before any effect, and prints one option form (`--name=<value>`) in its usage and its help, and the command-line contract is pinned by the harness: the hardening of what a finding may run and what reaches git, the root and the state folder from a subfolder, registered workspaces only, and one scan floor for every scanner.
 
 - Defines: —
 - Visibility: internal
 - Realizes: kernel.2, kernel.3, kernel.4, kernel.5
 - Accept: every subcommand given `--help` or `-h` exits 0 and given `--nosuch` exits non-zero
-- Rev: 2 — C19
+- Rev: 3 — C32
 
 ### kernel.b7 — The settings file
 
-`lib/settings.js` exports `SETTINGS` — per key its kind, its default and the environment variable that outranks it (`finalization.enabled` ← `MAGIC_FINALIZE`, `checks.drift` ← `MAGIC_DRIFT_CHECK`, `checks.resume` ← `MAGIC_RESUME_CHECK`, `checks.decisionAutonomy` ← `MAGIC_DECISION_AUTONOMY`, `checks.replan` ← `MAGIC_POST_TASK_REPLAN`) — and `readSettings(projectRoot)`, which returns each value with its source; every subcommand that read a setting from `workspace.json` or an environment variable reads it here. `settings.js` prints the settings in force (`--json` for the structured form) and writes nothing; `templates/settings.json` carries every key with its default; `check-prerequisites` reports `SETTINGS_UNKNOWN` and `SETTINGS_KIND`; the layout area of `sync` moves `finalization`, `archival`, `feedback`, `memory` and `bloat` from `workspace.json` into the file.
+`lib/settings.js` exports `SETTINGS` — per key its kind, its default and the environment variable that outranks it (`finalization.enabled` ← `MAGIC_FINALIZE`, `checks.drift` ← `MAGIC_DRIFT_CHECK`, `checks.resume` ← `MAGIC_RESUME_CHECK`, `checks.decisionAutonomy` ← `MAGIC_DECISION_AUTONOMY`, `checks.replan` ← `MAGIC_POST_TASK_REPLAN`) — and `readSettings(projectRoot)`, which returns each value with its source; every subcommand that read a setting from `workspace.json` or an environment variable reads it here. `settings.js` prints the settings in force (`--json` for the structured form) and writes nothing; `templates/settings.json` carries every key with its default; `check-prerequisites` reports `SETTINGS_UNKNOWN` and `SETTINGS_KIND`.
 
 - Defines: SETTINGS, readSettings
 - Visibility: interface
 - Realizes: kernel.11
 - Accept: `biome check` and the type check of the two files report nothing; the settings case passes
-- Rev: 1 — C28
+- Rev: 2 — C32

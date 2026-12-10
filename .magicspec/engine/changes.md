@@ -290,9 +290,9 @@
 
 - Source: the request of 2026-12-10 to remove the remaining traces of 3.x as a milestone of its own, after C26 stopped every command on a workspace of the 3.x layout
 - Kind: revision
-- Status: placed
-- Affects: kernel.9, kernel.10, templates.1, constitution.3, finalizer.5, finalizer.6, finalizer.7, session.3, session.5, session.6, integrity.4, audit.4, sync.1, workflows.1, workflows.3, workflows.4, workflows.5, workflows.7, workflows.8, doc_set.1, finalizer.b5, asset:AGENTS.md, asset:docs/
-- Changes: kernel.9 — a workspace without the format is read only by the move (revised); kernel.10 — no reader of phase workbooks (revised); templates.1 — no form of the 3.x layout (revised); constitution.3 — no archival of phases (revised); finalizer.5 — the step is computed from the set alone (revised); finalizer.6 — phase archival (withdrawn); finalizer.7 — no archived phases in the report (revised); session.3, session.5, session.6 — the set's state, goal and milestones only (revised); integrity.4 — no registry, ledger or constitution checks, a workspace without the format names the move (revised); audit.4 — component and task files in place of specifications and workbooks (revised); sync.1 — no registry count (revised); workflows.1, workflows.3, workflows.4, workflows.5, workflows.7, workflows.8 — each body describes the set alone (revised); doc_set.1 — the not-a-set line names the move (revised); finalizer.b5 (withdrawn); AGENTS.md and the user guides lose the 3.x layout, `docs/migration.md` keeping the move
+- Status: built
+- Affects: kernel.9, kernel.10, templates.1, constitution.3, finalizer.5, finalizer.6, finalizer.7, session.3, session.5, session.6, integrity.4, audit.4, sync.1, workflows.1, workflows.3, workflows.4, workflows.5, workflows.7, workflows.8, doc_set.1, finalizer.b5, asset:AGENTS.md, asset:docs/, graph.1, graph.2, graph.3, graph.5, audit.1, audit.2, audit.3, audit.5, kernel.b3, graph.b1, graph.b2, graph.b3, audit.b1, audit.b2
+- Changes: kernel.9 — a workspace without the format is read only by the move (revised); kernel.10 — no reader of phase workbooks (revised); templates.1 — no form of the 3.x layout (revised); constitution.3 — no archival of phases (revised); finalizer.5 — the step is computed from the set alone (revised); finalizer.6 — phase archival (withdrawn); finalizer.7 — no archived phases in the report (revised); session.3, session.5, session.6 — the set's state, goal and milestones only (revised); integrity.4 — no registry, ledger or constitution checks, a workspace without the format names the move (revised); audit.4 — component and task files in place of specifications and workbooks (revised); sync.1 — no registry count (revised); workflows.1, workflows.3, workflows.4, workflows.5, workflows.7, workflows.8 — each body describes the set alone (revised); doc_set.1 — the not-a-set line names the move (revised); finalizer.b5 (withdrawn); AGENTS.md and the user guides lose the 3.x layout, `docs/migration.md` keeping the move; graph.1, graph.2, graph.3, graph.5 — the graph, its wiki, its snapshots and its queries hold the document sets alone (revised); audit.1 — coverage by specification tables (withdrawn); audit.2, audit.3, audit.5 — coverage and rationale read the map of a set (revised)
 - Built by: M32
 - Evidence: workflows.1 — "On a document set each pipeline body follows its own section for the set"; finalizer.6 — the archival of phase workbooks, which only the 3.x layout has
 - Why: since C26 no command works on the 3.x layout, so its steps, scripts, forms and cases are dead text every change must still keep right; the move to the document set keeps its own readers
@@ -301,9 +301,9 @@
 
 - Source: the request of 2026-12-10: a settings file in the state folder where a person switches off what costs tokens (the state snapshots) and fits every other setting of the engine to the project
 - Kind: addition
-- Status: placed
-- Affects: kernel.11, kernel.b7, templates.4, bootstrap.1
-- Changes: kernel.11 — the settings file, its defaults, its environment overrides and `settings` (added); kernel.b7 (added); templates.4 — the registry of workspaces holds no setting (revised); bootstrap.1 — `init` writes the settings file (revised)
+- Status: built
+- Affects: kernel.11, kernel.b7, templates.4, templates.b1, bootstrap.1
+- Changes: kernel.11 — the settings file, its defaults, its environment overrides and `settings` (added); kernel.b7 (added); templates.4 — the registry of workspaces holds no setting (revised); bootstrap.1 — `init` writes the settings file (revised); templates.b1 — the forms beside the document set, the settings form among them (revised)
 - Built by: M33
 - Why: settings are spread over the registry of workspaces and six environment variables that a person must know to find; one file with every key and its default makes them visible and changeable
 
@@ -311,7 +311,7 @@
 
 - Source: the request of 2026-12-10: after a finished task or phase, show beside the step the pipeline requires the other commands that are worthwhile at that moment — those a non-stop run would use — set apart from it
 - Kind: addition
-- Status: placed
+- Status: built
 - Affects: finalizer.8, finalizer.b6
 - Changes: finalizer.8 — up to three optional commands with their reasons under their own heading before the handoff line (added); finalizer.b6 (added)
 - Built by: M34
@@ -321,10 +321,62 @@
 
 - Source: the request of 2026-12-10, with the plugin repositories under `d:/Storage/Repositories/ai/skills/` as the example: there the manifests stand at the root of the tree a host installs, which is the whole repository
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: maintenance.8, maintenance.b7, asset:.claude-plugin/marketplace.json, asset:.agents/plugins/marketplace.json
 - Changes: maintenance.8 — the marketplaces name a distribution branch holding the engine's files at its root with the manifests beside them, and the engine folder holds none (revised); maintenance.b7 — `sync-plugin --dist` writes the manifests into that tree (revised)
 - Built by: M35
 - Evidence: maintenance.8 — "The engine folder carries the plugin manifest each of Claude Code, Codex and Antigravity reads"
 - Why: the host-specific folders are not part of the engine a person reads; the examples keep them at the root of the installed tree, and a distribution branch makes that root the engine alone, so an installation still copies nothing of the repository's tests, records or maintenance skill
 - Assumption: Claude Code, Codex and Antigravity install a plugin from a named branch of a repository — if wrong: the manifests return to the engine folder and the marketplaces to the source `./skills/magicspec`
+
+## C31 — The records of finalization, the pre-flight and the resume check say what the code does
+
+- Source: the audit of the records at the end of the goal of 2026-12-10: units still described the layout the engine no longer reads
+- Kind: clarification
+- Status: built
+- Affects: finalizer.1, finalizer.2, finalizer.4, integrity.4, integrity.5, integrity.6, finalizer.b1, finalizer.b2, finalizer.b3, finalizer.b4, integrity.b2, session.b2, session.b3
+- Changes: finalizer.4 — finalization writes the `Next` line and answers an `Open` line, and keeps no progress counters (revised); integrity.5 — the warnings that fail the pre-flight are those of the engine's integrity and of the role cards (revised); integrity.6 — the registry scans it described are gone (withdrawn); integrity.4 — the settings warnings (revised); finalizer.1, finalizer.2 and the bindings — the names of one layout and of the settings file (revised)
+
+## C32 — Nothing of an earlier engine is left
+
+- Source: a request of 2026-12-10: get rid of everything old and of every tail of the old versions
+- Kind: revision
+- Status: built
+- Affects: audit.2, audit.b1, bootstrap.1, bootstrap.2, bootstrap.5, bootstrap.6, bootstrap.b3, community.b1, constitution.2, constitution.4, constitution.b1, doc_set.1, doc_set.b1, finalizer.5, graph.6, graph.b4, integrity.4, integrity.b2, kernel.11, kernel.3, kernel.9, kernel.b2, kernel.b3, kernel.b6, kernel.b7, session.b2, session.b3, sync.1, sync.b1, sync.b2, templates.1, templates.4, workflows.1, workflows.2, workflows.8, workflows.9, workflows.b2, workflows.b3, migration.1, migration.2, migration.3, migration.4, migration.5, migration.b1, migration.b2, P12, term:state-folder
+- Changes: migration.1 to migration.5 and their bindings — the engine moves no project between layouts (withdrawn); kernel.9 — a folder is a workspace when the registry names it; kernel.11 — no setting is read from the registry of workspaces; constitution.4 — two kinds of consent; workflows.8 — a convention is held by workspaces only, with no project-wide constitution; the other units — no step, warning, folder or exemption of an earlier layout (revised)
+- Built by: M36
+- Evidence: migration.2 — it moves the 2.x layout; kernel.9 — it tells a 3.x workspace from a document set, which no project on this engine holds
+- Why: every such branch is read, tested and explained for projects that a release of the previous line already moves
+- Assumption: a project still on an earlier layout installs release v4.0.35, which carries the moves, before the next release — if wrong: the move returns as a tool outside the engine
+
+## C33 — The ignore block names everything generated and nothing a person writes
+
+- Source: a request of 2026-12-10: decide what a project's `.gitignore` holds, build the mechanism for it at installation, and check that no installation brings a user anything extra
+- Kind: fix
+- Status: built
+- Affects: bootstrap.3, bootstrap.b1, sync.6, sync.b3, maintenance.8
+- Changes: bootstrap.3 — the block names the skill of every host where it lies, with no trailing slash, the rule files and what the engine rebuilds, and `init` warns of a committed file the project ignores; sync.6 — `sync` rewrites an existing block; maintenance.8 — every skill of the repository but the engine is internal (revised)
+- Built by: M37
+- Evidence: bootstrap.3 — a line ending in a slash does not match a symbolic link, a run without hosts dropped the host lines, and the pattern `*cache*/` matched a workspace folder of that name; maintenance.8 — three of the repository's own skills were not marked internal
+- Why: a project must neither commit the engine nor lose its own records
+
+## C34 — The graph reports coverage from the map
+
+- Source: an override of 2026-12-10 of the decision that the graph reads document sets only: keep graph coverage computed from the map
+- Kind: addition
+- Status: built
+- Affects: graph.1, graph.b1
+- Changes: graph.1 — each workspace with a map has its coverage, the share of the files of its scope that a row holds (added)
+- Built by: M38
+- Why: the graph showed the files of a scope without saying which of them the records describe
+
+## C35 — The documentation is suggested for sync only where the project keeps it
+
+- Source: an amendment of 2026-12-10 of finalizer.8
+- Kind: revision
+- Status: built
+- Affects: finalizer.8, finalizer.b6
+- Changes: finalizer.8 — `docs sync` is listed when a change was built and the documentation the project keeps was not touched (revised)
+- Built by: M38
+- Evidence: finalizer.8 — "when a built change touched documented behaviour" states a condition no program reads, and the code asked for a `docs/` folder, so a project documented by its readme alone was never told
+- Why: the unit and the code state one condition

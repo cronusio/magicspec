@@ -1,6 +1,6 @@
 # workflows — The command bodies
 
-Depends on: kernel, templates, roles, bootstrap, integrity, diagnostics, session, finalizer, audit, graph, memory_index, doc_set, migration, sync
+Depends on: kernel, templates, roles, bootstrap, integrity, diagnostics, session, finalizer, audit, graph, memory_index, doc_set, sync
 
 ## Purpose
 
@@ -10,18 +10,17 @@ One body per command states what an agent does when that command runs: its trigg
 
 ### workflows.1 — One stage per invocation
 
-A pipeline body (spec, plan, task, run) runs one stage, records in the workspace's files what the next stage needs, and ends by naming the next command with its reasoning demand; it never starts the next stage itself unless the request asked for it. Each body describes the document set alone: no body keeps steps for the 3.x layout.
+A pipeline body (spec, plan, task, run) runs one stage, records in the workspace's files what the next stage needs, and ends by naming the next command with its reasoning demand; it never starts the next stage itself unless the request asked for it.
 
-- Accept: each of the four bodies ends its handoff by naming exactly one next command and holds a section for the document set
-- Rev: 2 — C27
-- Was (rev 1): A pipeline body (spec, plan, task, run) runs one stage, records in the workspace's files what the next stage needs, and ends by naming the next command with its reasoning demand; it never starts the next stage itself unless the request asked for it. On a document set each pipeline body follows its own section for the set. Accept: each of the four bodies ends its handoff by naming exactly one next command and holds a section for the document set
+- Accept: each of the four bodies ends its handoff by naming exactly one next command and no other layout of records
+- Rev: 3 — C32
 
 ### workflows.2 — Context first
 
-Every body that acts on a workspace chooses it through `resolve-workspace` before reading any workspace file, prints the routing line once when more than one workspace is registered, applies the shared context module and runs the pre-flight; a missing state folder is initialized silently. A workspace of the 3.x layout is not read: the body relays the line the choice stopped with and ends.
+Every body that acts on a workspace chooses it through `resolve-workspace` before reading any workspace file, prints the routing line once when more than one workspace is registered, applies the shared context module and runs the pre-flight; a missing state folder is initialized silently.
 
 - Accept: each such body's checklist names the workspace routing line, and none reads a workspace file before resolving it
-- Rev: 2 — C26
+- Rev: 3 — C32
 
 ### workflows.3 — Specifying
 
@@ -29,7 +28,6 @@ Every body that acts on a workspace chooses it through `resolve-workspace` befor
 
 - Accept: the body states the intake gate's three conditions and that technical realization is never asked, names the source pass, the wording amendment and `apply review`, and hands a convention the router's reading found to `rule` before it writes; a first version written from an idea that names no stack holds a stack layer and the invocation narrates one decision line naming the stack; `spec {workspace}` on a set with `product.md` and no `stack/` writes the layer alone and asks nothing
 - Rev: 5 — C27
-- Was (rev 4): `spec` turns an idea into specifications after the input pass and the intake gate — which may ask only for intent, only after the repository is exhausted, and only for a contradictory, doubly readable or under-specified idea — reviews each written specification against the others that share a mechanic, and on a document set writes the neutral layer, its cross-stack review and the stack layer, and records every later input as a change. A source pass reads the outside material a request names (`from {source}`) before the intake and records it as the specification's source; a wording amendment rewrites many records keeping their meaning, checked by an equal count of statements before and after; `apply review {id}` writes the recommendations of a review that the person accepted. A convention that the router's reading found beside an idea is handed to `rule` before anything is written, and the specification is written to comply with it; typed after `spec` itself, only a convention the person marks as one ("remember that", "project rule:") is split off. A stack is a technical realization and is never asked: the stack layer is always written with the first version, from the stack the input, the repository or the rules name and, where none does, from the one the consequence forecast chooses, kept as a decision line and as an assumption on the profile; a set that has no stack layer gets it from a bare `spec {workspace}`. Accept: the body states the intake gate's three conditions and that technical realization is never asked, names the source pass, the wording amendment and `apply review`, and hands a convention the router's reading found to `rule` before it writes; a first version written from an idea that names no stack holds a stack layer and the invocation narrates one decision line naming the stack; `spec {workspace}` on a set with `product.md` and no `stack/` writes the layer alone and asks nothing
 
 ### workflows.4 — Planning and decomposing
 
@@ -37,7 +35,6 @@ Every body that acts on a workspace chooses it through `resolve-workspace` befor
 
 - Accept: the task body names `/magicspec plan` as the next step when the plan is missing or stale, and the plan body names `apply review`; the plan body's section for the document set names the Open line of a revised milestone, and the task body's selects that milestone
 - Rev: 4 — C27
-- Was (rev 3): `plan` owns the phases, their order and the backlog, is the replanning command, and writes the accepted recommendations of a plan review (`apply review {id}`); `task` turns the active phase into atomic tasks with tracks and observations; a stale or missing plan sends `task` back to `plan`. On a document set, a replan that extends or revises a milestone not done whose tasks are written records for it an `- Open:` line ending with `/magicspec task`, and `task` writes the tasks that milestone then lacks into its task file. Accept: the task body names `/magicspec plan` as the next step when the plan is missing or stale, and the plan body names `apply review`; the plan body's section for the document set names the Open line of a revised milestone, and the task body's selects that milestone
 
 ### workflows.5 — Running
 
@@ -45,7 +42,6 @@ Every body that acts on a workspace chooses it through `resolve-workspace` befor
 
 - Accept: the body records the task start before the first edit and names one next step after a drift; the chore lane names its test against the specifications and its handover to `goal`; the run body's section for the document set states that an Open line ends with the command that resolves it; a milestone whose last task is built beside a placed change that names no milestone is recorded done, and the invocation names `plan`; the run body for the document set hands the builder the Open lines of its task and requires a stated difference to retry a recorded approach
 - Rev: 6 — C27
-- Was (rev 5): `run` executes the tasks of the active phase, in parallel tracks when they are independent, applies the review roles at their gates, records a task's start and its dead ends so a session can resume, and after a drift from the plan leaves exactly one visible next step. Its chore lane carries a change that alters no specified behaviour — a test for behaviour that exists, tooling, environment, a licence, a dependency bump, housekeeping, a cleanup that keeps behaviour — as one recorded task with its check and no specification or plan, and sends a change that alters specified behaviour to `goal`; a scope path keeps its edits inside that path. On a document set, a task that cannot be done and a milestone whose observation does not hold are each an `- Open:` line that ends with the one command resolving it. On a document set a finding that only a missing milestone causes is the plan's to settle and holds back none of the tasks already written: the run builds them and its finalization names `plan`. On a document set the builder of a task is given the `- Open:` lines that name the task, the dead ends an earlier attempt recorded, and an approach such a line records as not holding is retried only with a stated difference. Accept: the body records the task start before the first edit and names one next step after a drift; the chore lane names its test against the specifications and its handover to `goal`; the run body's section for the document set states that an Open line ends with the command that resolves it; a milestone whose last task is built beside a placed change that names no milestone is recorded done, and the invocation names `plan`; the run body for the document set hands the builder the Open lines of its task and requires a stated difference to retry a recorded approach
 
 ### workflows.6 — Repair and verification
 
@@ -60,23 +56,20 @@ Every body that acts on a workspace chooses it through `resolve-workspace` befor
 
 - Accept: the goal body lists its stop conditions as a closed list and states that a queued consent is asked only when the mode stops; with every milestone done and work left in the chain, a bare `goal` asks one question about the stage to end at and runs the chain to it, and with the chain empty it says what the set waits for and records nothing; the goal body names its handover to `docs` and its commit option; the resume body names save, list and show; a bare `goal` on a project with nothing written asks once what to build; the goal body continues a goal stopped for no progress with `withoutProgress` set back to 0
 - Rev: 6 — C27
-- Was (rev 5): `goal` drives the pipeline toward a stated goal, a phase, a range of phases, the whole plan or a number of tasks without pausing between steps, stops only on its closed list of conditions, queues every consent until it stops and reports once; `resume` continues a command cut off from its last checkpoint, a task left in progress or a recorded goal. When every milestone of a set is done and the set still names work beyond them — a change not built, an entry of the Backlog, derived state out of line, a scenario that has not run or whose last run failed — `goal` with no argument does not stop on a statement that nothing is pending: it asks one question at its start, at which stage of that chain the goal should end, with the whole chain as the recommended answer, and then pursues the chain to that stage. A goal hands a named document, or a breaking change that has no migration guide, to `docs`, and commits each repair only when the goal says so. `resume` also saves the session's context on request, lists what is saved and shows one. With no argument on a project with nothing written yet — no recorded goal, no plan and no specification — `goal` asks once what to build and pursues the answer as a statement; the router hands it, as a statement, text that names no command and says what the product should do. A goal that stopped for no progress is continued with its count of iterations without progress set back to zero, so the stop that ended one attempt does not end the next at its first iteration. Accept: the goal body lists its stop conditions as a closed list and states that a queued consent is asked only when the mode stops; with every milestone done and work left in the chain, a bare `goal` asks one question about the stage to end at and runs the chain to it, and with the chain empty it says what the set waits for and records nothing; the goal body names its handover to `docs` and its commit option; the resume body names save, list and show; a bare `goal` on a project with nothing written asks once what to build; the goal body continues a goal stopped for no progress with `withoutProgress` set back to 0
 
 ### workflows.8 — Health
 
-`analyze` audits the project against its registry, rules and engine integrity and audits the document set, or writes it from the existing code; after every run it records the engine's version as the snapshot in the registry of workspaces; its graph mode builds, analyzes and visualizes the specification graph, `graph` being its alias. `rule` adds, amends or removes a convention after its admission gate, and keeps notes it can list and prune; `status` briefs a session read-only and renders a retrospective over a range, written only when the person asks to save it.
+`analyze` audits the project against its documents, rules and engine integrity, or writes the document set from the existing code; after every run it records the engine's version as the snapshot in the registry of workspaces; its graph mode builds, analyzes and visualizes the specification graph, `graph` being its alias. `rule` adds, amends or removes a convention of one workspace or of every one after its admission gate, and keeps notes it can list and prune; `status` briefs a session read-only and renders a retrospective over a range, written only when the person asks to save it.
 
-- Accept: the analyze body names its four modes, its graph mode and its section for the document set, and its snapshot step names the registry of workspaces; the status body writes nothing but a retrospective it was asked to save
-- Assumption: a convention meant for every workspace of a project that has no global constitution is written by `rule` into the `rules.md` of each workspace — if wrong: a project-wide rules document returns to the state folder and the context load reads it first
-- Rev: 4 — C27
-- Was (rev 3): `analyze` audits the project against its registry, rules and engine integrity and reverse-engineers specifications from existing code, and on a document set audits the set or writes it from the code; after every run it records the engine's version as the snapshot in the registry of workspaces; its graph mode builds, analyzes and visualizes the specification graph, `graph` being its alias. `rule` adds, amends or removes a convention after its admission gate, and keeps notes it can list and prune; `status` briefs a session read-only and renders a retrospective over a range, written only when the person asks to save it. Accept: the analyze body names its four modes, its graph mode and its section for the document set, and its snapshot step names the registry of workspaces; the status body writes nothing but a retrospective it was asked to save
+- Accept: the analyze body names its modes and its graph mode, and its snapshot step names the registry of workspaces; the rule body writes a convention into the `rules.md` of each workspace it holds for; the status body writes nothing but a retrospective it was asked to save
+- Rev: 5 — C32
 
 ### workflows.9 — Maintenance commands
 
-`migrate` shows its plan, asks one consent question and only then applies; `sync` brings derived state up to date and finalizes nothing; `help` lists the commands in their groups — pipeline, quality, delivery, project — explains one and offers to run one. After its apply, `migrate` replaces the command of an `- Open:` line that names it with `/magicspec run`, since it runs no finalization, and a milestone it cannot record as built is an Open line that ends with the command resolving it.
+`sync` brings derived state up to date and finalizes nothing; `help` lists the commands in their groups — pipeline, quality, delivery, project —, explains one and offers to run one.
 
-- Accept: the migrate body asks at most one consent question and only for a plan that removes or renames; the help body names the four groups; the migrate body's apply step names the Open line it answers
-- Rev: 3 — C7
+- Accept: the sync body finalizes nothing; the help body names the four groups
+- Rev: 4 — C32
 
 ### workflows.10 — Finalization and decisions inside a body
 
