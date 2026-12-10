@@ -738,8 +738,12 @@ module.exports = () => {
             .split('\n')
             .filter(Boolean);
         assert.ok(skills.includes('skills/magicspec/SKILL.md'));
-        for (const rel of skills.filter((name) => name !== 'skills/magicspec/SKILL.md')) {
+        for (const rel of skills) {
             const header = fs.readFileSync(path.join(repo, rel), 'utf8').split(/\r?\n---/)[0];
+            // An installer reads the header as YAML before it reads the internal mark: an unquoted
+            // value holding `: ` or ` #` is a parse error there and the skill is skipped aloud.
+            assert.doesNotMatch(header, /^ *[\w-]+: +(?!["'|>])[^\r\n]*(: | #)/m, rel);
+            if (rel === 'skills/magicspec/SKILL.md') continue;
             assert.match(header, /^metadata:\r?\n {2}internal: true$/m, rel);
         }
     });
