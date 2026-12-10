@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { createTempWorkspace, requireFromFixture, cleanup } = require('./lib/base');
+const { TESTS_DIR, createTempWorkspace, requireFromFixture, cleanup } = require('./lib/base');
 const {
     readShipped,
     shippedRoot,
@@ -240,9 +240,9 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // sync — the subcommand, its report, and the registry and state areas (SY-1 to SY-3, SY-7, SY-8)
+    // sync — the subcommand, its report, and the state area (SY-1 to SY-3, SY-7, SY-8)
     // ───────────────────────────────────────────────────────────────────────────
-    /** A consumer with one workspace: a global registry whose count is stale, one specification, a phase and a live memory with a goal. */
+    /** A consumer with one document set whose state `Next` line is stale. */
     const makeSyncFixture = () => {
         const dir = makeSimConsumer();
         const put = simPutter(dir);
@@ -253,33 +253,21 @@ module.exports = () => {
                 workspaces: {
                     ws: {
                         description: 'The workspace',
+                        format: '4',
                     },
                 },
             }),
         );
-        put(
-            '.magicspec/INDEX.md',
-            '# Index\n\n**Version:** 1.0.0\n**Engine Version:** 9.9.9\n\n## Workspaces\n\n| Workspace | Description | Specs | Registry |\n| --- | --- | --- | --- |\n| ws | The workspace | 9 | [ws/INDEX.md](ws/INDEX.md) |\n\n## Document History\n\n| Version | Date |\n| --- | --- |\n| 1.0.0 | 2026-01-01 |\n',
+        fs.cpSync(
+            path.join(TESTS_DIR, 'engine', 'fixtures', 'document-set', 'sets', 'good'),
+            path.join(dir, '.magicspec', 'ws'),
+            {
+                recursive: true,
+            },
         );
         put(
-            '.magicspec/ws/INDEX.md',
-            '# Registry\n\n**Version:** 1.4.0\n\n| File | Description | Status | Layer | Version |\n| --- | --- | --- | --- | --- |\n| [l1-a.md](specifications/l1-a.md) | The a | Stable | 1 | 1.2.0 |\n',
-        );
-        put(
-            '.magicspec/ws/specifications/l1-a.md',
-            '# Alpha\n\n**Version:** 1.2.0\n**Status:** Stable\n\n## Overview\n\nText.\n',
-        );
-        put(
-            '.magicspec/ws/TASKS.md',
-            '# Tasks\n\n## Active Phases\n\n| Phase | Description | Status |\n| --- | --- | --- |\n| [Phase 1](tasks/phase-1.md) | A | `In Progress` |\n',
-        );
-        put(
-            '.magicspec/ws/tasks/phase-1.md',
-            '---\nphase: 1\nstatus: In Progress\n---\n\n## Atomic Checklist\n\n- [x] [T-1A01] One\n- [ ] [T-1A02] Two\n',
-        );
-        put(
-            '.magicspec/ws/STATE.md',
-            '# Project State\n\n**Workspace:** ws\n**Updated:** 2026-01-01 00:00\n**Phase:** 1 — A\n**Status:** Active\n\n## Current Position\n\n- **Next Action:** Execute T-1A02 Two via /magicspec run ws\n\n## Progress\n\n```\nOverall: [0/0] stale\n```\n\n## Goal\n\nKeep this goal exactly as written.\n',
+            '.magicspec/ws/memory/state.md',
+            '# State\n\n- Done: M1 — shared types compile\n- Next: M9.T9\n- Open: —\n\nKeep this note exactly as written.\n',
         );
         // The readme of the state folder as the installed engine writes it, so a case about
         // another area counts no readme write.
@@ -298,18 +286,18 @@ module.exports = () => {
             ...args,
         ]);
 
-    test('sync: it rewrites the stale count and the progress counters, never the registry version, history or engine snapshot, and a second run writes nothing and says so in one line (SY-1, SY-3, SY-8)', () => {
+    test('sync: it rewrites the stale Next line, never the engine snapshot, and a second run writes nothing and says so in one line (SY-1, SY-3, SY-8)', () => {
         const dir = makeSyncFixture();
         try {
             const read = (rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
-            const registryBefore = read('.magicspec/ws/INDEX.md');
-            const stateBefore = read('.magicspec/ws/STATE.md');
+            const stateBefore = read('.magicspec/ws/memory/state.md');
             const first = syncRun(dir);
             assert.strictEqual(first.status, 0, first.stderr);
             const lines = first.stdout.trimEnd().split('\n');
             assert.match(
                 lines[0],
-                /^\[Sync\] 3 written · \d+ in sync · 0 disagreements · 0 stale$/,
+                /^\[Sync\] 2 written · \d+ in sync · 0 disagreements · 0 stale$/,
+                first.stdout,
             );
             assert.ok(
                 lines.some((l) => /^ {2}written {5}graph: \.magicspec\/\.graph\/wiki\//.test(l)),
@@ -317,13 +305,7 @@ module.exports = () => {
             );
             assert.ok(
                 lines.some((l) =>
-                    /^ {2}written {5}registry: \.magicspec\/INDEX\.md — ws Specs 9 → 1$/.test(l),
-                ),
-                first.stdout,
-            );
-            assert.ok(
-                lines.some((l) =>
-                    /^ {2}written {5}state: \.magicspec\/ws\/STATE\.md — progress counters recomputed$/.test(
+                    /^ {2}written {5}state: \.magicspec\/ws\/memory\/state\.md — Next line recomputed \(M2\.T1\)$/.test(
                         l,
                     ),
                 ),
@@ -334,29 +316,11 @@ module.exports = () => {
                 /^Next: \/magicspec run ws — standard reasoning$/,
             );
 
-            const index = read('.magicspec/INDEX.md');
-            assert.ok(
-                index.includes('| ws | The workspace | 1 | [ws/INDEX.md](ws/INDEX.md) |'),
-                'the Specs cell changed and the other cells are as written',
-            );
-            assert.ok(
-                index.includes('**Engine Version:** 9.9.9') &&
-                    index.includes('| 1.0.0 | 2026-01-01 |') &&
-                    index.includes('**Version:** 1.0.0'),
-                'no snapshot, version line or history row is written (SY-1)',
-            );
             assert.strictEqual(
-                read('.magicspec/ws/INDEX.md'),
-                registryBefore,
-                'a workspace registry is never written',
+                read('.magicspec/ws/memory/state.md'),
+                stateBefore.replace('- Next: M9.T9', '- Next: M2.T1'),
+                'only the Next line changed',
             );
-            const state = read('.magicspec/ws/STATE.md');
-            assert.ok(/Phase 1: \[1\/2\]/.test(state), state);
-            assert.ok(
-                state.includes('## Goal\n\nKeep this goal exactly as written.\n'),
-                'a hand-written section survives',
-            );
-            assert.notStrictEqual(state, stateBefore);
 
             const before = treeHashes(dir);
             const second = syncRun(dir);
@@ -380,7 +344,7 @@ module.exports = () => {
             ]);
             assert.strictEqual(result.status, 0, result.stderr);
             const lines = result.stdout.trimEnd().split('\n');
-            assert.match(lines[0], /^\[Sync\] \(dry run\) 3 to write · /);
+            assert.match(lines[0], /^\[Sync\] \(dry run\) 2 to write · /);
             assert.ok(
                 lines.some(
                     (l) =>
@@ -393,206 +357,11 @@ module.exports = () => {
                 lines.some(
                     (l) =>
                         l.startsWith('  would write ') &&
-                        l.includes('registry: .magicspec/INDEX.md'),
-                ),
-                result.stdout,
-            );
-            assert.ok(
-                lines.some(
-                    (l) =>
-                        l.startsWith('  would write ') &&
-                        l.includes('state: .magicspec/ws/STATE.md'),
+                        l.includes('state: .magicspec/ws/memory/state.md'),
                 ),
                 result.stdout,
             );
             assert.ok(sameTree(before, treeHashes(dir)), 'no file changed');
-        } finally {
-            cleanup(dir);
-        }
-    });
-
-    test('sync: a header that disagrees with its row, a missing file and an unregistered file are reported with their command and left as they are, and the rest still runs (SY-2)', () => {
-        const dir = makeSyncFixture();
-        try {
-            const put = simPutter(dir);
-            put(
-                '.magicspec/ws/specifications/l1-a.md',
-                '# Alpha\n\n**Version:** 1.3.0\n**Status:** RFC\n\n## Overview\n\nText.\n',
-            );
-            put('.magicspec/ws/specifications/l1-loose.md', '# Loose\n');
-            fs.appendFileSync(
-                path.join(dir, '.magicspec/ws/INDEX.md'),
-                '| [l1-gone.md](specifications/l1-gone.md) | Gone | Stable | 1 | 1.0.0 |\n',
-            );
-            const registry = fs.readFileSync(path.join(dir, '.magicspec/ws/INDEX.md'), 'utf8');
-            const spec = fs.readFileSync(
-                path.join(dir, '.magicspec/ws/specifications/l1-a.md'),
-                'utf8',
-            );
-            const result = syncRun(dir);
-            assert.strictEqual(result.status, 0, result.stderr);
-            const out = result.stdout;
-            assert.ok(
-                out.includes(
-                    '.magicspec/ws/specifications/l1-a.md — header Status RFC ≠ registry Stable, Version 1.3.0 ≠ registry 1.2.0 → /magicspec spec',
-                ),
-                out,
-            );
-            assert.ok(
-                out.includes(
-                    '.magicspec/ws/specifications/l1-gone.md — registered in the registry but missing from the disk → /magicspec analyze',
-                ),
-                out,
-            );
-            assert.ok(
-                out.includes(
-                    '.magicspec/ws/specifications/l1-loose.md — a specification file that no registry row registers → /magicspec analyze',
-                ),
-                out,
-            );
-            assert.match(out.split('\n')[0], /· 3 disagreements · 0 stale$/);
-            assert.match(
-                out.trimEnd().split('\n').pop(),
-                /^Next: \/magicspec spec ws — deep reasoning$/,
-            );
-            assert.strictEqual(
-                fs.readFileSync(path.join(dir, '.magicspec/ws/INDEX.md'), 'utf8'),
-                registry,
-                'the registry is not settled by sync',
-            );
-            assert.strictEqual(
-                fs.readFileSync(path.join(dir, '.magicspec/ws/specifications/l1-a.md'), 'utf8'),
-                spec,
-                'the specification header is not settled by sync',
-            );
-            assert.ok(
-                out.includes('registry: .magicspec/INDEX.md — ws Specs 9 → 2'),
-                'what is derived is still written',
-            );
-        } finally {
-            cleanup(dir);
-        }
-    });
-
-    test("sync: a workspace the global table lacks gets a row built from the table's own header, a row of an unregistered workspace is reported stale and kept, and an area or workspace argument narrows the run", () => {
-        const dir = makeSyncFixture();
-        try {
-            const put = simPutter(dir);
-            put(
-                '.magicspec/workspace.json',
-                JSON.stringify({
-                    default: 'ws',
-                    workspaces: {
-                        ws: {
-                            description: 'The workspace',
-                        },
-                        extra: {
-                            description: 'Extra one',
-                        },
-                    },
-                }),
-            );
-            put(
-                '.magicspec/extra/INDEX.md',
-                '# Registry\n\n| File | Description | Status | Layer | Version |\n| --- | --- | --- | --- | --- |\n',
-            );
-            fs.writeFileSync(
-                path.join(dir, '.magicspec/INDEX.md'),
-                fs
-                    .readFileSync(path.join(dir, '.magicspec/INDEX.md'), 'utf8')
-                    .replace(
-                        '\n\n## Document History',
-                        '\n| gone | Old | 3 | [gone/INDEX.md](gone/INDEX.md) |\n\n## Document History',
-                    ),
-            );
-            const result = syncRun(dir, [
-                'registry',
-            ]);
-            assert.strictEqual(result.status, 0, result.stderr);
-            const index = fs.readFileSync(path.join(dir, '.magicspec/INDEX.md'), 'utf8');
-            assert.ok(
-                index.includes('| extra | Extra one | 0 | [extra/INDEX.md](extra/INDEX.md) |'),
-                index,
-            );
-            assert.ok(
-                index.includes('| gone | Old | 3 |'),
-                'the row of an unregistered workspace is kept',
-            );
-            assert.ok(
-                result.stdout.includes("stale       .magicspec/INDEX.md row 'gone' — no source →"),
-                result.stdout,
-            );
-            assert.ok(!result.stdout.includes('state:'), 'an area argument runs that area only');
-            assert.ok(
-                fs
-                    .readFileSync(path.join(dir, '.magicspec/ws/STATE.md'), 'utf8')
-                    .includes('[0/0] stale'),
-                'the state area did not run',
-            );
-
-            const scoped = syncRun(dir, [
-                'extra',
-                '--dry-run',
-            ]);
-            assert.strictEqual(scoped.status, 0, scoped.stderr);
-            assert.ok(
-                !scoped.stdout.includes('ws/STATE.md'),
-                'a workspace argument limits the run to that workspace',
-            );
-
-            const unknown = syncRun(dir, [
-                'nothing',
-            ]);
-            assert.strictEqual(unknown.status, 1);
-            assert.match(
-                unknown.stderr,
-                /^Unknown area or workspace 'nothing'\. Areas: layout, registry, state/,
-            );
-        } finally {
-            cleanup(dir);
-        }
-    });
-
-    test('sync: a project whose state folder holds no global registry ends its sync with none, in every area and in a preview, and a second run writes nothing', () => {
-        const dir = makeSimConsumer();
-        try {
-            const put = simPutter(dir);
-            put(
-                '.magicspec/workspace.json',
-                JSON.stringify({
-                    default: 'ws',
-                    workspaces: {
-                        ws: {
-                            description: 'A document set',
-                            format: '4',
-                        },
-                    },
-                }),
-            );
-            put('.magicspec/ws/spec/a.md', '# A\n');
-            put('.magicspec/ws/spec/b.md', '# B\n');
-            const registry = path.join(dir, '.magicspec', 'INDEX.md');
-            for (const args of [
-                [
-                    'registry',
-                ],
-                [
-                    '--dry-run',
-                ],
-                [],
-            ]) {
-                const result = syncRun(dir, args);
-                assert.strictEqual(result.status, 0, result.stdout + result.stderr);
-                assert.ok(
-                    !fs.existsSync(registry),
-                    `sync ${args.join(' ')} created a global registry`,
-                );
-                assert.ok(!/registry: \.magicspec\/INDEX\.md/.test(result.stdout), result.stdout);
-            }
-            const before = treeHashes(dir);
-            syncRun(dir);
-            assert.ok(sameTree(before, treeHashes(dir)), 'a second run writes nothing');
-            assert.ok(!fs.existsSync(registry), 'still no global registry');
         } finally {
             cleanup(dir);
         }
@@ -603,15 +372,13 @@ module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
     const syncHosts = () => require(path.join(SIM_SCRIPTS, 'lib', 'hosts.js'));
 
-    test('sync projections: a stale rule projection is rewritten and a second run writes nothing, and a retired command entry is reported with the command that removes it and is still on disk (SY-3, SY-5)', () => {
+    test('sync projections: a stale rule projection is rewritten and a second run writes nothing (SY-3)', () => {
         const dir = makeSyncFixture();
         try {
             const hosts = syncHosts();
             const put = simPutter(dir);
             const rulePath = hosts.HOSTS.claude.rule.path;
             put(rulePath, `${hosts.RULE_MARKER}\nan older release's rules\n`);
-            const retiredDir = hosts.HOSTS.claude.retired;
-            put(`${retiredDir}/old.md`, '<!-- magicspec-command old -->\nretired entry\n');
             const result = syncRun(dir, [
                 'projections',
             ]);
@@ -627,22 +394,51 @@ module.exports = () => {
                 hosts.readRuleSource(),
                 'the projection equals the source',
             );
-            assert.ok(
-                new RegExp(
-                    `stale       ${retiredDir}/old\\.md — no source → node .*executor\\.js init --host claude`,
-                ).test(result.stdout),
-                result.stdout,
-            );
-            assert.ok(
-                fs.existsSync(path.join(dir, retiredDir, 'old.md')),
-                'the retired entry is kept (SY-5)',
-            );
             const before = treeHashes(dir);
             const second = syncRun(dir, [
                 'projections',
             ]);
             assert.ok(sameTree(before, treeHashes(dir)), 'a second run writes nothing');
-            assert.match(second.stdout, /^\[Sync\] 0 written · /, second.stdout);
+            assert.match(second.stdout, /^\[Sync\] in sync — nothing to write/, second.stdout);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('sync projections: the managed ignore block is brought to the lines the engine writes, and a project without the block gets none', () => {
+        const dir = makeSyncFixture();
+        try {
+            const { read, put } = syncIO(dir);
+            syncRun(dir, [
+                'projections',
+            ]);
+            assert.ok(!fs.existsSync(path.join(dir, '.gitignore')), 'sync adds no block');
+
+            const begin = '# >>> magicspec (managed by init; rewritten on every run) >>>';
+            const end = '# <<< magicspec <<<';
+            // The host copies are ignored, so this checkout has the block and no copy.
+            const hostLines = '/.claude/skills/magicspec\n/.claude/rules/magicspec.md';
+            put(
+                '.gitignore',
+                `node_modules/\n${begin}\n${hostLines}\n/.magicspec/*cache*/\n${end}\n`,
+            );
+            const result = syncRun(dir, [
+                'projections',
+            ]);
+            assert.ok(
+                result.stdout.includes(
+                    'written     projections: .gitignore — managed ignore block regenerated',
+                ),
+                result.stdout,
+            );
+            const text = read('.gitignore');
+            assert.ok(text.startsWith(`node_modules/\n${begin}\n`), text);
+            assert.ok(text.includes('/.magicspec/.cache/\n') && !text.includes('*cache*'), text);
+            assert.ok(text.includes(`${hostLines}\n`), text);
+            syncRun(dir, [
+                'projections',
+            ]);
+            assert.strictEqual(read('.gitignore'), text, 'a second run writes nothing');
         } finally {
             cleanup(dir);
         }
@@ -673,8 +469,8 @@ module.exports = () => {
                 'no projection was written',
             );
             assert.ok(
-                result.stdout.includes('registry: .magicspec/INDEX.md'),
-                'the registry area still ran',
+                result.stdout.includes('state: .magicspec/ws/memory/state.md'),
+                'the state area still ran',
             );
         } finally {
             cleanup(dir);
@@ -816,123 +612,6 @@ module.exports = () => {
         }
     });
 
-    test('sync layout: a folder held under the name an earlier engine gave it moves with its files, a second run and a preview write nothing, a registered workspace of that name keeps its folder, and both forms present is one disagreement (sync.1, kernel.3)', () => {
-        const fixture = (workspaces) => {
-            const dir = makeSimConsumer();
-            const put = simPutter(dir);
-            put(
-                '.magicspec/workspace.json',
-                JSON.stringify({
-                    workspaces,
-                }),
-            );
-            return {
-                dir,
-                put,
-            };
-        };
-        const withBoth = fixture({
-            ws: {
-                format: '4',
-            },
-        });
-        try {
-            const { dir, put } = withBoth;
-            put('.magicspec/graph/before.json', '{"nodes":1}');
-            put('.magicspec/graph/wiki/index.md', '# Index\n');
-            put('.magicspec/archives/3x/INDEX.md', '# Registry\n');
-            const bytes = (rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
-            const before = treeHashes(dir);
-            const preview = syncRun(dir, [
-                'layout',
-                '--dry-run',
-            ]);
-            assert.strictEqual(preview.status, 0, preview.stderr);
-            assert.match(
-                preview.stdout,
-                /would write layout: \.magicspec\/graph\/ — moved to `\.graph\/`/,
-            );
-            assert.match(
-                preview.stdout,
-                /would write layout: \.magicspec\/archives\/ — moved to `\.archives\/`/,
-            );
-            assert.ok(sameTree(before, treeHashes(dir)), 'a preview writes nothing');
-            const run = syncRun(dir, [
-                'layout',
-            ]);
-            assert.strictEqual(run.status, 0, run.stderr);
-            assert.match(run.stdout, /^\[Sync\] 2 written/);
-            assert.strictEqual(bytes('.magicspec/.graph/before.json'), '{"nodes":1}');
-            assert.strictEqual(bytes('.magicspec/.graph/wiki/index.md'), '# Index\n');
-            assert.strictEqual(bytes('.magicspec/.archives/3x/INDEX.md'), '# Registry\n');
-            assert.ok(
-                !fs.existsSync(path.join(dir, '.magicspec/graph')),
-                'the earlier name is gone',
-            );
-            assert.ok(
-                !fs.existsSync(path.join(dir, '.magicspec/archives')),
-                'and so is the archive',
-            );
-            const settled = treeHashes(dir);
-            const again = syncRun(dir, [
-                'layout',
-            ]);
-            assert.strictEqual(
-                again.stdout.trim(),
-                '[Sync] in sync — nothing to write, nothing to report.',
-            );
-            assert.ok(sameTree(settled, treeHashes(dir)), 'a second run writes nothing');
-        } finally {
-            cleanup(withBoth.dir);
-        }
-
-        const registered = fixture({
-            graph: {
-                format: '4',
-            },
-        });
-        try {
-            registered.put('.magicspec/graph/product.md', '# A workspace named graph\n');
-            const run = syncRun(registered.dir, [
-                'layout',
-            ]);
-            assert.strictEqual(run.status, 0, run.stderr);
-            assert.strictEqual(
-                run.stdout.trim(),
-                '[Sync] in sync — nothing to write, nothing to report.',
-            );
-            assert.ok(
-                fs.existsSync(path.join(registered.dir, '.magicspec/graph/product.md')),
-                'a registered workspace keeps its folder',
-            );
-            assert.ok(!fs.existsSync(path.join(registered.dir, '.magicspec/.graph')));
-        } finally {
-            cleanup(registered.dir);
-        }
-
-        const both = fixture({
-            ws: {
-                format: '4',
-            },
-        });
-        try {
-            both.put('.magicspec/graph/old.json', '1');
-            both.put('.magicspec/.graph/new.json', '2');
-            const before = treeHashes(both.dir);
-            const run = syncRun(both.dir, [
-                'layout',
-            ]);
-            assert.strictEqual(run.status, 0, run.stderr);
-            assert.match(
-                run.stdout,
-                /disagree +\.magicspec\/graph\/ — the folder is held under both/,
-            );
-            assert.ok(sameTree(before, treeHashes(both.dir)), 'neither folder is touched');
-        } finally {
-            cleanup(both.dir);
-        }
-    });
-
     test("the rule kernel exempts sync from the drift line and from finalization, says that regenerating the host copies through the generator is the engine's own act, and keeps the read-only prohibition word for word (SY-1, C28 item 5)", () => {
         const kernel = readShipped('skills/magicspec/CONSTITUTION.md');
         const exemptions = kernel.slice(kernel.indexOf('### Exemptions'), kernel.indexOf('## 2. '));
@@ -944,7 +623,7 @@ module.exports = () => {
         );
         assert.ok(
             kernel.includes(
-                '`/magicspec graph`, `/magicspec help`, `/magicspec migrate`, `/magicspec sync` and `/magicspec-dev:*`. A non-zero exit is a',
+                '`/magicspec graph`, `/magicspec help`, `/magicspec sync` and `/magicspec-dev:*`. A non-zero exit is a',
             ),
             'finalization is skipped for sync',
         );
@@ -1163,20 +842,16 @@ module.exports = () => {
 
             for (const [leak, text] of [
                 [
-                    'a specification file name',
-                    'See l1-engine-core.md for details.',
-                ],
-                [
                     'a task identifier',
-                    'Done in T-12A03.',
+                    'Done in M2.T3.',
                 ],
                 [
-                    'a phase designator',
-                    'Built in Phase 20.',
+                    'a binding unit',
+                    'Kept as hello.b2.',
                 ],
                 [
-                    'an SDD system file',
-                    'Listed in INDEX.md.',
+                    'a map, term or asset reference',
+                    'See map:hello for the file.',
                 ],
                 [
                     'a state-folder path',
@@ -1217,63 +892,6 @@ module.exports = () => {
             assert.strictEqual(read('docs/guide.md'), 'No markers.\n');
         } finally {
             cleanup(dir);
-        }
-    });
-
-    test('graph-cache: under MAGIC_DRY_RUN the extraction cache neither creates its folder, nor saves an entry, nor prunes one (the preview of sync, SY-7)', () => {
-        const tempDir = createTempWorkspace();
-        const previous = process.env.MAGIC_DRY_RUN;
-        try {
-            const cache = requireFromFixture(tempDir, 'graph-cache.js');
-            const designAbs = path.join(tempDir, '.magicspec');
-            const spec = path.join(designAbs, 'ws', 'specifications', 'l1-a.md');
-            fs.mkdirSync(path.dirname(spec), {
-                recursive: true,
-            });
-            fs.writeFileSync(spec, '# A\n\n## Overview\n\nText.\n');
-            process.env.MAGIC_DRY_RUN = '1';
-            cache.saveCached(
-                spec,
-                {
-                    refs: [],
-                    parent: null,
-                    conventions: [],
-                },
-                designAbs,
-                tempDir,
-            );
-            assert.strictEqual(cache.loadCached(spec, designAbs, tempDir), null);
-            assert.ok(
-                !fs.existsSync(path.join(designAbs, '.graph')),
-                'no graph folder was created',
-            );
-
-            delete process.env.MAGIC_DRY_RUN;
-            cache.saveCached(
-                spec,
-                {
-                    refs: [],
-                    parent: null,
-                    conventions: [],
-                },
-                designAbs,
-                tempDir,
-            );
-            const folder = path.join(designAbs, '.graph', '.cache');
-            const stale = path.join(folder, `${'0'.repeat(64)}.json`);
-            fs.writeFileSync(stale, '{}');
-            process.env.MAGIC_DRY_RUN = '1';
-            assert.strictEqual(cache.pruneUnused(designAbs), 0, 'a preview prunes nothing');
-            assert.ok(fs.existsSync(stale));
-            delete process.env.MAGIC_DRY_RUN;
-            assert.ok(
-                cache.pruneUnused(designAbs) >= 1,
-                'a real run still prunes the entry no file uses',
-            );
-        } finally {
-            if (previous === undefined) delete process.env.MAGIC_DRY_RUN;
-            else process.env.MAGIC_DRY_RUN = previous;
-            cleanup(tempDir);
         }
     });
 };

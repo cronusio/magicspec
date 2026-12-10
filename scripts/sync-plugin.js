@@ -5,21 +5,26 @@
 // Help and unknown options are answered before this script reads or writes anything.
 require('./cli-guard').guardCli('sync-plugin', module);
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { enginePath } = require('./engine-path');
-const { writeFileSafe, isDryRun, normalizePath } = require(enginePath('scripts', 'utils'));
+const { writeFileSafe, isDryRun, normalizePath, hashFile, parseFlags, getAllFiles } = require(
+    enginePath('scripts', 'utils'),
+);
 const { readCommands } = require(enginePath('scripts', 'lib', 'hosts'));
 
 // ═══════════════════════════════════════════════════════════════════════════
-// PLUGIN CHANNEL (manifests and command entries of the engine folder)
+// PLUGIN CHANNEL (command entries of the engine folder, manifests of the distribution)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// The engine folder is the plugin the repository's marketplaces list. What a host reads
-// inside it — its plugin manifest, and for Claude Code one command entry per command — is
-// derived here from the router's table and the version file, so it can never fall behind
-// either. The engine version event calls `syncPlugin` before it writes the manifest of
-// fingerprints; a user installation has no copy of this script and never regenerates.
+// The repository's marketplaces list the plugin of the distribution branch, which holds the
+// engine folder's files at its root with one plugin manifest per host beside them. Claude Code
+// reads one command entry per command inside the engine folder; the engine version event keeps
+// those current. A release writes the distribution tree with `--dist <dir>`: the files the
+// engine's manifest of fingerprints lists, the manifests and a manifest of fingerprints that
+// covers them all. The manifests and the entries are derived from the router's table and the
+// version file, so they can never fall behind either.
 
 /** The plugin's name: the skill's name, so Claude Code names the entries `/magicspec:<command>`. */
 const PLUGIN_NAME = 'magicspec';
@@ -40,17 +45,12 @@ const KEYWORDS = Object.freeze([
 /** The folder of the command entries, inside the engine folder. */
 const COMMANDS_DIR = 'commands';
 
+/** Keeps the line endings of the distribution as its manifest of fingerprints records them. */
+const DIST_ATTRIBUTES = '* text=auto eol=lf\n';
+
 // ───────────────────────────────────────────────────────────────────────────
 // Sources
 // ───────────────────────────────────────────────────────────────────────────
-
-/**
- * @returns {string} The engine version, from the version file of the engine folder.
- * @throws {Error} When the version file is missing.
- */
-function readVersion() {
-    return fs.readFileSync(enginePath('.version'), 'utf8').trim();
-}
 
 /**
  * @returns {string} The repository address the engine folder states (`scripts/package.json`).
@@ -78,7 +78,7 @@ function plain(cell) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * The plugin manifests each host reads inside the engine folder, by their path in it.
+ * The plugin manifests each host reads at the root of the distribution, by their path in it.
  * Claude Code loads a root `SKILL.md` as the one skill when its manifest has no `skills` key;
  * Codex and Antigravity are told that the folder itself is the skill.
  *
@@ -166,14 +166,15 @@ function commandEntry(command) {
  * Writes a file when its content differs; a dry run (`MAGIC_DRY_RUN=1`) reports it and writes
  * nothing.
  *
+ * @param {string} root - The folder the reported path is relative to.
  * @param {string} file - Absolute path.
- * @param {string} content - The content.
- * @param {string[]} written - Collects the engine-relative paths that differed.
+ * @param {string | Buffer} content - The content.
+ * @param {string[]} written - Collects the relative paths that differed.
  * @returns {void}
  */
-function writeIfChanged(file, content, written) {
-    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content) return;
-    written.push(normalizePath(path.relative(enginePath(), file)));
+function writeIfChanged(root, file, content, written) {
+    if (fs.existsSync(file) && fs.readFileSync(file).equals(Buffer.from(content))) return;
+    written.push(normalizePath(path.relative(root, file)));
     if (isDryRun()) return;
     fs.mkdirSync(path.dirname(file), {
         recursive: true,
@@ -199,8 +200,8 @@ function removeStaleEntries(names, written) {
 }
 
 /**
- * Brings the plugin manifests and the command entries of the engine folder in line with its
- * router and its version. Writes only what differs, and nothing in a dry run.
+ * Brings the command entries of the engine folder in line with its router. Writes only what
+ * differs, and nothing in a dry run.
  *
  * @returns {string[]} Engine-relative paths that differed: written or removed, or that would be.
  */
@@ -209,22 +210,125 @@ function syncPlugin() {
     // An engine folder without its router is no plugin (a test fixture of the version event):
     // there is no table to derive the entries from, so the channel has nothing to write.
     if (!fs.existsSync(enginePath('SKILL.md'))) return written;
-    const version = readVersion();
-    const repository = readRepository();
-    for (const [rel, manifest] of Object.entries(manifests(version, repository))) {
-        writeIfChanged(
-            enginePath(...rel.split('/')),
-            `${JSON.stringify(manifest, null, 2)}\n`,
-            written,
-        );
-    }
     const names = new Set();
     for (const command of readCommands()) {
         const file = `${command.name}.md`;
         names.add(file);
-        writeIfChanged(enginePath(COMMANDS_DIR, file), commandEntry(command), written);
+        writeIfChanged(
+            enginePath(),
+            enginePath(COMMANDS_DIR, file),
+            commandEntry(command),
+            written,
+        );
     }
     removeStaleEntries(names, written);
+    return written;
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// Distribution Tree
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * The files of the engine folder, as its manifest of fingerprints lists them, with their bytes.
+ * A file that differs from its fingerprint stops the build: a distribution never ships a tree
+ * its own integrity check would refuse.
+ *
+ * @returns {Map<string, Buffer>} Bytes by engine-relative path, the version file among them.
+ * @throws {Error} When the manifest is behind the folder.
+ */
+function engineFiles() {
+    const listed = JSON.parse(fs.readFileSync(enginePath('.checksums'), 'utf8'));
+    const files = new Map();
+    for (const [rel, expected] of Object.entries(listed)) {
+        const file = enginePath(...rel.split('/'));
+        if (!fs.existsSync(file) || hashFile(file) !== expected) {
+            throw new Error(
+                `'${rel}' differs from the manifest of fingerprints; run update-engine-meta first`,
+            );
+        }
+        files.set(rel, fs.readFileSync(file));
+    }
+    files.set('.version', fs.readFileSync(enginePath('.version')));
+    return files;
+}
+
+/**
+ * @param {Map<string, Buffer>} files - Every file of the distribution but the manifest itself.
+ * @returns {string} The manifest of fingerprints, in the byte order of the paths as UTF-8.
+ */
+function fingerprints(files) {
+    const entries = [
+        ...files,
+    ]
+        .filter(([rel]) => rel !== '.version')
+        .sort(([a], [b]) => Buffer.compare(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8')))
+        .map(([rel, bytes]) => [
+            rel,
+            crypto.createHash('sha256').update(bytes).digest('hex'),
+        ]);
+    return `${JSON.stringify(Object.fromEntries(entries), null, 2)}\n`;
+}
+
+/**
+ * Refuses a folder that holds something other than an earlier distribution: the build removes
+ * the files it does not write, and must never remove a person's.
+ *
+ * @param {string} dir - Absolute folder.
+ * @returns {string[]} The files it holds, relative, forward slashes (`.git/` left out).
+ * @throws {Error} When it holds files and no manifest of this plugin.
+ */
+function earlierDistribution(dir) {
+    if (!fs.existsSync(dir)) return [];
+    const held = getAllFiles(dir, [
+        '.git',
+    ]).map((file) => normalizePath(path.relative(dir, file)));
+    if (held.length === 0) return held;
+    let name = null;
+    try {
+        name = JSON.parse(
+            fs.readFileSync(path.join(dir, '.claude-plugin', 'plugin.json'), 'utf8'),
+        ).name;
+    } catch {
+        // No manifest: not a distribution.
+    }
+    if (name !== PLUGIN_NAME) {
+        throw new Error(`'${dir}' holds files that are not an earlier distribution of the plugin`);
+    }
+    return held;
+}
+
+/**
+ * Writes the distribution tree: the engine's files, the plugin manifests, the line-ending
+ * attributes and the manifest of fingerprints that covers them. Writes only what differs and
+ * removes what an earlier distribution holds and this one does not.
+ *
+ * @param {string} dir - The folder to write.
+ * @returns {string[]} Paths relative to the folder that differed, or that would.
+ * @throws {Error} When the engine folder is behind its manifest or the folder is not ours.
+ */
+function buildDist(dir) {
+    const target = path.resolve(dir);
+    const held = earlierDistribution(target);
+    const files = engineFiles();
+    const manifestsByPath = manifests(
+        files.get('.version').toString('utf8').trim(),
+        readRepository(),
+    );
+    for (const [rel, manifest] of Object.entries(manifestsByPath)) {
+        files.set(rel, Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
+    }
+    files.set('.gitattributes', Buffer.from(DIST_ATTRIBUTES));
+    files.set('.checksums', Buffer.from(fingerprints(files)));
+
+    const written = [];
+    for (const [rel, bytes] of files) {
+        writeIfChanged(target, path.join(target, ...rel.split('/')), bytes, written);
+    }
+    for (const rel of held.filter((rel) => !files.has(rel))) {
+        if (!isDryRun()) fs.unlinkSync(path.join(target, ...rel.split('/')));
+        written.push(rel);
+    }
     return written;
 }
 
@@ -234,7 +338,14 @@ function syncPlugin() {
 
 if (require.main === module) {
     try {
-        const written = syncPlugin();
+        const { values, errors } = parseFlags(process.argv.slice(2), {
+            valueFlags: [
+                '--dist',
+            ],
+        });
+        if (errors.length > 0) throw new Error(errors[0]);
+        const dist = values['--dist'];
+        const written = dist ? buildDist(dist) : syncPlugin();
         if (written.length === 0)
             console.log('= Plugin manifests and command entries are current.');
         const verb = isDryRun() ? '🧪 Would write' : '✅ Plugin';
@@ -246,5 +357,6 @@ if (require.main === module) {
 }
 
 module.exports = {
+    buildDist,
     syncPlugin,
 };

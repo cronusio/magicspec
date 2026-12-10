@@ -12,8 +12,8 @@ const path = require('path');
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Compares two SDD graph snapshots (produced by build-spec-graph --json) and
-// surfaces structural changes: new/removed nodes and edges, coverage shifts,
-// god node evolution, orphan and convention drift between iterations.
+// surfaces structural changes: new and removed nodes and edges, and the
+// evolution of the most connected nodes between iterations.
 //
 // Usage:
 //   node skills/magicspec/scripts/executor.js diff-spec-graph <before.json> <after.json>
@@ -73,7 +73,7 @@ function loadSnapshot(filePath) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * @typedef {{id: string, label: string, type: string, degree?: number, status?: string, layer?: number, workspace?: string}} GraphNode
+ * @typedef {{id: string, label: string, type: string, degree?: number, layer?: string, workspace?: string}} GraphNode
  */
 
 /**
@@ -107,10 +107,8 @@ function diffNodes(before, after) {
 
         const delta = {};
         const TRACKED = [
-            'status',
             'layer',
             'degree',
-            'version',
         ];
         for (const field of TRACKED) {
             if (bNode[field] !== aNode[field]) {
@@ -174,7 +172,7 @@ function diffEdges(before, after) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ANALYSIS DIFF
+// HOTSPOT DIFF
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
@@ -197,94 +195,6 @@ function topByDegree(nodes, topN = 5) {
             type: n.type,
             degree: n.degree,
         }));
-}
-
-/**
- * Compares coverage stats between two analysis objects.
- *
- * @param {object} beforeAnalysis
- * @param {object} afterAnalysis
- * @returns {object} Coverage delta per workspace.
- */
-function diffCoverage(beforeAnalysis, afterAnalysis) {
-    const bStats = beforeAnalysis?.coverage_stats || {};
-    const aStats = afterAnalysis?.coverage_stats || {};
-    const allWs = new Set([
-        ...Object.keys(bStats),
-        ...Object.keys(aStats),
-    ]);
-    const result = {};
-
-    for (const ws of allWs) {
-        const b = bStats[ws] || {
-            specs: 0,
-            files_covered: 0,
-            total_scope: 0,
-            coverage_pct: 0,
-        };
-        const a = aStats[ws] || {
-            specs: 0,
-            files_covered: 0,
-            total_scope: 0,
-            coverage_pct: 0,
-        };
-
-        result[ws] = {
-            specs_delta: a.specs - b.specs,
-            covered_delta: a.files_covered - b.files_covered,
-            scope_delta: a.total_scope - b.total_scope,
-            coverage_pct_delta: Math.round((a.coverage_pct - b.coverage_pct) * 10) / 10,
-            before: b,
-            after: a,
-        };
-    }
-
-    return result;
-}
-
-/**
- * Computes the set difference of two string arrays.
- *
- * @param {string[]} before
- * @param {string[]} after
- * @returns {{gained: string[], lost: string[]}}
- */
-function setDiff(before, after) {
-    const bSet = new Set(before);
-    const aSet = new Set(after);
-    return {
-        gained: after.filter((x) => !bSet.has(x)),
-        lost: before.filter((x) => !aSet.has(x)),
-    };
-}
-
-/**
- * Computes top-level analysis changes: orphans, missing-implements, conventions.
- *
- * @param {object} ba - Before analysis object.
- * @param {object} aa - After analysis object.
- * @returns {object}
- */
-function diffAnalysis(ba, aa) {
-    ba = ba || {};
-    aa = aa || {};
-
-    const orphanDiff = setDiff(ba.orphaned_files || [], aa.orphaned_files || []);
-
-    const missingImplDiff = setDiff(
-        (ba.missing_implements || []).map((m) => m.id || m),
-        (aa.missing_implements || []).map((m) => m.id || m),
-    );
-
-    const bConvOrphan = ba.convention_coverage?.orphaned || [];
-    const aConvOrphan = aa.convention_coverage?.orphaned || [];
-    const convDiff = setDiff(bConvOrphan, aConvOrphan);
-
-    return {
-        orphanDiff,
-        missingImplDiff,
-        convDiff,
-    };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -433,67 +343,6 @@ function printGodNodeEvolution(godNodes, beforeNodesMap) {
 }
 
 /**
- * Prints per-workspace coverage changes.
- *
- * @param {Record<string, object>} coverage - Coverage deltas by workspace.
- * @returns {void}
- */
-function printCoverageChanges(coverage) {
-    console.log('COVERAGE CHANGES (per workspace):');
-    console.log('───────────────────────────────────────────────────────────────');
-    for (const [workspace, delta] of Object.entries(coverage)) {
-        const pct = delta.coverage_pct_delta;
-        const trend = pct > 0 ? '↑' : pct < 0 ? '↓' : '=';
-        console.log(`  ${workspace}: ${trend} ${fmtDelta(delta.coverage_pct_delta, '%')} coverage`);
-        console.log(
-            `    specs ${fmtDelta(delta.specs_delta)}, files covered ${fmtDelta(delta.covered_delta)}`,
-        );
-        console.log(`    ${delta.before.coverage_pct}% → ${delta.after.coverage_pct}%`);
-    }
-    console.log('');
-}
-
-/**
- * Prints orphan, missing-implements, and convention drift.
- *
- * @param {{orphanDiff: object, missingImplDiff: object, convDiff: object}} analysis - Drift deltas.
- * @returns {void}
- */
-function printDriftAnalysis(analysis) {
-    console.log('DRIFT ANALYSIS:');
-    console.log('───────────────────────────────────────────────────────────────');
-    console.log('  Orphaned files:');
-    printAnalysisDiff('', analysis.orphanDiff);
-    console.log('  Missing Implements:');
-    printAnalysisDiff('', analysis.missingImplDiff);
-    console.log('  Convention orphans:');
-    printAnalysisDiff('', analysis.convDiff);
-    console.log('');
-}
-
-/**
- * Prints the gains and losses in one drift category.
- *
- * @param {string} label - Optional prefix for the unchanged message.
- * @param {{gained: string[], lost: string[]}} diff - Values gained or lost.
- * @returns {void}
- */
-function printAnalysisDiff(label, diff) {
-    if (!diff.gained.length && !diff.lost.length) {
-        console.log(`  ${label}: no change`);
-        return;
-    }
-    if (diff.lost.length)
-        diff.lost.forEach((value) => {
-            console.log(`    ✓ resolved: ${value}`);
-        });
-    if (diff.gained.length)
-        diff.gained.forEach((value) => {
-            console.log(`    ✗ new:      ${value}`);
-        });
-}
-
-/**
  * Prints a complete human-readable graph diff report to stdout.
  *
  * @param {object} diff - Full diff result object.
@@ -504,8 +353,6 @@ function printReport(diff) {
     printNodeChanges(diff.nodes);
     printEdgeChanges(diff.edges);
     printGodNodeEvolution(diff.godNodes, diff.beforeNodesMap);
-    printCoverageChanges(diff.coverage);
-    printDriftAnalysis(diff.analysis);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -518,8 +365,6 @@ function main() {
 
     const nodeDiff = diffNodes(before.nodes, after.nodes);
     const edgeDiff = diffEdges(before.edges, after.edges);
-    const coverage = diffCoverage(before.analysis, after.analysis);
-    const analysis = diffAnalysis(before.analysis, after.analysis);
 
     const beforeNodesMap = new Map(
         before.nodes.map((n) => [
@@ -543,8 +388,6 @@ function main() {
             before: topByDegree(before.nodes),
             after: topByDegree(after.nodes),
         },
-        coverage,
-        analysis,
         beforeNodesMap,
     };
 

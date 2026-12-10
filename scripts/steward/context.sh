@@ -67,10 +67,6 @@ detect_ecosystem() {
 		# the commands that maintain them.
 		name=magicspec used=yes paths=".magicspec"
 		[ -f "$top/skills/magicspec/SKILL.md" ] && available=yes
-	elif [ -d "$top/.design" ]; then
-		# The 2.x MagicSpec layout (before the skill folder), kept for repositories that still use it.
-		name=magic-spec used=yes paths=".design"
-		[ -d "$top/.magic" ] && available=yes
 	elif [ -d "$top/.specify" ]; then
 		name=spec-kit used=yes paths=".specify specs"
 		available=unknown

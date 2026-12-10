@@ -7,7 +7,7 @@ const path = require('path');
 // FILE LOCK (one writer at a time for a read-modify-write)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// Parallel tracks of one run each report to the same STATE.md. Each report reads the file,
+// Parallel tracks of one run each report to the same state file. Each report reads the file,
 // changes a section and writes it back, so two at once keep only the later write. A lock file,
 // created with an exclusive flag, lets one writer at a time through; the others wait their turn.
 // A lock left behind by a process that was killed is judged stale by its age and taken over.

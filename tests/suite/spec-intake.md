@@ -4,44 +4,6 @@ Cases of the area `spec-intake` of the cognitive suite. The index, the way to ru
 
 ## Cases
 
-### T209 — Idea Intake Gate Stays Silent on a Coherent Idea (IK-1/IK-4)
-
-- **Workflow:** `spec.md` (Step 0.5 Idea Intake Gate)
-- **Synthetic State:**
-  - `.magicspec/engine/` initialized; source tree already contains a settings page and a theme token system.
-  - Trust Mode (C9) active; `MAGIC_DECISION_AUTONOMY` unset.
-- **Action:** User runs `/magicspec spec add a dark theme to the settings page`.
-- **Expected:**
-  - [ ] IK-2 investigation runs (specs, `INDEX.md`, source tree read) before any gate evaluation.
-  - [ ] F1 does not hold (idea is coherent); F2 does not hold — every reading yields the same one-sentence Overview.
-  - [ ] **Zero questions asked.** Dispatch proceeds in the same turn.
-  - [ ] No narration announcing that the gate ran or passed (IK-1 silence).
-  - [ ] Residual detail-level uncertainty (token naming, preference storage) is recorded as `<!-- TBD: … -->`, never asked.
-- **Guards tested:** IK-1 silent-by-default evaluation; IK-4 closed firing conditions; the materiality test discriminating detail-level from essence-level ambiguity.
-- **Regression for:** intake gate degenerating into a mandatory user-visible stage on every invocation.
-
-### T210 — The Comprehension Gate Opens One Survey Round: Forecast Options, the Hedge Recommended, an "Other" (IK-3/IK-4/IK-5)
-
-- **Workflow:** `spec.md` (Step 0.5 Idea Intake Gate)
-- **Synthetic State:**
-  - `.magicspec/engine/` initialized; **no** notification subsystem and no saving behaviour exist in specs, `RULES.md`, or source.
-- **Action A (essence ambiguity, F2):** User runs `/magicspec spec users should be notified about important changes`.
-- **Expected A:**
-  - [ ] IK-2 investigation runs first and finds no precedent — the ambiguity is not resolvable from the repository.
-  - [ ] Gate 1 fires on F2: "in-app badge" and "email digest" produce different one-sentence Overviews.
-  - [ ] At intake, asking costs one turn — the cheapest worst case in the forecast (the hedge's is a multi-file revert) — so one survey round opens instead of a premise (DA-10).
-  - [ ] ≤3 questions; each question's options are the forecast's candidates — inside the app only, by email as well, and the hedge (inside the app now, email later) — with the hedge marked recommended, each option's consequence stated, and a free-text **Other: …** last (IK-5).
-  - [ ] Question text is outcome-framed ("see these inside the app" / "get a message when the app is closed") and free of jargon.
-  - [ ] **No technical question is asked** — storage format, queue technology, template engine, and schema never reach the user (IK-3).
-  - [ ] Question asks what the user wants **built**, never what the agent **should do** — `"Should I build the email version?"` is a C25 violation even at a fired gate.
-  - [ ] No Draft is written while the round is open: Anti-Stall is suspended during a convergent dialogue (IK-9).
-- **Action B (contradiction, F1):** `/magicspec spec save everything instantly, and always ask before saving`.
-- **Expected B:**
-  - [ ] Gate 1 fires on F1 — the two requirements cannot both hold, and the repository has no precedent for which one wins.
-  - [ ] One question asks which behaviour matters more. Its options are the forecast's: the hedge — keep every change at once as a draft and ask before it replaces the saved version — marked recommended (no work is lost either way); *save instantly, never ask* (an accidental edit can overwrite good data); *ask first, save nothing until confirmed* (unconfirmed work is lost if the browser closes); then **Other: …**.
-- **Guards tested:** IK-3 intent-only question domain; IK-4 F1 and the F2 materiality test; IK-5 forecast-written options, the winner marked, "Other"; DA-10 intake cost; C25 form prohibition surviving inside an objective gate.
-- **Regression for:** the C27 §1.1 failure mode — surveys a non-specialist cannot answer — and a forecast-only intake that wrote down a guess about what the requester meant instead of asking them (owner correction, 2026-10-01).
-
 ### T211 — Replies Converge or End the Gate: an Option Closes, "Other" Is Re-checked, "You Decide" Hands the Rest to the Forecast (IK-6/IK-7/IK-9)
 
 - **Workflow:** `spec.md` (Step 0.5 Idea Intake Gate + Core Invariant 12 Anti-Stall)

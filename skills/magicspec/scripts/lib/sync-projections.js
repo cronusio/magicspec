@@ -9,12 +9,10 @@
 // line with the installed skill folder (SY-1). The engine integrity check
 // runs first: copies generated from a corrupted folder would spread the
 // corruption, so on a failure no projection is written and the report says
-// to restore the folder from the release archive; the other areas still run
-// (§5.4). A retired command entry is reported with the command that removes
-// it and is never deleted here (SY-5) — `hosts.refreshProjections` removes
-// them, so it is not called. The readme of the state folder is no projection,
-// but the installed folder generates it too, so it is brought in line here,
-// after the same integrity check.
+// to restore the folder from the release archive; the other areas still run.
+// The readme of the state folder and the managed block of `.gitignore` are no
+// projections, but the installed folder generates them too, so they are brought
+// in line here, after the same integrity check.
 
 const fs = require('fs');
 const path = require('path');
@@ -107,6 +105,28 @@ function syncReadme(report, projectRoot) {
 }
 
 /**
+ * Brings the managed block of `.gitignore` up to the lines the installed engine writes, so a
+ * project set up by an earlier engine, or one whose hosts changed, ignores what is generated now.
+ * A file without the block is left alone: `init` is what adds it.
+ *
+ * @param {ReturnType<import('./sync-report').createReport>} report
+ * @param {string} projectRoot
+ */
+function syncIgnoreBlock(report, projectRoot) {
+    const guidance = hosts.versionControlLines([], projectRoot);
+    const planned = hosts.plannedIgnore(projectRoot, hosts.blockLines(guidance, projectRoot));
+    if (planned?.held) {
+        writeIfChanged(
+            report,
+            'projections',
+            planned.file,
+            planned.next,
+            'managed ignore block regenerated',
+        );
+    }
+}
+
+/**
  * Runs the `projections` area.
  *
  * @param {{report: ReturnType<import('./sync-report').createReport>, projectRoot: string}} ctx
@@ -124,6 +144,7 @@ function syncProjections(ctx) {
         return;
     }
     syncReadme(report, projectRoot);
+    syncIgnoreBlock(report, projectRoot);
     const executor = report.shown(path.join(__dirname, '..', 'executor.js'));
     for (const item of hosts.findProjections(projectRoot)) {
         const abs = path.join(projectRoot, item.path);

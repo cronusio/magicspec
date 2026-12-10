@@ -114,16 +114,7 @@ server.listen(0, '127.0.0.1', () => console.log(server.address().port));
         },
     });
     const setMemorySetting = (dir, setting) => {
-        const file = path.join(dir, '.magicspec/workspace.json');
-        const current = JSON.parse(fs.readFileSync(file, 'utf8'));
-        delete current.memory;
-        fs.writeFileSync(
-            file,
-            JSON.stringify({
-                ...current,
-                ...setting,
-            }),
-        );
+        fs.writeFileSync(path.join(dir, '.magicspec/settings.json'), JSON.stringify(setting));
     };
     const VECTOR_SPEC =
         '# Vectors\n\n**Version:** 1.0.0\n**Status:** Stable\n\n## One\n\nalpha alpha alpha here.\n\n## Two\n\nbeta only.\n\n## Three\n\ngamma gamma and more.\n';
@@ -132,7 +123,7 @@ server.listen(0, '127.0.0.1', () => console.log(server.address().port));
     const makeVectorFixture = async () => {
         const dir = makeMemoryFixture();
         const stub = await startStubProvider(dir);
-        simPutter(dir)('.magicspec/ws/specifications/l1-v.md', VECTOR_SPEC);
+        simPutter(dir)('.magicspec/ws/spec/v.md', VECTOR_SPEC);
         setMemorySetting(dir, embeddingsSetting(stub.url));
         return {
             dir,
@@ -245,7 +236,7 @@ for (const name of ['http', 'https', 'net']) {
         const dir = makeMemoryFixture();
         const stub = await startStubProvider(dir);
         try {
-            simPutter(dir)('.magicspec/ws/specifications/l1-v.md', VECTOR_SPEC);
+            simPutter(dir)('.magicspec/ws/spec/v.md', VECTOR_SPEC);
             setMemorySetting(dir, embeddingsSetting(stub.url));
             const env = {
                 STUB_KEY: 'secret-key',
@@ -300,7 +291,7 @@ for (const name of ['http', 'https', 'net']) {
 
             // One section's text changes: that one section is sent again, the others are not.
             simPutter(dir)(
-                '.magicspec/ws/specifications/l1-v.md',
+                '.magicspec/ws/spec/v.md',
                 VECTOR_SPEC.replace('beta only.', 'beta beta only.'),
             );
             const edited = simExec(
@@ -363,7 +354,7 @@ for (const name of ['http', 'https', 'net']) {
         const stub = await startStubProvider(dir);
         try {
             const { sectionsOf, listArtifacts, matchesFilters } = require(memorySectionsPath);
-            simPutter(dir)('.magicspec/ws/specifications/l1-v.md', VECTOR_SPEC);
+            simPutter(dir)('.magicspec/ws/spec/v.md', VECTOR_SPEC);
             const env = {
                 STUB_KEY: 'k',
             };
@@ -496,7 +487,7 @@ for (const name of ['http', 'https', 'net']) {
         const dir = makeMemoryFixture();
         const stub = await startStubProvider(dir);
         try {
-            simPutter(dir)('.magicspec/ws/specifications/l1-v.md', VECTOR_SPEC);
+            simPutter(dir)('.magicspec/ws/spec/v.md', VECTOR_SPEC);
             const env = {
                 STUB_KEY: 'k',
             };
@@ -670,7 +661,7 @@ for (const name of ['http', 'https', 'net']) {
                     for (const m of methods)
                         assert.strictEqual(typeof backend[m], 'function', `${backend.name}.${m}`);
                     const unit = (heading, body, ordinal) => ({
-                        path: 'ws/PLAN.md',
+                        path: 'ws/plan.md',
                         heading,
                         kind: 'plan',
                         workspace: 'ws',
@@ -681,7 +672,7 @@ for (const name of ['http', 'https', 'net']) {
                         lineEnd: 2 + ordinal * 2,
                         body,
                     });
-                    backend.replaceFile('ws/PLAN.md', 'a', [
+                    backend.replaceFile('ws/plan.md', 'a', [
                         unit('# P › ## One', 'one', 0),
                         unit('# P › ## Two', 'two', 1),
                     ]);
@@ -738,7 +729,7 @@ for (const name of ['http', 'https', 'net']) {
                     );
 
                     // Replacing the file: "One" is unchanged, "Two" changed, "Three" is new.
-                    backend.replaceFile('ws/PLAN.md', 'b', [
+                    backend.replaceFile('ws/plan.md', 'b', [
                         unit('# P › ## One', 'one', 0),
                         unit('# P › ## Two', 'two, rewritten', 1),
                         unit('# P › ## Three', 'three', 2),
@@ -762,9 +753,9 @@ for (const name of ['http', 'https', 'net']) {
                         'the changed section lost its vector',
                     );
 
-                    backend.removeFile('ws/PLAN.md');
+                    backend.removeFile('ws/plan.md');
                     assert.strictEqual(backend.vectors('m', 3).size, 0);
-                    backend.replaceFile('ws/PLAN.md', 'c', [
+                    backend.replaceFile('ws/plan.md', 'c', [
                         unit('# P › ## One', 'one', 0),
                     ]);
                     backend.putVectors(
@@ -914,16 +905,18 @@ for (const name of ['http', 'https', 'net']) {
         assert.ok(Math.abs(fused[2].score - 1 / 62) < 1e-15);
 
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-memory-'));
+        const state = path.join(dir, '.magicspec');
+        fs.mkdirSync(state);
         try {
             const write = (memory) =>
                 fs.writeFileSync(
-                    path.join(dir, 'workspace.json'),
+                    path.join(state, 'settings.json'),
                     JSON.stringify({
                         memory,
                     }),
                 );
             assert.deepStrictEqual(
-                readSetting(dir),
+                readSetting(state),
                 {
                     setting: null,
                 },
@@ -931,7 +924,7 @@ for (const name of ['http', 'https', 'net']) {
             );
             write(undefined);
             assert.deepStrictEqual(
-                readSetting(dir),
+                readSetting(state),
                 {
                     setting: null,
                 },
@@ -944,7 +937,7 @@ for (const name of ['http', 'https', 'net']) {
                     dimensions: 768,
                 },
             });
-            assert.deepStrictEqual(readSetting(dir).setting, {
+            assert.deepStrictEqual(readSetting(state).setting, {
                 url: 'https://h.example/v1/embeddings',
                 model: 'm',
                 dimensions: 768,
@@ -957,11 +950,11 @@ for (const name of ['http', 'https', 'net']) {
                     apiKeyEnv: 'KEY_NAME',
                 },
             });
-            assert.strictEqual(readSetting(dir).setting.apiKeyEnv, 'KEY_NAME');
+            assert.strictEqual(readSetting(state).setting.apiKeyEnv, 'KEY_NAME');
             write({
                 embeddings: [],
             });
-            assert.match(readSetting(dir).error, /must be an object/);
+            assert.match(readSetting(state).error, /must be an object/);
             write({
                 embeddings: {
                     url: 'nope',
@@ -969,7 +962,7 @@ for (const name of ['http', 'https', 'net']) {
                     dimensions: 3,
                 },
             });
-            assert.match(readSetting(dir).error, /not a URL/);
+            assert.match(readSetting(state).error, /not a URL/);
         } finally {
             cleanup(dir);
         }
@@ -995,7 +988,7 @@ for (const name of ['http', 'https', 'net']) {
             assert.doesNotMatch(first.stderr, /experimental/i);
 
             put(
-                '.magicspec/ws/specifications/l1-a.md',
+                '.magicspec/ws/spec/a.md',
                 '# Alpha\n\n**Version:** 1.2.0\n**Status:** Stable\n**Layer:** concept\n\n## Overview\n\nThe overview.\n\n## Retry Rule\n\nA failed call is retried five times, with a zebra pause.\n',
             );
             const second = simExec(dir, [
@@ -1020,7 +1013,7 @@ for (const name of ['http', 'https', 'net']) {
             assert.deepStrictEqual(
                 hit.map((r) => r.file),
                 [
-                    '.magicspec/ws/specifications/l1-a.md',
+                    '.magicspec/ws/spec/a.md',
                 ],
             );
         } finally {
@@ -1121,12 +1114,12 @@ for (const name of ['http', 'https', 'net']) {
             (_, i) => `## Part ${i + 1}\n\nThe ${word} rule, part ${i + 1}.\n`,
         ).join('\n');
         put(
-            '.magicspec/ws/specifications/l1-paged.md',
+            '.magicspec/ws/spec/l1-paged.md',
             `# Paged\n\n**Version:** 1.0.0\n**Status:** Stable\n\n${sections}`,
         );
         for (let i = 0; i < archived; i++) {
             put(
-                `.magicspec/ws/archives/tasks/phase-${i + 1}.md`,
+                `.magicspec/ws/archives/${i + 1}/CHANGELOG.md`,
                 `# Old ${i}\n\n## Done\n\nThe ${word} mention ${i}.\n`,
             );
         }
@@ -1221,11 +1214,11 @@ for (const name of ['http', 'https', 'net']) {
                 // The control: a name that fits is not annotated, even with history matches behind it.
                 const put = simPutter(dir);
                 put(
-                    '.magicspec/ws/specifications/l1-small.md',
+                    '.magicspec/ws/spec/l1-small.md',
                     '# Small\n\n## A\n\nquokkaword here.\n\n## B\n\nquokkaword there.\n',
                 );
                 put(
-                    '.magicspec/ws/archives/tasks/phase-9.md',
+                    '.magicspec/ws/archives/9/CHANGELOG.md',
                     '# Old\n\n## Done\n\nquokkaword once.\n',
                 );
                 const small = memoryQuery(dir, [
@@ -1327,7 +1320,7 @@ for (const name of ['http', 'https', 'net']) {
         const small =
             '# Title\n\n**Version:** 1.0.0\n**Status:** Stable\n\n## A\n\nzanzibar one\nzanzibar two\n\n\n## B\n\n### B1\n\nbeta\n\n## Document History\n\n| v | d |\n| --- | --- |\n| 1 | x |\n';
         const where = Object.fromEntries(
-            sectionsOf('ws/specifications/l1-x.md', small).map((u) => [
+            sectionsOf('ws/spec/l1-x.md', small).map((u) => [
                 u.heading.split(' › ').pop(),
                 [
                     u.lineStart,
@@ -1369,14 +1362,14 @@ for (const name of ['http', 'https', 'net']) {
             (_, k) => `| row ${k} | ${'cell '.repeat(8)} |`,
         ).join('\n');
         const fixtures = {
-            'ws/specifications/l1-long.md': `# Long\n\n**Version:** 1.0.0\n\n## Cut\n\n${long}\n\n## After\n\nshort\n`,
-            'ws/specifications/l1-table.md': `# Table\n\n## Rows\n\n${table}\n`,
-            'ws/specifications/l1-fence.md':
+            'ws/spec/l1-long.md': `# Long\n\n**Version:** 1.0.0\n\n## Cut\n\n${long}\n\n## After\n\nshort\n`,
+            'ws/spec/l1-table.md': `# Table\n\n## Rows\n\n${table}\n`,
+            'ws/spec/l1-fence.md':
                 '# Fence\n\n## Code\n\nBefore.\n\n```text\nline one\n\nline two\n```\n\nAfter the block.\n',
             // A file with a front-matter block holds its title in the middle of its first block.
             'ws/tasks/phase-1.md':
                 '---\nphase: 1\nname: "X"\n---\n\n# Stage 1\n\n**Phase:** 1\n\n## Checklist\n\n- [ ] one\n',
-            'RULES.md': '\n\n# Rules\n\n\n## C1\n\n   indented first line\nsecond\n\n\n',
+            'ws/rules.md': '\n\n# Rules\n\n\n## C1\n\n   indented first line\nsecond\n\n\n',
             'ws/STATE.md': '## No title\n\nbody only\n',
         };
         let cutParts = 0;
@@ -1427,14 +1420,11 @@ for (const name of ['http', 'https', 'net']) {
         }
         assert.ok(cutParts >= 3, 'the fixtures cut at least three sections into parts');
         // The first part of a section starts at its heading line.
-        const longUnits = sectionsOf(
-            'ws/specifications/l1-long.md',
-            fixtures['ws/specifications/l1-long.md'],
-        );
+        const longUnits = sectionsOf('ws/spec/l1-long.md', fixtures['ws/spec/l1-long.md']);
         const cut = longUnits.filter((u) => u.heading.endsWith('## Cut'));
         assert.ok(cut.length >= 2);
         assert.strictEqual(
-            fixtures['ws/specifications/l1-long.md'].split('\n')[cut[0].lineStart - 1],
+            fixtures['ws/spec/l1-long.md'].split('\n')[cut[0].lineStart - 1],
             '## Cut',
         );
 
@@ -1493,7 +1483,7 @@ for (const name of ['http', 'https', 'net']) {
         // Through the command: the lines and the size in the text and in the data, and the file holds them.
         const dir = makeMemoryFixture();
         try {
-            simPutter(dir)('.magicspec/ws/specifications/l1-x.md', small);
+            simPutter(dir)('.magicspec/ws/spec/l1-x.md', small);
             const answer = JSON.parse(
                 memoryQuery(dir, [
                     'zanzibar',
@@ -1836,7 +1826,7 @@ for (const name of ['http', 'https', 'net']) {
                 const fallback = require(memoryFallbackPath).open(
                     path.join(jsonDir, 'memory.json'),
                 );
-                const rel = 'ws/specifications/l1-x.md';
+                const rel = 'ws/spec/l1-x.md';
                 const before = '# T\n\n## A\n\nalpha text here\n\n## B\n\nbeta text here\n';
                 const after =
                     '# T\n\nadded intro line\n\nmore intro\n\n## A\n\nalpha text here\n\n## B\n\nbeta text here\n';
@@ -1962,14 +1952,11 @@ for (const name of ['http', 'https', 'net']) {
             'the query comes first, the graph neighbours stay',
         );
         assert.ok(mode.indexOf('memory-query') < mode.indexOf('Read only the matching sections'));
+        assert.ok(mode.includes("the graph's neighbours"), 'analyze keeps the graph neighbours');
+        // The plan check compares what history records as built; the index leaves it out unless asked.
         assert.ok(
-            mode.includes("specification graph's neighbours"),
-            'analyze keeps the graph neighbours',
-        );
-        // The plan check compares archived phases too; the index leaves archives out unless asked.
-        assert.ok(
-            planCheck.includes('(add `--history` to reach archived phases)'),
-            'the planner asks for archives',
+            planCheck.includes('(add `--history` to reach what history holds)'),
+            'the planner asks for history',
         );
         assert.ok(
             !comparison.includes('--history') && !mode.includes('--history'),
@@ -1982,7 +1969,7 @@ for (const name of ['http', 'https', 'net']) {
                 planCheck.includes('an *interaction gap*'),
         );
         assert.ok(mode.includes('`COHERENCE {class} {file-a} §{x} ↔ {file-b} §{y}`'));
-        assert.ok(comparison.includes('stop when a round adds no new specification'));
+        assert.ok(comparison.includes('stop when a round adds no new unit'));
 
         assert.ok(
             !/\.magicspec\/engine\b/.test(critic + planner + analyze),

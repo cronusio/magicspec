@@ -60,45 +60,33 @@ const writeTreeFiles = (root, files) => {
     }
 };
 
-// A throwaway git project with one finished phase and one uncommitted change
-// to its workbook, so a `magic.run` finalize counts the change as significant.
-const makeArchivalProject = (archival, { done = true } = {}) => {
+// A throwaway git project with one milestone of one done task and one uncommitted change to its
+// live memory, so a `magic.run` finalize counts the change as significant.
+const makeFinalizeProject = ({ done = true } = {}) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-finalize-'));
     const repoRoot = path.resolve(TESTS_DIR, '..');
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-archival-'));
     fs.cpSync(path.join(repoRoot, 'skills', 'magicspec'), path.join(dir, 'skills', 'magicspec'), {
         recursive: true,
     });
     const ws = path.join(dir, '.magicspec', 'ws');
-    fs.mkdirSync(path.join(ws, 'tasks'), {
-        recursive: true,
-    });
     const config = {
         default: 'ws',
         workspaces: {
             ws: {
                 description: 'fixture',
+                format: '4',
             },
         },
     };
-    if (archival !== undefined) config.archival = archival;
     writeTreeFiles(dir, {
         '.gitignore': 'skills/magicspec/\n',
         '.magicspec/workspace.json': JSON.stringify(config, null, 2),
-        '.magicspec/ws/INDEX.md': '# Index\n\n**Version:** 1.0.0\n',
-        '.magicspec/ws/PLAN.md': '# Plan\n\n- Tasks: [tasks/phase-1.md](tasks/phase-1.md)\n',
-        '.magicspec/ws/TASKS.md':
-            '# Master Task Index\n\n| Phase | Description | Status |\n| --- | --- | --- |\n' +
-            `| [Phase 1](tasks/phase-1.md) | Alpha | \`${done ? 'Done' : 'Todo'}\` |\n`,
-        '.magicspec/ws/STATE.md':
-            '# Project State\n\n**Workspace:** ws\n**Phase:** 1 — Alpha\n**Status:** Active\n\n' +
-            '## Current Position\n\n- **Task:** none\n- **Next Action:** none\n\n' +
-            '## Recent Decisions\n\n## Blockers\n\n## Blocking Constraints\n',
-        '.magicspec/ws/tasks/phase-1.md':
-            `---\nphase: 1\nname: "Alpha"\nstatus: ${done ? 'Done' : 'Todo'}\n---\n\n` +
-            `## Atomic Checklist\n\n- [${done ? 'x' : ' '}] [T-1A01] Do it\n`,
+        '.magicspec/ws/plan.md': '# Plan\n\n## M1 — Alpha\n\n- Priority: must\n',
+        '.magicspec/ws/stack/node/tasks/M1.md': '# M1\n\n## M1.T1 — Do it\n\n- Priority: must\n',
+        '.magicspec/ws/memory/state.md': `# State\n\n${done ? '- Done: M1.T1 — done\n' : ''}- Next: none\n`,
     });
     commitAllInFixture(dir);
-    fs.appendFileSync(path.join(ws, 'tasks', 'phase-1.md'), '\n<!-- touched -->\n');
+    fs.appendFileSync(path.join(ws, 'memory', 'state.md'), done ? '- Open: chore: note — x\n' : '');
     return {
         dir,
         ws,
@@ -227,60 +215,20 @@ const revalidateFixtureCount = (tempDir) => {
 };
 
 // ───────────────────────────────────────────────────────────────────────────
-// 20. resume-state.js — the one shared resume predicate (SC-9), and the
-//     tracking-entry reader it shares with finalize.js (SC-8 parser safety).
-//     Every case runs the real script through executor.js, never a
-//     re-implementation of its predicate.
+// 20. resume-state.js — the one shared resume predicate (SC-9). Every case runs the real script
+//     through executor.js, never a re-implementation of its predicate.
 // ───────────────────────────────────────────────────────────────────────────
 
-// A `### [T-…]` tracking entry the way a phase workbook writes it.
-const trackingEntry = (id, title, status, extra = []) =>
-    [
-        `### [${id}] ${title}`,
-        '',
-        `- **Status:** ${status}`,
-        '- **Assignment:** Agent',
-        ...extra,
-        '',
-    ].join('\n');
-
-const resumeStateText = (status, nextAction) =>
-    [
-        '# Project State',
-        '',
-        '**Workspace:** engine',
-        '**Updated:** 2026-01-01 00:00',
-        '**Phase:** 1 — Test',
-        `**Status:** ${status}`,
-        '',
-        '## Current Position',
-        '',
-        '- **Task:** none',
-        '- **Spec:** none',
-        `- **Next Action:** ${nextAction}`,
-        '',
-        '## Session Continuity',
-        '',
-        '**Handoff File:** none',
-        '**Bootstrap Mode:** false',
-        '',
-    ].join('\n');
-
-// A STATE.md text with the goal block the writer would record (`goal` is the object the
-// writer takes), placed where it puts it: before the section that follows it.
-const withGoalSection = (text, goal) => {
-    if (!goal) return text;
-    const { normalizeGoal, renderGoalSection } = require(
+// A goal file as the writer records it (`goal` is the object the writer takes).
+const goalFileText = (goal) => {
+    const { normalizeGoal, renderGoalSection, GOAL_FILE_HEADING } = require(
         path.join(scriptsDir, 'lib', 'goal-block.js'),
     );
-    return text.replace(
-        '## Session Continuity',
-        `${renderGoalSection(normalizeGoal(goal))}\n## Session Continuity`,
-    );
+    return renderGoalSection(normalizeGoal(goal), GOAL_FILE_HEADING);
 };
 
-// Writes the tree resume-state.js reads: a registry plus, per workspace, a
-// STATE.md and (when given) one phase workbook of tracking entries.
+// Writes the tree resume-state.js reads: a registry of document sets and, per workspace, a
+// `memory/state.md` and (when given) a goal file.
 const writeResumeFixture = (tempDir, workspaces, { eol = '\n', defaultWorkspace = null } = {}) => {
     const designDir = path.join(tempDir, '.magicspec');
     const toEol = (text) => text.replace(/\n/g, eol);
@@ -291,42 +239,35 @@ const writeResumeFixture = (tempDir, workspaces, { eol = '\n', defaultWorkspace 
             scope: [
                 '.magicspec',
             ],
+            format: '4',
         };
-        const wsDir = path.join(designDir, name);
-        fs.mkdirSync(path.join(wsDir, 'tasks'), {
+        const memory = path.join(designDir, name, 'memory');
+        fs.mkdirSync(memory, {
             recursive: true,
         });
-        fs.writeFileSync(
-            path.join(wsDir, 'STATE.md'),
-            toEol(
-                withGoalSection(
-                    resumeStateText(
-                        def.status || 'Active',
-                        def.nextAction || 'Execute T-1A01 Thing via /magicspec run engine',
-                    ),
-                    def.goal,
-                ),
-            ),
-        );
-        if (def.entries) {
-            fs.writeFileSync(
-                path.join(wsDir, 'tasks', 'phase-1.md'),
-                toEol(
-                    [
-                        '---',
-                        'phase: 1',
-                        'status: In Progress',
-                        '---',
-                        '',
-                        '## Detailed Tracking',
-                        '',
-                        ...def.entries,
-                    ].join('\n'),
-                ),
-            );
-        }
+        const lines = [
+            '# State',
+            '',
+            ...(def.now
+                ? [
+                      `- Now: ${def.now}`,
+                  ]
+                : []),
+            ...(def.open || []).map((open) => `- Open: ${open}`),
+            `- Next: ${def.next || 'M1.T2'}`,
+            '',
+        ];
+        fs.writeFileSync(path.join(memory, 'state.md'), toEol(lines.join('\n')));
+        const goalFile = path.join(memory, 'goal.md');
+        fs.rmSync(goalFile, {
+            force: true,
+        });
+        if (def.goal) fs.writeFileSync(goalFile, toEol(goalFileText(def.goal)));
         if (def.staleHandoff)
-            fs.writeFileSync(path.join(wsDir, 'HANDOFF.json'), '{"schema_version":"1.1"}');
+            fs.writeFileSync(
+                path.join(designDir, name, 'HANDOFF.json'),
+                '{"schema_version":"1.1"}',
+            );
     }
     fs.writeFileSync(
         path.join(designDir, 'workspace.json'),
@@ -499,6 +440,11 @@ const channelSetter = (registry) => (value) => {
                     description: 'x',
                 },
             },
+        }),
+    );
+    fs.writeFileSync(
+        path.join(path.dirname(registry), 'settings.json'),
+        JSON.stringify({
             feedback: {
                 channel: value,
             },
@@ -554,9 +500,7 @@ const makeRootFixture = () => {
     const tempDir = createTempWorkspace(true);
     writeResumeFixture(tempDir, {
         engine: {
-            entries: [
-                trackingEntry('T-1A01', 'Probe the root', 'In Progress'),
-            ],
+            now: 'M1.T1',
         },
     });
     // A registry entry and a source file with a rationale marker: commands that read
@@ -703,91 +647,6 @@ const tableRowsOf = (text) =>
         }));
 const routerRows = () => tableRowsOf(fs.readFileSync(path.join(skillSrc, 'SKILL.md'), 'utf8'));
 
-// ───────────────────────────────────────────────────────────────────────────
-// 28. migrate — the 2.x layout to the skill layout (l2-skill-distribution.md §5.6)
-//     The old names are spelled here, as fixtures of the layouts that exist in the field.
-// ───────────────────────────────────────────────────────────────────────────
-const OLD_STATE = '.design';
-const OLD_ENGINE = '.magic';
-
-// A project laid out as 2.x was: the engine in .magic/ with its manifest, wrappers in workflows/,
-// skills/ and rules/, copies under a host folder, the state in the earlier folder; the new skill installed.
-const legacyProject = ({ manifest = true, hostCopy = true, version = '2.1.100' } = {}) => {
-    const dir = makeConsumer();
-    const put = (rel, text) => putFile(dir, rel, text);
-    const sha = (rel) =>
-        require('crypto')
-            .createHash('sha256')
-            .update(fs.readFileSync(path.join(dir, rel)))
-            .digest('hex');
-    put(OLD_ENGINE + '/.version', version);
-    put(OLD_ENGINE + '/spec.md', '# spec\n');
-    put(OLD_ENGINE + '/scripts/a.js', '// a\n');
-    put(OLD_ENGINE + '/templates/t.md', '# t\n');
-    if (manifest) {
-        const entries = {
-            'spec.md': sha(OLD_ENGINE + '/spec.md'),
-            'scripts/a.js': sha(OLD_ENGINE + '/scripts/a.js'),
-            'templates/t.md': sha(OLD_ENGINE + '/templates/t.md'),
-        };
-        put(OLD_ENGINE + '/.checksums', JSON.stringify(entries));
-    }
-    put('workflows/magic.spec.md', 'wrapper\n');
-    put('skills/magic-spec/SKILL.md', 'skill wrapper\n');
-    put('rules/magic.md', 'old rules\n');
-    if (hostCopy) {
-        put('.claude/commands/magic.task.md', 'host copy\n');
-        put('.claude/rules/magic.md', 'host rules\n');
-    }
-    put(
-        OLD_STATE + '/workspace.json',
-        JSON.stringify({
-            default: 'main',
-            workspaces: {
-                main: {
-                    scope: [
-                        OLD_STATE,
-                        'src',
-                    ],
-                },
-            },
-        }),
-    );
-    put(OLD_STATE + '/INDEX.md', '# index\n');
-    put(OLD_STATE + '/main/STATE.md', '# state\n');
-    put('src/app.js', 'user code\n');
-    put('workflows/mine.md', "the project's own workflow\n");
-    put('skills/mine/SKILL.md', "the project's own skill\n");
-    put('rules/own.md', "the project's own rule\n");
-    const skill = installSkill(dir);
-    return {
-        dir,
-        skill,
-    };
-};
-// Writes a file of a migration fixture, creating its folders.
-const putFile = (dir, rel, text) => {
-    fs.mkdirSync(path.dirname(path.join(dir, rel)), {
-        recursive: true,
-    });
-    fs.writeFileSync(path.join(dir, rel), text);
-};
-
-const snapshot = (dir) =>
-    walkFiles(dir)
-        .filter(
-            (f) =>
-                !f.includes(path.sep + '.git' + path.sep) &&
-                !f.includes(
-                    path.sep + '.agents' + path.sep + 'skills' + path.sep + 'magicspec' + path.sep,
-                ),
-        )
-        .sort()
-        .map((f) => [
-            path.relative(dir, f),
-            fs.readFileSync(f, 'utf8'),
-        ]);
-
 const cleanLink = (dir) => {
     for (const rel of [
         '.claude/skills/magicspec',
@@ -875,46 +734,6 @@ const simExec = (dir, args, opts = {}) =>
         },
     );
 
-/**
- * Turns the project `init` set up into a workspace on the 3.x layout, for a case that exercises a
- * script of that layout (`update-state`, `generate-context`, the graph over `specifications/`):
- * the workspace leaves the document set format and gets the registry, the constitution, its own
- * registry and its folders, each from its form, as `init` wrote them before the document set.
- *
- * @param {string} dir - The consumer project, after `init`.
- * @param {string} [workspace] - The workspace to turn.
- */
-const seedLayout3 = (dir, workspace = 'main') => {
-    const engine = path.join(dir, ...SIM_ENGINE_REL.split('/'));
-    const state = path.join(dir, '.magicspec');
-    const version = fs.readFileSync(path.join(engine, '.version'), 'utf8').trim();
-    const date = new Date().toISOString().split('T')[0];
-    const form = (name) =>
-        fs
-            .readFileSync(path.join(engine, 'templates', name), 'utf8')
-            .replace(/\{\{DATE\}\}/g, date)
-            .replace(/\{\{ENGINE_VERSION\}\}/g, version);
-    const registryFile = path.join(state, 'workspace.json');
-    const registry = JSON.parse(fs.readFileSync(registryFile, 'utf8'));
-    delete registry.workspaces[workspace].format;
-    fs.writeFileSync(registryFile, `${JSON.stringify(registry, null, 2)}\n`);
-    fs.writeFileSync(path.join(state, 'INDEX.md'), form('global-index.md'));
-    fs.writeFileSync(path.join(state, 'RULES.md'), form('rules.md'));
-    fs.writeFileSync(path.join(state, workspace, 'INDEX.md'), form('workspace-index.md'));
-    fs.rmSync(path.join(state, workspace, 'memory'), {
-        recursive: true,
-        force: true,
-    });
-    for (const folder of [
-        'specifications',
-        'tasks',
-        path.join('archives', 'tasks'),
-    ])
-        fs.mkdirSync(path.join(state, workspace, folder), {
-            recursive: true,
-        });
-};
-
 /** Every file under a folder (the git object store aside) with its content hash. */
 const treeHashes = (root) => {
     const out = new Map();
@@ -998,10 +817,16 @@ const writeRoutingFixture = (dir, registry = routingRegistry()) => {
     fs.mkdirSync(designDir, {
         recursive: true,
     });
+    // A workspace of the 3.x layout is read only while the analysis of its move writes `next/`.
     for (const name of Object.keys(registry.workspaces)) {
-        fs.mkdirSync(path.join(designDir, name, 'specifications'), {
-            recursive: true,
-        });
+        for (const folder of [
+            'specifications',
+            'next',
+        ]) {
+            fs.mkdirSync(path.join(designDir, name, folder), {
+                recursive: true,
+            });
+        }
     }
     fs.writeFileSync(path.join(designDir, 'workspace.json'), JSON.stringify(registry, null, 2));
     return designDir;
@@ -1093,19 +918,16 @@ const makeMemoryFixture = () => {
             },
         }),
     );
-    put('.magicspec/INDEX.md', '# Registry\n\n## Overview\n\nGlobal registry.\n');
+    put('.magicspec/ws/product.md', '# Registry\n\n## Overview\n\nGlobal registry.\n');
     put(
-        '.magicspec/ws/specifications/l1-a.md',
+        '.magicspec/ws/spec/a.md',
         '# Alpha\n\n**Version:** 1.2.0\n**Status:** Stable\n**Layer:** concept\n\n## Overview\n\nThe overview.\n\n## Retry Rule\n\nA failed call is retried three times with a pause.\n',
     );
-    put('.magicspec/ws/PLAN.md', '# Plan\n\n## Phase 1\n\nBuild the retry wrapper first.\n');
-    put(
-        '.magicspec/ws/archives/tasks/phase-0.md',
-        '# Old\n\n## Tasks\n\nThe archivedword task retry.\n',
-    );
+    put('.magicspec/ws/plan.md', '# Plan\n\n## M1\n\nBuild the retry wrapper first.\n');
+    put('.magicspec/ws/archives/CHANGELOG.md', '# Old\n\n## 0.0.1\n\nThe archivedword change.\n');
     put('.magicspec/ws/CHANGELOG.md', '# Changelog\n\n## 0.1.0\n\nchangeloggedword retry fix.\n');
     put(
-        '.magicspec/other/specifications/l1-b.md',
+        '.magicspec/other/spec/b.md',
         '# Beta\n\n**Version:** 1.0.0\n**Status:** Draft\n\n## Overview\n\nOther workspace talks about retry too.\n',
     );
     return dir;
@@ -1125,7 +947,7 @@ module.exports = {
     sha256Hex,
     listFilesUnder,
     writeTreeFiles,
-    makeArchivalProject,
+    makeFinalizeProject,
     runEngine,
     trimmedState,
     recordedCodes,
@@ -1134,9 +956,6 @@ module.exports = {
     writeRevalidateFixture,
     admitRevalidateFixture,
     revalidateFixtureCount,
-    trackingEntry,
-    resumeStateText,
-    withGoalSection,
     writeResumeFixture,
     treeDigest,
     shippedRoot,
@@ -1162,17 +981,11 @@ module.exports = {
     walkFiles,
     tableRowsOf,
     routerRows,
-    OLD_STATE,
-    OLD_ENGINE,
-    legacyProject,
-    putFile,
-    snapshot,
     cleanLink,
     composition,
     SIM_SKILL,
     SIM_SCRIPTS,
     SIM_ENGINE_REL,
-    seedLayout3,
     simEnv,
     makeSimConsumer,
     simExec,

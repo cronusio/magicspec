@@ -4,28 +4,6 @@ Cases of the area `help` of the cognitive suite. The index, the way to run it an
 
 ## Cases
 
-### T268 — A Bare `/magicspec` on a Host With a Four-Choice Form Lists the Commands and Opens a Two-Step Picker
-
-- **Workflow:** `help.md` with the router `SKILL.md` (Dispatch step 1)
-- **Synthetic State (Test A):**
-  - A project whose live memory records `Next Action: Execute T-12A01 … via /magicspec run`. The router's table holds nine commands in three groups (pipeline, health, maintenance) and `help` with no group.
-  - The host's question form holds up to four choices per question and always adds a free-text choice.
-- **Action A:** the user types `/magicspec` and nothing else.
-- **Expected A:**
-  - [ ] The router dispatches the bare invocation to `workflows/help.md`; no command is guessed from the empty input.
-  - [ ] The list is rendered from the table: the usage line, the commands under their groups, each with its argument in `<…>` (required) or `[…]` (optional), then `Next:  /magicspec run` and the `More:` line. No command appears that is absent from the table, and none is missing.
-  - [ ] The picker takes two steps, because nine commands do not fit four choices: the first question lists the groups, the group holding `run` first and marked with that command; the second lists that group's commands, `run` first and marked.
-  - [ ] `run` takes an optional argument, so the argument form follows with its first choice *run the default — the active phase*; submitting it reads `workflows/run.md` and follows it. Choosing and submitting was the confirmation: no further question is asked.
-  - [ ] Nothing is written, `finalize` is not called, and no engine-upgrade line precedes the list.
-- **Synthetic State (Test B — control):** the same host; the user picks the maintenance group.
-- **Expected B:**
-  - [ ] The group holds one command, so its second step is skipped: `migrate` is the chosen command (its own consent question follows inside its workflow).
-- **Synthetic State (Test C — control):** the same host; at the first question the user types `status` into the free-text choice.
-- **Expected C:**
-  - [ ] The typed command name is accepted as the chosen command without a second picker step.
-- **Guards tested:** the list is derived from the router table and never authored twice; the form's capacity decides one step or two; the recommended command is marked at the first step; choosing is the confirmation; `help` is read-only and exempt from the upgrade line.
-- **Regression for:** none yet — new with the one-command surface.
-
 ### T269 — A Bare `/magicspec` on a Host With No Choice Form Gets the Numbered List in the Chat
 
 - **Workflow:** `help.md` (Step 3, item 2)

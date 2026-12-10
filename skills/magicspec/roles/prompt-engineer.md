@@ -27,8 +27,6 @@ triggers:
     gate: "Input Pass"
   - workflow: status.md
     gate: "Input Pass"
-  - workflow: migrate.md
-    gate: "Input Pass"
   - workflow: help.md
     gate: "Input Pass"
   - workflow: fix.md
@@ -70,7 +68,7 @@ Review every created or substantively amended AI-facing artifact (per PQ-1 class
 
 ## Operating Protocol
 
-1. **Load composition context:** the target artifact plus every document it composes with at load time — `Implements:` parent, `Related Specifications`, the constitution tier above it, and referencing workflow bodies.
+1. **Load composition context:** the target artifact plus every document it composes with at load time — `Implements:` parent, `Related Specifications`, the rules above it, and referencing workflow bodies.
 2. **Contradictions:** find instructions within the artifact that directly conflict; state WHY they conflict and what wrong behavior an agent would exhibit.
 3. **Ambiguity:** find text a model could read multiple ways; classify as quantifier / reference / term / scope; propose an exact replacement (e.g., replace "a few" with "2-3").
 4. **Persona & tone consistency:** detect conflicting stance, register, or role expectations within the artifact (most relevant for role cards, workflow bodies, adapter instructions).

@@ -23,7 +23,7 @@ const { HISTORY_KINDS, KINDS, matchesFilters, parseQuery } = require('./lib/memo
 // their citations (AM-3): it never composes an answer, and an agent that relies on a
 // result reads the cited section first. The index is brought up to date before it answers
 // (AM-5), so no section is read from a file that has changed since. History kinds
-// (archives, history tables, retrospectives, changelogs) are left out unless `--history`
+// (history tables, retrospectives, changelogs) are left out unless `--history`
 // asks for them (AM-6). A failure never fails the run (AM-8): the finding is recorded and
 // the line printed tells the reader to search the text instead.
 //
@@ -143,7 +143,7 @@ function modesLine(answer) {
 }
 
 /**
- * Renders the results the way a person or an agent reads them (§5.4).
+ * Renders the results the way a person or an agent reads them.
  *
  * @param {{modes: string[], results: object[], total: number, byMeaning: number, historyTotal: number|null, offset: number, next: number|null}} answer - Modes that ranked, the results and where they sit in the whole.
  * @returns {string} Text for stdout.
@@ -227,7 +227,7 @@ function rankRows(backend, designAbs, request, phrases, record) {
         return plain();
     }
     if (!setting) return plain();
-    // Vectors made by another provider address are not comparable with this query's (§5.5).
+    // Vectors made by another provider address are not comparable with this query's.
     if (backend.getMeta('url') !== setting.url) return plain();
     const vectors = backend.vectors(setting.model, setting.dimensions);
     if (vectors.size === 0) return plain();

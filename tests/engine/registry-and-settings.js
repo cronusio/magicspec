@@ -7,111 +7,9 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { TESTS_DIR, cleanup } = require('./lib/base');
-const { listFilesUnder, writeTreeFiles, makeArchivalProject, runEngine } = require('./lib/sim');
+const { listFilesUnder, writeTreeFiles } = require('./lib/sim');
 
 module.exports = () => {
-    // ───────────────────────────────────────────────────────────────────────────
-    // 5j. Registry text contract and question routing.
-    //     Both are instruction text with no script behind them, so the shipped
-    //     prose is the implementation and can regress silently. The harness pins
-    //     the concept each sentence carries, in every place it ships.
-    // ───────────────────────────────────────────────────────────────────────────
-    test('registry text contract: spec.md registers a Description with its form, changes it only when what or when changed, and the checklist names it', () => {
-        const repoRoot = path.resolve(TESTS_DIR, '..');
-        const lines = fs
-            .readFileSync(
-                path.join(repoRoot, 'skills', 'magicspec', 'workflows', 'spec.md'),
-                'utf8',
-            )
-            .split('\n');
-
-        const register = lines.find((l) => l.includes('Register in `INDEX.md`'));
-        assert.ok(register, 'the creation step must register the specification in the registry');
-        assert.ok(
-            register.includes('(Name, Status, Layer, Version, Description)'),
-            'registration must list the Description among the fields it writes',
-        );
-        for (const statement of [
-            'what the specification is for and when to open it',
-            'at most two sentences',
-            'a router, not an index of contents',
-            'is answered by searching the specification text',
-        ]) {
-            assert.ok(
-                register.includes(statement),
-                `the registration step must state: ${statement}`,
-            );
-        }
-
-        const sync = lines.find((l) =>
-            l.includes('Update `Version`, `Status`, `Layer` in `INDEX.md`'),
-        );
-        assert.ok(sync, 'the Sync step must update the registry row');
-        for (const statement of [
-            'Change the `Description` only when',
-            'rewrite the whole cell in the form above, never append to it',
-            'byte-identical',
-            "the amendment goes to the specification's `Document History`",
-        ]) {
-            assert.ok(sync.includes(statement), `the Sync step must state: ${statement}`);
-        }
-
-        const checklist = lines.find((l) => l.includes('Registry: INDEX.md updated'));
-        assert.ok(
-            checklist?.includes('Description only if what or when changed'),
-            'the checklist registry line must name the Description and its condition',
-        );
-    });
-
-    test('registry text contract: task.md says the ledger overview describes the ledger and is not appended to', () => {
-        const repoRoot = path.resolve(TESTS_DIR, '..');
-        const lines = fs
-            .readFileSync(
-                path.join(repoRoot, 'skills', 'magicspec', 'workflows', 'task.md'),
-                'utf8',
-            )
-            .split('\n');
-        const bullet = lines.find((l) => l.startsWith('- TASKS.md: master Phase Index'));
-        assert.ok(bullet, 'Plan Write-back must describe TASKS.md');
-        for (const statement of [
-            'says what the file is and how to read it and tracks nothing',
-            "the phase table's status column",
-            'its phase file, the workspace changelog and the archive',
-            'Nobody appends to the `Overview`',
-        ]) {
-            assert.ok(bullet.includes(statement), `the TASKS.md bullet must state: ${statement}`);
-        }
-    });
-
-    test('registry text contract: each registry and ledger template carries its comment at the placeholder, outside any table', () => {
-        const repoRoot = path.resolve(TESTS_DIR, '..');
-        const expected = [
-            [
-                'workspace-index.md',
-                '<!-- Description: what the specification is for and when to open it',
-            ],
-            [
-                'global-index.md',
-                '<!-- Description: what the workspace is for and when to open it',
-            ],
-            [
-                'tasks.md',
-                '<!-- Describes this file, not the plan',
-            ],
-        ];
-        for (const [file, comment] of expected) {
-            const lines = fs
-                .readFileSync(path.join(repoRoot, 'skills', 'magicspec', 'templates', file), 'utf8')
-                .split('\n');
-            const at = lines.findIndex((l) => l.startsWith(comment));
-            assert.ok(at >= 0, `${file} must carry the comment: ${comment}`);
-            assert.ok(
-                !lines[at - 1]?.startsWith('|') && !lines[at + 1]?.startsWith('|'),
-                `${file}: the comment must stand outside any table row`,
-            );
-        }
-    });
-
     test('question routing: skills/magicspec/CONSTITUTION.md sends a mechanic named in a question to the specification text and a structural one to the graph, in both copies', () => {
         const repoRoot = path.resolve(TESTS_DIR, '..');
         const text = fs.readFileSync(
@@ -140,7 +38,7 @@ module.exports = () => {
         );
         for (const statement of [
             'names a mechanic',
-            '.magicspec/{workspace}/specifications/',
+            '.magicspec/{workspace}/spec/',
             'reading the matching section',
         ]) {
             assert.ok(
@@ -162,7 +60,7 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // 5k. Setting parity and the archival opt-out.
+    // 5k. Setting parity.
     //     A setting that a shipped file defines or names is a promise to whoever
     //     writes its value; a setting with no reader breaks it silently. The rule
     //     is decided here over a tree root, so one function judges both a
@@ -253,32 +151,56 @@ module.exports = () => {
         };
     };
 
-    // The names a script reads off an object: `.name`, and `['name']`.
+    // The names a script reads off an object: `.name` and `['name']`, and the keys it asks the
+    // settings reader for (`setting(root, 'a.b')`, `settingGroup(root, 'a')`, `values['a.b']`).
     const accessedNames = (source) => {
         const { code, withStrings } = splitJavaScript(source);
         const names = new Set();
+        const add = (name) => {
+            for (const segment of name.split('.')) names.add(segment);
+        };
         for (const m of code.matchAll(/\.\s*([A-Za-z_$][\w$]*)/g)) names.add(m[1]);
-        for (const m of withStrings.matchAll(/\[\s*(['"])([^'"\\]+)\1\s*\]/g)) names.add(m[2]);
+        for (const m of withStrings.matchAll(/\[\s*(['"])([^'"\\]+)\1\s*\]/g)) add(m[2]);
+        for (const m of withStrings.matchAll(
+            /\bsetting(?:Group)?\(\s*(?:[^,()]|\([^()]*\))+,\s*(['"])([^'"\\]+)\1/g,
+        ))
+            add(m[2]);
         return names;
     };
 
     // A reader is a script under `skills/magicspec/scripts/` that takes the section off the
-    // parsed file and the key off the section — directly, or through a defaults
-    // table merged over it. A comment, a string or a message that only names the
-    // key is not a read, and a script anywhere else does not count.
-    const settingReaders = (root) =>
-        listFilesUnder(path.join(root, 'skills', 'magicspec', 'scripts'), (f) =>
-            f.endsWith('.js'),
-        ).map((file) => accessedNames(fs.readFileSync(file, 'utf8')));
+    // parsed file and the key off the section — directly, through a defaults table merged over
+    // it, or through the settings reader — or a rule of the constitution that names the key. A
+    // comment, a string or a message that only names the key is not a read, a script anywhere
+    // else does not count, and the settings reader's own table is not a reader.
+    const settingReaders = (root) => {
+        const engine = path.join(root, 'skills', 'magicspec');
+        const scripts = listFilesUnder(path.join(engine, 'scripts'), (f) => f.endsWith('.js'))
+            .filter((file) => !file.endsWith(path.join('lib', 'settings.js')))
+            .map((file) => accessedNames(fs.readFileSync(file, 'utf8')));
+        const rules = [
+            path.join(engine, 'CONSTITUTION.md'),
+            ...listFilesUnder(path.join(engine, 'references', 'rules'), (f) => f.endsWith('.md')),
+        ]
+            .filter((file) => fs.existsSync(file))
+            .flatMap((file) => [
+                ...fs.readFileSync(file, 'utf8').matchAll(/`([a-z]\w*(?:\.\w+)+)`/g),
+            ])
+            .map((m) => new Set(m[1].split('.')));
+        return [
+            ...scripts,
+            ...rules,
+        ];
+    };
 
     const hasSettingReader = (key, readers) => {
         const segments = key.split('.');
         return readers.some((names) => segments.every((segment) => names.has(segment)));
     };
 
-    // Every key of the workspace template outside the workspace registry.
+    // Every key of the settings form.
     const templateSettings = (root) => {
-        const rel = 'skills/magicspec/templates/workspace.json';
+        const rel = 'skills/magicspec/templates/settings.json';
         const text = fs.readFileSync(path.join(root, rel), 'utf8');
         const lines = text.split('\n');
         const leaves = [];
@@ -318,7 +240,7 @@ module.exports = () => {
     };
 
     // Every dotted key path that a line of shipped text names together with
-    // `workspace.json`. File names (`a.md`, `b.js`) are not paths.
+    // `settings.json` or `workspace.json`. File names (`a.md`, `b.js`) are not paths.
     const textSettings = (root) => {
         const files = [
             'skills',
@@ -335,7 +257,7 @@ module.exports = () => {
             fs.readFileSync(file, 'utf8')
                 .split('\n')
                 .forEach((line, index) => {
-                    if (!line.includes('workspace.json')) return;
+                    if (!/(settings|workspace)\.json/.test(line)) return;
                     const paths = line.matchAll(
                         /(?<![\w./-])([a-z][A-Za-z0-9]+(?:\.[a-zA-Z][A-Za-z0-9]+)+)(?![\w/-])/g,
                     );
@@ -368,137 +290,9 @@ module.exports = () => {
 
     const describeFinding = (f) => `${f.file}:${f.line} → ${f.key}`;
 
-    test('archival opt-out: archival.enabled false keeps a finished phase in tasks/ and says so, while the version bump, the changelog entry and the state update still run', () => {
-        const kept = makeArchivalProject({
-            enabled: false,
-        });
-        const idle = makeArchivalProject(
-            {
-                enabled: false,
-            },
-            {
-                done: false,
-            },
-        );
-        try {
-            const result = runEngine(kept.dir, 'finalize', '--workflow=run', '--workspace=ws');
-            const out = result.stdout + result.stderr;
-            assert.strictEqual(result.status, 0, out);
-            assert.ok(
-                fs.existsSync(path.join(kept.ws, 'tasks', 'phase-1.md')),
-                'the workbook must stay in tasks/',
-            );
-            assert.ok(
-                !fs.existsSync(path.join(kept.ws, 'archives', 'tasks', 'phase-1.md')),
-                'nothing may be archived',
-            );
-            assert.ok(
-                fs
-                    .readFileSync(path.join(kept.ws, 'TASKS.md'), 'utf8')
-                    .includes('(tasks/phase-1.md)'),
-                'the TASKS.md link must stay',
-            );
-            assert.ok(
-                fs
-                    .readFileSync(path.join(kept.ws, 'PLAN.md'), 'utf8')
-                    .includes('(tasks/phase-1.md)'),
-                'the PLAN.md link must stay',
-            );
-            assert.ok(!out.includes('### Archived phases'), 'there is no archived-phases block');
-            assert.strictEqual(
-                out.split('\n').filter((l) => l.includes('archival.enabled')).length,
-                1,
-                'exactly one informational line names the setting',
-            );
-            assert.strictEqual(
-                fs.readFileSync(path.join(kept.dir, '.magicspec', '.version'), 'utf8').trim(),
-                '0.1.1',
-                'the version bump still runs',
-            );
-            assert.match(
-                fs.readFileSync(path.join(kept.dir, 'CHANGELOG.md'), 'utf8'),
-                /\[Unreleased\]/,
-                'the changelog entry is still written',
-            );
-            assert.match(out, /STATE\.md \| updated/, 'the state update still runs');
-
-            // Control: with no finished phase waiting, a skipped step is not announced.
-            const quiet = runEngine(idle.dir, 'finalize', '--workflow=run', '--workspace=ws');
-            assert.strictEqual(quiet.status, 0, quiet.stdout + quiet.stderr);
-            assert.ok(
-                !(quiet.stdout + quiet.stderr).includes('archival.enabled'),
-                'nothing waiting means nothing to announce',
-            );
-        } finally {
-            cleanup(kept.dir);
-            cleanup(idle.dir);
-        }
-    });
-
-    test('archival opt-out: archival stays on for an absent key, a section without the key, true, the string "false" and null, and the explicit archive-phases command archives with the key off', () => {
-        const variants = [
-            undefined,
-            {},
-            {
-                enabled: true,
-            },
-            {
-                enabled: 'false',
-            },
-            null,
-        ];
-        for (const archival of variants) {
-            const project = makeArchivalProject(archival);
-            try {
-                const result = runEngine(
-                    project.dir,
-                    'finalize',
-                    '--workflow=run',
-                    '--workspace=ws',
-                );
-                const out = result.stdout + result.stderr;
-                const label = JSON.stringify(archival) ?? 'absent';
-                assert.strictEqual(result.status, 0, out);
-                assert.ok(
-                    fs.existsSync(path.join(project.ws, 'archives', 'tasks', 'phase-1.md')),
-                    `archival must stay on for ${label}`,
-                );
-                assert.ok(
-                    out.includes('### Archived phases'),
-                    `the archived-phases block is printed for ${label}`,
-                );
-                assert.ok(!out.includes('archival.enabled'), `no opt-out line for ${label}`);
-            } finally {
-                cleanup(project.dir);
-            }
-        }
-
-        const off = makeArchivalProject({
-            enabled: false,
-        });
-        try {
-            const preview = runEngine(off.dir, 'archive-phases', '--dry-run', '--workspace=ws');
-            assert.strictEqual(preview.status, 0, preview.stdout + preview.stderr);
-            assert.match(preview.stdout, /would archive/, 'the dry run previews as before');
-            assert.ok(
-                fs.existsSync(path.join(off.ws, 'tasks', 'phase-1.md')),
-                'the dry run moves nothing',
-            );
-
-            const explicit = runEngine(off.dir, 'archive-phases', '--workspace=ws');
-            assert.strictEqual(explicit.status, 0, explicit.stdout + explicit.stderr);
-            assert.ok(
-                fs.existsSync(path.join(off.ws, 'archives', 'tasks', 'phase-1.md')),
-                "the explicit command is the user's own request and archives with the key off",
-            );
-        } finally {
-            cleanup(off.dir);
-        }
-    });
-
     test('setting parity: a key read through its section (with or without a defaults table) has a reader; a key named only in a comment, a string or a message does not, nor one read outside skills/magicspec/scripts or one whose section is never read', () => {
         const root = makeSettingTree({
-            'skills/magicspec/templates/workspace.json': JSON.stringify(
+            'skills/magicspec/templates/settings.json': JSON.stringify(
                 {
                     default: 'main',
                     workspaces: {
@@ -567,9 +361,9 @@ module.exports = () => {
         }
     });
 
-    test('setting parity: a dotted path that shipped text names with workspace.json needs a reader, reported with its file and line', () => {
+    test('setting parity: a dotted path that shipped text names with a settings file needs a reader, reported with its file and line', () => {
         const root = makeSettingTree({
-            'skills/magicspec/templates/workspace.json': JSON.stringify(
+            'skills/magicspec/templates/settings.json': JSON.stringify(
                 {
                     default: 'main',
                     workspaces: {
@@ -604,7 +398,7 @@ module.exports = () => {
         }
     });
 
-    test('setting parity: every setting of the shipped workspace.json template and every path the shipped text names with it has a reader (standing check)', () => {
+    test('setting parity: every setting of the shipped settings form and every path the shipped text names with it has a reader (standing check)', () => {
         const repoRoot = path.resolve(TESTS_DIR, '..');
         const findings = settingParityFindings(repoRoot);
         assert.deepStrictEqual(
@@ -614,8 +408,8 @@ module.exports = () => {
         );
         const known = templateSettings(repoRoot).map((s) => s.key);
         assert.ok(
-            known.includes('archival.enabled') && known.includes('finalization.enabled'),
-            'the check reads the shipped template (archival.enabled and finalization.enabled are in it)',
+            known.includes('feedback.channel') && known.includes('finalization.enabled'),
+            'the check reads the shipped template (feedback.channel and finalization.enabled are in it)',
         );
     });
 
@@ -640,7 +434,7 @@ module.exports = () => {
         assert.ok(step, 'Mode C step 2 must carry the setting-parity check');
         for (const statement of [
             'PHANTOM_SETTING {file}:{line} → {key} has no reader',
-            'a key of the `workspace.json` template outside the workspace registry',
+            'a key of the settings form `templates/settings.json`',
             'this skill folder, `docs/`, `README.md`',
             'a script under `scripts/`',
             'only names the key is not a read',

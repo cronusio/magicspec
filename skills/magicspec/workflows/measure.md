@@ -4,7 +4,7 @@ description: Workflow for measuring — scores the health, security and performa
 
 # Measure Workflow
 
-Scores the project and records each score with its change since the last run. Three kinds are measured: `health` — the project's own checks and its debt register, duplication included; `security` — the code, the dependencies, the build pipeline and the use of AI services, each finding with its place, an exploit scenario and a remediation; and `performance` — the paths the specifications name, or the page loads of a web application when none are named, with a baseline and, for a branch, a before-and-after. Nothing in the product is changed: the reports are the only thing this workflow writes, and its findings go to `fix`, or to `run` in its chore lane.
+Scores the project and records each score with its change since the last run. Three kinds are measured: `health` — the project's own checks and its debt register, duplication included; `security` — the code, the dependencies, the build pipeline and the use of AI services, each finding with its place, an exploit scenario and a remediation; and `performance` — the paths the units of the set state a figure for, or the page loads of a web application when none are named, with a baseline and, for a branch, a before-and-after. Nothing in the product is changed: the reports are the only thing this workflow writes, and its findings go to `fix`, or to `run` in its chore lane.
 
 **Contents:**
 
@@ -14,7 +14,6 @@ Scores the project and records each score with its change since the last run. Th
 - Workflow: Measuring
 - Scores and Reports
 - Report
-- On a 4.0 Workspace
 - Finalization Protocol (Mandatory)
 - Measure Completion Checklist
 - Handoffs
@@ -28,7 +27,7 @@ Scores the project and records each score with its change since the last run. Th
 - *(empty)* — all three kinds, one after the other, each with its own report; the report says so
 - `health` — the project's own checks and the debt register
 - `security` — the code, the dependencies, the build pipeline and the use of AI services
-- `performance` — the paths the specifications name; the page loads of a web application when none are named
+- `performance` — the paths the units state a figure for; the page loads of a web application when none do
 - `--baseline` — keeps this run as the new baseline of each kind it measures (Scores and Reports)
 - `--branch {ref}` — with `performance`: the before-and-after of a branch against the commit it left (Step 4)
 - `{workspace} …` — any of the above in a specific workspace
@@ -38,7 +37,7 @@ Examples: `/magicspec measure`, `/magicspec measure health`, `/magicspec measure
 **Scope:**
 
 - **Ownership**: this workflow writes its own reports, `.magicspec/{workspace}/measures/{kind}.md` (one file per kind) and `.magicspec/{workspace}/measures/debt.md` (the debt register), and nothing else. It never writes product code, a specification, the plan, a task or a rule. Build output the project's own checks leave in paths it ignores is not a change; a check that rewrites tracked files is never run in that form (Core Invariant 4).
-- **Reads**: the project's manifests and configuration, its continuous-integration files, its code and tests, the specifications' statements about performance (found by searching their text for budgets, limits and expected response), the earlier reports of this workflow, and the constitution. A missing record of an earlier stage is reported as a finding and never guessed.
+- **Reads**: the project's manifests and configuration, its continuous-integration files, its code and tests, the units of the set that state a figure (found by searching `spec/` for budgets, limits and expected response), the earlier reports of this workflow, and the rule units of the set. A missing record of an earlier stage is reported as a finding and never guessed.
 - **Asks nothing**: an absent kind runs its default and says which (E7); a fork is decided by the Consequence Forecast and narrated as one `[DR]` line (DA-4, DA-10).
 - **Pipeline**: `measure` sits beside the pipeline and feeds `/magicspec fix` and `/magicspec run`. One stage per invocation: this workflow ends by writing its reports and naming one next command, and never starts it.
 - **Finalization**: after the reports are written and the report printed, run `node scripts/executor.js finalize --workflow=measure --workspace={active-workspace}` and display output verbatim. Never auto-commit. The finalization is the engine's own act, not a write of this workflow: it updates the session state and, when a report was written, the project version and the changelog. See `workflows/measure.md §Finalization Protocol`.
@@ -61,7 +60,7 @@ Examples: `/magicspec measure`, `/magicspec measure health`, `/magicspec measure
 ## Core Invariants (Mandatory)
 
 1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command measure [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
-2. **Rules First**: read the constitution (`RULES.md`, global and workspace) and `STATE.md` before measuring; a rule the project breaks is a finding with the rule cited. `Blockers` and `Blocking Constraints` are acknowledged as in `run.md`.
+2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and `memory/state.md` before measuring; a rule the project breaks is a finding with the rule cited. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
 4. **Logic Guards**:
    - **Measures, never changes**: no product file, specification, plan or task is edited. A check of the project's own is run in its read-only form — the linter without its fix option, the formatter in check mode, the tests without updating their snapshots; a check that has no such form is not run and is listed as `unmeasured` with the reason. The tracked state is compared before and after each check, and a tracked file a check changed is a finding, not something to restore silently.
@@ -90,8 +89,8 @@ graph TD
 
 ### Steps
 
-1. **Resolve the kinds and read the last reports**. Read the constitution and `STATE.md`, then the report of each kind to be measured (`measures/{kind}.md`) and, for `health`, the debt register. A kind with no report yet is measured for the first time: its run is its baseline.
-2. **Health**. Find the project's own checks — the build, the tests, the linter, the formatter in check mode, the type check and any audit command — from its manifest, its scripts and its continuous-integration files, and run each in its read-only form (Core Invariant 4), recording the command, its outcome and, for a failure, at most three lines of what it said (the Evidence Capsule of `context.md` §Read Hygiene). Then bring the debt register up to date: for each entry of it, whether it still holds; and each new debt the run finds, as one entry — its place, its kind (duplication, complexity, dead code, an outdated dependency, a skipped or disabled test, a `TODO` or `FIXME` older than the last report) and its size. **Duplication** is measured with the project's own tool when it has one, otherwise by comparing the source for blocks of ten or more lines that occur more than once, and each cluster is one entry with every place it occurs. The constitution's rules the checks cannot see are not judged here.
+1. **Resolve the kinds and read the last reports**. Read the rules and `memory/state.md`, then the report of each kind to be measured (`measures/{kind}.md`) and, for `health`, the debt register. A kind with no report yet is measured for the first time: its run is its baseline.
+2. **Health**. Find the project's own checks — the build, the tests, the linter, the formatter in check mode, the type check and any audit command — from its manifest, its scripts and its continuous-integration files, and run each in its read-only form (Core Invariant 4), recording the command, its outcome and, for a failure, at most three lines of what it said (the Evidence Capsule of `context.md` §Read Hygiene). Then bring the debt register up to date: for each entry of it, whether it still holds; and each new debt the run finds, as one entry — its place, its kind (duplication, complexity, dead code, an outdated dependency, a skipped or disabled test, a `TODO` or `FIXME` older than the last report) and its size. **Duplication** is measured with the project's own tool when it has one, otherwise by comparing the source for blocks of ten or more lines that occur more than once, and each cluster is one entry with every place it occurs. Rules the checks cannot see are not judged here.
 3. **Security**. Four areas, each read for what a person with bad intent could do:
    - **The code**: injection, missing or weakened authorization, broken session and token handling, unsafe handling of files, paths and deserialization, secrets in the source or its history, data exposed in logs and responses, and cryptography used wrongly.
    - **The dependencies**: the project's own audit command in its read-only form when it has one (it may need the network; when it cannot reach it, the area is `unmeasured` with that reason), and otherwise the manifests and lock files read for a dependency that is unpinned, abandoned, fetched from a place other than its registry or pulled by name from a branch.
@@ -99,7 +98,7 @@ graph TD
    - **The use of AI services**: where the project calls a model or an agent — a prompt built from input a person controls, a key held in code a client receives, a tool or an action the model may use without a limit or a check, a model's output that is executed, rendered unescaped or trusted as a decision, data sent to the service that should not leave, and no limit on what a call may spend.
 
    Each finding has an identifier `S{k}`, a severity (`critical`, `high`, `medium` or `low`), its **place** (`{file}:{line}`, or the pipeline step), an **exploit scenario** in two or three sentences — who does what and what they gain — and a **remediation**: the change that closes it. An area with no finding says so.
-4. **Performance**. Measure each path a specification names with a figure — a response time, a throughput, a size, a start-up time — against that figure, as its budget. When no specification names one and the product is a web application, measure its page loads: for each main page, the time to a usable page, the weight of what it loads and the number of requests, on a local instance. When neither exists, nothing is measured: the report says so in one line and names `/magicspec spec` as the way to state a budget. Each measurement is repeated until three runs agree within ten percent, and the median is recorded with the command that took it. With `--branch {ref}`, measure each path twice, on the commit the branch left (`git merge-base`) and on the head of `{ref}`, each in a disposable checkout (`git worktree`) that is removed afterwards and never in the working tree, and record both figures and their difference as the *before-and-after*; a path that slowed by more than ten percent, or past its budget, is a finding `P{k}`.
+4. **Performance**. Measure each path a unit of the set states a figure for — a response time, a throughput, a size, a start-up time — against that figure, as its budget, and cite the unit by its address. When no unit states one and the product is a web application, measure its page loads: for each main page, the time to a usable page, the weight of what it loads and the number of requests, on a local instance. When neither exists, nothing is measured: the report says so in one line and names `/magicspec spec` as the way to state a budget. Each measurement is repeated until three runs agree within ten percent, and the median is recorded with the command that took it. With `--branch {ref}`, measure each path twice, on the commit the branch left (`git merge-base`) and on the head of `{ref}`, each in a disposable checkout (`git worktree`) that is removed afterwards and never in the working tree, and record both figures and their difference as the *before-and-after*; a path that slowed by more than ten percent, or past its budget, is a finding `P{k}`.
 5. **Score and compare**. Each kind is scored from 0 to 100 by its own table below, the deductions are listed with the score, and the score is compared with the last run of the kind (its **change**) and with the baseline:
 
    | Kind | The score |
@@ -148,12 +147,6 @@ Next: {one command}
 
 A kind that was not measured has no line. `{change}` is the signed change since the last run, or `first run`. With `--branch` the performance line ends `— before and after on {ref}`. The `Next:` line is exactly one command, named and not started: `/magicspec fix {the first finding}` for the most severe finding that changes behaviour, `/magicspec run` when the findings are neutral work for the chore lane, `/magicspec spec` when a performance budget was missing, and otherwise `Next: nothing to hand on — {the statement}` with no command.
 
-## On a 4.0 Workspace
-
-Taken when the resolved workspace's entry in `workspace.json` carries `"format": "4"`; the notes below refine the steps above, and every other section of this body applies unchanged. On any other workspace this section is skipped.
-
-The paths of `performance` are the figures the units of the set state, found by searching their text and cited by address in the report; a set has no registry and no `STATE.md`, and `memory/state.md` takes the place of `STATE.md`. The reports are written to `measures/` of the workspace folder as above, and a finding that needs a change of a unit is handed to `fix`, whose 4.0 route places it.
-
 ## Finalization Protocol (Mandatory)
 
 After the report and **before** the Completion Checklist:
@@ -162,7 +155,7 @@ After the report and **before** the Completion Checklist:
 2. **Display the entire script output verbatim** in a fenced block. It ends with the handoff line of the pipeline state — advice for whoever chooses the model, never a warning and never a condition of running. The report's own `Next:` line stays the command this stage names; where the two differ, follow the report's. The finalization commits nothing.
 3. Script exit non-zero → emit WARNING, do NOT block the Completion Checklist.
 
-**Opt-out**: `MAGIC_FINALIZE=0` env var, or `finalization.enabled = false` in `.magicspec/workspace.json`.
+**Opt-out**: `MAGIC_FINALIZE=0` env var, or `finalization.enabled = false` in `.magicspec/settings.json`.
 
 ## Measure Completion Checklist
 
@@ -171,10 +164,10 @@ Measure Workflow Checklist — {kinds}
   ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Input Pass: a quoted focus passed through `@role:prompt-engineer`; kinds, references and flags ran none
   ☐ An absent kind took its default (all three), and the one `[DR]` line said so; nothing was asked
-  ☐ The constitution, `STATE.md` and the earlier reports read before measuring
+  ☐ The rules, `memory/state.md` and the earlier reports read before measuring
   ☐ Health: the project's own checks found and run in their read-only form, each with its command and outcome; a check with no such form listed `unmeasured`; the debt register brought up to date, duplication included
   ☐ Security: the code, the dependencies, the build pipeline and the use of AI services each read; every finding has its place, its exploit scenario and its remediation; an area that could not be measured says why
-  ☐ Performance: the paths the specifications name measured against their budgets, or the page loads of a web application when none are named; nothing measured says so; a branch measured in a disposable checkout, before and after
+  ☐ Performance: the paths the units state a figure for measured against their budgets, or the page loads of a web application when none are named; nothing measured says so; a branch measured in a disposable checkout, before and after
   ☐ Safety: nothing was measured against a shared or production system; no secret value was written anywhere
   ☐ Each score from 0 to 100 by its table, with its deductions listed
   ☐ The baseline recorded on the first run and replaced only on `--baseline`; the change since the last run recorded with each score
@@ -185,7 +178,7 @@ Measure Workflow Checklist — {kinds}
   ☐ Engine Meta: C14 bump performed if files of this skill folder were modified
   ☐ One stage: the next command was named and not started
   ☐ Engineer Posture (C25): measurements made and narrated; no "Go" prompts
-  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2, E4), the intake survey (E6) or the command intake at the invocation (E7)
+  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
 ```
 
 ## Handoffs
@@ -194,5 +187,5 @@ Where this workflow may hand over, and when:
 
 - **Repair a finding** → `/magicspec fix`: name it with the finding, the most severe that changes behaviour first; a security finding with its exploit scenario is the defect, and its remediation the proposed repair.
 - **Neutral work** → `/magicspec run`: a finding that changes no behaviour (a dependency bump, a hardening of configuration, a merged duplicate) is work for the chore lane of `run`; name it when the findings are all of that kind.
-- **A missing budget** → `/magicspec spec`: when `performance` found nothing to measure against, one recommendation to state a figure in a specification.
+- **A missing budget** → `/magicspec spec`: when `performance` found nothing to measure against, one recommendation to state a figure in a unit.
 - **Nothing to hand on** → end with the statement; a later `/magicspec measure` records the change against this run.

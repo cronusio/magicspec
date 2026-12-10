@@ -334,9 +334,9 @@ module.exports = () => {
                         label: 'empty',
                     },
                     {
-                        id: 'spec:full/a.md',
-                        type: 'spec',
-                        label: 'a.md',
+                        id: 'unit:full:a.1',
+                        type: 'unit',
+                        label: 'a.1',
                         workspace: 'full',
                         layer: 1,
                         status: 'Stable',
@@ -346,21 +346,18 @@ module.exports = () => {
                 edges: [
                     {
                         from: 'workspace:full',
-                        to: 'spec:full/a.md',
+                        to: 'unit:full:a.1',
                         relation: 'contains',
                     },
                 ],
                 analysis: {
                     god_nodes: [
                         {
-                            id: 'spec:full/a.md',
-                            type: 'spec',
-                            label: 'a.md',
+                            id: 'unit:full:a.1',
+                            type: 'unit',
+                            label: 'a.1',
                             degree: 3,
                         },
-                    ],
-                    orphaned_files: [
-                        'x.js',
                     ],
                 },
             };
@@ -376,7 +373,7 @@ module.exports = () => {
 
             const wikiDir = path.join(tempDir, 'wiki');
             const pages = fs.readdirSync(wikiDir).filter((f) => f.endsWith('.md'));
-            assert.ok(pages.length >= 3, 'index, both workspaces and the spec are exported');
+            assert.ok(pages.length >= 3, 'index, both workspaces and the document are exported');
             for (const page of pages) {
                 const lines = fs.readFileSync(path.join(wikiDir, page), 'utf8').split('\n');
                 lines.forEach((line, i) => {
@@ -433,38 +430,12 @@ module.exports = () => {
                 workspace: 'main',
                 autoChangelog: true,
             });
-            const tasksDir = path.join(wsDir, 'tasks');
-            fs.mkdirSync(tasksDir, {
-                recursive: true,
-            });
-            fs.writeFileSync(
-                path.join(tasksDir, 'phase-1.md'),
-                [
-                    '---',
-                    'phase: 1',
-                    'status: In Progress',
-                    '---',
-                    '',
-                    '- [ ] [T-1A01] Task',
-                    '',
-                ].join('\n'),
-            );
+            const live = path.join(wsDir, 'memory', 'state.md');
             commitFixture(tempDir);
 
             // First run: the bullet is genuinely new — must append normally,
             // no hint. Control case for the second assertion below.
-            fs.writeFileSync(
-                path.join(tasksDir, 'phase-1.md'),
-                [
-                    '---',
-                    'phase: 1',
-                    'status: In Progress',
-                    '---',
-                    '',
-                    '- [x] [T-1A01] Task',
-                    '',
-                ].join('\n'),
-            );
+            fs.appendFileSync(live, '- Done: M1.T1 — done\n');
             const firstOut = execSync(`node "${finalizePath}" --workflow=run --workspace=main`, {
                 cwd: tempDir,
                 encoding: 'utf8',
@@ -481,23 +452,10 @@ module.exports = () => {
                 'first run: no hint when nothing was deduped',
             );
 
-            // Second run: same shape (one /tasks/ file changed) reproduces the
-            // identical bullet ("Completed task (main)") — the exact §4.1
-            // vocabulary-exhaustion scenario the field report reproduced.
+            // Second run: another change of the live memory reproduces the identical bullet —
+            // the exact §4.1 vocabulary-exhaustion scenario the field report reproduced.
             commitFixture(tempDir);
-            fs.writeFileSync(
-                path.join(tasksDir, 'phase-1.md'),
-                [
-                    '---',
-                    'phase: 1',
-                    'status: Done',
-                    '---',
-                    '',
-                    '- [x] [T-1A01] Task',
-                    '- [x] [T-1A02] Another',
-                    '',
-                ].join('\n'),
-            );
+            fs.appendFileSync(live, '- Done: M1.T2 — done\n');
             const secondOut = execSync(`node "${finalizePath}" --workflow=run --workspace=main`, {
                 cwd: tempDir,
                 encoding: 'utf8',

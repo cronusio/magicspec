@@ -14,7 +14,6 @@ Judges one target and changes nothing in it. An idea, a specification or a plan 
 - Workflow: Judging a Target
 - The Record
 - Report
-- On a 4.0 Workspace
 - Finalization Protocol (Mandatory)
 - Review Completion Checklist
 - Handoffs
@@ -27,7 +26,7 @@ Judges one target and changes nothing in it. An idea, a specification or a plan 
 
 - *(empty)* — the diff of the work in progress when there is one (uncommitted changes, or commits of the current branch past its base), otherwise the plan of the resolved workspace; the report says which was taken
 - `"{idea}"` — an idea, in words; quoted text that names no specification and no workspace
-- `{specification}` — a specification of the workspace, by its name, file or section
+- `{specification}` — a component of the set, by its name or file, or one unit of it by its address
 - `plan` — the plan of the workspace
 - `diff [{base}]` — the changes against a base: the merge base with the default branch when none is named, or the reference given. `{base}..{head}` names both ends
 - `--adversarial` — adds the adversarial pass (Step 4)
@@ -39,7 +38,7 @@ Examples: `/magicspec review "let people share a read-only link to a report"`, `
 **Scope:**
 
 - **Ownership**: this workflow writes its record, `.magicspec/{workspace}/reviews/R{n}.md`, and nothing else. It never writes product code, a specification, the plan, a task, a registry or a rule, and it never changes the version-control state of the project: a diff is read with `git diff` and `git show`, never by switching branches or touching the working tree.
-- **Reads**: the target, the constitution, the specifications on the target's topic (found by searching their text, then reading the matching sections) and, for a diff, the changed files with the code around the changes and the tests that cover them. A missing record of an earlier stage is reported as a finding and never guessed.
+- **Reads**: the target, the rules (`rules.md` and `stack/{stack}/rules.md`), the units on the target's topic (found by searching `spec/`, then reading the matching ones) and, for a diff, the changed files with the code around the changes and the tests that cover them. A missing record of an earlier stage is reported as a finding and never guessed.
 - **Asks nothing**: an absent target runs its default and says which (E7); a fork is decided by the Consequence Forecast and narrated as one `[DR]` line (DA-4, DA-10). A taste call is decided here, as its default, and never asked.
 - **Pipeline**: `review` sits beside the pipeline and feeds `/magicspec spec`, `/magicspec plan` and `/magicspec fix`. One stage per invocation: this workflow ends by writing its record and naming one next command, and never starts it.
 - **Finalization**: after the record is written and the report printed, run `node scripts/executor.js finalize --workflow=review --workspace={active-workspace}` and display output verbatim. Never auto-commit. The finalization is the engine's own act, not a write of this workflow: it updates the session state and, when a record was written, the project version and the changelog. See `workflows/review.md §Finalization Protocol`.
@@ -50,7 +49,7 @@ Examples: `/magicspec review "let people share a read-only link to a report"`, `
 | --- | --- | --- |
 | *(empty)* | No argument | **Default target**: the diff of the work in progress when one exists, else the plan; narrate `[DR] Reviewing {the diff | the plan} — {criterion}. (Override: /magicspec review {target})` |
 | `"{idea}"` | Quoted text, or text that matches no workspace, no specification and no keyword | **Idea**: judged through the four lenses |
-| `{specification}` | Matches the name, file or `§section` of a specification of the workspace | **Specification**: judged through the four lenses |
+| `{specification}` | Matches the name or file of a component under `spec/`, or the address of a unit | **Specification**: judged through the four lenses |
 | `plan` | The keyword, unquoted | **Plan**: the plan of the workspace, judged through the four lenses |
 | `diff [{base}]`, `{base}..{head}` | The keyword `diff` or a range of two references | **Diff**: judged through the five passes |
 | `--adversarial` | The flag | **Adversarial pass** added (Step 4) |
@@ -65,11 +64,11 @@ Examples: `/magicspec review "let people share a read-only link to a report"`, `
 ## Core Invariants (Mandatory)
 
 1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command review [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
-2. **Rules First**: read the constitution (`RULES.md`, global and workspace) and `STATE.md` before judging; a rule the target breaks is a finding with the rule cited. `Blockers` and `Blocking Constraints` are acknowledged as in `run.md`.
+2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and `memory/state.md` before judging; a rule the target breaks is a finding with the rule cited. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
 4. **Logic Guards**:
    - **Judges, never changes**: the target is read, never edited, normalized or repaired on the way. The record is the one write; about to write anything else? **STOP** — that is a defect, not a feature.
-   - **Evidence for every mark**: a score, a recommendation and a finding each cite what they rest on — a line of the target, a statement of a specification, a rule of the constitution. A judgement that cites nothing is not written.
+   - **Evidence for every mark**: a score, a recommendation and a finding each cite what they rest on — a line of the target, the address of a unit, a rule of `rules.md`. A judgement that cites nothing is not written.
    - **Written from the target and the specifications**: a lens or a pass judges against what the target aims at and what the specifications state. What the code happens to do is evidence of its behaviour, never of what it should do; a behaviour no specification states is not called wrong, it is called a specification gap.
    - **Two kinds of fork, both decided here**: a *recommendation* changes the target and waits for the person to accept it; a *taste call* is a choice on which reasonable engineers differ and no specification settles. Each taste call is decided as its default by the Consequence Forecast (DA-10), with the cost if wrong, and the person overrides it by passing another choice to the command that applies it. Nothing is asked.
    - **Full marks stated**: each lens names what full marks would look like for this target, so a score is a distance from something written down, never a feeling.
@@ -93,7 +92,7 @@ graph TD
 
 ### Steps
 
-1. **Resolve and read the target**. Read the constitution and `STATE.md` first. An idea is taken as written. A specification or the plan is read whole, with the specifications it depends on (the plan with the headers of the specifications it holds). A diff is read with `git diff {base}...{head}` (and, for the work in progress, `git diff HEAD`), then each changed file around its changes and the tests that cover them; the base is named in the record. Search the target's topic in the specifications by their text before judging a claim about what they say.
+1. **Resolve and read the target**. Read the rules and `memory/state.md` first. An idea is taken as written. A component file or `plan.md` is read whole, with the components it names under `Depends on:` (the plan with the components its milestones close). A diff is read with `git diff {base}...{head}` (and, for the work in progress, `git diff HEAD`), then each changed file around its changes and the tests that cover them; the base is named in the record. Search the target's topic in `spec/` before judging a claim about what a unit says.
 2. **Four lenses** (idea, specification, plan). Activate `@role:spec-critic`. Judge the target through each lens in turn and give each one a score from 0 to 10, the evidence for it, and the sentence that says what full marks would look like for this target:
 
    | Lens | What it examines |
@@ -103,8 +102,8 @@ graph TD
    | **Design** | What a person meets: the behaviour a user or a caller sees, its flows, names and interface, its empty, error and boundary states, and its consistency with what already exists |
    | **Developer experience** | How easy the next engineer or agent finds it to build, test, run and change: whether acceptance is checkable, whether the parts can be tested alone, the setup and tooling it needs, and how a failure is diagnosed |
 
-   A lens that does not apply to the target (a plan has no interface to judge in *design*) is scored on what it does have — a plan's design is the shape of its phases — and says so in its evidence; no lens is skipped. Then write:
-   - **Recommendations**, numbered `1`, `2`, …: each is one change to the target, with the lens that raised it, the evidence, the change itself in one or two sentences, and what it is worth. Order them by what they are worth, the largest first.
+   A lens that does not apply to the target (a plan has no interface to judge in *design*) is scored on what it does have — a plan's design is the shape of its milestones — and says so in its evidence; no lens is skipped. Then write:
+   - **Recommendations**, numbered `1`, `2`, …: each is one change to the target, naming the unit it changes by its address when it changes one, with the lens that raised it, the evidence, the change itself in one or two sentences, and what it is worth. Order them by what they are worth, the largest first.
    - **Taste calls**: each names the fork, its options, the default chosen and the cost if the default is wrong.
 3. **Five passes** (diff). Activate `@role:code-reviewer`. Read the diff through each pass in turn; the passes can raise the same place twice, and each finding keeps the pass that raised it:
 
@@ -113,7 +112,7 @@ graph TD
    | **Security** | Injection, missing or weakened authorization, secrets and keys, unsafe handling of input and files, data exposed in logs or responses, new dependencies and permissions, and how AI services are called with untrusted input |
    | **Correctness** | Logic and boundary errors, unhandled failure paths, concurrency and ordering, behaviour against what the specifications state, and what the change breaks elsewhere |
    | **Scope** | Whether the change does what it set out to do and no more: unrelated edits, parts of the aim left out, and files that should have changed with it (a specification, a document, a migration) and did not |
-   | **Style** | The constitution's conventions and the code around the change: names, structure, comments that no longer say what the code does — and nothing the project's own formatter decides |
+   | **Style** | The project's conventions and the code around the change: names, structure, comments that no longer say what the code does — and nothing the project's own formatter decides |
    | **Tests** | Whether the new behaviour is covered, whether a regression check fails without the change, whether assertions can fail at all, and whether any test was removed or weakened |
 
    Each finding is one line: its identifier `F{k}`, the pass, its class, its place (`{file}:{line}`), what is wrong and the recommended resolution. The class is exactly one of —
@@ -122,7 +121,7 @@ graph TD
 
    A change with no finding in a pass says so in that pass's line. A diff that is empty is reported and not judged.
 4. **Adversarial pass** (on `--adversarial`). Activate `@role:code-skeptic` and try to break the target rather than judge it. For an idea, a specification or a plan, walk it through the five scenarios of the Consequence Forecast — Expected, Wrong premise, Boundary, Adversarial, Change later — and write what each shows that the lenses did not. For a diff, work from hostile and malformed input, misuse of the interface, the failure of each thing the change calls, and two actors at once. What it finds joins the record as recommendations (a target) or findings (a diff), marked `adversarial`.
-5. **Second pass in a clean context** (on `--second-pass`). Run Step 2 or 3 again from the beginning in a context that does not hold the first pass: a sub-agent of the host given only the target, the constitution and the lens or pass table, and never the first pass's scores or findings. When the host cannot give a clean context, say so in one line, skip the pass, and mark the verdict of the record `single pass`. Then cross-check the two: a score that differs by more than two points, a recommendation or a finding only one pass raised and a finding one pass classed `auto` and the other `ask` are *disagreements*, each listed with both readings; what both raised is *confirmed*. The cross-check ends in one verdict:
+5. **Second pass in a clean context** (on `--second-pass`). Run Step 2 or 3 again from the beginning in a context that does not hold the first pass: a sub-agent of the host given only the target, the rules and the lens or pass table, and never the first pass's scores or findings. When the host cannot give a clean context, say so in one line, skip the pass, and mark the verdict of the record `single pass`. Then cross-check the two: a score that differs by more than two points, a recommendation or a finding only one pass raised and a finding one pass classed `auto` and the other `ask` are *disagreements*, each listed with both readings; what both raised is *confirmed*. The cross-check ends in one verdict:
    - **`pass`**: no confirmed finding of the *security* or *correctness* pass (a diff), no lens scored below 5 in either pass (a target), and no disagreement that touches either.
    - **`fail`**: any of those holds. The record lists what made it fail.
 6. **Write the record** (The Record below). It is the one write; the target and everything else stay as they were.
@@ -164,12 +163,6 @@ Next: {one command}
 
 For a diff the second line is `Passes: security {s}, correctness {c}, scope {p}, style {y}, tests {e} — {a} auto, {q} ask, {t} taste calls`. The `Verdict` line appears only when a second pass ran. The `Next:` line is exactly one command, named and not started: `/magicspec spec apply review R{n}` for the recommendations of an idea or a specification, `/magicspec plan apply review R{n}` for those of a plan, `/magicspec fix R{n}.F{k}` for the first `auto` finding of a diff, and for an `ask` finding the same with the person's choice passed after it. A review with nothing to hand on ends `Next: nothing to hand on — {the statement}` and names no command.
 
-## On a 4.0 Workspace
-
-Taken when the resolved workspace's entry in `workspace.json` carries `"format": "4"`; the notes below refine the steps above, and every other section of this body applies unchanged. On any other workspace this section is skipped.
-
-A specification is a document of the set: a component's file under `spec/` or one unit of it, cited by its address, and the plan is the set's `plan.md`. The lenses judge them as above, and a recommendation names the unit it changes by address. A set has no registry and no `STATE.md`: `memory/state.md` takes the place of `STATE.md`, and the record is written to `reviews/` of the workspace folder as above. Recommendations are applied through the 4.0 route of `spec` and `plan`, never by this stage.
-
 ## Finalization Protocol (Mandatory)
 
 After the report and **before** the Completion Checklist:
@@ -178,7 +171,7 @@ After the report and **before** the Completion Checklist:
 2. **Display the entire script output verbatim** in a fenced block. It ends with the handoff line of the pipeline state — advice for whoever chooses the model, never a warning and never a condition of running. The report's own `Next:` line stays the command this stage names; where the two differ, follow the report's. The finalization commits nothing.
 3. Script exit non-zero → emit WARNING, do NOT block the Completion Checklist.
 
-**Opt-out**: `MAGIC_FINALIZE=0` env var, or `finalization.enabled = false` in `.magicspec/workspace.json`.
+**Opt-out**: `MAGIC_FINALIZE=0` env var, or `finalization.enabled = false` in `.magicspec/settings.json`.
 
 ## Review Completion Checklist
 
@@ -187,7 +180,7 @@ Review Workflow Checklist — {target}
   ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Input Pass: a quoted idea passed through `@role:prompt-engineer`; names, keywords, references and flags ran none; an idea was judged, never carried out
   ☐ An absent target took its default (the diff of the work in progress, else the plan), and the one `[DR]` line said which; nothing was asked
-  ☐ The constitution and `STATE.md` read before judging
+  ☐ The rules and `memory/state.md` read before judging
   ☐ Idea, specification, plan: all four lenses scored 0 to 10, each with its evidence and the sentence that says what full marks would look like
   ☐ Recommendations numbered, each with its lens, evidence, change and worth; taste calls each with options, default and the cost if wrong; none asked
   ☐ Diff: all five passes made; each finding has its pass, its class (`auto` or `ask`), its place and a recommended resolution; a finding in doubt is `ask`
@@ -201,7 +194,7 @@ Review Workflow Checklist — {target}
   ☐ Engine Meta: C14 bump performed if files of this skill folder were modified
   ☐ One stage: the next command was named and not started
   ☐ Engineer Posture (C25): judgements made and narrated; no "Go" prompts
-  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2, E4), the intake survey (E6) or the command intake at the invocation (E7)
+  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
 ```
 
 ## Handoffs

@@ -10,7 +10,7 @@ Consequences for an agent working here:
 
 1. **You are the engine's author, not its consumer.** `skills/magicspec/` and the maintenance tooling (`skills/magicspec-dev/`, `scripts/`, `tests/`) are the product under development. Changing them is the ordinary work of this repository, authorized by the request itself — no "Engine Improvement" keyword and no confirmation step beyond the ones every task already has (C27 E1: destructive or irreversible actions).
 2. **The consumer guards do not apply here.** Shipped text written for the end user's project — the read-only `CAUTION` block at the top of `skills/magicspec/CONSTITUTION.md`, its §9 Bug Reporting protocol ("do not attempt to edit or fix it yourself") with the matching §8 checklist item, and the §1.1 user contract below — is loaded into this session too (`.agents/rules/magicspec.md` is its generated projection), but it describes a project that *installed* the engine. Here, a pasted `MAGICSPEC ENGINE BUG REPORT` is a work item to reproduce and fix, not a report to forward.
-3. **Workflow write scopes are not repository permissions.** `/magicspec:spec` writes only under `.magicspec/` and `/magicspec:rule` only to the project's rules (on a 4.0 workspace, `rules.md` of the workspace); those bounds describe what the workflow itself writes and hold here as everywhere. A request whose substance is the engine — a rule about engine code, a fix in a shipped file — is carried out as direct engine work in the same turn, not rerouted into `.magicspec/` because the invoked workflow cannot reach the target.
+3. **Workflow write scopes are not repository permissions.** `/magicspec:spec` writes only under `.magicspec/` and `/magicspec:rule` only to the project's rules (`rules.md` of a workspace, or a global constitution); those bounds describe what the workflow itself writes and hold here as everywhere. A request whose substance is the engine — a rule about engine code, a fix in a shipped file — is carried out as direct engine work in the same turn, not rerouted into `.magicspec/` because the invoked workflow cannot reach the target.
 4. **Freedom of scope is not freedom from procedure.** Every engine change still follows C1 (read first, trace impact, update atomically), C14 (`update-engine-meta` after any change inside `skills/magicspec/`), the §1.3 layer classification, and `[C-001]` (recreate any hardlink an edit broke).
 5. **Keep the consumer guard intact.** The read-only rules in shipped files are correct for their audience; when editing those files, do not weaken them to match this repository's freedom. A shipped script that must tell the two apart uses the existing signal — the presence of `scripts/generate-checksums.js` — never an assumption.
 
@@ -66,17 +66,16 @@ When in doubt whether a script belongs in `skills/magicspec/scripts/` (L1) or `s
 ### 1.4. Canonical case studies (do not regress these)
 
 - **`generate-checksums.js` → `scripts/`** (v2.1.21 → v2.1.22). It is a manifest **builder**. The user contract is verify-only; users never regenerate `.checksums`. Caller `update-engine-meta.js` reaches it **only on the write branch**, which is itself reachable only by developer engine-improvement tasks. Placing the builder in L1 would force `update-engine-meta` to either (a) violate L1→L2 isolation or (b) crash on user installs where `dev/` is absent. Both are wrong; relocation is the fix.
-- **`update-project-meta.js` → `scripts/`** (v2.1.20 → v2.1.21). Writes `.magicspec/INDEX.md` for the magicspec repo itself. Called only from `scripts/sync.js`. Zero references from L1 entry points. Pure L2.
+- **`update-project-meta.js` → `scripts/`** (v2.1.20 → v2.1.21, since retired). Wrote this repository's own project records and was called only from `scripts/sync.js`, with zero references from L1 entry points. Pure L2.
 - **`update-engine-meta.js` stays in `skills/magicspec/scripts/`**. Its `--check` mode is in the user's pre-commit hook (hardcoded in `install-hooks.js`); that is a direct L1 entry point. The write mode falls through to a graceful warning when `scripts/generate-checksums.js` is absent — this is the **only** sanctioned L1→L2 fallback pattern.
 - **`install-hooks.js` stays in `skills/magicspec/scripts/`**. Called from L1 `init.js` during user project bootstrap. Its output (the pre-commit hook content) is itself a piece of the L1 contract.
 
 ### 1.5. Secondary / Maintenance Components
 
 - **Role**: Everything else in the repository is secondary and serves solely to maintain, document, or test the core engine.
-- **Example (`.magicspec/`)**: This is the project's own implementation of the Magic SDD workflow (a "testing ground"). It contains specifications and tasks for `magicspec` itself, as a 4.0 document set.
+- **Example (`.magicspec/`)**: This is the project's own implementation of the Magic SDD workflow (a "testing ground"). It contains specifications and tasks for `magicspec` itself, as a document set.
   - `.magicspec/workspace.json` — Registry of workspaces, with the engine snapshot (`engineVersion`).
   - `.magicspec/{workspace}/` — The workspace's document set: `product.md`, `rules.md` (neutral rules), `spec/` (component specifications), `stack/{stack}/` (profile, stack rules, bindings, tasks), `plan.md` (milestones), `changes.md` and `memory/` (live state, decisions, map).
-  - `.magicspec/archives/3x/` and `.magicspec/{workspace}/archives/3x/` — The 3.x registry, constitution, context file, specifications and task archives, kept read-only as history.
 
 ## 2. Agent Operational Rules
 

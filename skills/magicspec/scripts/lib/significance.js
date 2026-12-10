@@ -4,7 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execSync, execFileSync } = require('child_process');
+const { execSync } = require('child_process');
 const { hashFileSafe, normalizePath, STATE_DIR_NAME } = require('../utils');
 const { QUIET, fileStatus, fileNumstat: gitFileNumstat } = require('./git-utils');
 
@@ -29,114 +29,43 @@ const { QUIET, fileStatus, fileNumstat: gitFileNumstat } = require('./git-utils'
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * The documents of a document set (4.0) a workflow writes, as patterns inside the workspace folder.
+ * Patterns relative to the workspace folder, as full project-relative patterns.
  *
  * @param {...string} documents - Paths relative to the workspace folder.
  * @returns {string[]}
  */
-const setDocuments = (...documents) =>
-    documents.map((d) => {
-        const pattern = `${STATE_DIR_NAME}/{ws}/${d}`;
-        SET_PATTERNS.add(pattern);
-        return pattern;
-    });
-
-/** The patterns that belong to the document set layout, to tell them from the 3.x ones. */
-const SET_PATTERNS = new Set();
-
-/** The patterns a workflow writes in both layouts: the line that names what was checked keeps them for either. */
-const SHARED_PATTERNS = new Set();
+const inWorkspace = (...documents) => documents.map((d) => `${STATE_DIR_NAME}/{ws}/${d}`);
 
 /**
- * A pattern a workflow writes alike in a 3.x workspace and in a document set.
- *
- * @param {string} pattern - The pattern, with `{ws}` for the workspace.
- * @returns {string}
- */
-const sharedPattern = (pattern) => {
-    SHARED_PATTERNS.add(pattern);
-    return pattern;
-};
-
-/**
- * The patterns of a whitelist that belong to the format of a workspace, for the line that names
- * what was checked: a document set is told only its own documents, and a 3.x workspace only its own.
- *
- * @param {string[]} patterns - Resolved patterns.
- * @param {boolean} inSet - Whether the workspace is in the document set format.
- * @param {string} workspace - The workspace the patterns were resolved for.
- * @returns {string[]}
- */
-function patternsOfFormat(patterns, inSet, workspace) {
-    const resolve = (/** @type {Set<string>} */ s) =>
-        new Set(
-            [
-                ...s,
-            ].map((p) => p.replace(/\{ws\}/g, workspace)),
-        );
-    const set = resolve(SET_PATTERNS);
-    const shared = resolve(SHARED_PATTERNS);
-    return patterns.filter((p) => shared.has(p) || set.has(p) === inSet);
-}
-
-/**
- * Workflow → list of glob patterns that count as significant: the paths of a 3.x workspace, then the
- * documents of a document set the workflow writes.
- * `{ws}` is replaced with the resolved workspace name at match-time.
- * `.magicspec/` paths are workspace-rooted; `.magicspec/RULES.md` is global.
+ * Workflow → list of glob patterns that count as significant: the documents of the set the workflow
+ * writes. `{ws}` is replaced with the resolved workspace name at match-time.
  */
 const WHITELIST = {
-    'magic.spec': [
-        `${STATE_DIR_NAME}/{ws}/specifications/**/*.md`,
-        `${STATE_DIR_NAME}/{ws}/INDEX.md`,
-        `${STATE_DIR_NAME}/RULES.md`,
-        `${STATE_DIR_NAME}/{ws}/RULES.md`,
-        ...setDocuments('product.md', 'rules.md', 'spec/**/*.md', 'stack/**/*.md', 'changes.md'),
-    ],
-    'magic.plan': [
-        `${STATE_DIR_NAME}/{ws}/PLAN.md`,
-        ...setDocuments('plan.md', 'changes.md'),
-    ],
-    'magic.task': [
-        `${STATE_DIR_NAME}/{ws}/TASKS.md`,
-        `${STATE_DIR_NAME}/{ws}/tasks/**/*.md`,
-        ...setDocuments('stack/*/tasks/*.md'),
-    ],
-    'magic.run': [
-        `${STATE_DIR_NAME}/{ws}/TASKS.md`,
-        `${STATE_DIR_NAME}/{ws}/STATE.md`,
-        `${STATE_DIR_NAME}/{ws}/archives/**/*`,
-        `${STATE_DIR_NAME}/{ws}/tasks/**/*.md`,
-        ...setDocuments('memory/**/*.md', 'plan.md', 'changes.md'),
-    ],
-    // A repair is recorded like a run, and may amend a specification or open a maintenance phase.
-    'magic.fix': [
-        `${STATE_DIR_NAME}/{ws}/TASKS.md`,
-        `${STATE_DIR_NAME}/{ws}/STATE.md`,
-        `${STATE_DIR_NAME}/{ws}/PLAN.md`,
-        `${STATE_DIR_NAME}/{ws}/archives/**/*`,
-        `${STATE_DIR_NAME}/{ws}/tasks/**/*.md`,
-        `${STATE_DIR_NAME}/{ws}/specifications/**/*.md`,
-        `${STATE_DIR_NAME}/{ws}/INDEX.md`,
-        ...setDocuments('memory/**/*.md', 'plan.md', 'changes.md', 'spec/**/*.md', 'stack/**/*.md'),
-    ],
-    'magic.rule': [
-        `${STATE_DIR_NAME}/RULES.md`,
-        `${STATE_DIR_NAME}/{ws}/RULES.md`,
-        ...setDocuments('rules.md', 'stack/*/rules.md'),
-    ],
+    'magic.spec': inWorkspace(
+        'product.md',
+        'rules.md',
+        'spec/**/*.md',
+        'stack/**/*.md',
+        'changes.md',
+    ),
+    'magic.plan': inWorkspace('plan.md', 'changes.md'),
+    'magic.task': inWorkspace('stack/*/tasks/*.md'),
+    'magic.run': inWorkspace('memory/**/*.md', 'plan.md', 'changes.md'),
+    // A repair is recorded like a run, and may amend a specification.
+    'magic.fix': inWorkspace(
+        'memory/**/*.md',
+        'plan.md',
+        'changes.md',
+        'spec/**/*.md',
+        'stack/**/*.md',
+    ),
+    'magic.rule': inWorkspace('rules.md', 'stack/*/rules.md'),
     // A simulation writes the `Last run` record of the scenario files and nothing else.
-    'magic.simulate': [
-        sharedPattern(`${STATE_DIR_NAME}/{ws}/simulations/**/*.md`),
-    ],
-    // A review writes its records `reviews/R{n}.md`, in a 3.x workspace and in a document set alike.
-    'magic.review': [
-        sharedPattern(`${STATE_DIR_NAME}/{ws}/reviews/**/*.md`),
-    ],
-    // A measurement writes its reports `measures/{kind}.md` and the debt register, in both layouts.
-    'magic.measure': [
-        sharedPattern(`${STATE_DIR_NAME}/{ws}/measures/**/*.md`),
-    ],
+    'magic.simulate': inWorkspace('simulations/**/*.md'),
+    // A review writes its records `reviews/R{n}.md`.
+    'magic.review': inWorkspace('reviews/**/*.md'),
+    // A measurement writes its reports `measures/{kind}.md` and the debt register.
+    'magic.measure': inWorkspace('measures/**/*.md'),
     // A delivery stage writes nothing under the workspace folder: what it carries is committed, pushed
     // or released, never left as a change in the working tree, so no path of it can count.
     'magic.ship': [],
@@ -311,35 +240,6 @@ function gitFileStatus(cwd, relPath) {
     return status === 'renamed' ? 'modified' : status;
 }
 
-/**
- * Reads the unified diff for a single file (workspace vs HEAD), zero context.
- * Empty string if not in git or no diff.
- *
- * @param {string} cwd
- * @param {string} relPath
- * @returns {string}
- */
-function gitFileDiff(cwd, relPath) {
-    try {
-        return execFileSync(
-            'git',
-            [
-                'diff',
-                '--unified=0',
-                'HEAD',
-                '--',
-                relPath,
-            ],
-            {
-                cwd,
-                ...QUIET,
-            },
-        );
-    } catch {
-        return '';
-    }
-}
-
 // ───────────────────────────────────────────────────────────────────────────
 // Snapshot Fallback (No Git)
 // ───────────────────────────────────────────────────────────────────────────
@@ -429,28 +329,6 @@ function diffSnapshots(prev, next) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// Run-Specific Heuristic
-// ───────────────────────────────────────────────────────────────────────────
-
-/**
- * For `/magicspec run`: a TASKS.md edit is significant only when a task status
- * marker actually flipped (`- [ ]` ↔ `- [x]`, or status keyword changed).
- * Pure wording edits with no status flip are not significant.
- *
- * @param {string} cwd - Project root.
- * @param {string} relPath - TASKS.md relative path.
- * @returns {boolean} True when status lines actually changed.
- */
-function tasksStatusActuallyChanged(cwd, relPath) {
-    const diff = gitFileDiff(cwd, relPath);
-    if (!diff) return false;
-    // Match diff lines that look like checklist or status markers:
-    //   `+ - [x]`, `- - [ ]`, `+ status: blocked`, etc.
-    const statusLine = /^[+-](?!\+\+|--)\s*(?:-\s*\[[x ]\]|status:|Status:)/m;
-    return statusLine.test(diff);
-}
-
-// ───────────────────────────────────────────────────────────────────────────
 // Public API
 // ───────────────────────────────────────────────────────────────────────────
 
@@ -477,33 +355,19 @@ function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
     const defaultCategory = DEFAULT_CATEGORIES[workflow] || 'Changed';
 
     const probe = gitChangedPaths(cwd);
-    let candidates;
-
-    if (probe.available) {
-        candidates = probe.paths.filter((p) => matchAny(p, compiled));
-    } else {
-        // Fallback: hash every file the whitelist names — the literal paths and the files of the
-        // state folder that a pattern with a wildcard matches — and diff against lastSnapshot.
-        const literalPaths = patterns.filter((p) => !p.includes('*'));
-        const globbed = stateFolderFiles(cwd).filter((p) => matchAny(p, compiled));
-        const next = snapshotHashes(cwd, [
+    // Every file the whitelist names: the literal paths and the files of the state folder that a
+    // pattern with a wildcard matches. The next run without git compares against exactly this set.
+    const named = () =>
+        snapshotHashes(cwd, [
             ...new Set([
-                ...literalPaths,
-                ...globbed,
+                ...patterns.filter((p) => !p.includes('*')),
+                ...stateFolderFiles(cwd).filter((p) => matchAny(p, compiled)),
             ]),
         ]);
-        const diffPaths = diffSnapshots(lastSnapshot || {}, next);
-        candidates = diffPaths;
-    }
-
-    // /magicspec run and /magicspec fix extra filter: TASKS.md must show a real status flip.
-    if ((workflow === 'magic.run' || workflow === 'magic.fix') && probe.available) {
-        candidates = candidates.filter((p) => {
-            const tasksMd = `${STATE_DIR_NAME}/${workspace}/TASKS.md`;
-            if (p === tasksMd) return tasksStatusActuallyChanged(cwd, p);
-            return true;
-        });
-    }
+    const nextSnapshot = named();
+    const candidates = probe.available
+        ? probe.paths.filter((p) => matchAny(p, compiled))
+        : diffSnapshots(lastSnapshot || {}, nextSnapshot);
 
     const files = candidates.map((p) => ({
         path: p,
@@ -517,13 +381,6 @@ function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
     }));
 
     const significant = files.length > 0;
-
-    // Build next snapshot for state file (always — even when not significant,
-    // so non-git mode can pick up future changes).
-    const nextSnapshot = snapshotHashes(
-        cwd,
-        patterns.filter((p) => !p.includes('*')),
-    );
 
     return {
         significant,
@@ -542,17 +399,14 @@ function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
 
 module.exports = {
     WHITELIST,
-    patternsOfFormat,
     DEFAULT_CATEGORIES,
     compileGlob,
     matchAny,
     resolveWhitelist,
     gitChangedPaths,
     gitFileStatus,
-    gitFileDiff,
     gitFileNumstat,
     snapshotHashes,
     diffSnapshots,
-    tasksStatusActuallyChanged,
     computeSignificance,
 };

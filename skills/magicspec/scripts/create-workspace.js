@@ -22,15 +22,15 @@ const { writeLiveState } = require('./lib/doc-set-state');
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Atomically registers a new workspace in the document set format and gives it its live state.
+ * Atomically registers a new workspace and gives it its live state.
  *
  * Usage:
  *   node skills/magicspec/scripts/executor.js create-workspace --name=<name>
  *     [--description="<text>"] [--default]
  *
  * Per WI-6 atomicity: validates name → provisions .magicspec/{name}/memory/state.md →
- * registers the workspace in workspace.json with `"format": "4"`. Failure of any step rolls
- * back the prior steps so the project state remains consistent. The folder holds only its
+ * registers the workspace in workspace.json. Failure of any step rolls back the prior steps
+ * so the project state remains consistent. The folder holds only its
  * live state: the documents are written by the first `spec`.
  *
  * @returns {void} Exits process with non-zero on failure.
@@ -136,7 +136,7 @@ const templatesDir = path.join(engineRoot(), 'templates');
 const statePathShown = `${STATE_DIR_NAME}/${name}/memory/state.md`;
 
 if (dryRun) {
-    console.log(`[Dry-Run] Would register workspace '${name}' in workspace.json with format 4.`);
+    console.log(`[Dry-Run] Would register workspace '${name}' in workspace.json.`);
     console.log('[Dry-Run] Would create:');
     console.log(`  - ${statePathShown}`);
     if (makeDefault) console.log(`[Dry-Run] Would set default to '${name}'.`);
@@ -177,7 +177,6 @@ const inferredDescription =
     description || `Workspace '${name}' (auto-created via create-workspace).`;
 workspaceData.workspaces[name] = {
     description: inferredDescription,
-    format: '4',
 };
 
 if (makeDefault) {
@@ -234,7 +233,7 @@ function undoLine() {
 
 console.log(`✅ Created workspace '${name}'`);
 console.log(`   - ${statePathShown}`);
-console.log(`   - registered in ${STATE_DIR_NAME}/workspace.json (format 4)`);
+console.log(`   - registered in ${STATE_DIR_NAME}/workspace.json`);
 if (makeDefault) {
     console.log(`   - set as default workspace`);
 }

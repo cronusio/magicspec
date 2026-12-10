@@ -189,7 +189,7 @@ module.exports = () => {
                 `${row.name}: the description names the command`,
             );
         }
-        assert.strictEqual(rows.length, 19);
+        assert.strictEqual(rows.length, 18);
         assert.ok(
             !fs.existsSync(path.join(skillSrc, 'workflows', 'context.md')),
             'a shared module is not a command',
@@ -220,7 +220,6 @@ module.exports = () => {
             analyze: 'deep',
             rule: 'standard',
             status: 'light',
-            migrate: 'light',
             sync: 'light',
             help: 'light',
         };
@@ -351,8 +350,8 @@ module.exports = () => {
         );
         for (const form of [
             'a goal statement',
-            '`phase-3`',
-            '`phase-3..5`',
+            '`M3`',
+            '`M3..M5`',
             '`plan`',
             '`5 tasks`',
         ]) {
@@ -360,7 +359,7 @@ module.exports = () => {
         }
         assert.ok(
             row.missing.startsWith(
-                'optional — a recorded goal that is not finished continues; otherwise the active phase',
+                'optional — a recorded goal that is not finished continues; otherwise the next milestone',
             ),
             'the missing cell: optional, a recorded unfinished goal continues, otherwise the active phase',
         );
@@ -401,7 +400,7 @@ module.exports = () => {
         );
         assert.ok(
             help.includes(
-                '`goal`: its *Entry*, where the empty argument continues the recorded goal or runs the active phase',
+                '`goal`: its *Entry*, where the empty argument continues the recorded goal or builds the next ready task',
             ),
             'help says the empty argument of goal runs a default and is not a form',
         );
@@ -492,32 +491,6 @@ module.exports = () => {
         );
     });
 
-    test('the migrate body runs the dry run, asks one consent question only for a plan that removes or renames, and applies only on a yes (skill folder)', () => {
-        const body = fs.readFileSync(path.join(skillSrc, 'workflows', 'migrate.md'), 'utf8');
-        assert.match(body, /node scripts\/executor\.js migrate`/, 'the dry run is the first step');
-        assert.match(body, /node scripts\/executor\.js migrate --apply`/, 'the apply step');
-        assert.match(body, /One consent question \(E1\)/, 'one E1 question');
-        assert.match(
-            body,
-            /asked only when the plan removes or renames something/,
-            'only for a plan',
-        );
-        assert.match(body, /On a yes, run/, 'apply only on a yes');
-        assert.match(body, /`Nothing to migrate`/, 'the finished message');
-        assert.match(body, /The sweep edits only SDD artifacts/, 'the vocabulary sweep');
-        assert.match(
-            body,
-            /a product file that still uses the earlier names is reported, never edited/,
-        );
-        assert.match(body, /Never finalizes/, 'no finalize');
-        assert.match(
-            body,
-            /does not initialize the project/,
-            'no Auto-Init beside the old state folder',
-        );
-        assert.ok(!/\/magicspec:[a-z]/.test(body), 'it prints no colon form');
-    });
-
     test('a bare spec and a bare rule ask for their required argument once, through the argument form; nothing else in the bodies asks for an optional one (skill folder)', () => {
         const spec = fs.readFileSync(path.join(skillSrc, 'workflows', 'spec.md'), 'utf8');
         const blank = spec.slice(
@@ -528,7 +501,7 @@ module.exports = () => {
         assert.match(blank, /E7, \[help\.md\]\(help\.md\) Step 4/, 'it names E7 and the form');
         assert.match(
             blank,
-            /Rank up to 3 candidate topics\*\* \(new specs or refinements\) \*\*by DA-3/,
+            /Rank up to 3 candidate topics\*\* \(new units or refinements\) \*\*by DA-3/,
         );
         assert.match(
             blank,
@@ -680,7 +653,6 @@ module.exports = () => {
             ]),
         );
         assert.strictEqual(byName.help.group, '—', 'help belongs to no group');
-        assert.strictEqual(byName.migrate.group, 'project', 'migrate is a project command');
         assert.match(byName.spec.missing, /^\*\*required\*\* — up to three suggested topics/);
 
         // The grammar and the dispatch branches.
@@ -873,41 +845,17 @@ module.exports = () => {
         }
     });
 
-    test('a file at a projection path that carries no marker is left alone, a copy that differs from its source is reported stale, and a command entry of an earlier installation is reported retired and removed (skill folder)', () => {
+    test('a file at a projection path that carries no marker is left alone, and a copy that differs from its source is reported stale (skill folder)', () => {
         const dir = makeConsumer();
         try {
             const skill = installSkill(dir);
             fs.mkdirSync(path.join(dir, '.claude', 'rules'), {
                 recursive: true,
             });
-            fs.mkdirSync(path.join(dir, '.claude', 'commands', 'magicspec'), {
-                recursive: true,
-            });
             fs.writeFileSync(
                 path.join(dir, '.claude', 'rules', 'magicspec.md'),
                 "the project's own rule\n",
             );
-            fs.writeFileSync(
-                path.join(dir, '.claude', 'commands', 'magicspec', 'run.md'),
-                "the project's own command\n",
-            );
-            // An entry as a 3.0.x installation wrote it.
-            const leftover = path.join(dir, '.claude', 'commands', 'magicspec', 'task.md');
-            fs.writeFileSync(
-                leftover,
-                '---\ndescription: x\n---\n<!-- magicspec-command task -->\nRun the command.\n',
-            );
-            const retiredOf = () =>
-                JSON.parse(
-                    skillExec(skill, dir, 'check-prerequisites', [
-                        '--json',
-                    ]).stdout,
-                ).warnings.filter((w) => w.type === 'PROJECTION_RETIRED');
-            const retired = retiredOf();
-            assert.strictEqual(retired.length, 1, 'the leftover entry is reported');
-            assert.match(retired[0].message, /'\.claude\/commands\/magicspec\/task\.md'/);
-            assert.match(retired[0].fix, /init --host=claude/);
-
             const run = skillExec(skill, dir, 'init', [
                 '--host=claude',
             ]);
@@ -919,23 +867,6 @@ module.exports = () => {
             assert.strictEqual(
                 fs.readFileSync(path.join(dir, '.claude', 'rules', 'magicspec.md'), 'utf8'),
                 "the project's own rule\n",
-            );
-            assert.strictEqual(
-                fs.readFileSync(
-                    path.join(dir, '.claude', 'commands', 'magicspec', 'run.md'),
-                    'utf8',
-                ),
-                "the project's own command\n",
-            );
-            assert.ok(
-                !fs.existsSync(leftover),
-                'the marked entry of an earlier install is removed',
-            );
-            assert.match(run.stdout, /Removed \(command entry of an earlier installation\)/);
-            assert.deepStrictEqual(retiredOf(), [], 'nothing is reported retired afterwards');
-            assert.ok(
-                !fs.existsSync(path.join(dir, '.claude', 'commands', 'magicspec', 'extra.md')),
-                'and no entry is written in its place',
             );
 
             // stale: a marked copy edited, and a marked copy whose source changed
@@ -976,7 +907,7 @@ module.exports = () => {
         }
     });
 
-    test('refreshProjections rewrites only the projections that fell behind their source, removes every command entry, creates none, and leaves an unmarked file alone (skill folder)', () => {
+    test('refreshProjections rewrites only the projections that fell behind their source and creates none (skill folder)', () => {
         const dir = makeConsumer();
         try {
             const skill = installSkill(dir);
@@ -1008,27 +939,7 @@ module.exports = () => {
             );
             assert.deepStrictEqual(refresh(), [], 'a current projection is not rewritten');
 
-            // Entries as 3.0.x installations wrote them, reached through two hosts whose command
-            // folders are one folder (this repository's own layout): each is one projection.
-            const entry = (name) =>
-                `---\ndescription: x\n---\n<!-- magicspec-command ${name} -->\nRun the command.\n`;
-            const folder = path.join(dir, '.claude', 'commands', 'magicspec');
-            fs.mkdirSync(folder, {
-                recursive: true,
-            });
-            fs.writeFileSync(path.join(folder, 'task.md'), entry('task'));
-            fs.writeFileSync(path.join(folder, 'graph.md'), entry('graph'));
-            fs.writeFileSync(path.join(folder, 'run.md'), "the project's own command\n");
-            fs.mkdirSync(path.join(dir, '.qwen'), {
-                recursive: true,
-            });
-            fs.symlinkSync(
-                path.join(dir, '.claude', 'commands'),
-                path.join(dir, '.qwen', 'commands'),
-                'junction',
-            );
-
-            // A source that moved on, and the entries.
+            // A source that moved on.
             fs.appendFileSync(path.join(skill, 'CONSTITUTION.md'), '\nA new sentence.\n');
             const rewritten = refresh()
                 .map((r) => r.path)
@@ -1038,37 +949,10 @@ module.exports = () => {
                 'the rule copy follows its source',
             );
             assert.strictEqual(
-                rewritten.filter((p) => /commands\/magicspec\/(task|graph)\.md$/.test(p)).length,
-                2,
-                'each entry is one projection, even through two hosts',
-            );
-            assert.ok(
-                !fs.existsSync(path.join(folder, 'task.md')) &&
-                    !fs.existsSync(path.join(folder, 'graph.md')),
-                'every marked entry is removed, current or not',
-            );
-            assert.ok(
-                !rewritten.includes('.claude/commands/magicspec/run.md'),
-                'a file without a marker is not ours',
-            );
-            assert.strictEqual(
-                fs.readFileSync(path.join(folder, 'run.md'), 'utf8'),
-                "the project's own command\n",
-            );
-            assert.ok(
-                fs.existsSync(folder),
-                'a folder that still holds a file of the project stays',
-            );
-            assert.strictEqual(
                 fs.readFileSync(path.join(dir, '.claude', 'rules', 'magicspec.md'), 'utf8'),
                 fs.readFileSync(path.join(skill, 'CONSTITUTION.md'), 'utf8'),
                 'the copy equals its source again',
             );
-            removeLink(path.join(dir, '.qwen', 'commands'));
-            fs.rmSync(path.join(folder, 'run.md'));
-            fs.writeFileSync(path.join(folder, 'task.md'), entry('task'));
-            assert.strictEqual(refresh().length, 1, 'a lone entry is removed');
-            assert.ok(!fs.existsSync(folder), 'and the emptied folder goes with it');
             assert.deepStrictEqual(refresh(), [], 'after a refresh nothing is left behind');
         } finally {
             removeLink(path.join(dir, '.claude', 'skills', 'magicspec'));
@@ -1267,7 +1151,7 @@ module.exports = () => {
                 'workflows/run.md',
                 'references/context.md',
                 'roles/coder.md',
-                'templates/spec.md',
+                'templates/set/spec.md',
                 'scripts/utils.js',
             ]) {
                 assert.ok(rel in manifest, `${rel} is in the manifest`);
@@ -1289,7 +1173,7 @@ module.exports = () => {
                 'workflows/run.md',
                 'references/context.md',
                 'roles/coder.md',
-                'templates/spec.md',
+                'templates/set/spec.md',
                 'scripts/utils.js',
             ]) {
                 const file = path.join(skill, ...rel.split('/'));
@@ -1399,7 +1283,7 @@ module.exports = () => {
         }
     });
 
-    test('the router lists nineteen commands in the four groups of the help, a near command says what it is not for, audit and graph are aliases of analyze, and the two routers hold at most 16200 characters and 26 commands (router.1, router.b1)', () => {
+    test('the router lists eighteen commands in the four groups of the help, a near command says what it is not for, audit and graph are aliases of analyze, and the two routers hold at most 16200 characters and 26 commands (router.1, router.b1)', () => {
         const text = fs.readFileSync(path.join(skillSrc, 'SKILL.md'), 'utf8');
         const rows = routerRows();
         const byName = Object.fromEntries(
@@ -1470,7 +1354,6 @@ module.exports = () => {
                     'analyze',
                     'rule',
                     'status',
-                    'migrate',
                     'sync',
                 ],
             ],
@@ -1582,7 +1465,7 @@ module.exports = () => {
         const devCommands = require(
             path.join(devScriptsDir, 'init', 'project-dev-skill.js'),
         ).readCommands(path.resolve(skillSrc, '..', '..'));
-        assert.strictEqual(rows.length, 19);
+        assert.strictEqual(rows.length, 18);
         assert.strictEqual(devCommands.length, 7);
         assert.ok(
             rows.length + devCommands.length <= 26,
@@ -1622,9 +1505,27 @@ module.exports = () => {
         }
     });
 
-    test('the plugin channel: each marketplace lists the engine folder, every manifest carries the engine version and names the folder as its skill, the maintenance tool has nothing left to write and the maintenance skill is internal (maintenance.8)', () => {
+    const readJson = (...parts) => JSON.parse(fs.readFileSync(path.join(...parts), 'utf8'));
+
+    /** Runs the maintenance tool of the plugin channel. */
+    const syncPluginTool = (args, env = {}) =>
+        spawnSync(
+            process.execPath,
+            [
+                path.join(devScriptsDir, 'sync-plugin.js'),
+                ...args,
+            ],
+            {
+                encoding: 'utf8',
+                env: {
+                    ...process.env,
+                    ...env,
+                },
+            },
+        );
+
+    test('the plugin channel: each marketplace lists the distribution branch, the engine folder holds no plugin manifest, the maintenance tool has nothing left to write and the maintenance skill is internal (maintenance.8)', () => {
         const repo = path.resolve(skillSrc, '..', '..');
-        const readJson = (...parts) => JSON.parse(fs.readFileSync(path.join(...parts), 'utf8'));
 
         const claude = readJson(repo, '.claude-plugin', 'marketplace.json');
         assert.deepStrictEqual(
@@ -1635,62 +1536,60 @@ module.exports = () => {
             [
                 [
                     'magicspec',
-                    './skills/magicspec',
+                    {
+                        source: 'github',
+                        repo: 'cronusio/magicspec',
+                        ref: 'dist',
+                    },
                 ],
             ],
-            'the Claude Code marketplace lists one plugin, the engine folder',
+            'the Claude Code marketplace lists one plugin, the distribution branch',
         );
         const codex = readJson(repo, '.agents', 'plugins', 'marketplace.json');
         assert.deepStrictEqual(
             codex.plugins.map((p) => [
                 p.name,
-                p.source.source,
-                p.source.path,
+                p.source,
             ]),
             [
                 [
                     'magicspec',
-                    'local',
-                    './skills/magicspec',
+                    {
+                        source: 'url',
+                        url: 'https://github.com/cronusio/magicspec.git',
+                        ref: 'dist',
+                    },
                 ],
             ],
-            'the Codex marketplace lists one plugin, the engine folder',
+            'the Codex marketplace lists one plugin, the distribution branch',
         );
 
-        const version = fs.readFileSync(path.join(skillSrc, '.version'), 'utf8').trim();
         for (const rel of [
             '.claude-plugin',
             '.codex-plugin',
             '.antigravity-plugin',
         ]) {
-            const manifest = readJson(skillSrc, rel, 'plugin.json');
-            assert.strictEqual(manifest.name, 'magicspec', `${rel}: the plugin is magicspec`);
-            assert.strictEqual(manifest.version, version, `${rel}: the engine version`);
-            // Claude Code loads a root SKILL.md as the one skill when no skills key is set.
-            if (rel !== '.claude-plugin')
-                assert.strictEqual(manifest.skills, './', `${rel}: the folder is the skill`);
-            else assert.ok(!('skills' in manifest), `${rel}: no skills key`);
+            assert.ok(
+                !fs.existsSync(path.join(skillSrc, rel)),
+                `the engine folder holds no ${rel}/`,
+            );
         }
 
         // The tool would write nothing: the folder holds exactly what it generates.
-        const dry = spawnSync(
-            process.execPath,
-            [
-                path.join(devScriptsDir, 'sync-plugin.js'),
-            ],
-            {
-                encoding: 'utf8',
-                env: {
-                    ...process.env,
-                    MAGIC_DRY_RUN: '1',
-                },
-            },
-        );
+        const dry = syncPluginTool([], {
+            MAGIC_DRY_RUN: '1',
+        });
         assert.strictEqual(dry.status, 0, dry.stdout + dry.stderr);
         assert.match(
             dry.stdout,
             /^= Plugin manifests and command entries are current\.$/m,
             `the plugin channel is behind its sources:\n${dry.stdout}`,
+        );
+
+        assert.match(
+            fs.readFileSync(path.join(repo, '.github', 'workflows', 'release.yml'), 'utf8'),
+            /sync-plugin\.js --dist[\s\S]*git push --force [^\n]* dist\n/,
+            'a release publishes the distribution tree as the branch dist',
         );
 
         const dev = fs.readFileSync(path.join(repo, 'skills', 'magicspec-dev', 'SKILL.md'), 'utf8');
@@ -1736,6 +1635,71 @@ module.exports = () => {
                     body.includes('`magicspec:magicspec`'),
                 `${row.name}: the entry runs the router with its own command`,
             );
+        }
+    });
+
+    test('the plugin distribution: the tree holds the engine at its root with a manifest per host carrying its version and a manifest of fingerprints it passes, a second build writes nothing, and a folder of other files is refused (maintenance.8)', () => {
+        const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-dist-'));
+        const dist = path.join(parent, 'dist');
+        try {
+            const first = syncPluginTool([
+                '--dist',
+                dist,
+            ]);
+            assert.strictEqual(first.status, 0, first.stdout + first.stderr);
+
+            const version = fs.readFileSync(path.join(skillSrc, '.version'), 'utf8').trim();
+            for (const rel of [
+                '.claude-plugin',
+                '.codex-plugin',
+                '.antigravity-plugin',
+            ]) {
+                const manifest = readJson(dist, rel, 'plugin.json');
+                assert.strictEqual(manifest.name, 'magicspec', `${rel}: the plugin is magicspec`);
+                assert.strictEqual(manifest.version, version, `${rel}: the engine version`);
+                // Claude Code loads a root SKILL.md as the one skill when no skills key is set.
+                if (rel !== '.claude-plugin')
+                    assert.strictEqual(manifest.skills, './', `${rel}: the folder is the skill`);
+                else assert.ok(!('skills' in manifest), `${rel}: no skills key`);
+            }
+            assert.ok(fs.existsSync(path.join(dist, 'commands', 'spec.md')), 'the entries ship');
+
+            const check = spawnSync(
+                process.execPath,
+                [
+                    path.join(dist, 'scripts', 'executor.js'),
+                    'update-engine-meta',
+                    '--check',
+                ],
+                {
+                    cwd: parent,
+                    encoding: 'utf8',
+                },
+            );
+            assert.strictEqual(check.status, 0, check.stdout + check.stderr);
+
+            const second = syncPluginTool([
+                '--dist',
+                dist,
+            ]);
+            assert.match(second.stdout, /current/, second.stdout + second.stderr);
+
+            const foreign = path.join(parent, 'foreign');
+            fs.mkdirSync(foreign);
+            fs.writeFileSync(path.join(foreign, 'keep.txt'), 'mine');
+            const refused = syncPluginTool([
+                '--dist',
+                foreign,
+            ]);
+            assert.strictEqual(refused.status, 1, refused.stdout);
+            assert.deepStrictEqual(fs.readdirSync(foreign), [
+                'keep.txt',
+            ]);
+        } finally {
+            fs.rmSync(parent, {
+                recursive: true,
+                force: true,
+            });
         }
     });
 
@@ -1787,6 +1751,33 @@ module.exports = () => {
         } finally {
             cleanup(dir);
             cleanup(store);
+        }
+    });
+
+    test('no form of the 3.x layout ships: templates/ holds none of the registry, constitution, plan, ledger, workbook, state or specification forms, and no shipped file names one (skill folder)', () => {
+        const retired = [
+            'global-index',
+            'workspace-index',
+            'rules',
+            'plan',
+            'tasks',
+            'phase',
+            'state',
+            'spec',
+            'micro-spec',
+        ];
+        for (const name of retired) {
+            assert.ok(
+                !fs.existsSync(path.join(skillSrc, 'templates', `${name}.md`)),
+                `templates/${name}.md is gone`,
+            );
+        }
+        const named = new RegExp(`templates/(${retired.join('|')})\\.md`);
+        for (const file of walkFiles(skillSrc)) {
+            const rel = path.relative(skillSrc, file);
+            if (rel === '.checksums') continue;
+            const hit = fs.readFileSync(file, 'utf8').match(named);
+            assert.ok(!hit, `${rel} names ${hit?.[0]}`);
         }
     });
 };

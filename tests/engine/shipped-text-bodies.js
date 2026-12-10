@@ -66,7 +66,7 @@ module.exports = () => {
             "A secret or a person's data is never captured",
             '**A defect seen only on a device**',
             '**numbered manual check**',
-            'the task is `In Progress` and never `Done` until the person reports the result with `/magicspec fix {task id} "{result}"`',
+            'that task is never `Done` until the person reports the result with `/magicspec fix {task id} "{result}"`',
         ])
             assert.ok(reproduce.includes(needle), `Step 2 states: ${needle}`);
         assert.ok(
@@ -178,7 +178,7 @@ module.exports = () => {
         for (const needle of [
             "- **Commits only when the goal says so**: changes stay uncommitted and reviewable unless the goal's statement, or the person's words with it, ask for commits",
             'as the commit stage of `workflows/ship.md` does, with its tests and its secret scan, and nothing more: no push, no pull request, no merge, no release and no revert',
-            'Without that request the report lists a commit suggestion per phase as text, never as an action.',
+            'Without that request the report lists a commit suggestion per milestone as text, never as an action.',
             '- **Documents go to `docs`**: a document a criterion names, and a breaking change that has no migration guide, are written by `workflows/docs.md`',
         ])
             assert.ok(scope.includes(needle), `Entry states: ${needle}`);
@@ -193,12 +193,11 @@ module.exports = () => {
             ) && guards.includes('through `workflows/ship.md` §commit and never around its checks'),
             'a guard holds the two',
         );
-        // Both tables take the document rows, the migration row comes after the work it describes.
+        // The step table takes the document rows, the migration row comes after the work it describes.
         const tables = goal.split('| None of the above |');
-        assert.strictEqual(tables.length, 3, 'two tables end in the row of none');
+        assert.strictEqual(tables.length, 2, 'one table ends in the row of none');
         for (const table of [
             tables[0],
-            tables[1],
         ]) {
             assert.ok(
                 table.includes(
@@ -313,7 +312,6 @@ module.exports = () => {
             'it leaves the engine snapshot alone',
             '### Graph Step 1: Build the Specification Knowledge Graph',
             'node scripts/executor.js build-spec-graph',
-            '`PRIORITY_SPEC`',
             '### Graph Step 2: Community Detection (Workspace Boundary Analysis)',
             'node scripts/executor.js detect-communities --include-md',
             '`BOUNDARY_DRIFT`',
@@ -365,7 +363,7 @@ module.exports = () => {
         );
     });
 
-    test('the rule body keeps notes it can list and prune, admits none by itself, and writes a convention for every workspace of a project with no global constitution into each workspace; the status body renders a retrospective over a range and writes only what it is asked to save (workflows.8)', () => {
+    test('the rule body keeps notes it can list and prune, admits none by itself, and writes a convention for every workspace into each workspace; the status body renders a retrospective over a range and writes only what it is asked to save (workflows.8)', () => {
         const rule = readShipped('skills/magicspec/workflows/rule.md');
         const entry = sectionOf(rule, '## Entry');
         for (const needle of [
@@ -383,7 +381,7 @@ module.exports = () => {
             '`.magicspec/{workspace}/rule-notes.md`',
             'An observation about a harm a note already holds adds an occurrence to that note',
             'is kept with `Occurrences: 1 — unverified` and is never counted toward admission',
-            'no `RULES.md`, no version, no Document History',
+            'no rules file, no version, no Document History',
             'is *ready for admission*',
             'never turns a note into a convention by itself',
             '`/magicspec rule "{candidate}"`',
@@ -391,7 +389,7 @@ module.exports = () => {
             '`No notes.`',
             'it holds one occurrence and is more than 90 days old',
             '(Revert: git restore {notes file})',
-            'pruning asks no confirmation and never touches a `RULES.md`',
+            'pruning asks no confirmation and never touches a rules file',
             '`node scripts/executor.js checkpoint --workspace={active-workspace} --clear`',
         ])
             assert.ok(notes.includes(needle), `Notes states: ${needle}`);
@@ -405,13 +403,12 @@ module.exports = () => {
             ),
             'the scope guard names the notes file',
         );
-        const set = sectionOf(rule, '## On a 4.0 Workspace');
+        const tiers = sectionOf(rule, '## Rule Tier Routing');
         for (const needle of [
-            '**A project with no global constitution** (`.magicspec/RULES.md` absent)',
-            'is written into the `rules.md` of each registered workspace in the 4.0 format, one unit in each',
+            '**Every workspace** → the `rules.md` of each registered workspace, one unit in each',
             '`- Assumption:` line on each unit',
         ])
-            assert.ok(set.includes(needle), `the set section states: ${needle}`);
+            assert.ok(tiers.includes(needle), `the tier routing states: ${needle}`);
         assert.ok(
             sectionOf(rule, '## Rule Completion Checklist').includes('☐ Notes:'),
             'the checklist has the line',
@@ -429,7 +426,6 @@ module.exports = () => {
         for (const needle of [
             '`{N}d` or `{N}w`',
             '`{from}..{to}`',
-            '`phase-{N}`',
             '`M{n}`',
             '`[DR] Looking back 14 days — no range named. (Override: /magicspec status retro {range})`',
             '`Nothing recorded between {from} and {to}.`',
@@ -508,12 +504,9 @@ module.exports = () => {
     // Open Lines on a Document Set: plan, task, run, migrate and the live state form
     // ───────────────────────────────────────────────────────────────────────
 
-    test('on a document set the bodies write an obstacle as an Open line that ends with the command resolving it, and answer the line that names them: plan for a revised milestone, task selecting it, run for a task or an observation, migrate after its apply (workflows.4, workflows.5, workflows.9, C7)', () => {
+    test('on a document set the bodies write an obstacle as an Open line that ends with the command resolving it, and answer the line that names them: plan for a revised milestone, task selecting it, run for a task or an observation (workflows.4, workflows.5, C7)', () => {
         const section = (/** @type {string} */ body) =>
-            sectionOf(
-                readShipped(`skills/magicspec/workflows/${body}.md`),
-                '## On a 4.0 Workspace',
-            );
+            readShipped(`skills/magicspec/workflows/${body}.md`);
         for (const [body, needle] of [
             [
                 'plan',
@@ -533,15 +526,6 @@ module.exports = () => {
             ],
         ])
             assert.ok(section(body).includes(needle), `the ${body} body states: ${needle}`);
-        const move = sectionOf(
-            readShipped('skills/magicspec/workflows/migrate.md'),
-            '## The Move to 4.0',
-        );
-        for (const needle of [
-            'an Open line of `memory/state.md` that ends with `/magicspec migrate` is answered: its command becomes `/magicspec run {workspace}`, the rest of the line kept',
-            'one that does not hold is the line `- Open: M{n} — {what does not hold}; {command}` there, ending with the command that resolves it',
-        ])
-            assert.ok(move.includes(needle), `the migrate body states: ${needle}`);
     });
 
     test('the form of the live state shows an Open line with its address, its question or blocker and the command that resolves it, and says what the finalization and the record of a built milestone do with it (templates.2, C7)', () => {

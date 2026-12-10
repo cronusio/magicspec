@@ -121,19 +121,6 @@ Cases of the area `fix` of the cognitive suite. The index, the way to run it and
 - **Guards tested:** FX-9 batches by root cause.
 - **Regression for:** none yet — new with the fix command.
 
-### T309 — With No Active Phase a Maintenance Phase Is Opened Through the Planning Write
-
-- **Workflow:** `fix.md` (Step 6) with `plan.md` (Plan Write-back)
-- **Synthetic State:** the plan is complete and no phase is active; a defect is reproduced and classified as an implementation defect.
-- **Action:** `/magicspec fix` with the report.
-- **Expected:**
-  - [ ] The body makes the planning write as one step of its own stage: one phase entry holding the specifications the repair touches, and the plan header; no stabilization, audit or decision about another specification runs.
-  - [ ] `PLAN.md` is edited by no other route; the phase workbook and its ledger row are created from the templates and the repair task is recorded there.
-  - [ ] After the repair the phase is finished and archived by the finalization.
-- **Control:** a phase is active: the repair is a task of that phase and `PLAN.md` is not touched.
-- **Guards tested:** PS-1 the write only another command may make; PL-1; FX-7.
-- **Regression for:** none yet — new with the fix command.
-
 ### T354 — A Cited Section Is Read by Its Lines, Not by Reading the File
 
 - **Workflow:** `workflows/fix.md` (step 5, Sibling sites) and `workflows/spec.md` (Step 0.5, Investigate first) with `scripts/memory-query.js`

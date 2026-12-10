@@ -1,10 +1,10 @@
 # Analyze — Project Analysis Workflow
 
-This document explains the Project Analysis workflow for auditing project health and bootstrapping specifications from existing code.
+This document explains the Project Analysis workflow for auditing a project against its documents and writing the documents from existing code.
 
 ## 1. Overview
 
-The Analyze workflow bridges the gap between an existing project and the SDD system. It scans the codebase, generates specification proposals, and performs deep audits of registry integrity and spec-to-code coverage.
+The Analyze workflow bridges the gap between an existing project and the SDD system. It audits the document set of a workspace against the code, and for a project that has code and no documents it writes the set from the code.
 
 **Triggers:** `/magicspec analyze [arg]`, *"Ventilate"*, *"Analyze project"*, *"Scan project"*, *"Re-analyze"*.
 
@@ -14,111 +14,76 @@ The Analyze workflow bridges the gap between an existing project and the SDD sys
 
 Key Goals:
 
-- **Discovery**: Automatically detect tech stack, architecture, and key modules from existing code.
-- **Bootstrapping**: Generate initial Layer 1/L2 specification proposals based on actual project structure.
-- **Re-Analysis**: Compare evolved code against existing specs to find coverage gaps and drift.
-- **Ventilation**: Deep audit of registry integrity, structural consistency, and engine health.
-- **Safety**: All analysis output is a proposal — no live `.magicspec/` files are modified until explicitly approved.
+- **Discovery**: detect the tech stack, architecture and key modules from existing code.
+- **Writing from code**: `first-time` writes the documents of a project that has none.
+- **Re-Analysis**: compare the evolved code with the documents to find gaps and drift.
+- **Ventilation**: audit of the set, the map, engine integrity and containment.
+- **Safety**: the audit writes no document of the set and no product file.
 
 ## 2. Core Invariants
-
-The engine enforces 8 mandatory invariants during every analysis:
 
 | # | Invariant | Summary |
 | ---: | --- | --- |
 | 1 | **Context (Zero-Prompt)** | Automatic workspace resolution chain |
-| 2 | **Auto-Init** | Silently creates `.magicspec/` structure if missing |
-| 3 | **Read-Only** | Proposals only; never modify project code or `.magicspec/` without user approval |
-| 4 | **Artifact-First** | Write proposals/reports to agent artifacts; Modes A/B dispatch new specs to `.magicspec/` immediately (C9), while changes to existing specs need approval (Invariant 3) |
-| 5 | **Bootstrapping Exemption** | Approved specs from existing code can be created directly as Stable L1/L2 |
-| 6 | **Depth Control** | <50 files: auto-scan; 50–500: scan Full, narrated as a Decision Record; >500: Focused or Quick chosen by forecast — Focused when a focus under 500 files can be derived, Quick otherwise — narrated, nothing asked |
-| 7 | **Gitignore Safety** | Read `.gitignore` before any scan; exclude matched paths from all analysis modes |
-| 8 | **Engine Integrity (C14)** | Checksums validated and updated after any `skills/magicspec/` modification |
+| 2 | **Auto-Init** | Silently creates the `.magicspec/` structure if missing |
+| 3 | **Read-Only** | The audit writes no document of the set and no product file; only deterministic engine-config drift is repaired, and narrated |
+| 4 | **Depth Control** | <50 files: auto-scan; 50–500: Full, narrated; >500: Focused or Quick chosen by forecast, narrated, nothing asked |
+| 5 | **Gitignore Safety** | Read `.gitignore` before any scan; exclude matched paths |
+| 6 | **Engine Integrity (C14)** | Checksums validated and updated after any change of the engine folder |
 
 ## 3. Argument Routing
 
 | Input | Mode | Behavior |
 | --- | --- | --- |
-| *(empty)* | Full | Mode C (Ventilation) → Mode A or B depending on INDEX.md state |
-| `{workspace}` | Workspace | Mode C with Structural Integrity, scoped to workspace |
-| `"text"` | Focused (D) | Targeted analysis on a specific area/concern |
-| `{workspace} "text"` | Workspace + Focus | Mode D scoped to workspace |
-| `first-time` | First-time (A) | Mode A directly; Mode C recommends it when INDEX.md is empty |
+| *(empty)* | Full | Mode C (Ventilation) of the resolved workspace |
+| `{workspace}` | Workspace | Mode C scoped to that workspace |
+| `"text"` | Focused (D) | Targeted analysis on a specific area or concern |
+| `{workspace} "text"` | Workspace + Focus | Mode D scoped to the workspace |
+| `first-time` | First-time (A) | Writes the documents of a workspace with code and no `product.md` |
+| `graph [visualize]` | Graph | The specification knowledge graph ([graph.md](graph.md)) |
 
 ```
 /magicspec analyze                             # Full project audit
 /magicspec analyze {workspace}                 # Scoped to one workspace
 /magicspec analyze "check API coverage"        # Focused analysis on APIs
-/magicspec analyze docs "focus on examples"    # Focused analysis within workspace
+/magicspec analyze first-time                  # Write the documents from the code
 ```
 
-> **Disambiguation**: If an unquoted word matches a workspace name, workspace takes priority. Wrap in quotes to force focus interpretation.
+> **Disambiguation**: If an unquoted word matches a workspace name, the workspace takes priority. Wrap it in quotes to force focus interpretation.
 
 ## 4. Analysis Modes
 
 ### Mode A — First-Time Analysis
 
-*Trigger: INDEX.md is empty or has no registered specifications.*
+*Trigger: `/magicspec analyze first-time` — the step an audit names for a workspace with no `product.md`.*
 
-Scans the codebase and generates specification proposals:
-
-| Area | Method | Output |
-| --- | --- | --- |
-| **Project Structure** | Directory tree scan (depth 2–3) | Project map |
-| **Tech Stack** | Config file detection (`package.json`, `pyproject.toml`, etc.) | Stack summary |
-| **Architecture** | Directory pattern matching (`controllers/`, `models/`, etc.) | Architecture style + confidence |
-| **Modules** | Entry point analysis, import patterns | Module list with dependencies |
-| **Conventions** | Linter/formatter configs, test patterns | Observed conventions, recorded in the owning specification |
-
-Output: a **Proposal Document** with detected stack, proposed L1/L2 specs, RULES.md entries, and coverage summary. User reviews and chooses: approve all, select specific items, adjust, or cancel.
-
-**Registry Healing**: If `INDEX.md` mismatches `specifications/` (ghost/zombie entries), registry healing is included as a mandatory part of the proposal.
+The code is the source: the engine writes `product.md`, `rules.md` and `spec/`, reviews them with a reader of another stack, writes the stack layer, plans it and writes its tasks. Instead of building, it replays every task's `Done when` against the existing code. What holds is recorded as done; what fails or cannot be observed is an `- Open:` line. No product file is changed.
 
 ### Mode B — Re-Analysis (Delta Mode)
 
-*Trigger: INDEX.md has active specifications.*
+*Trigger: the workspace has documents and the request asks what drifted.*
 
-Compares current codebase against existing specs to produce a **Gap Report**:
-
-| Category | Description |
-| --- | --- |
-| **Covered** | Modules with matching specs |
-| **Uncovered** | Code modules with no corresponding spec |
-| **Orphaned** | Specs referencing code that no longer exists |
-| **Drifted** | Specs whose described structure doesn't match current code |
-| **Logic Evolution** | API/internal logic structurally drifted >30% from spec |
-
-**RESCUE (AOP)**: Name or semantic similarity >80% → propose rename/sync instead of separate Gap + Orphan entries. Structural similarity <50% despite path correlation → treat as Uncovered + Orphaned.
+Checks the set and compares the map with the code, then reports what drifted since the documents were written.
 
 ### Mode C — Project Ventilation (Deep Audit)
 
-*Trigger: `/magicspec analyze`, `/magicspec analyze {workspace}`, "Ventilate"*
+*Trigger: `/magicspec analyze`, `/magicspec analyze {workspace}`, "Ventilate".*
 
-A deep audit treating the codebase as source of truth:
-
-1. **Self-Check**: Compare `skills/magicspec/` vs `.checksums` (non-halting audit).
-2. **Registry Audit**: Cross-reference `INDEX.md` vs files on disk. Detect ghosts, zombies, case-sensitivity issues, metadata parity.
-3. **Structural Integrity** (when workspace specified): Verify workspace folder, required contents, `workspace.json` entry, file naming, link integrity.
-4. **Coverage Check**: Scan project directories within active workspace scope (C15). Identify folders with no corresponding spec.
-5. **Documentation & Version Audit**: Check `CONTRIBUTING.md`, `README.md` version badge, version parity across manifests.
-6. **Setting Parity**: Check that every setting the `workspace.json` template defines, or the shipped text names, has a script that reads it; a setting nobody reads is reported as `PHANTOM_SETTING` (advisory).
-7. **Scope Blind-Spot Check** (multi-workspace): Report directories not covered by any workspace scope.
-8. **Rule Validation**: Check `RULES.md §7` compliance, and report retirement candidates as read-only advisories — `RULE_RETIRE_CANDIDATE` (cause gone, superseded, or deadlocking the agent) and `RULE_BLOAT` (body over 10 lines). Analysis never edits a rule.
-9. **Report**: Consolidated list of errors, warnings, and suggested repairs.
-
-> **Mode Precedence**: When `/magicspec analyze` is triggered and INDEX.md is empty, Mode C runs first (audit), then recommends `/magicspec analyze first-time` for Mode A (spec generation). Mode A is never auto-started.
+1. **Self-Check**: compare the engine folder against its `.checksums`.
+2. **Engine Surface**: command table against workflow files, command mentions, settings nobody reads, broken links.
+3. **The Set**: `check-docs`, each finding with the stage that owns it (`spec`, `plan` or `task`).
+4. **The Map and the Code**: `analyze-coverage` — a requirement no task observes or no scenario checks, a mapped file that is missing, a file with no map row.
+5. **Drift**: where the code of a built unit changed, whether its behaviour still holds.
+6. **Containment**: references from product files into the SDD records (`SDD_REFERENCE_LEAK`), and product builds, CI or packaging that depend on the engine (`SDD_SCAFFOLD_COUPLING`).
+7. **Quality and Coherence**: a prompt-quality sweep of the AI-facing texts and a cross-document check for contradictions, duplicated definitions, interaction gaps and ordering conflicts.
+8. **Graph and Boundaries**: the knowledge graph's god nodes, wiki staleness, workspace boundary alignment and directories no workspace scopes.
+9. **Rule Validation**: the code is checked against the rules, and retirement candidates are reported as advisories — `RULE_RETIRE_CANDIDATE` and `RULE_BLOAT`. Analysis never edits a rule.
 
 ### Mode D — Focused Analysis
 
-*Trigger: Text argument provided (quoted string or non-workspace token).*
+*Trigger: a quoted text or a word that is no workspace name.*
 
-Narrow analysis targeted at a specific area:
-
-1. Parse focus directive — extract intent (area, layer, concern).
-2. Targeted scan — match keywords against folder names, spec titles, module names.
-3. Focused Gap Report — same categories as Mode B but only for the matched area.
-
-If no matches found → **HALT** with suggestion to narrow with a workspace or rephrase.
+Narrow analysis of the area the text names, matched against folder names, unit titles and module names. No match ends with a suggestion to narrow it.
 
 ## 5. Pre-Advisory Audit (C24 — Auditor Persona)
 
@@ -130,40 +95,20 @@ Before generating recommendations, the engine adopts an **Auditor** persona to r
 
 ## 6. Advisory Report
 
-Appended to every analysis report (Modes A–D). Chat-only output with actionable recommendations:
-
-- **Spec Quality**: Oversized specs for splitting, incomplete stubs, bare L1 without L2 children.
-- **Coverage Strategy**: High-churn directories without specs, test areas without suite specs.
-- **Structural Improvements**: Workspace candidates, rule consolidation, naming inconsistencies.
-- **Action Proposals**: Direct commands (e.g., `→ /magicspec spec create {name}`) for immediate execution.
-
-**Signal**: 🟢 = <5% uncovered/drift. 🔴 = any core engine drift or >25% project drift.
+Appended to every analysis report, with actionable recommendations and the command for each. The engine snapshot in `workspace.json` is written only here, so the next session knows which engine version the project was last checked against.
 
 ## 7. Workspace Targeting
 
-Pass a workspace name as an argument to scope analysis. If no argument given, the workspace is resolved automatically via the standard priority chain.
-
-**Workspace Scoping (C15)**: In multi-workspace environments, analysis strictly respects `scope` from `workspace.json`, ignoring files outside the defined scope.
+Pass a workspace name to scope the analysis; otherwise it resolves through the standard priority chain. The analysis respects the `scope` of the workspace in `workspace.json`.
 
 ## 8. Relationship to Other Workflows
 
 | Workflow | Relationship |
 | --- | --- |
-| **Spec** (`spec.md`) | Partner — analysis results are dispatched via the Spec workflow |
-| **Init** (`init.md`) | Predecessor — suggests analysis after first initialization |
-| **Task** (`task.md`) | Successor — once specs are created, tasks can be planned |
-| **Rule** (`rule.md`) | Consumer — analysis writes no rules; it only links `/magicspec rule` for a candidate that passed the admission gate, and reports retirement candidates |
-
-## On a 4.0 Workspace
-
-On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) there is no registry and no coverage by Canonical References, so those checks do not apply. The audit writes no document of the set:
-
-- `check-docs` reports what the set lacks, each finding with the stage that owns it (`spec`, `plan` or `task`).
-- `analyze-coverage` compares the map and the code: a requirement no task observes, a mapped file that is missing, a file with no map row.
-- The containment scan and the rule check run over the rule units of `rules.md` and of the stack rules, besides the global constitution.
-
-`/magicspec analyze first-time` on a workspace with code and no `product.md` writes the set from the code, plans it and replays every task's `Done when` against the existing code instead of building. What holds is recorded as done, and what fails or cannot be observed is an `- Open:` line. No product file is changed.
+| **Spec** (`spec.md`) | Partner — drift in a unit is amended there |
+| **Plan** and **Task** | Own the findings of `plan.md` and the task files |
+| **Rule** (`rule.md`) | Consumer — analysis writes no rules; it only names candidates and retirements |
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.35).
+Synchronized with engine workflows on 2026-12-10 (v4.1.49).

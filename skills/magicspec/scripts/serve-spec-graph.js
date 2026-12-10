@@ -28,9 +28,7 @@ const { topNodesByDegree } = require('./lib/graph-nodes');
 //   query_graph    — search nodes by label substring or type filter
 //   get_node       — full details for a node by id
 //   get_neighbors  — adjacent nodes with their relation types
-//   find_gaps      — orphaned files, missing Implements, convention orphans
 //   shortest_path  — BFS shortest path between two node ids
-//   get_coverage   — per-workspace coverage statistics
 //   god_nodes      — top-N nodes by degree (architectural hotspots)
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -74,7 +72,7 @@ function loadGraph() {
                 cwd: resolveProjectRoot(),
                 env: process.env,
                 timeout: 30000,
-                // The graph arrives on stdout; the default 1 MiB buffer is too small for a large registry.
+                // The graph arrives on stdout; the default 1 MiB buffer is too small for a large set.
                 maxBuffer: 256 * 1024 * 1024,
             },
         );
@@ -126,7 +124,7 @@ function loadGraph() {
  *
  * @param {Map<string, object>} nodes
  * @param {string} query - Case-insensitive substring to match against label or id.
- * @param {string|null} type - Node type filter (workspace/spec/file/convention/phase) or null.
+ * @param {string|null} type - Node type filter (workspace/unit/file) or null.
  * @param {number} limit - Max results to return.
  * @returns {object[]}
  */
@@ -231,10 +229,8 @@ const TOOLS = [
                     type: 'string',
                     enum: [
                         'workspace',
-                        'spec',
+                        'unit',
                         'file',
-                        'convention',
-                        'phase',
                     ],
                     description: 'Filter by node type (optional).',
                 },
@@ -255,7 +251,7 @@ const TOOLS = [
     {
         name: 'get_node',
         description:
-            'Returns full details for a specific node by its id (e.g. "spec:{workspace}/l1-core", "ws:{workspace}", "conv:C1").',
+            'Returns full details for a specific node by its id (e.g. "unit:{workspace}:kernel.1", "ws:{workspace}").',
         inputSchema: {
             type: 'object',
             required: [
@@ -272,7 +268,7 @@ const TOOLS = [
     {
         name: 'get_neighbors',
         description:
-            'Returns all nodes adjacent to a given node, with their edge relation types (contains, covers, implements, enforces, scopes, plans).',
+            'Returns all nodes adjacent to a given node, with their edge relation types (contains, references, scopes).',
         inputSchema: {
             type: 'object',
             required: [
@@ -287,18 +283,9 @@ const TOOLS = [
         },
     },
     {
-        name: 'find_gaps',
-        description:
-            'Returns the current gap analysis: orphaned files (scoped but not covered by any spec), L2 specs missing an Implements link, and convention orphans (conventions not referenced in any spec).',
-        inputSchema: {
-            type: 'object',
-            properties: {},
-        },
-    },
-    {
         name: 'shortest_path',
         description:
-            'Finds the shortest path between two nodes in the SDD graph (BFS). Useful for tracing spec-to-code or task-to-spec relationships.',
+            'Finds the shortest path between two nodes in the SDD graph (BFS). Useful for tracing how one unit depends on another.',
         inputSchema: {
             type: 'object',
             required: [
@@ -318,18 +305,9 @@ const TOOLS = [
         },
     },
     {
-        name: 'get_coverage',
-        description:
-            'Returns per-workspace coverage statistics: number of specs, files covered, total scope, and coverage percentage.',
-        inputSchema: {
-            type: 'object',
-            properties: {},
-        },
-    },
-    {
         name: 'god_nodes',
         description:
-            'Returns the top-N nodes by degree (most connected). These are architectural hotspots that should have prioritized spec coverage.',
+            'Returns the top-N nodes by degree (most connected). These are architectural hotspots whose units deserve the closest checks.',
         inputSchema: {
             type: 'object',
             properties: {
@@ -451,22 +429,6 @@ function getNeighborsTool(args, graph) {
 }
 
 /**
- * @param {Object} _args
- * @param {Object} graph
- * @returns {Object}
- */
-function findGapsTool(_args, graph) {
-    const { analysis } = graph;
-    const gaps = {
-        orphaned_files: analysis.orphaned_files || [],
-        missing_implements: analysis.missing_implements || [],
-        orphaned_conventions: analysis.convention_coverage?.orphaned || [],
-        bridge_specs: analysis.bridge_specs || [],
-    };
-    return toolText(JSON.stringify(gaps, null, 2));
-}
-
-/**
  * @param {Object} args
  * @param {Object} graph
  * @returns {Object}
@@ -497,15 +459,6 @@ function shortestPathTool(args, graph) {
 }
 
 /**
- * @param {Object} _args
- * @param {Object} graph
- * @returns {Object}
- */
-function coverageTool(_args, graph) {
-    return toolText(JSON.stringify(graph.analysis.coverage_stats || {}, null, 2));
-}
-
-/**
  * @param {Object} args
  * @param {Object} graph
  * @returns {Object}
@@ -518,9 +471,7 @@ const TOOL_HANDLERS = {
     query_graph: queryGraphTool,
     get_node: getNodeTool,
     get_neighbors: getNeighborsTool,
-    find_gaps: findGapsTool,
     shortest_path: shortestPathTool,
-    get_coverage: coverageTool,
     god_nodes: godNodesTool,
 };
 

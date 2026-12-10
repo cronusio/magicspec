@@ -1,5 +1,5 @@
 ---
-description: "Plans and replans: which specifications are built in which phase, in what order, and what waits in the backlog"
+description: "Plans and replans: which milestones build what, in what order, and what waits in the backlog"
 argument-hint: "an order or membership directive · apply review · a workspace"
 disable-model-invocation: true
 ---

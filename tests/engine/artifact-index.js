@@ -59,43 +59,6 @@ module.exports = () => {
         }
     });
 
-    test('memory sections: an archived file is kind archive, a Document History heading is its own history section, and a heading inside a fenced block starts no section (AM-2, AM-6)', () => {
-        const memory = require(memorySectionsPath);
-        const units = repoMemoryUnits();
-        const archived = units.filter((u) => u.path.includes('/archives/'));
-        assert.ok(archived.length > 0, 'the repository has archived phases');
-        assert.ok(
-            archived.every((u) => u.kind === 'archive' || u.kind === 'history'),
-            'a section under archives/ is an archive section (or a history table inside one)',
-        );
-        const history = units.filter((u) => /› ## Document History$/.test(u.heading));
-        assert.ok(history.length > 20, `Document History tables were found (${history.length})`);
-        assert.ok(
-            history.every((u) => u.kind === 'history'),
-            'each is a history section',
-        );
-        assert.ok(
-            units
-                .filter((u) => u.kind === 'history')
-                .every((u) => /Document History$/.test(u.heading)),
-            'no other section is classed as history',
-        );
-
-        const fenced = memory.sectionsOf(
-            'engine/specifications/x.md',
-            '# T\n\n## A\n\ntext\n\n```markdown\n## Not A Heading\n```\n\n## B\n\nmore\n',
-        );
-        assert.deepStrictEqual(
-            fenced.map((u) => u.heading),
-            [
-                '# T › ## A',
-                '# T › ## B',
-            ],
-            'the heading in the fence is body text of A',
-        );
-        assert.ok(fenced[0].body.includes('## Not A Heading'));
-    });
-
     test('memory sections: no part exceeds 2000 characters unless it is one line, every part keeps its heading path, and the units are identical across two runs (AM-1, AM-2)', () => {
         const memory = require(memorySectionsPath);
         const first = repoMemoryUnits();
@@ -135,7 +98,7 @@ module.exports = () => {
             paragraph,
             paragraph,
         ].join('\n\n')}\n`;
-        const parts = memory.sectionsOf('RULES.md', long);
+        const parts = memory.sectionsOf('ws/rules.md', long);
         assert.ok(parts.length > 1, 'a long section is split');
         assert.ok(
             parts.every(
@@ -163,20 +126,20 @@ module.exports = () => {
                 });
                 fs.writeFileSync(path.join(tempDir, rel), text);
             };
-            put('INDEX.md', '# Registry\n\n## Overview\n\nroot\n');
+            put('ws/product.md', '# Registry\n\n## Overview\n\nroot\n');
             put('CONTEXT.md', '# Context\n\n## A\n\nderived\n');
             put('ws/CONTEXT.md', '# Context\n\n## A\n\nderived\n');
-            put('graph/wiki/index.md', '# Wiki\n\n## A\n\nderived\n');
+            put('.graph/wiki/index.md', '# Wiki\n\n## A\n\nderived\n');
             put('.cache/notes.md', '# Cache\n\n## A\n\nderived\n');
             put(
-                'ws/specifications/l1-a.md',
+                'ws/spec/a.md',
                 '# A\n\n**Status:** Stable\n**Version:** 1.0.0\n\n## Overview\n\nbody\n',
             );
             put('ws/simulations/area.md', '# Scenarios\n\n## S1\n\nno kind covers this\n');
             const { files, unkinded } = memory.listArtifacts(tempDir);
             assert.deepStrictEqual(files, [
-                'INDEX.md',
-                'ws/specifications/l1-a.md',
+                'ws/product.md',
+                'ws/spec/a.md',
             ]);
             assert.deepStrictEqual(unkinded, [
                 'ws/simulations/area.md',
@@ -201,7 +164,7 @@ module.exports = () => {
     /** A fixed corpus of three sections, as `sectionsOf` would produce them. */
     const memoryCorpus = () => {
         const unit = (heading, body, extra = {}) => ({
-            path: 'ws/specifications/l1-a.md',
+            path: 'ws/spec/a.md',
             heading: `# Doc › ## ${heading}`,
             kind: 'spec',
             workspace: 'ws',
@@ -230,7 +193,7 @@ module.exports = () => {
 
     const openMemoryFallback = (dir) => {
         const backend = require(memoryFallbackPath).open(path.join(dir, 'memory.json'));
-        backend.replaceFile('ws/specifications/l1-a.md', 'sha-a', memoryCorpus());
+        backend.replaceFile('ws/spec/a.md', 'sha-a', memoryCorpus());
         return backend;
     };
 
@@ -357,29 +320,29 @@ module.exports = () => {
                 lineEnd: 1,
                 body,
             });
-            backend.replaceFile('a/PLAN.md', 'h1', [
-                unit('a/PLAN.md', 'plan', 'a', 'retry rule'),
+            backend.replaceFile('a/plan.md', 'h1', [
+                unit('a/plan.md', 'plan', 'a', 'retry rule'),
             ]);
-            backend.replaceFile('b/PLAN.md', 'h2', [
-                unit('b/PLAN.md', 'plan', 'b', 'retry rule'),
+            backend.replaceFile('b/plan.md', 'h2', [
+                unit('b/plan.md', 'plan', 'b', 'retry rule'),
             ]);
             backend.replaceFile('a/CHANGELOG.md', 'h3', [
                 unit('a/CHANGELOG.md', 'changelog', 'a', 'retry rule'),
             ]);
-            backend.replaceFile('a/archives/p.md', 'h4', [
-                unit('a/archives/p.md', 'archive', 'a', 'retry rule'),
+            backend.replaceFile('a/RETROSPECTIVE.md', 'h4', [
+                unit('a/RETROSPECTIVE.md', 'retrospective', 'a', 'retry rule'),
             ]);
             const paths = (options) => retryPaths(backend, options);
             assert.deepStrictEqual(paths({}), [
-                'a/PLAN.md',
-                'b/PLAN.md',
+                'a/plan.md',
+                'b/plan.md',
             ]);
             assert.deepStrictEqual(
                 paths({
                     workspace: 'b',
                 }),
                 [
-                    'b/PLAN.md',
+                    'b/plan.md',
                 ],
             );
             assert.deepStrictEqual(
@@ -388,9 +351,9 @@ module.exports = () => {
                 }),
                 [
                     'a/CHANGELOG.md',
-                    'a/PLAN.md',
-                    'a/archives/p.md',
-                    'b/PLAN.md',
+                    'a/RETROSPECTIVE.md',
+                    'a/plan.md',
+                    'b/plan.md',
                 ],
             );
             assert.deepStrictEqual(
@@ -431,7 +394,7 @@ module.exports = () => {
                 ],
                 [
                     [
-                        'ws/specifications/l1-a.md',
+                        'ws/spec/a.md',
                         'sha-a',
                     ],
                 ],
@@ -441,12 +404,12 @@ module.exports = () => {
             assert.strictEqual(again.getMeta('backend'), 'fallback');
             assert.strictEqual(again.query(parseQuery('registry')).length, 1);
 
-            again.replaceFile('ws/specifications/l1-a.md', 'sha-b', [
+            again.replaceFile('ws/spec/a.md', 'sha-b', [
                 memoryCorpus()[0],
             ]);
             assert.strictEqual(again.sectionCount(), 1, "the file's old sections are gone");
             assert.strictEqual(again.query(parseQuery('registry')).length, 0);
-            again.removeFile('ws/specifications/l1-a.md');
+            again.removeFile('ws/spec/a.md');
             assert.strictEqual(again.fileHashes().size, 0);
             assert.strictEqual(again.sectionCount(), 0);
 
@@ -529,7 +492,7 @@ module.exports = () => {
     const openMemorySqlite = (dir) => {
         const backend = require(memorySqlitePath).openBackend(dir);
         assert.strictEqual(backend.name, 'sqlite');
-        backend.replaceFile('ws/specifications/l1-a.md', 'sha-a', memoryCorpus());
+        backend.replaceFile('ws/spec/a.md', 'sha-a', memoryCorpus());
         return backend;
     };
 
@@ -668,33 +631,33 @@ module.exports = () => {
                     lineEnd: 1,
                     body,
                 });
-                backend.replaceFile('ws/archives/p.md', 'h', [
-                    unit('ws/archives/p.md', 'archive', 'retry rule'),
+                backend.replaceFile('ws/RETROSPECTIVE.md', 'h', [
+                    unit('ws/RETROSPECTIVE.md', 'retrospective', 'retry rule'),
                 ]);
-                backend.replaceFile('ws/PLAN.md', 'g', [
-                    unit('ws/PLAN.md', 'plan', 'retry rule'),
+                backend.replaceFile('ws/plan.md', 'g', [
+                    unit('ws/plan.md', 'plan', 'retry rule'),
                 ]);
                 const paths = (options) => retryPaths(backend, options);
                 assert.deepStrictEqual(paths({}), [
-                    'ws/PLAN.md',
+                    'ws/plan.md',
                 ]);
                 assert.deepStrictEqual(
                     paths({
                         history: true,
                     }),
                     [
-                        'ws/PLAN.md',
-                        'ws/archives/p.md',
+                        'ws/RETROSPECTIVE.md',
+                        'ws/plan.md',
                     ],
                 );
                 assert.deepStrictEqual(
                     paths({
                         kinds: [
-                            'archive',
+                            'retrospective',
                         ],
                     }),
                     [
-                        'ws/archives/p.md',
+                        'ws/RETROSPECTIVE.md',
                     ],
                 );
 
@@ -703,8 +666,8 @@ module.exports = () => {
                 const reopened = openBackend(tempDir);
                 assert.strictEqual(reopened.sectionCount(), 0, 'nothing was saved');
 
-                reopened.replaceFile('ws/PLAN.md', 'g', [
-                    unit('ws/PLAN.md', 'plan', 'retry rule'),
+                reopened.replaceFile('ws/plan.md', 'g', [
+                    unit('ws/plan.md', 'plan', 'retry rule'),
                 ]);
                 reopened.setMeta('provider', 'none');
                 reopened.save();
@@ -716,7 +679,7 @@ module.exports = () => {
                     ],
                     [
                         [
-                            'ws/PLAN.md',
+                            'ws/plan.md',
                             'g',
                         ],
                     ],
@@ -724,8 +687,8 @@ module.exports = () => {
                 assert.strictEqual(again.getMeta('provider'), 'none');
                 assert.strictEqual(again.getMeta('backend'), 'sqlite');
 
-                again.replaceFile('ws/PLAN.md', 'g2', [
-                    unit('ws/PLAN.md', 'plan', 'something else'),
+                again.replaceFile('ws/plan.md', 'g2', [
+                    unit('ws/plan.md', 'plan', 'something else'),
                 ]);
                 assert.strictEqual(
                     again.query(parseQuery('retry')).length,
@@ -733,7 +696,7 @@ module.exports = () => {
                     'the old text left the full-text index',
                 );
                 assert.strictEqual(again.query(parseQuery('something')).length, 1);
-                again.removeFile('ws/PLAN.md');
+                again.removeFile('ws/plan.md');
                 assert.strictEqual(again.sectionCount(), 0);
                 assert.strictEqual(again.fileHashes().size, 0);
                 again.close();
@@ -848,7 +811,7 @@ module.exports = () => {
             assert.strictEqual(lines[0], 'modes: lexical');
             assert.match(
                 lines[1],
-                /^ 1\. \d+\.\d {2}\.magicspec\/ws\/specifications\/l1-a\.md:\d+-\d+ › ## Retry Rule {3}\(spec, Stable v1\.2\.0, ~\d+ tokens\)$/,
+                /^ 1\. \d+\.\d {2}\.magicspec\/ws\/spec\/a\.md:\d+-\d+ › ## Retry Rule {3}\(spec, Stable v1\.2\.0, ~\d+ tokens\)$/,
             );
             assert.match(lines[2], /^ {6}A failed call is retried/);
             assert.ok(!/answer|summary/i.test(lines[0]), 'no synthesized text');
@@ -863,7 +826,7 @@ module.exports = () => {
                 'lexical',
             ]);
             const first = json.results[0];
-            assert.strictEqual(first.file, '.magicspec/ws/specifications/l1-a.md');
+            assert.strictEqual(first.file, '.magicspec/ws/spec/a.md');
             assert.strictEqual(first.heading, '# Alpha › ## Retry Rule');
             assert.deepStrictEqual(
                 [
@@ -903,29 +866,26 @@ module.exports = () => {
                 ).results.map((r) => r.file);
             assert.deepStrictEqual(files('zebra'), []);
             put(
-                '.magicspec/ws/PLAN.md',
+                '.magicspec/ws/plan.md',
                 '# Plan\n\n## Phase 1\n\nBuild the zebra wrapper first.\n',
             );
             assert.deepStrictEqual(
                 files('zebra'),
                 [
-                    '.magicspec/ws/PLAN.md',
+                    '.magicspec/ws/plan.md',
                 ],
                 'the edit is seen',
             );
-            assert.deepStrictEqual(files('wrapper retry').includes('.magicspec/ws/PLAN.md'), true);
-            put(
-                '.magicspec/ws/specifications/l1-c.md',
-                '# Gamma\n\n## Note\n\nA zebra crossing.\n',
-            );
+            assert.deepStrictEqual(files('wrapper retry').includes('.magicspec/ws/plan.md'), true);
+            put('.magicspec/ws/spec/l1-c.md', '# Gamma\n\n## Note\n\nA zebra crossing.\n');
             assert.deepStrictEqual(
                 files('crossing'),
                 [
-                    '.magicspec/ws/specifications/l1-c.md',
+                    '.magicspec/ws/spec/l1-c.md',
                 ],
                 'the new file is seen',
             );
-            fs.rmSync(path.join(dir, '.magicspec/ws/specifications/l1-c.md'));
+            fs.rmSync(path.join(dir, '.magicspec/ws/spec/l1-c.md'));
             assert.deepStrictEqual(files('crossing'), [], 'the deleted file is gone');
 
             const nothing = simExec(dir, [
@@ -965,7 +925,7 @@ module.exports = () => {
                     '--history',
                 ]),
                 [
-                    'ws/archives/tasks/phase-0.md',
+                    'ws/archives/CHANGELOG.md',
                 ],
             );
             assert.deepStrictEqual(
@@ -983,7 +943,7 @@ module.exports = () => {
                     '--kind=plan',
                 ]),
                 [
-                    'ws/PLAN.md',
+                    'ws/plan.md',
                 ],
             );
             assert.deepStrictEqual(

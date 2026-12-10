@@ -10,7 +10,7 @@
 // prunes the wiki and rewrites every page on each run, which would write on
 // every `sync` and delete a page nobody asked it to (SY-3, SY-5). So the
 // wiki is rendered into a scratch folder outside the project with `--out`
-// (which retires no legacy artifact and refreshes no index), each page is
+// (which refreshes no index), each page is
 // compared with the stored one, and only a page that differs is copied. A
 // stored page no specification produces any more is reported with the
 // command that removes it. The index is refreshed only after a page was
@@ -21,6 +21,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { graphPaths } = require('../utils');
+const { isRegisteredWorkspace } = require('./doc-set-state');
 
 const EXECUTOR = path.join(__dirname, '..', 'executor.js');
 
@@ -60,29 +61,24 @@ function changedPages(renderedDir, wikiDir) {
 /**
  * Renders the wiki into the scratch directory.
  *
+ * @param {string} workspace - A registered workspace to run for.
  * @param {string} projectRoot - Project root used as the command working directory.
  * @param {string} scratch - Temporary output directory.
- * @param {boolean} dryRun - Whether rendering must avoid persistent cache writes.
  * @returns {import('child_process').SpawnSyncReturns<string>} Executor result.
  */
-function renderWiki(projectRoot, scratch, dryRun) {
+function renderWiki(workspace, projectRoot, scratch) {
     return spawnSync(
         process.execPath,
         [
             EXECUTOR,
             'export-wiki',
+            `--workspace=${workspace}`,
             '--out',
             scratch,
         ],
         {
             cwd: projectRoot,
-            // A preview renders with the extraction cache read-only (it honors MAGIC_DRY_RUN).
-            env: dryRun
-                ? {
-                      ...process.env,
-                      MAGIC_DRY_RUN: '1',
-                  }
-                : process.env,
+            env: process.env,
             encoding: 'utf8',
             maxBuffer: 64 * 1024 * 1024,
         },
@@ -167,16 +163,19 @@ function recordStaleWikiPages(scratch, wikiDir, report, executor) {
 }
 
 /**
- * Runs the `graph` area.
+ * Runs the `graph` area. With no document set in scope there is nothing to render.
  *
- * @param {{report: ReturnType<import('./sync-report').createReport>, projectRoot: string, designAbs: string}} ctx
+ * @param {{report: ReturnType<import('./sync-report').createReport>, projectRoot: string, designAbs: string, workspaces: {name: string, dir: string, isDefault: boolean}[]}} ctx
  */
 function syncGraph(ctx) {
     const { report, projectRoot, designAbs } = ctx;
+    const sets = ctx.workspaces.filter((w) => isRegisteredWorkspace(w.dir, w.name));
+    const host = sets.find((w) => w.isDefault) ?? sets[0];
+    if (!host) return;
     const wikiDir = graphPaths(designAbs).wiki;
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'magicspec-sync-wiki-'));
     try {
-        const run = renderWiki(projectRoot, scratch, report.dryRun);
+        const run = renderWiki(host.name, projectRoot, scratch);
         if (!reportRenderResult(run, report)) return;
         const changed = changedPages(scratch, wikiDir);
         if (changed.length === 0) {

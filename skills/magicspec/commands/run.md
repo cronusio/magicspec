@@ -1,5 +1,5 @@
 ---
-description: "Executes the planned tasks of the active phase, in parallel tracks when they are independent; a quoted change that alters no specified behaviour runs as one chore with its check"
+description: "Builds the next ready tasks, in parallel when they are independent; a quoted change that alters no specified behaviour runs as one chore with its check"
 argument-hint: "a workspace · a task identifier · \"{change}\" · --scope {path}"
 disable-model-invocation: true
 ---

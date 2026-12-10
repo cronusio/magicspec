@@ -8,7 +8,7 @@ const { doneAddresses, nextReadyTask, nextStep, withNextLine } = require('./doc-
 const { writeIfChanged } = require('./sync-report');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// DOC SET SYNC (the derived state of a workspace in the 4.0 format)
+// DOC SET SYNC (the derived state of a workspace)
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // A set has no registry. What it derives is the `Next` line of `memory/state.md`, which is

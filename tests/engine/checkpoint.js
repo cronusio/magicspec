@@ -22,9 +22,7 @@ module.exports = () => {
     const fixture = () => {
         const tempDir = createTempWorkspace();
         writeResumeFixture(tempDir, {
-            engine: {
-                entries: [],
-            },
+            engine: {},
         });
         return tempDir;
     };
@@ -247,12 +245,14 @@ module.exports = () => {
             assert.strictEqual(off.status, 0);
             assert.ok(!fs.existsSync(recordFile(tempDir)));
 
-            const registry = path.join(tempDir, '.magicspec', 'workspace.json');
-            const data = JSON.parse(fs.readFileSync(registry, 'utf8'));
-            data.finalization = {
-                enabled: false,
-            };
-            fs.writeFileSync(registry, JSON.stringify(data));
+            fs.writeFileSync(
+                path.join(tempDir, '.magicspec', 'settings.json'),
+                JSON.stringify({
+                    finalization: {
+                        enabled: false,
+                    },
+                }),
+            );
             assert.strictEqual(
                 run(tempDir, [
                     '--start',
@@ -324,9 +324,12 @@ module.exports = () => {
             const { wsDir, finalizePath } = createFinalizeFixture(tempDir, {
                 workspace: 'main',
             });
-            fs.writeFileSync(path.join(wsDir, 'TASKS.md'), '## Active Phases\n');
             commitFixture(tempDir);
-            if (stateBlocked) fs.mkdirSync(path.join(wsDir, 'STATE.md'));
+            if (stateBlocked) {
+                const live = path.join(wsDir, 'memory', 'state.md');
+                fs.rmSync(live);
+                fs.mkdirSync(live);
+            }
             const file = path.join(tempDir, '.magicspec', '.cache', 'invocation', 'main.json');
             fs.mkdirSync(path.dirname(file), {
                 recursive: true,

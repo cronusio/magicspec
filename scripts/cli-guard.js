@@ -76,7 +76,13 @@ const MAINTENANCE_COMMANDS = {
     },
     'sync-plugin': {
         summary:
-            'Write the plugin manifests and the command entries of the engine folder from its router and version.',
+            'Write the command entries of the engine folder from its router; with --dist, the distribution tree with the plugin manifests.',
+        options: {
+            '--dist': {
+                kind: 'space',
+                help: 'Folder to write the distribution tree into (absent, empty or an earlier one)',
+            },
+        },
     },
     'generate-checksums': {
         summary: 'Rebuild the integrity manifest (.checksums) of an engine folder.',

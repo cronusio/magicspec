@@ -1,6 +1,6 @@
 ---
 description: "Pursues a goal through the pipeline without pausing between steps, stopping on a closed list of conditions and reporting once; the command for a change to behaviour"
-argument-hint: "a goal statement · phase-3 · phase-3..5 · plan · 5 tasks"
+argument-hint: "a goal statement · M3 · M3..M5 · plan · 5 tasks"
 disable-model-invocation: true
 ---
 

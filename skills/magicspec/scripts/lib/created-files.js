@@ -5,7 +5,7 @@
 // CREATED FILES (the file names a task's Creates writes)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// A task of a 4.0 document set names the files it creates in prose, among other words. The pack
+// A task of a document set names the files it creates in prose, among other words. The pack
 // reads them to show what earlier tasks built, and `mark-built` to write a component's map row;
 // both read them the same way, from here.
 

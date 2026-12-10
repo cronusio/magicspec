@@ -15,7 +15,7 @@ const { runMain } = require('./utils');
 // CHECK LOG (The Order of Change Statuses in the History of changes.md)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// A change of a 4.0 workspace is open, then placed, then built (concept §5.8); a change recorded
+// A change of a workspace is open, then placed, then built; a change recorded
 // satisfied carries no work and takes no later status. This script reads every committed version
 // of `changes.md`, oldest first, and the file as it stands, and reports a change whose statuses
 // went back: a later status seen before an earlier one. It writes nothing.

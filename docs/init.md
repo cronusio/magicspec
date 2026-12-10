@@ -50,30 +50,29 @@ The engine enforces 5 mandatory invariants:
 
 `node skills/magicspec/scripts/executor.js init`
 
-Provisions a per-workspace layout, never a flat root: the readme of the state folder, the registry of workspaces and one workspace folder (default name `main`), registered in the [4.0 document set](document-set.md) format and holding only its live state:
+Provisions a per-workspace layout, never a flat root: the readme of the state folder, the registry of workspaces and one workspace folder (default name `main`), holding only the live state of its [document set](document-set.md):
 
 ```plaintext
 .magicspec/
 ├── README.md           # What the folder is and where to get the engine
-├── workspace.json      # Registry of workspaces (the first one with "format": "4")
+├── settings.json       # Every setting, with its default
+├── workspace.json      # Registry of workspaces (the first one is `main`)
 └── {workspace}/        # Per-workspace artifacts
     └── memory/
         └── state.md    # Live state: "- Next: none" until the first spec
 ```
 
-The readme tells someone who has just obtained the project's files what the folder holds, which engine keeps it and how to install that engine; it names no version and nothing of the project, and is kept under version control with the records. A readme without the engine's marker comment is yours and is left as it is; a marked one is rewritten when the installed engine ships another text, and `/magicspec sync` brings it to a project set up by an earlier engine. When the engine folder states no repository address, no readme is written and a finding says so. No global registry, global constitution or context file is created. The first `/magicspec spec` writes `product.md`, `rules.md`, `spec/` and, once the stack is named, `stack/{stack}/`; `/magicspec plan` writes `plan.md` and `/magicspec task` the tasks. With `--host` the command also writes each host's always-on rule and skill link — `claude`, `codex`, `qwen` or `antigravity` — and in a git repository it installs the pre-commit hook. When the engine is a plugin installation, it lies in the host's store of installed plugins and every update of the plugin replaces it by a folder of another name, so no skill link is made and each host's line says why; the host that installed the plugin loads the skill from it.
-
-**STATE.md** (3.x workspaces only): not created by `init`. The first mutating command's state update (`update-state.js`) instantiates it from `skills/magicspec/templates/state.md`, filling in the workspace name and timestamp, with `Status: Active`, `Phase: 0 — Not Started` and `Next Action: Run /magicspec task`. It never overwrites an existing STATE.md, and nothing downstream assumes it exists right after `init`.
+The readme tells someone who has just obtained the project's files what the folder holds, which engine keeps it and how to install that engine; it names no version and nothing of the project, and is kept under version control with the records. A readme without the engine's marker comment is yours and is left as it is; a marked one is rewritten when the installed engine ships another text, and `/magicspec sync` brings it to a project set up by an earlier engine. When the engine folder states no repository address, no readme is written and a finding says so. The first `/magicspec spec` writes `product.md`, `rules.md`, `spec/` and, once the stack is named, `stack/{stack}/`; `/magicspec plan` writes `plan.md` and `/magicspec task` the tasks. With `--host` the command also writes each host's always-on rule and skill link — `claude`, `codex`, `qwen` or `antigravity` — and in a git repository it installs the pre-commit hook. When the engine is a plugin installation, it lies in the host's store of installed plugins and every update of the plugin replaces it by a folder of another name, so no skill link is made and each host's line says why; the host that installed the plugin loads the skill from it.
 
 Another workspace is added later with `executor.js create-workspace --name={name}`, not by re-running `init`; it is registered in the same format and starts with only its live state.
 
 ### Step 3 — Verify
 
-Ensure the artifacts listed in Step 2 exist. HALT on failure. A missing STATE.md directly after `init` is the expected state, not a failure.
+Ensure the artifacts listed in Step 2 exist. HALT on failure.
 
 ### Step 4 — Hint
 
-If `package.json`, `pyproject.toml`, `src/`, or `lib/` detected AND the workspace holds no specification yet → suggest: *"Analyze project"* (triggers the Analyze workflow, not the Spec workflow).
+If `package.json`, `pyproject.toml`, `src/`, or `lib/` detected AND the workspace holds no document yet → suggest: *"Analyze project"* (triggers the Analyze workflow, not the Spec workflow).
 
 ## 4. Key Properties
 
@@ -87,4 +86,4 @@ Initialization involves writing systemic files to the local directory. The proce
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.32).
+Synchronized with engine workflows on 2026-12-10 (v4.1.31).

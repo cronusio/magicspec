@@ -4,16 +4,22 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadDocSet, computePack, revisionOf } = require('../check-docs');
-const { engineRel, normalizePath, STATE_DIR_NAME } = require('../utils');
+const {
+    engineRel,
+    isSkippedDir,
+    loadGitignore,
+    normalizePath,
+    BUILD_NOISE_DIRS,
+    STATE_DIR_NAME,
+} = require('../utils');
 const { TEST_FILE } = require('./created-files');
 const { HOSTS } = require('./hosts');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// DOC SET COVERAGE (which requirements of a 4.0 workspace a task observes)
+// DOC SET COVERAGE (which requirements of a workspace a task observes)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// A set has no Canonical References to classify code files against. Its coverage is of the
-// behaviour requirements: one is `covered` when it has an Accept check and the pack of at
+// A set's coverage is of its behaviour requirements: one is `covered` when it has an Accept check and the pack of at
 // least one task holds it, `unobserved` when it has a check and no pack holds it, and
 // `unchecked` when it states no check. A withdrawn requirement is not counted. Its map is
 // compared with the code: a path a row names that is not there, and a file of the workspace's
@@ -65,7 +71,6 @@ function engineFolders() {
         .flatMap((host) => [
             host.skills,
             host.rule.path,
-            host.retired ?? '',
         ])
         .map((p) => p.split('/'))
         .filter((parts) => parts.length > 1 && parts[0].startsWith('.'))
@@ -100,17 +105,13 @@ function rowPath(cell) {
 }
 
 /**
- * Compares the map of a set with the code.
+ * The rows of a set's map that name a path, in the order the map holds them.
  *
  * @param {string} dir - The folder of the workspace.
- * @param {string} root - The project root.
- * @param {string[]} files - The files of the workspace's scope, relative to the root.
- * @returns {{ missing: { address: string, path: string }[], unmapped: string[] } | null} `null`
- *   when the set has no map.
+ * @returns {{ address: string, path: string }[]}
  */
-function compareMap(dir, root, files) {
-    if (!fs.existsSync(path.join(dir, 'memory', 'map.md'))) return null;
-    const rows = loadDocSet(dir).mapRows.flatMap((row) => {
+function mapPathsOf(dir) {
+    return loadDocSet(dir).mapRows.flatMap((row) => {
         const where = rowPath(row.where);
         return where === null
             ? []
@@ -121,24 +122,97 @@ function compareMap(dir, root, files) {
                   },
               ];
     });
-    const holds = (/** @type {string} */ file) =>
-        rows.some((r) => r.path === '.' || file === r.path || file.startsWith(`${r.path}/`));
+}
+
+/**
+ * The row that holds a file: its path is the file, a folder above it, or the whole project.
+ *
+ * @param {{ address: string, path: string }[]} rows
+ * @param {string} file - Relative to the project root.
+ * @returns {{ address: string, path: string } | undefined}
+ */
+function holdingRow(rows, file) {
+    return rows.find((r) => r.path === '.' || file === r.path || file.startsWith(`${r.path}/`));
+}
+
+/** Folders a scan of the code never enters, besides what `.gitignore` leaves out. */
+const SKIP_DIRS = new Set([
+    ...BUILD_NOISE_DIRS,
+    '.references',
+]);
+
+/**
+ * Every file of the project, the build noise and what `.gitignore` leaves out aside. A link is
+ * judged where its target lives: following it would count the target twice, and a link to a
+ * folder would otherwise be reported as one file.
+ *
+ * @param {string} root - The project root.
+ * @returns {string[]} Paths relative to the root, with forward slashes.
+ */
+function projectFiles(root) {
+    const isIgnored = loadGitignore(root);
+    /** @type {string[]} */
+    const files = [];
+    const walk = (/** @type {string} */ dir) => {
+        /** @type {fs.Dirent[]} */
+        let entries;
+        try {
+            entries = fs.readdirSync(dir, {
+                withFileTypes: true,
+            });
+        } catch {
+            return;
+        }
+        for (const entry of entries) {
+            const full = path.join(dir, entry.name);
+            const rel = normalizePath(path.relative(root, full));
+            if (isSkippedDir(SKIP_DIRS, entry.name, rel) || isIgnored(rel)) continue;
+            if (entry.isSymbolicLink()) continue;
+            if (entry.isDirectory()) walk(full);
+            else files.push(rel);
+        }
+    };
+    walk(root);
+    return files;
+}
+
+/**
+ * The files a map row is expected to hold: not the engine's folders, not a test, not the changelog.
+ *
+ * @param {string[]} files - Relative to the project root.
+ * @returns {string[]}
+ */
+function productFiles(files) {
     const outside = engineFolders();
+    return files.filter(
+        (f) =>
+            !outside.some((folder) => f.startsWith(folder)) &&
+            !TEST_FILE.test(f) &&
+            f !== 'CHANGELOG.md',
+    );
+}
+
+/**
+ * Compares the map of a set with the code.
+ *
+ * @param {string} dir - The folder of the workspace.
+ * @param {string} root - The project root.
+ * @param {string[]} files - The files of the workspace's scope, relative to the root.
+ * @returns {{ total: number, missing: { address: string, path: string }[], unmapped: string[] } | null}
+ *   `total` counts the files a row is expected to hold; `null` when the set has no map.
+ */
+function compareMap(dir, root, files) {
+    if (!fs.existsSync(path.join(dir, 'memory', 'map.md'))) return null;
+    const rows = mapPathsOf(dir);
+    const expected = productFiles(files);
     const byPath = (/** @type {string} */ a, /** @type {string} */ b) =>
         a < b ? -1 : a > b ? 1 : 0;
     return {
+        total: expected.length,
         missing: rows
             .filter((r) => !fs.existsSync(path.join(root, r.path)))
             .sort((a, b) => byPath(a.path, b.path)),
-        unmapped: files
-            .filter(
-                (f) =>
-                    !outside.some((folder) => f.startsWith(folder)) &&
-                    !TEST_FILE.test(f) &&
-                    f !== 'CHANGELOG.md' &&
-                    !holds(f),
-            )
-            .sort(byPath),
+        unmapped: expected.filter((f) => !holdingRow(rows, f)).sort(byPath),
     };
 }
 
@@ -181,5 +255,9 @@ function setCoverage(dir, code) {
 }
 
 module.exports = {
+    compareMap,
+    holdingRow,
+    mapPathsOf,
+    projectFiles,
     setCoverage,
 };

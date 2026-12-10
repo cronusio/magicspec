@@ -12,13 +12,13 @@ const {
     resolveProjectRoot,
     engineRoot,
     compilePathEntry,
-    PATH_PATTERN_CHARS,
     isSkippedDir,
     readOptionValue,
     STATE_DIR_NAME,
     BUILD_NOISE_DIRS,
 } = require('./utils');
-const { parseCanonicalRefs } = require('./lib/canonical-refs');
+const { isRegisteredWorkspace } = require('./lib/doc-set-state');
+const { holdingRow, mapPathsOf } = require('./lib/doc-set-coverage');
 
 // Every path below is relative to the project root: run from there whatever directory the caller is in.
 process.chdir(resolveProjectRoot());
@@ -32,8 +32,6 @@ const jsonOutput = args.includes('--json');
 
 const scopeOverride = readOptionValue(args, '--scope');
 
-const designDir = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
-
 // ───────────────────────────────────────────────────────────────────────────
 // Constants
 // ───────────────────────────────────────────────────────────────────────────
@@ -42,7 +40,7 @@ const designDir = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
  * Shared build-noise floor plus this scanner's domain excludes.
  * The SDD layer (`.magicspec`), the read-only engine folder, and agent-host
  * directories are not user product code: a marker found there is never
- * "shadow logic" the user should formalize into a specification, so they are
+ * "shadow logic" the user should record in the document set, so they are
  * excluded from the rationale scan by design.
  */
 const SKIP_DIRS = new Set([
@@ -180,193 +178,22 @@ function collectSourceFiles(dir, isIgnored, results = []) {
 }
 
 /**
- * Parse all specification files in the design directory and extract
- * Canonical Reference paths.
+ * The map rows of every registered document set: a file one of them holds is covered.
  *
- * Specifications live under `{designDir}/specifications/*.md`.
- * Each spec may contain a "## Canonical References" section with a
- * markdown table whose first column holds file/directory paths.
- *
- * @param {string} baseDesignDir - The design directory (e.g., `.magicspec/{workspace}`).
- * @returns {Map<string, string>} Map from normalized file path to spec filename.
+ * @returns {{ address: string, path: string }[]}
  */
-function loadCanonicalReferences(baseDesignDir) {
-    /** @type {Map<string, string>} */
-    const refMap = new Map();
-
-    // Collect spec dirs to search — workspace-specific + root .magicspec/
-    const specDirs = [
-        path.join(baseDesignDir, 'specifications'),
-    ];
-
-    // Also search root .magicspec/ specifications when workspace is nested
-    if (baseDesignDir !== STATE_DIR_NAME) {
-        addRootAndSiblingSpecDirs(specDirs);
-    }
-
-    for (const specDir of specDirs) collectSpecReferences(specDir, refMap);
-
-    return refMap;
-}
-
-/**
- * Adds root specifications and sibling workspace specification directories to a search list.
- *
- * @param {string[]} specDirs - Specification directories in search order.
- * @returns {void}
- */
-function addRootAndSiblingSpecDirs(specDirs) {
-    specDirs.push(path.join(STATE_DIR_NAME, 'specifications'));
-
-    // Search sibling workspaces listed in workspace.json.
-    const wsJsonPath = path.join(STATE_DIR_NAME, 'workspace.json');
-    if (!fs.existsSync(wsJsonPath)) return;
+function loadMapRows() {
+    let workspaces;
     try {
-        const wsConfig = JSON.parse(fs.readFileSync(wsJsonPath, 'utf8'));
-        const workspaces = wsConfig.workspaces || {};
-        for (const wsName of Object.keys(workspaces)) {
-            const wsSpecDir = path.join(STATE_DIR_NAME, wsName, 'specifications');
-            if (!specDirs.includes(wsSpecDir)) specDirs.push(wsSpecDir);
-        }
+        const registry = fs.readFileSync(path.join(STATE_DIR_NAME, 'workspace.json'), 'utf8');
+        workspaces = JSON.parse(registry).workspaces ?? {};
     } catch {
-        // Ignore parse errors.
+        return [];
     }
-}
-
-/**
- * Reads markdown specification files in one directory and adds their canonical references.
- *
- * @param {string} specDir - Directory containing specification files.
- * @param {Map<string, string>} refMap - Reference path to specification filename.
- * @returns {void}
- */
-function collectSpecReferences(specDir, refMap) {
-    if (!fs.existsSync(specDir)) return;
-    let files;
-    try {
-        files = fs.readdirSync(specDir).filter((file) => file.endsWith('.md'));
-    } catch {
-        return;
-    }
-    for (const file of files) {
-        const content = fs.readFileSync(path.join(specDir, file), 'utf8');
-        for (const ref of extractReferencePaths(content)) {
-            refMap.set(normalizePath(ref), file);
-        }
-    }
-}
-
-/**
- * Extract file/directory paths from a Canonical References markdown table.
- *
- * The same reader as `analyze-coverage` and `build-spec-graph` (`lib/canonical-refs.js`):
- * the `Path` column found by its header, every code span of a cell its own reference.
- *
- * @param {string} content - Full markdown content of a spec file.
- * @returns {string[]} Array of extracted paths.
- */
-function extractReferencePaths(content) {
-    return parseCanonicalRefs(content);
-}
-
-/** @type {Map<string, ReturnType<typeof compilePathEntry>>} Compiled pattern references, by text. */
-const patternCache = new Map();
-
-/**
- * @param {string} refPath - A Canonical Reference that holds a wildcard.
- * @returns {ReturnType<typeof compilePathEntry>} Its compiled matcher.
- */
-function patternFor(refPath) {
-    if (!patternCache.has(refPath)) patternCache.set(refPath, compilePathEntry(refPath));
-    return patternCache.get(refPath);
-}
-
-/**
- * Check if a file path is covered by any Canonical Reference.
- *
- * A file is considered covered if its normalized path starts with any
- * registered reference path (supporting both file and directory references).
- *
- * @param {string} filePath - Normalized relative file path.
- * @param {Map<string, string>} refMap - Map of reference path to spec name.
- * @returns {{ covered: boolean, spec: string|null }} Coverage result.
- */
-function checkCoverage(filePath, refMap) {
-    const normalized = normalizePath(filePath);
-
-    // Direct match
-    if (refMap.has(normalized)) {
-        return {
-            covered: true,
-            spec: refMap.get(normalized),
-        };
-    }
-
-    for (const [refPath, specFile] of refMap) {
-        const match = matchCanonicalReference(refPath, normalized, specFile);
-        if (match) return match;
-    }
-
-    return {
-        covered: false,
-        spec: null,
-    };
-}
-
-/**
- * Checks one canonical reference against a normalized project path.
- *
- * @param {string} refPath - Canonical reference path or pattern.
- * @param {string} normalized - Normalized file path being checked.
- * @param {string} specFile - Specification filename owning the reference.
- * @returns {{covered: true, spec: string}|null} Matching coverage result, or null.
- */
-function matchCanonicalReference(refPath, normalized, specFile) {
-    if (PATH_PATTERN_CHARS.test(refPath)) {
-        return patternFor(refPath).test(normalized) ? coveredBySpec(specFile) : null;
-    }
-    if (refPath.endsWith('/') && normalized.startsWith(refPath)) return coveredBySpec(specFile);
-    if (!isExtensionlessDirectoryPrefix(refPath, normalized)) return null;
-    return isExistingDirectoryReference(refPath) ? coveredBySpec(specFile) : null;
-}
-
-/**
- * Creates the result for a path covered by a specification.
- *
- * @param {string} specFile - Specification filename owning the reference.
- * @returns {{covered: true, spec: string}} Coverage result.
- */
-function coveredBySpec(specFile) {
-    return {
-        covered: true,
-        spec: specFile,
-    };
-}
-
-/**
- * Checks whether an extensionless reference prefixes a descendant path.
- *
- * @param {string} refPath - Canonical reference path.
- * @param {string} normalized - Normalized file path being checked.
- * @returns {boolean} Whether the reference could identify a directory.
- */
-function isExtensionlessDirectoryPrefix(refPath, normalized) {
-    return !refPath.endsWith('/') && !path.extname(refPath) && normalized.startsWith(refPath + '/');
-}
-
-/**
- * Checks whether an extensionless path currently exists as a directory.
- *
- * @param {string} refPath - Candidate directory path.
- * @returns {boolean} Whether the existing path is a directory.
- */
-function isExistingDirectoryReference(refPath) {
-    try {
-        return fs.existsSync(refPath) && fs.statSync(refPath).isDirectory();
-    } catch {
-        // The path disappeared or stat failed; do not infer directory coverage.
-        return false;
-    }
+    return Object.keys(workspaces)
+        .map((name) => path.join(STATE_DIR_NAME, name))
+        .filter((dir) => isRegisteredWorkspace(dir))
+        .flatMap((dir) => mapPathsOf(dir));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -461,7 +288,7 @@ function addExistingScopeFiles(dir, entry, isIgnored, collected) {
  * @param {number} line - One-based source line.
  * @param {string} marker - Upper-case marker name.
  * @param {string} text - Marker text.
- * @param {Map<string, string>} refMap - Canonical reference map.
+ * @param {{ address: string, path: string }[]} rows - The map rows of the sets.
  * @param {object[]} rationale - Findings to extend.
  * @param {Set<string>} filesWithRationale - Source files with findings.
  * @param {Map<string, number>} markerDist - Marker counts.
@@ -473,20 +300,21 @@ function recordRationaleMarker(
     line,
     marker,
     text,
-    refMap,
+    rows,
     rationale,
     filesWithRationale,
     markerDist,
     shadowFiles,
 ) {
-    const { covered, spec } = checkCoverage(relPath, refMap);
+    const unit = holdingRow(rows, relPath)?.address ?? null;
+    const covered = unit !== null;
     rationale.push({
         file: relPath,
         line,
         marker,
         text,
         covered,
-        spec,
+        unit,
     });
     filesWithRationale.add(relPath);
     markerDist.set(marker, (markerDist.get(marker) || 0) + 1);
@@ -506,14 +334,14 @@ function recordRationaleMarker(
  * Reads and scans one source file for rationale marker comments.
  *
  * @param {string} absPath - Absolute source path.
- * @param {Map<string, string>} refMap - Canonical reference map.
+ * @param {{ address: string, path: string }[]} rows - The map rows of the sets.
  * @param {object[]} rationale - Findings to extend.
  * @param {Set<string>} filesWithRationale - Source files with findings.
  * @param {Map<string, number>} markerDist - Marker counts.
  * @param {Map<string, {count: number, markers: Set<string>}>} shadowFiles - Uncovered findings by file.
  * @returns {void}
  */
-function scanSourceFile(absPath, refMap, rationale, filesWithRationale, markerDist, shadowFiles) {
+function scanSourceFile(absPath, rows, rationale, filesWithRationale, markerDist, shadowFiles) {
     let content;
     try {
         content = fs.readFileSync(absPath, 'utf8');
@@ -532,7 +360,7 @@ function scanSourceFile(absPath, refMap, rationale, filesWithRationale, markerDi
             i + 1,
             match[1].toUpperCase(),
             match[2].trim(),
-            refMap,
+            rows,
             rationale,
             filesWithRationale,
             markerDist,
@@ -556,7 +384,7 @@ function buildShadowLogic(shadowFiles) {
             markers: [
                 ...info.markers,
             ],
-            suggestion: 'Consider creating a specification to formalize these design decisions',
+            suggestion: 'Record these design decisions in a binding unit and its map row',
         });
     }
     return shadowLogic;
@@ -591,10 +419,10 @@ function buildRationaleSummary(rationale, filesWithRationale, shadowFiles, marke
  * Scan source files for rationale-bearing comments.
  *
  * @param {string[]} scanDirs - Directories to scan.
- * @param {Map<string, string>} refMap - Canonical reference map.
+ * @param {{ address: string, path: string }[]} rows - The map rows of the sets.
  * @returns {{ rationale: object[], shadow_logic: object[], summary: object, warnings: object[] }}
  */
-function scan(scanDirs, refMap) {
+function scan(scanDirs, rows) {
     /** @type {object[]} */
     const rationale = [];
     /** @type {Map<string, { count: number, markers: Set<string> }>} */
@@ -607,7 +435,7 @@ function scan(scanDirs, refMap) {
     const warnings = [];
     const files = collectScopedFiles(scanDirs, isIgnored, warnings);
     for (const absPath of files) {
-        scanSourceFile(absPath, refMap, rationale, filesWithRationale, markerDist, shadowFiles);
+        scanSourceFile(absPath, rows, rationale, filesWithRationale, markerDist, shadowFiles);
     }
     const shadow_logic = buildShadowLogic(shadowFiles);
     const summary = buildRationaleSummary(rationale, filesWithRationale, shadowFiles, markerDist);
@@ -639,7 +467,7 @@ function printHumanReadable(result) {
     if (warnings && warnings.length > 0) console.log('');
 
     console.log(`Total rationale comments : ${summary.total_rationale}`);
-    console.log(`Covered by specs         : ${summary.covered_rationale}`);
+    console.log(`Covered by map rows      : ${summary.covered_rationale}`);
     console.log(`Shadow logic (uncovered) : ${summary.shadow_rationale}`);
     console.log(`Files with rationale     : ${summary.files_with_rationale}`);
     console.log(`Shadow files             : ${summary.shadow_files}`);
@@ -659,8 +487,8 @@ function printHumanReadable(result) {
         for (const entry of shadow_logic) {
             console.log(`  ${entry.file} (${entry.count} comments: ${entry.markers.join(', ')})`);
         }
-        console.log('\n  These files contain design decisions not captured in any specification.');
-        console.log('  Consider running /magicspec spec to formalize them.');
+        console.log('\n  These files contain design decisions no map row holds.');
+        console.log('  Consider running /magicspec spec to record them.');
     }
 
     // Covered rationale details
@@ -669,7 +497,7 @@ function printHumanReadable(result) {
         console.log('\nCovered Rationale:');
         for (const r of covered) {
             console.log(`  ${r.file}:${r.line} [${r.marker}] ${r.text}`);
-            console.log(`    -> spec: ${r.spec}`);
+            console.log(`    -> map: ${r.unit}`);
         }
     }
 
@@ -683,8 +511,7 @@ function printHumanReadable(result) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 const scanDirs = resolveScanDirs();
-const refMap = loadCanonicalReferences(designDir);
-const result = scan(scanDirs, refMap);
+const result = scan(scanDirs, loadMapRows());
 
 if (jsonOutput) {
     console.log(JSON.stringify(result, null, 2));

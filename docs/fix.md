@@ -1,6 +1,6 @@
 # Fix Workflow
 
-This document explains how Magic SDD handles a reported defect: it reproduces the defect, decides by a closed rule whether the specifications or only the code are wrong, repairs it, and leaves a check behind that fails without the repair.
+This document explains how Magic SDD handles a reported defect: it reproduces the defect, decides by a closed rule whether the specifications or only the code are wrong, records the repair as a change, and has a check left behind that fails without it.
 
 ## 1. Overview
 
@@ -17,7 +17,7 @@ Key Goals:
 - **Triage before change**: a defect is checked against the current version, reproduced and classified before anything is edited.
 - **A closed rule for the specifications**: the repair changes a specification exactly when it adds or changes a statement about observable behaviour.
 - **A check that stays**: every repair leaves a test or a scenario that fails without it.
-- **Traced**: every repair is a task, so progress, live memory and the archive stay truthful.
+- **Traced**: every repair is a change in `changes.md`, built by a task, so progress and live memory stay truthful. This stage writes no product code.
 
 ## 2. Argument Routing
 
@@ -59,9 +59,9 @@ Each reproduced defect is exactly one of:
 3. **Confirm the cause.** The cause in the report is a hypothesis; the confirmed cause is named, and the report says when it differs.
 4. **Classify and group.** One of the five classes; defects with the same confirmed cause are one repair.
 5. **Sibling sites.** The same defect class is searched wherever the same guard, parser, path rule or convention is used; each site found is fixed in the same repair or recorded separately.
-6. **Repair as a task.** With a phase in progress the repair is a task of that phase; with none, a maintenance phase is opened through the planning workflow's write. Either way the task's `Verify` line is the reproduction.
-7. **The gates.** The repair passes the review gates a `run` task passes.
-8. **The check that stays.** The reproduction becomes a test, or for user-facing behaviour a scenario, written and run first to see it fail. A repair with no such check is not done.
+6. **Record the change.** Each repair is a change of kind `fix` in `changes.md` with its source and its reproduction under `Evidence`, ending `placed`. A report the units and the code already answer is `satisfied` and repairs nothing.
+7. **Leave the repair to the build.** `plan` gives the change its milestone, `task` its tasks, and `run` builds them under its review gates.
+8. **The check that stays.** The reproduction is the `Observe` of the task that builds the change, and for user-facing behaviour a scenario too; it was seen to fail before the repair. A repair with no such check is not done. A defect seen only on a device gets a numbered manual check for you, and stays open until you report its result with `/magicspec fix {task id} "{result}"`.
 
 The command ends with one report:
 
@@ -69,7 +69,7 @@ The command ends with one report:
 [Fix] 2 reported → 1 reproduced, 1 unreproduced, 0 already fixed
   D1 implementation defect — {confirmed cause} — none — Verify: {check}
   Sibling sites: 1 fixed, 1 recorded
-Next: /magicspec run — standard reasoning
+Next: /magicspec plan — standard reasoning
 ```
 
 ## 5. Safety
@@ -85,17 +85,10 @@ Next: /magicspec run — standard reasoning
 - Reported cause tested; confirmed cause named
 - Exactly one class per defect; specification gaps and defects amended before the code
 - Sibling sites searched; each fixed or recorded
-- Each repair a task with its `Verify` line; no repair `Done` without a check that fails without it
+- Each repair a change of kind `fix` with its `Source` and `Evidence`; no product code and no task written
+- The reproduction was seen to fail and is the check the building task must see pass
 - Report printed; next command named, not started
-
-## On a 4.0 Workspace
-
-On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) a repair is a change of kind `fix` in `changes.md`, built by its milestone. This stage writes no product code and no task.
-
-- The triage reads the units of the set. A unit that states the broken behaviour makes it an implementation defect, silent units a specification gap, and a unit that prescribes the reported behaviour a specification defect.
-- The change records its source and its reproduction under `Evidence` and ends `placed`. A report the units and the code already answer is `satisfied` and repairs nothing.
-- The regression check is the `Observe` of the task that builds the change; `plan`, `task` and `run` do the rest.
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.35).
+Synchronized with engine workflows on 2026-12-10 (v4.1.49).

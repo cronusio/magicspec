@@ -494,12 +494,6 @@ function runMain(name, main) {
 const STATE_DIR_NAME = '.magicspec';
 
 /**
- * Name the state folder had in the 2.x layout. It is spelled here and nowhere else: the
- * executor stops on it (a project that has not been migrated) and `migrate` renames it.
- */
-const LEGACY_STATE_DIR_NAME = '.design';
-
-/**
  * Builds a path inside the state folder of a project.
  *
  * @param {string} rootDir - Project root (see `resolveProjectRoot`).
@@ -628,21 +622,14 @@ function resolveProjectRoot(opts = {}) {
  */
 const GRAPH_DIR_NAME = '.graph';
 
-/** Name of the folder, inside the state folder, that holds the records of the earlier layout (`3x/`). */
-const ARCHIVES_DIR_NAME = '.archives';
-
 /**
  * Locates the artifacts the graph subsystem derives. They all live in one folder
  * because the wiki, the page and the snapshots are generated from the graph and
  * are stale the moment it is. The general state cache (`.cache/`) is not graph
  * specific and stays where it is.
  *
- * `legacy` names the places the same artifacts occupied before they were
- * gathered; they are regenerated, so a project on the earlier layout loses
- * nothing when they are removed.
- *
  * @param {string} designAbs - Absolute path of the state folder (the one holding `workspace.json`).
- * @returns {{dir: string, cache: string, wiki: string, html: string, snapshot: string, before: string, legacy: string[]}}
+ * @returns {{dir: string, cache: string, wiki: string, html: string, snapshot: string, before: string}}
  */
 function graphPaths(designAbs) {
     const dir = path.join(designAbs, GRAPH_DIR_NAME);
@@ -653,71 +640,7 @@ function graphPaths(designAbs) {
         html: path.join(dir, 'graph.html'),
         snapshot: path.join(dir, 'snapshot.json'),
         before: path.join(dir, 'before.json'),
-        legacy: [
-            path.join(designAbs, '.graph-cache'),
-            path.join(designAbs, 'wiki'),
-            path.join(designAbs, 'spec-graph.html'),
-            path.join(designAbs, 'graph-snapshot.json'),
-            path.join(designAbs, 'graph-before.json'),
-        ],
     };
-}
-
-/** Which earlier locations each graph writer replaces (base names inside the state folder). */
-const LEGACY_GRAPH_GROUPS = Object.freeze({
-    wiki: [
-        '.graph-cache',
-        'wiki',
-        'graph-snapshot.json',
-        'graph-before.json',
-    ],
-    page: [
-        'spec-graph.html',
-    ],
-});
-
-/**
- * Retires graph artifacts left at their earlier locations, once the writer that
- * replaces them has succeeded. Only the exact legacy names of the requested group are
- * touched, never a folder by pattern: `wiki` covers what the wiki export replaces
- * (the cache, the wiki, the two snapshot files), `page` what the page writer replaces. The cache, the wiki and the page are
- * regenerated, so they are removed; the two snapshot files carry a baseline the
- * next comparison needs, so they are moved into the graph folder unless a file is
- * already there. Under dry-run nothing is touched and the names are still returned.
- *
- * @param {string} designAbs - Absolute path of the state folder.
- * @param {string} rootDir - Project root, for the paths in the returned list.
- * @param {'wiki'|'page'} group - Which writer has just succeeded.
- * @returns {string[]} Project-relative paths that were (or, under dry-run, would be) retired.
- */
-function retireLegacyGraph(designAbs, rootDir, group) {
-    const names = LEGACY_GRAPH_GROUPS[group];
-    if (!names) throw new Error(`Unknown legacy graph group '${group}'.`);
-    const paths = graphPaths(designAbs);
-    const moved = {
-        'graph-snapshot.json': paths.snapshot,
-        'graph-before.json': paths.before,
-    };
-    const retired = [];
-    for (const legacyPath of paths.legacy) {
-        const name = path.basename(legacyPath);
-        if (!names.includes(name) || !fs.existsSync(legacyPath)) continue;
-        retired.push(normalizePath(path.relative(rootDir, legacyPath)));
-        if (isDryRun()) continue;
-        const target = moved[name];
-        if (target && !fs.existsSync(target)) {
-            fs.mkdirSync(path.dirname(target), {
-                recursive: true,
-            });
-            fs.renameSync(legacyPath, target);
-        } else {
-            fs.rmSync(legacyPath, {
-                recursive: true,
-                force: true,
-            });
-        }
-    }
-    return retired;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -1333,12 +1256,9 @@ module.exports = {
     engineRel,
     executorHint,
     graphPaths,
-    retireLegacyGraph,
     parseFlags,
     GRAPH_DIR_NAME,
-    ARCHIVES_DIR_NAME,
     STATE_DIR_NAME,
-    LEGACY_STATE_DIR_NAME,
     BUILD_NOISE_DIRS,
     ROOT_ONLY_NOISE_DIRS,
     ENGINE_COPY_DIRS,

@@ -16,7 +16,7 @@ const { resolveProjectRoot, resolveDesignRoot, runMain } = require('./utils');
 // PACK (The Computed Context of One Task)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// Assembles the pack of one task of a 4.0 workspace, in the order of the concept (§5.6): one
+// Assembles the pack of one task of a workspace: one
 // line that keeps the documents out of what the task creates, then the tools of the task's stack
 // as its profile states them, then the task, then the preamble of the component it builds, the
 // units of its Consumes and Context, the units they reference or whose names they use, each
@@ -305,7 +305,7 @@ function parseArgs(argv) {
 /**
  * Entry point.
  *
- * @returns {number} Exit code: 0 when the pack was written or the workspace is not a 4.0 one, else 1.
+ * @returns {number} Exit code: 0 when the pack was written or the workspace is not registered, else 1.
  */
 function main() {
     const where = locateSet();

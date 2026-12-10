@@ -18,26 +18,20 @@ const path = require('path');
 const { readSyncConfig } = require('./sync-config');
 const { blockRange, replaceRange, markersOf } = require('./sync-markers');
 const { readVersion } = require('./project-version');
-const { statePath, STATE_DIR_NAME } = require('../utils');
+const { STATE_DIR_NAME } = require('../utils');
 const { writeIfChanged } = require('./sync-report');
+const { setting } = require('./settings');
 
 const FIX = `edit the sync section of ${STATE_DIR_NAME}/workspace.json, or add the marker to the file`;
 
 /**
- * The version file finalization writes: `finalization.versionPath`, else the state folder's.
+ * The version file finalization writes: the setting `finalization.versionPath`.
  *
  * @param {string} root
  * @returns {string} Absolute path.
  */
 function versionFileOf(root) {
-    try {
-        const data = JSON.parse(fs.readFileSync(statePath(root, 'workspace.json'), 'utf8'));
-        const custom = data?.finalization?.versionPath;
-        if (typeof custom === 'string' && custom.trim() !== '') return path.resolve(root, custom);
-    } catch {
-        /* the default */
-    }
-    return statePath(root, '.version');
+    return path.resolve(root, setting(root, 'finalization.versionPath'));
 }
 
 /**

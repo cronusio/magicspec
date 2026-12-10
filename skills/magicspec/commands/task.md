@@ -1,5 +1,5 @@
 ---
-description: "Turns a planned phase into atomic tasks, tracks and verify lines, and keeps their recorded state in step with the plan"
+description: "Breaks a planned milestone into atomic tasks, each with its observable check, and packs what each builder reads"
 argument-hint: "a decomposition directive · a workspace"
 disable-model-invocation: true
 ---

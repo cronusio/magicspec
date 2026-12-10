@@ -245,8 +245,68 @@ function fileVersions(cwd, relPath) {
     }
 }
 
+// ───────────────────────────────────────────────────────────────────────────
+// History
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * @param {string} cwd
+ * @param {string} relPath - Project-relative, forward slashes.
+ * @returns {string|null} The file as the last commit holds it, or null when it holds none.
+ */
+function headText(cwd, relPath) {
+    try {
+        return execFileSync(
+            'git',
+            [
+                'show',
+                `HEAD:./${relPath}`,
+            ],
+            {
+                cwd,
+                ...QUIET,
+                maxBuffer: 64 * 1024 * 1024,
+            },
+        );
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * @param {string} cwd
+ * @param {string} relPath - Project-relative, forward slashes.
+ * @param {string} needle - Text of a line.
+ * @returns {string|null} The day (YYYY-MM-DD) of the first commit that added the text to the
+ *   file, or null when no commit holds it.
+ */
+function firstAdded(cwd, relPath, needle) {
+    try {
+        const days = execFileSync(
+            'git',
+            [
+                'log',
+                '--reverse',
+                '--format=%cs',
+                `-S${needle}`,
+                '--',
+                relPath,
+            ],
+            {
+                cwd,
+                ...QUIET,
+            },
+        );
+        return days.split('\n').filter(Boolean)[0] || null;
+    } catch {
+        return null;
+    }
+}
+
 module.exports = {
     QUIET,
+    headText,
+    firstAdded,
     isGitRepo,
     headSha,
     changedPaths,

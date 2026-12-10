@@ -12,13 +12,12 @@ The user bundle is one folder, `skills/magicspec/`, distributed two ways: as a p
 | --- | --- |
 | `SKILL.md` | The router, the one place that routes a command: the grammar `/magicspec <command> [argument]`, the command table (group, argument, what happens when it is missing) and a pointer to the workflow body. |
 | `CONSTITUTION.md` | The source of the always-on rule (engine upgrade detection, graph use, finalization, archival, replan, containment, decision posture, bug reporting, the cold-context resume check). |
-| `workflows/` | One body per command: `spec`, `plan`, `task`, `run`, `goal`, `resume`, `fix`, `simulate`, `review`, `measure`, `guard`, `ship`, `docs`, `analyze` (with the graph mode; `audit` and `graph` are its aliases), `rule`, `status`, `migrate`, `sync`, `help`. |
+| `workflows/` | One body per command: `spec`, `plan`, `task`, `run`, `goal`, `resume`, `fix`, `simulate`, `review`, `measure`, `guard`, `ship`, `docs`, `analyze` (with the graph mode; `audit` and `graph` are its aliases), `rule`, `status`, `sync`, `help`. |
 | `references/` | Shared modules the bodies name (`context`, `init`, `retrospective`) and, in `rules/`, the detail of the always-on rules. |
 | `roles/` | The role cards the workflows activate. |
 | `templates/` | File scaffolds for the state folder. |
 | `scripts/` | The executor and its subcommands (`executor.js`, `check-prerequisites.js`, `init.js`, `finalize.js`, and the rest). |
 | `commands/` | One entry per command for a plugin installation in Claude Code (`/magicspec:<command>`); each only runs the router with its command. Generated from the router's table. |
-| `.claude-plugin/`, `.codex-plugin/`, `.antigravity-plugin/` | The plugin manifest each host reads, with the engine version. Generated. |
 | `.version`, `.checksums` | The engine version and the integrity manifest of every other file in the folder. |
 
 Every path in the folder is relative to the folder itself, so one copy works wherever a host puts it, and a link to it works the same as the folder.
@@ -39,17 +38,17 @@ In a plugin installation the folder lies in the host's store of installed plugin
 
 ### 1.3. The Plugin Channel
 
-The repository root holds two marketplace files, each listing one plugin, `magicspec`, whose source is `./skills/magicspec`: an installation copies the engine folder and nothing else of the repository.
+The repository root holds two marketplace files, each listing one plugin, `magicspec`, whose source is the branch `dist`: the engine folder's files at the root, one plugin manifest per host beside them, and nothing else of the repository. A release writes that tree with `node scripts/sync-plugin.js --dist <dir>` and publishes it as the branch's one commit, so the branch exists from the first release that ran this step.
 
 | Host | Marketplace | Install | Plugin manifest |
 | --- | --- | --- | --- |
 | Claude Code | `.claude-plugin/marketplace.json` | `/plugin marketplace add cronusio/magicspec`, `/plugin install magicspec@magicspec` | `.claude-plugin/plugin.json` |
 | Codex | `.agents/plugins/marketplace.json` (it also reads the Claude Code file) | `codex plugin marketplace add cronusio/magicspec` | `.codex-plugin/plugin.json` |
-| Antigravity | — (installs from the folder's address) | `agy plugin install https://github.com/cronusio/magicspec/tree/master/skills/magicspec` | `.antigravity-plugin/plugin.json` |
+| Antigravity | — (installs from the folder's address) | `agy plugin install https://github.com/cronusio/magicspec/tree/dist` | `.antigravity-plugin/plugin.json` |
 
 A host that namespaces a plugin's components still resolves the skill's own name: in a Claude Code plugin installation `/magicspec <command>` and `/magicspec <text>` reach the router as in a folder installation, and the entries of `commands/` add `/magicspec:<command>`, each handing its command to the router, so the router stays the one place that routes. Text with no command needs no entry and is typed `/magicspec <text>`. The entries are kept out of the model's own choice of skills. `/magicspec <command>` keeps working and is the form the engine prints.
 
-The manifests and the entries are written by `scripts/sync-plugin.js`, a maintenance tool that the engine version event runs before it writes `.checksums`; they are never edited by hand. The maintenance skill `skills/magicspec-dev/` is marked `metadata.internal`, so `npx skills add cronusio/magicspec` installs the engine alone.
+The entries are written by `scripts/sync-plugin.js`, a maintenance tool that the engine version event runs before it writes `.checksums`, and the manifests by the same tool into the distribution tree; neither is edited by hand. The maintenance skill `skills/magicspec-dev/` is marked `metadata.internal`, so `npx skills add cronusio/magicspec` installs the engine alone.
 
 ## 2. Choosing Your Host
 

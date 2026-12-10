@@ -15,7 +15,6 @@ const {
     initAllHosts,
     assertRuleCopies,
     walkFiles,
-    legacyProject,
     cleanLink,
     composition,
 } = require('./lib/sim');
@@ -127,7 +126,7 @@ module.exports = () => {
         assert.doesNotMatch(yml, /\.magic\/|"workflows"|"rules"/);
     });
 
-    test('the built archive installs, runs from any directory and through a link, projects for every host, updates without touching state, removes what it marked and migrates a 2.x project (SP-1 to SP-10)', () => {
+    test('the built archive installs, runs from any directory and through a link, projects for every host, updates without touching state, removes what it marked (SP-1 to SP-9)', () => {
         const repo = path.resolve(TESTS_DIR, '..');
 
         // "Extract" the archive: the listed files only, into a folder of their own.
@@ -271,34 +270,7 @@ module.exports = () => {
             cleanup(dir);
         }
 
-        // SP-10: a 2.x project is migrated with this very folder, and has an engine at every moment
-        const legacy = legacyProject();
-        try {
-            fs.rmSync(legacy.skill, {
-                recursive: true,
-                force: true,
-            });
-            fs.cpSync(archived, legacy.skill, {
-                recursive: true,
-            });
-            const run = skillExec(legacy.skill, legacy.dir, 'migrate', [
-                '--apply',
-            ]);
-            assert.strictEqual(run.status, 0, 'SP-10: ' + run.stdout + run.stderr);
-            assert.ok(
-                fs.existsSync(path.join(legacy.skill, 'SKILL.md')) &&
-                    fs.existsSync(path.join(legacy.dir, '.magicspec', 'main', 'STATE.md')),
-                'SP-10: the new engine and the state are both there when the old engine is gone',
-            );
-            assert.ok(
-                !fs.existsSync(path.join(legacy.dir, '.magic')),
-                'SP-10: the old engine is gone',
-            );
-        } finally {
-            cleanLink(legacy.dir);
-            cleanup(legacy.dir);
-            cleanup(archive);
-        }
+        cleanup(archive);
     });
 
     test('a working directory spelled with a lowercase drive letter reaches the same folders through a link: the link table and init agree (case)', {

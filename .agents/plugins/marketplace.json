@@ -7,8 +7,9 @@
     {
       "name": "magicspec",
       "source": {
-        "source": "local",
-        "path": "./skills/magicspec"
+        "source": "url",
+        "url": "https://github.com/cronusio/magicspec.git",
+        "ref": "dist"
       },
       "policy": {
         "installation": "AVAILABLE",

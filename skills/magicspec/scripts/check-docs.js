@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * Check the document set of a 4.0 workspace.
+ * Check the document set of a workspace.
  *
  * Usage (through the executor):
  *   node skills/magicspec/scripts/executor.js check-docs [--workspace <name>] [--budget N]
  *
- * Reads the set of the resolved workspace when its entry in `workspace.json`
- * carries `"format": "4"` and reports, without a model, one finding per line
+ * Reads the set of the resolved workspace, one registered in `workspace.json`,
+ * and reports, without a model, one finding per line
  * on stdout and a summary line on stderr; exit 1 when there is any finding:
  * - an address defined twice, or one that resolves to nothing — in a field or
  *   anywhere in a unit's text; a neutral unit that references a stack unit;
@@ -27,7 +27,7 @@
  *   revised unit without `Was`, a stale unit no task builds, a satisfied
  *   change that carries work, an asset no task creates.
  *
- * On a workspace that is not in the 4.0 format it prints one line and exits 0.
+ * Asked about a folder that is no registered workspace, it prints one line and exits 0.
  */
 'use strict';
 
@@ -37,6 +37,7 @@ require('./lib/commands').guardArgv('check-docs', module);
 const fs = require('node:fs');
 const path = require('node:path');
 const { countTokens } = require('./lib/count-tokens');
+const { notSetLine } = require('./lib/doc-set-state');
 const {
     resolveProjectRoot,
     resolveDesignRoot,
@@ -2457,7 +2458,7 @@ function loadDocSet(dir) {
 // RUNNING THE CHECKS
 // ═══════════════════════════════════════════════════════════════════════════
 
-/** The budget, in tokens, of the computed units of one pack (concept §5.6). */
+/** The budget, in tokens, of the computed units of one pack. */
 const DEFAULT_BUDGET = 10000;
 
 /**
@@ -2492,8 +2493,8 @@ function checkDocSet(set, budget = DEFAULT_BUDGET) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Finds the workspace the executor resolved and says whether it holds a 4.0 set.
- * A workspace is in the 4.0 format when its entry of `workspace.json` carries `"format": "4"`.
+ * Finds the workspace the executor resolved and says whether it holds a set.
+ * A workspace is a set when `workspace.json` registers it.
  * @returns {{ name: string | null, dir: string | null, isSet: boolean }}
  */
 function locateSet() {
@@ -2518,7 +2519,7 @@ function locateSet() {
         return {
             name,
             dir,
-            isSet: String(registry?.workspaces?.[name]?.format) === '4',
+            isSet: Boolean(registry?.workspaces?.[name]),
         };
     } catch {
         return {
@@ -2527,16 +2528,6 @@ function locateSet() {
             isSet: false,
         };
     }
-}
-
-/**
- * The line a command prints on a workspace that is not in the 4.0 format.
- * @param {string} tag - The command's name.
- * @param {string | null} name - The workspace, when one was resolved.
- * @returns {string}
- */
-function notSetLine(tag, name) {
-    return `[${tag}] ${name ?? 'the project'} is not a 4.0 workspace (no "format": "4" in workspace.json).`;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

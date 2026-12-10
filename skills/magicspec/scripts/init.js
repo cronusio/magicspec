@@ -16,17 +16,17 @@ const {
     STATE_DIR_NAME,
 } = require('./utils');
 const diagnostics = require('./lib/diagnostics');
-const { writeLiveState, isDocSetWorkspace } = require('./lib/doc-set-state');
+const { writeLiveState } = require('./lib/doc-set-state');
 const hosts = require('./lib/hosts');
 const { writeReadme, readmeLine } = require('./lib/state-readme');
+const { SETTINGS_FILE } = require('./lib/settings');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SDD INITIALIZER (Project Bootstrapper)
 // ═══════════════════════════════════════════════════════════════════════════
 
 // `--host=<name>[,<name>]` also writes what each named host needs to find the engine
-// (the rule and the skill link) and removes the command entries an earlier installation
-// left; it writes no entry. An unknown name, or a source that cannot be read, stops the run
+// (the rule and the skill link). An unknown name, or a source that cannot be read, stops the run
 // before anything is written.
 const { values: initFlags, errors: initFlagErrors } = parseFlags(process.argv.slice(2), {
     valueFlags: [
@@ -102,8 +102,7 @@ const shown = (p) => normalizePath(path.relative(projectRoot, p));
 
 /**
  * Writes the registry of workspaces from its form, unless it is already there. The form registers
- * the first workspace in the document set format; no global registry, constitution or context
- * file is written.
+ * the first workspace.
  */
 function createRegistry() {
     if (!fs.existsSync(designDir))
@@ -119,21 +118,21 @@ function createRegistry() {
     }
 }
 
+/** Writes the settings file from its form, unless it is there. */
+function createSettings() {
+    const stateDir = path.join(projectRoot, STATE_DIR_NAME);
+    const settingsPath = path.join(stateDir, SETTINGS_FILE);
+    if (!fs.existsSync(stateDir) || fs.existsSync(settingsPath)) return;
+    fs.writeFileSync(settingsPath, getTemplate(SETTINGS_FILE));
+    console.log(`✅ Created ${shown(settingsPath)}`);
+}
+
 /**
- * Gives a workspace folder its live state, the one file a workspace in the document set format
- * holds before its first `spec`. A workspace still in the 3.x layout (its registry, plan, ledger or
- * live memory in the folder) is left as it is: `migrate --to 4` moves it.
+ * Gives a workspace folder its live state, the one file a workspace holds before its first `spec`.
  *
  * @param {string} workspaceDir - Absolute folder of the workspace.
  */
 function initWorkspace(workspaceDir) {
-    const earlier = [
-        'INDEX.md',
-        'PLAN.md',
-        'TASKS.md',
-        'STATE.md',
-    ].some((file) => fs.existsSync(path.join(workspaceDir, file)));
-    if (earlier && !isDocSetWorkspace(workspaceDir)) return;
     const written = writeLiveState(workspaceDir, templatesDir);
     if (written) console.log(`✅ Created ${shown(written)}`);
 }
@@ -154,6 +153,7 @@ if (isGlobalRegistry) {
 } else {
     initWorkspace(designDir);
 }
+createSettings();
 
 // Auto-install Git hooks if in a git repo
 if (fs.existsSync(path.join(projectRoot, '.git'))) {
@@ -193,7 +193,7 @@ if (fs.existsSync(path.join(projectRoot, '.git'))) {
     }
 }
 
-// Host projections: the rule and the skill link for each named host; retired command entries go.
+// Host projections: the rule and the skill link for each named host.
 const LABELS = {
     written: '✅ Wrote',
     replaced: '♻️  Updated',
@@ -204,7 +204,6 @@ const LABELS = {
     conflict: '⚠️  Left alone',
     unlinkable: '⚠️  Could not link',
     plugin: '= Not linked (plugin)',
-    retired: '🗑️  Removed (command entry of an earlier installation)',
 };
 for (const name of requestedHosts) {
     console.log(`🧩 ${hosts.HOSTS[name].label}`);
@@ -221,15 +220,7 @@ for (const name of requestedHosts) {
 const guidance = hosts.versionControlLines(requestedHosts, projectRoot);
 console.log('');
 // A project that vendors the engine says so in .gitattributes: its folder stays out of the block.
-const gitattributes = path.join(projectRoot, '.gitattributes');
-const vendored =
-    guidance.engineInProject !== null &&
-    fs.existsSync(gitattributes) &&
-    fs.readFileSync(gitattributes, 'utf8').includes(`/${guidance.engineInProject}/** -text`);
-const ignoreAction = hosts.writeIgnoreBlock(
-    projectRoot,
-    guidance.ignore.filter((line) => !vendored || line !== `/${guidance.engineInProject}/`),
-);
+const ignoreAction = hosts.writeIgnoreBlock(projectRoot, hosts.blockLines(guidance, projectRoot));
 console.log(
     ignoreAction === 'skipped'
         ? '📋 .gitignore left as it is (this repository commits the engine); the lines an installed project ignores:'
@@ -243,4 +234,22 @@ if (guidance.engineInProject) {
         '   To commit the engine instead (vendoring), take its folder out of the .gitignore block and add to .gitattributes:',
     );
     console.log(`   /${guidance.engineInProject}/** -text`);
+}
+
+// The project's own ignore rules must not hide what it is meant to commit.
+if (fs.existsSync(path.join(projectRoot, '.git'))) {
+    const kept = [
+        'workspace.json',
+        SETTINGS_FILE,
+        'README.md',
+        'main/memory/state.md',
+    ]
+        .map((name) => path.join(projectRoot, STATE_DIR_NAME, name))
+        .filter((file) => fs.existsSync(file))
+        .map(shown);
+    for (const { file, rule } of hosts.ignoredByProject(projectRoot, kept)) {
+        console.warn(
+            `⚠️  ${file} belongs in version control, and ${rule} ignores it: change that line.`,
+        );
+    }
 }

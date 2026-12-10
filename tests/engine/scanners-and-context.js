@@ -11,10 +11,8 @@ const {
     createTempWorkspace,
     requireFromFixture,
     cleanup,
-    generateContext,
-    copyStateTemplate,
     makeWorkspace,
-    writeCanonicalCoreSpec,
+    writeMapSet,
     writeTreeFile,
 } = require('./lib/base');
 
@@ -36,6 +34,41 @@ const communitiesRun = (tempDir) => () =>
     );
 
 module.exports = () => {
+    // A project of one document set, `main`, whose map holds no row unless one is given: the
+    // coverage report then names every file the scan reaches.
+    const makeMapProject = (rows) => {
+        const tempDir = createTempWorkspace();
+        writeTreeFile(
+            tempDir,
+            '.magicspec/workspace.json',
+            JSON.stringify({
+                default: 'main',
+                workspaces: {
+                    main: {
+                        format: '4',
+                    },
+                },
+            }),
+        );
+        writeMapSet(tempDir, 'main', rows);
+        return tempDir;
+    };
+
+    const scanReport = (tempDir, script) =>
+        JSON.parse(
+            execSync(
+                `node "${path.join(tempDir, 'skills', 'magicspec', 'scripts', script)}" --json`,
+                {
+                    cwd: tempDir,
+                    encoding: 'utf8',
+                    env: {
+                        ...process.env,
+                        MAGIC_WORKSPACE_DIR: '.magicspec/main',
+                    },
+                },
+            ),
+        );
+
     // ───────────────────────────────────────────────────────────────────────────
     // 10. detect-communities.js — gitignore-aware scan (Invariant 7 parity)
     // ───────────────────────────────────────────────────────────────────────────
@@ -191,8 +224,6 @@ module.exports = () => {
     test('extract-rationale.js excludes .gitignored build artifacts from the scan (Invariant 7)', () => {
         const tempDir = createTempWorkspace();
         try {
-            writeCanonicalCoreSpec(tempDir);
-
             // Real source file — must always be scanned.
             const srcDir = path.join(tempDir, 'src');
             fs.mkdirSync(srcDir, {
@@ -376,10 +407,8 @@ module.exports = () => {
     // 13. analyze-coverage.js — gitignore parity via the shared helper
     // ───────────────────────────────────────────────────────────────────────────
     test('analyze-coverage.js excludes gitignored trees and honors root anchoring (Invariant 7)', () => {
-        const tempDir = createTempWorkspace();
+        const tempDir = makeMapProject();
         try {
-            writeCanonicalCoreSpec(tempDir);
-
             const mk = (rel, body) => writeTreeFile(tempDir, rel, body);
             // `out` is deliberately NOT in analyze-coverage's hardcoded SKIP_DIRS
             // (unlike `dist`), so these two files isolate gitignore anchoring alone.
@@ -390,20 +419,7 @@ module.exports = () => {
 
             fs.writeFileSync(path.join(tempDir, '.gitignore'), 'target/\n/out\n');
 
-            const scriptPath = path.join(
-                tempDir,
-                'skills',
-                'magicspec',
-                'scripts',
-                'analyze-coverage.js',
-            );
-            const out = JSON.parse(
-                execSync(`node "${scriptPath}" --json`, {
-                    cwd: tempDir,
-                    encoding: 'utf8',
-                }),
-            );
-            const files = out.coverage.map((c) => c.file);
+            const files = scanReport(tempDir, 'analyze-coverage.js').map.unmapped;
 
             assert.ok(
                 !files.some((f) => f.startsWith('target/')),
@@ -509,7 +525,8 @@ module.exports = () => {
                     'skills',
                     'magicspec',
                     'scripts',
-                    'analyze-coverage.js',
+                    'lib',
+                    'doc-set-coverage.js',
                 ],
                 [
                     'skills',
@@ -535,14 +552,10 @@ module.exports = () => {
     });
 
     test('scanners share the build-noise floor but keep their domain excludes apart', () => {
-        const tempDir = createTempWorkspace();
+        const tempDir = makeMapProject();
         try {
             const mk = (rel, body) => writeTreeFile(tempDir, rel, body);
 
-            mk(
-                '.magicspec/specifications/l1-core.md',
-                '# Core\n\n## Canonical References\n\n| Path | Description |\n| :--- | :--- |\n| `src/` | Source tree |\n',
-            );
             mk('src/main.rs', '// NOTE: genuine design rationale\nfn main() {}\n');
             // SDD-layer source: markers here are never user "shadow logic".
             mk('.magicspec/tooling.js', '// NOTE: sdd helper, not product code\nvar s = 1;\n');
@@ -552,17 +565,8 @@ module.exports = () => {
             mk('build/artifact.js', '// NOTE: generated artifact\nvar a = 1;\n');
             mk('temp/scratch.js', '// NOTE: scratch file\nvar t = 1;\n');
 
-            // analyze-coverage — `build/` no longer reaches classification.
-            const coverage = JSON.parse(
-                execSync(
-                    `node "${path.join(tempDir, 'skills', 'magicspec', 'scripts', 'analyze-coverage.js')}" --json`,
-                    {
-                        cwd: tempDir,
-                        encoding: 'utf8',
-                    },
-                ),
-            );
-            const covFiles = coverage.coverage.map((c) => c.file);
+            // analyze-coverage — `build/` is never reported as a file without a row.
+            const covFiles = scanReport(tempDir, 'analyze-coverage.js').map.unmapped;
             assert.ok(
                 !covFiles.some((f) => f.startsWith('build/')),
                 'analyze-coverage must skip build/ via the shared floor',
@@ -761,7 +765,8 @@ module.exports = () => {
                 'main',
                 'docs',
             ]) {
-                fs.mkdirSync(path.join(tempDir, '.magicspec', ws), {
+                // A 3.x workspace is read only while the analysis of its move writes `next/`.
+                fs.mkdirSync(path.join(tempDir, '.magicspec', ws, 'next'), {
                     recursive: true,
                 });
             }
@@ -864,11 +869,21 @@ module.exports = () => {
     //      that fell through to `.magicspec/`, writing STATE.md into the global
     //      registry root instead of a workspace.
     // ───────────────────────────────────────────────────────────────────────────
-    test('update-state.js honors both flag forms and never writes STATE.md to the registry root', () => {
+    test('update-state.js honors both flag forms and never writes the goal beside the registry', () => {
         const tempDir = createTempWorkspace();
         try {
-            copyStateTemplate(tempDir);
             const wsDir = makeWorkspace(tempDir, 'docs');
+            fs.writeFileSync(
+                path.join(tempDir, '.magicspec', 'workspace.json'),
+                JSON.stringify({
+                    workspaces: {
+                        docs: {
+                            format: '4',
+                        },
+                    },
+                }),
+            );
+            fs.writeFileSync(path.join(tempDir, 'goal.json'), '{"statement": "ship it"}\n');
 
             const scriptPath = path.join(
                 tempDir,
@@ -877,43 +892,28 @@ module.exports = () => {
                 'scripts',
                 'update-state.js',
             );
-            const rootState = path.join(tempDir, '.magicspec', 'STATE.md');
-            const wsState = path.join(wsDir, 'STATE.md');
+            const rootGoal = path.join(tempDir, '.magicspec', 'memory', 'goal.md');
+            const wsGoal = path.join(wsDir, 'memory', 'goal.md');
+            const run = (args) =>
+                execSync(`node "${scriptPath}" ${args} --goal-file=goal.json`, {
+                    cwd: tempDir,
+                    stdio: 'pipe',
+                });
 
             // (a) Space form targets the requested directory.
-            execSync(`node "${scriptPath}" --workspace .magicspec/docs --status=Active`, {
-                cwd: tempDir,
-                stdio: 'pipe',
-            });
-            assert.ok(fs.existsSync(wsState), 'space form must write into the workspace');
-            assert.ok(
-                !fs.existsSync(rootState),
-                'space form must not write into the registry root',
-            );
+            run('--workspace .magicspec/docs');
+            assert.ok(fs.existsSync(wsGoal), 'space form must write into the workspace');
+            assert.ok(!fs.existsSync(rootGoal), 'space form must not write beside the registry');
 
             // (b) A bare --workspace must HALT rather than degrade to `.magicspec/`.
-            fs.unlinkSync(wsState);
-            assert.throws(
-                () =>
-                    execSync(`node "${scriptPath}" --workspace --status=Active`, {
-                        cwd: tempDir,
-                        stdio: 'pipe',
-                    }),
-                /HALT/,
-                'a valueless --workspace must HALT',
-            );
-            assert.ok(!fs.existsSync(rootState), 'the HALT must leave the registry root untouched');
+            fs.unlinkSync(wsGoal);
+            assert.throws(() => run('--workspace'), /HALT/, 'a valueless --workspace must HALT');
+            assert.ok(!fs.existsSync(rootGoal), 'the HALT must leave the registry root untouched');
 
             // (c) Equals form still works, and a workspace directory may contain separators.
-            execSync(`node "${scriptPath}" --workspace=.magicspec/docs --status=Active`, {
-                cwd: tempDir,
-                stdio: 'pipe',
-            });
-            assert.ok(fs.existsSync(wsState), 'equals form must write into the workspace');
-            assert.ok(
-                !fs.existsSync(rootState),
-                'equals form must not write into the registry root',
-            );
+            run('--workspace=.magicspec/docs');
+            assert.ok(fs.existsSync(wsGoal), 'equals form must write into the workspace');
+            assert.ok(!fs.existsSync(rootGoal), 'equals form must not write beside the registry');
         } finally {
             cleanup(tempDir);
         }
@@ -938,39 +938,6 @@ module.exports = () => {
                 content,
                 /--workspace=\{[^}]*dir[^}]*\}/,
                 `${body} passes a directory to executor's --workspace, which only accepts a bare name`,
-            );
-        }
-    });
-
-    // ───────────────────────────────────────────────────────────────────────────
-    // 14b. SDD containment surfaces state notation-independent patterns (RC-2.1)
-    // ───────────────────────────────────────────────────────────────────────────
-    test('containment surfaces match task IDs and phases in every notation (RC-2.1)', () => {
-        const repoRoot = path.resolve(TESTS_DIR, '..');
-
-        // The containment scan has no code — it is a cognitive grep whose match
-        // classes are stated in prose, so the prose IS the implementation. Every
-        // surface that states them must state the notation-independent form:
-        // pinning the bracketed checklist literal `[T-XXXX]` or the `phase-{n}`
-        // file form matches only the SDD layer's internal spellings, while a
-        // reference leaks precisely by being quoted out of them (bare, in prose,
-        // in a test name). That narrowing let 121 leaks accumulate unreported.
-        const surfaces = [
-            'skills/magicspec/references/rules/containment.md',
-            'skills/magicspec/workflows/analyze.md',
-            'skills/magicspec/roles/coder.md',
-            'skills/magicspec/roles/code-reviewer.md',
-        ];
-
-        for (const rel of surfaces) {
-            const content = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
-            assert.ok(
-                content.includes('T-\\d+[A-Z]\\d+'),
-                `${rel} must state the notation-independent task-ID pattern (bracketed and bare, any phase width)`,
-            );
-            assert.ok(
-                content.includes('[Pp]hase[-\\s]\\d+'),
-                `${rel} must state the prose phase-designator pattern, not only the phase-{n} file form`,
             );
         }
     });
@@ -1056,48 +1023,4 @@ module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
     // 15b. generate-context.js — embedded changelog nests under "Recent Changes"
     // ───────────────────────────────────────────────────────────────────────────
-    test('generate-context.js demotes the embedded changelog headings (single H1)', () => {
-        const tempDir = createTempWorkspace();
-        try {
-            fs.mkdirSync(path.join(tempDir, '.magicspec'), {
-                recursive: true,
-            });
-            fs.writeFileSync(
-                path.join(tempDir, '.magicspec', 'CHANGELOG.md'),
-                '# Journal\n\nIntro.\n\n## Phase 3\n\n```sh\n# not a heading\n```\n\n- item\n',
-            );
-
-            const context = generateContext(tempDir);
-
-            let inFence = false;
-            const h1 = context.split('\n').filter((l) => {
-                if (l.startsWith('```')) inFence = !inFence;
-                return !inFence && /^# /.test(l);
-            });
-            assert.deepStrictEqual(
-                h1,
-                [
-                    '# Project Context',
-                ],
-                'only the document title may be H1',
-            );
-            assert.ok(
-                context.includes('\n### Journal\n'),
-                'changelog title nests under Recent Changes',
-            );
-            assert.ok(context.includes('\n#### Phase 3\n'), 'relative heading depth is preserved');
-            assert.ok(context.includes('\n# not a heading\n'), 'fenced content is left untouched');
-
-            // A changelog whose 15-line tail starts on a blank line must not
-            // leave two blank lines under the section header (MD012).
-            fs.writeFileSync(
-                path.join(tempDir, '.magicspec', 'CHANGELOG.md'),
-                'line\n'.repeat(20) + '\n' + 'tail\n'.repeat(14),
-            );
-            const tailed = generateContext(tempDir);
-            assert.ok(!/\n\n\n/.test(tailed), 'no consecutive blank lines in CONTEXT.md');
-        } finally {
-            cleanup(tempDir);
-        }
-    });
 };

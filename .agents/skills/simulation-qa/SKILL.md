@@ -2,6 +2,8 @@
 name: simulation-qa
 description: Use when a built product of any kind — website, web app, REST/GraphQL API, CLI, TUI, desktop app, mobile app, game, embedded UI, or library — needs an exhaustive behavioural simulation that exercises every surface, control, input, and role from anonymous visitor up to full-rights administrator, reconciles observed behaviour against the specification and the design reference, load-tests each feature to its breaking point, and turns every bug, gap, security weakness, and piece of technical debt into a written fix specification rather than a silent patch, closing with a prioritised remediation plan of every possible edit for the user to approve. Defaults to the current project when no target is given.
 argument-hint: "[target] [note] — target to simulate (URL, local path, command name, or \"the running app\"); defaults to the current project when omitted. Plus an optional free-text note: comments and context, links or paths to the specification / design file / tickets / reference material, a focus area, a scope limit, or the authorization statement for load and destructive testing"
+metadata:
+  internal: true
 ---
 
 # Simulation QA

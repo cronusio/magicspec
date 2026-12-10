@@ -6,9 +6,8 @@ require('./lib/commands').guardArgv('sync', module);
 
 const fs = require('fs');
 const path = require('path');
-const { resolveProjectRoot, executorHint, STATE_DIR_NAME } = require('./utils');
+const { resolveProjectRoot, STATE_DIR_NAME } = require('./utils');
 const { createReport, formatReport, routerCommandOf } = require('./lib/sync-report');
-const { isDocSetWorkspace, moveInFlight, moveStopLine } = require('./lib/doc-set-state');
 const { readSyncConfig } = require('./lib/sync-config');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -20,21 +19,18 @@ const { readSyncConfig } = require('./lib/sync-config');
 // report (SY-8). A disagreement that needs a judgement is listed with the one
 // command that resolves it and left as it is (SY-2); a derived file no source
 // produces any more is listed and kept (SY-5). The command finalizes nothing:
-// no project version bump and no changelog entry (SY-1, §2).
+// no project version bump and no changelog entry.
 //
 // Usage:
 //   node skills/magicspec/scripts/executor.js sync [area | workspace] [--dry-run]
 
 /**
- * The areas in the order they run: the layout of the state folder first, so that every other area
- * finds the folders where they now belong, then the registries and live memory, the graph last, so
- * that the wiki and the index see what the other areas wrote. Each runner receives the context.
+ * The areas in the order they run: the graph last, so that the wiki and the index see what the
+ * other areas wrote. Each runner receives the context.
  *
  * @type {Record<string, (ctx: object) => void>}
  */
 const RUNNERS = {
-    layout: (ctx) => require('./lib/state-layout').syncLayout(ctx),
-    registry: (ctx) => require('./lib/sync-registry').syncRegistry(ctx),
     state: (ctx) => require('./lib/sync-state').syncState(ctx),
     projections: (ctx) => require('./lib/sync-projections').syncProjections(ctx),
     versions: (ctx) => require('./lib/sync-versions').syncVersions(ctx),
@@ -42,8 +38,6 @@ const RUNNERS = {
     graph: (ctx) => require('./lib/sync-graph').syncGraph(ctx),
 };
 const ORDER = [
-    'layout',
-    'registry',
     'state',
     'projections',
     'versions',
@@ -59,7 +53,7 @@ const ORDER = [
  * The registered workspaces of the project, each with its folder.
  *
  * @param {string} designAbs - Absolute path of the state folder.
- * @returns {{name: string, dir: string, description?: string}[]}
+ * @returns {{name: string, dir: string, description?: string, isDefault: boolean}[]}
  */
 function registeredWorkspaces(designAbs) {
     try {
@@ -68,6 +62,7 @@ function registeredWorkspaces(designAbs) {
             name,
             dir: path.join(designAbs, name),
             description: entry?.description,
+            isDefault: data.default === name,
         }));
     } catch {
         return [];
@@ -114,11 +109,12 @@ function readScope(argv, workspaces) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * The line that names the next step: the first command a disagreement or a stale file names, else
- * the step live memory records. Null when neither names a router command.
+ * The line that names the next step: the first command a disagreement or a stale file names,
+ * else the step the live state of a set records.
+ * Null when none names a router command.
  *
  * @param {ReturnType<typeof createReport>} report
- * @param {{name: string, dir: string}[]} workspaces - Workspaces in scope.
+ * @param {{name: string, dir: string, isDefault: boolean}[]} workspaces - Workspaces in scope.
  * @returns {string|null}
  */
 function nextLineOf(report, workspaces) {
@@ -133,12 +129,7 @@ function nextLineOf(report, workspaces) {
             .map((item) => routerCommandOf(item.command))
             .find(Boolean);
         if (named) return handoffLine(`Run ${named} ${first.name}`, first.name);
-        const recorded = isDocSetWorkspace(first.dir, first.name)
-            ? require('./lib/doc-set-sync').recordedSetStep(first)
-            : /^- \*\*Next Action:\*\*[ \t]+(.+)$/m.exec(
-                  fs.readFileSync(path.join(first.dir, 'STATE.md'), 'utf8'),
-              )?.[1];
-        return recorded ? handoffLine(recorded, first.name) : null;
+        return handoffLine(require('./lib/doc-set-sync').recordedSetStep(first), first.name);
     } catch {
         return null; // the report is complete without its last line
     }
@@ -167,17 +158,6 @@ function main() {
         return 1;
     }
     const inScope = scope.only ? registered.filter((w) => w.name === scope.only) : registered;
-    // Sync writes into every workspace it reaches, so it never reaches one half way to 4.0.
-    const moving = inScope.find((w) => moveInFlight(w.dir, w.name));
-    if (moving) {
-        console.error(
-            moveStopLine(moving.name, {
-                executor: executorHint(),
-                isDefault: false,
-            }),
-        );
-        return 1;
-    }
     const report = createReport({
         dryRun: scope.dryRun,
         projectRoot,

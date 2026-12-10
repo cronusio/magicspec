@@ -5,7 +5,7 @@ Silent pre-flight check for `.magicspec/` setup. Auto-called by Step 0 of all wo
 ## Core Invariants (Mandatory)
 
 1. **Context (Zero-Prompt)**: Apply [context.md](context.md) as a whole — every section applies unless it names other workflows.
-2. **Engine Integrity**: HALT if `check-prerequisites --json` returns integrity warnings (Checksums / Ghost Registry).
+2. **Engine Integrity**: HALT if `check-prerequisites --json` returns integrity warnings (Checksums).
 3. **Silent Default**: Run autonomously. Report only brief status or fatal failure.
 4. **Non-Overwriting**: Skip existing files. Never mutate user state.
 5. **Versioning (C14)**: If this skill folder is modified → `node scripts/executor.js update-engine-meta`.
@@ -31,10 +31,9 @@ graph TD
 Run `node scripts/executor.js check-prerequisites --json --workspace={active-workspace}`. Branch on result:
 
 - `ok: true` → skip silently; return control to caller.
-- `ok: false` + `ENGINE_INTEGRITY` / `GHOST_REGISTRY` warnings → apply **C15 Filter** (below). `checksums_mismatch`, the name the constitution uses for an engine-checksum failure, is the `ENGINE_INTEGRITY` warning — `check-prerequisites` prints no token of that name.
+- `ok: false` + `ENGINE_INTEGRITY` warnings → apply **C15 Filter** (below).
 - `ok: false` + missing system files (no integrity warnings) → proceed to Step 2 (Init).
 - `ok: false` + unrecognized reason → **HALT**. Report: `"Unexpected pre-flight failure: {raw output}. Investigate manually."`
-- Output contains `CONFIG_DRIFT` (any branch) → log non-blocking advisory `"RULES.md was modified outside workflow."` Auto-proceed; do NOT halt or prompt.
 
 **C15 Filter** (canonical — referenced as `init.md §1` by every other workflow):
 
@@ -44,26 +43,24 @@ Run `node scripts/executor.js check-prerequisites --json --workspace={active-wor
 
 #### 2. Init
 
-Run `node scripts/executor.js init`. It creates the registry of workspaces (`.magicspec/workspace.json`, from `templates/workspace.json`), which registers the first workspace, `main`, in the 4.0 document set format (`"format": "4"`), and that workspace's live state, `.magicspec/main/memory/state.md` — the one file the workspace holds until the first `/magicspec spec` writes its documents — and the readme of the state folder, `.magicspec/README.md`, from `templates/readme.md`: what the folder is, which engine keeps it, and where to get and how to install that engine. A readme without the engine's readme marker is the project's own and is left as it is; a marked one whose text differs from the installed engine's is rewritten; when the engine folder states no repository address, no readme is written and the finding `README_NOT_WRITTEN` is recorded. It creates no global registry, no global constitution and no context file. With `--host` it also writes each named host's always-on rule and skill link, and in a git repository it installs the pre-commit hook.
-
-`STATE.md` is **not** created here. On a workspace still in the 3.x layout it is bootstrapped lazily by `update-state.js`, from `templates/state.md`, the first time a mutating workflow runs its post-command state update — that step already owns template instantiation (placeholder substitution, default field values), and duplicating it here would be two code paths doing one job. Nothing downstream assumes `STATE.md` exists immediately after `init`.
+Run `node scripts/executor.js init`. It creates the registry of workspaces (`.magicspec/workspace.json`, from `templates/workspace.json`), which registers the first workspace, `main`, and that workspace's live state, `.magicspec/main/memory/state.md` — the one file the workspace holds until the first `/magicspec spec` writes its documents — and the readme of the state folder, `.magicspec/README.md`, from `templates/readme.md`: what the folder is, which engine keeps it, and where to get and how to install that engine. A readme without the engine's readme marker is the project's own and is left as it is; a marked one whose text differs from the installed engine's is rewritten; when the engine folder states no repository address, no readme is written and the finding `README_NOT_WRITTEN` is recorded. With `--host` it also writes each named host's always-on rule and skill link, and in a git repository it installs the pre-commit hook.
 
 #### 3. Verify
 
-Ensure the artifacts listed in Step 2 exist: `.magicspec/workspace.json` and the live state of the default workspace. HALT on failure. A missing readme is not a failure: the finding `README_NOT_WRITTEN` already says why. `STATE.md` is not among them — its absence directly after `init` is the expected state, not a failure.
+Ensure the artifacts listed in Step 2 exist: `.magicspec/workspace.json` and the live state of the default workspace. HALT on failure. A missing readme is not a failure: the finding `README_NOT_WRITTEN` already says why.
 
 #### 4. Hint
 
-If `package.json`, `pyproject.toml`, `src/`, or `lib/` detected AND the workspace holds no specification yet (no unit under `spec/` of a document set, an empty or missing `INDEX.md` of a 3.x workspace) → suggest *"Analyze project"*. **Suppress this hint when `init` runs as a sub-step of an execution workflow (`/magicspec run`)**: per `run.md` and `CONSTITUTION.md` §5, `/magicspec analyze` is never named as a next step in the run context.
+If `package.json`, `pyproject.toml`, `src/`, or `lib/` detected AND the workspace holds no unit yet (nothing under `spec/`) → suggest *"Analyze project"*. **Suppress this hint when `init` runs as a sub-step of an execution workflow (`/magicspec run`)**: per `run.md` and `CONSTITUTION.md` §5, `/magicspec analyze` is never named as a next step in the run context.
 
 ### Structure Created
 
-`init` provisions a per-workspace layout, never a flat root: the registry of workspaces, the readme of the state folder and the folder of the default workspace, in the 4.0 document set format.
+`init` provisions a per-workspace layout, never a flat root: the registry of workspaces, the readme of the state folder and the folder of the default workspace.
 
 ```plaintext
 .magicspec/
 ├── README.md           (What the folder is and where to get the engine — kept under version control)
-├── workspace.json      (Registry of workspaces — the first one registered with "format": "4")
+├── workspace.json      (Registry of workspaces — the first one registered is `main`)
 └── {workspace}/        (Per-workspace artifacts; default name: main)
     └── memory/
         └── state.md    (Live state — "- Next: none" until the first spec writes the set)
@@ -81,7 +78,7 @@ For projects that already have `.magicspec/`:
 node scripts/executor.js create-workspace --name={name} [--description="..."] [--default]
 ```
 
-Per Workspace Intent Routing WI-6 the script atomically: (1) validates `{name}` against the workspace name regex; (2) provisions `.magicspec/{name}/` with only its live state, as `init` writes it; (3) adds an entry under `workspace.json#workspaces.{name}` in the document set format; (4) leaves `default` unchanged unless `--default` is passed. When a step fails, the earlier ones are undone.
+Per Workspace Intent Routing WI-6 the script atomically: (1) validates `{name}` against the workspace name regex; (2) provisions `.magicspec/{name}/` with only its live state, as `init` writes it; (3) adds an entry under `workspace.json#workspaces.{name}`; (4) leaves `default` unchanged unless `--default` is passed. When a step fails, the earlier ones are undone.
 
 `/magicspec spec` invokes this automatically when `context.md` Step 0 emits `create:{name}` (per WI-2 signal classes). Manual invocation is reserved for users who prefer to author the workspace config explicitly before authoring specs.
 

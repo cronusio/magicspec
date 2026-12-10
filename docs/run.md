@@ -4,7 +4,7 @@ This document explains the process of carrying out implementation tasks within t
 
 ## 1. Overview
 
-The Run Workflow is the execution engine of Magic SDD. It reads the atomic tasks defined in `.magicspec/TASKS.md` and coordinates their implementation while maintaining project state and a high-fidelity audit trail.
+The Run Workflow is the execution engine of Magic SDD. It takes the ready tasks of the milestones (`stack/{stack}/tasks/M{n}.md`), builds each from its pack and records the outcome in the workspace's memory.
 
 **Triggers:** *"Start tasks"*, *"Next task"*, *"Continue"*, *"Start parallel execution"*, *"Launch agents"*, *"Implement"*, *"Apply"*, *"Run"*, *"Execute"*, *"Start work"*.
 
@@ -14,156 +14,115 @@ The Run Workflow is the execution engine of Magic SDD. It reads the atomic tasks
 
 Key Goals:
 
-- **Scope Compliance**: Implementation strictly follows the approved specification.
-- **Code Quality**: Enforces design principles (SOLID, DRY, KISS, YAGNI) and stack-specific standards.
-- **Mandatory Testing**: All new or modified logic covered by automated tests.
-- **State Integrity**: Task statuses in `TASKS.md` and `PLAN.md` synced after every operation.
-- **Maximum Automation**: Post-implementation logic (changelogs, retrospectives, version bumps) runs autonomously.
+- **One task, one pack**: the builder reads the pack computed for its task and nothing else of the documents.
+- **Observed completion**: a task is done only when every `Observe` of its `Done when` holds.
+- **Code Quality**: Enforces design principles (SOLID, DRY, KISS, YAGNI) and the project's own rules.
+- **Resumable work**: the task in flight, the outcomes and the dead ends are written to `memory/state.md` as they happen.
 
 ## 2. Argument Routing
 
 | Input | Mode | Behavior |
 | --- | --- | --- |
-| *(empty)* | Full | Resolve workspace automatically, execute next available task(s) |
-| `{workspace}` | Scoped | Execute tasks only from that workspace's `TASKS.md` |
-| `"text"` | Directed | Interpret text as execution directive (task ID, phase, or focus) |
-| `{workspace} "text"` | Scoped + Directed | Directive applied within workspace scope |
+| *(empty)* | Full | Resolve the workspace and execute its ready tasks one after another |
+| `{workspace}` | Scoped | Execute tasks of that workspace only |
+| `"M3.T1"` | Targeted task | Execute that task |
+| `"M3"` | Targeted milestone | Execute the ready tasks of the milestone |
+| `"only tests"` | Directed | Interpret the text as a filter or focus |
+| `"{change}"` | Chore lane | A change that no task states (section 6) |
+| `--scope {path}` | Scoped edits | With any form above: edits stay inside the path |
 
 ```
-/magicspec run                                 # Full execution across all workspaces
+/magicspec run                                 # Ready tasks of the workspace
 /magicspec run {workspace}                     # Scoped execution within a workspace
-/magicspec run "T-1A01"                        # Execute a specific task by ID
-/magicspec run "phase-2"                       # Execute all Todo tasks in a specific phase
-/magicspec run docs "validation only"          # Scoped + directed execution
+/magicspec run "M3.T1"                         # Execute one task
+/magicspec run "M3"                            # Execute the ready tasks of a milestone
+/magicspec run docs "validation tasks only"    # Scoped + directed execution
+/magicspec run "bump the test runner"          # Chore lane
+/magicspec run --scope src/billing             # Edit only inside one path
 ```
 
-> **Disambiguation**: If an unquoted word matches a workspace name, workspace takes priority. Wrap in quotes to force directive interpretation.
-> **Handoff Propagation**: When re-planning is needed, the engine recommends `/magicspec plan {workspace}` to preserve scope.
+> **Disambiguation**: If an unquoted word matches a workspace name, the workspace takes priority. Wrap it in quotes to force directive interpretation.
 
 ## 3. Core Invariants
-
-The engine enforces 6 mandatory invariants during every execution:
 
 | # | Invariant | Summary |
 | ---: | --- | --- |
 | 1 | **Context (Zero-Prompt)** | Automatic workspace resolution chain |
-| 2 | **Rules First** | Read `RULES.md` before any code edit; adhere to project conventions |
-| 2.5 | **Live Memory (STATE.md)** | Read STATE.md before execution; display blockers; update after every task transition |
-| 3 | **Auto-Init** | Silently creates `.magicspec/` structure if missing |
-| 4 | **Logic Guards** | Dependency, Mode, Sync, Quarantine (C12), Spec Stability, Phantom Spec, Stabilizing exception (C12.1), Bootstrap exception, Pause Propagation |
-| 5 | **Zero-Prompt Automation (C9)** | Skip all routine confirmations; execute sequences autonomously |
-| 6 | **Engine Integrity (C14)** | Checksums validated and updated after any `skills/magicspec/` modification |
+| 2 | **Rules First** | Read `rules.md` and `stack/{stack}/rules.md` before any code edit |
+| 2.5 | **Live Memory** | Read `memory/state.md` before execution; show open items; record every task transition |
+| 3 | **Auto-Init** | Silently creates the `.magicspec/` structure if missing |
+| 4 | **Logic Guards** | Dependencies (`After`), execution mode, the set gate (a set with findings is not built from) |
+| 5 | **Zero-Prompt Automation (C9)** | Skip all routine confirmations |
+| 6 | **Engine Integrity (C14)** | Checksums validated and updated after any change of the engine folder |
+| 7 | **Invocation record** | A run cut off is reported at the next session start and continued by [`/magicspec resume`](resume.md) |
 
-### Live Memory (STATE.md)
+### Live Memory (memory/state.md)
 
-STATE.md is a live project state digest read before every execution session:
+`memory/state.md` is the live record of the work, read before every run:
 
-- **Blockers**: If non-empty, displayed before proceeding.
-- **Blocking Constraints**: Each `[C-NNN]` confirmed before execution.
-- **Work in flight** (a task marked `In Progress`): Triggers Resume Detection for seamless session continuity — automatically, with no command to type.
-- **Updates**: STATE.md is updated after every task transition (`Done` / `Blocked`) and phase completion.
-- **Task Start**: Before execution begins, the selected task's tracking entry is marked `In Progress`, so an interrupted session leaves a visible trace and a resuming one finds the task: Select takes a task left in flight — one no track of the current invocation is executing — before any `Todo` task.
-- **Dead ends**: An approach tried and abandoned (a failed check, a review that sent the work back, a reverted change) is recorded as one line in the task's `Attempts` field, so a fresh session does not repeat it.
-- **Interrupted command**: while a command that writes runs, it records its completed steps in an untracked file; a record left behind is reported at the next session start and continued by [`/magicspec resume`](resume.md).
-- **Checkpoint**: When a workflow reports `checkpoint saved`, ending the session loses nothing — a new one resumes from STATE.md.
+- **`- Now: {task}`**: the work in flight. A later session finds it, reports it in one line and takes it up first.
+- **`- Open:`**: what blocks a task or a milestone, ending with the command that resolves it; shown before work that touches it. An approach tried and abandoned is recorded this way at the moment it is dropped, so a fresh session does not repeat it.
+- **`- Done:`**: the outcome of a task, one line.
+- **`- Next:`**: the next ready task.
+
+Decisions taken while building go to `memory/decisions.md`.
 
 ## 4. Execution Modes
 
-| Mode | Role | Process |
-| --- | --- | --- |
-| **Sequential** | Mono-Agent | Picks next `Todo` → Executes → Updates `Done` → Repeats |
-| **Parallel** | Manager | Reads tasks + associated spec sections → Detects shared-file conflicts → Assigns tracks → Syncs PLAN.md |
-| **Parallel** | Developer | Track owner → Executes in order → Reports `Done/Blocked` → Waits for next assignment |
+| Mode | Process |
+| --- | --- |
+| **Sequential** | One agent: coder, reviewer and tester roles in turn for each task |
+| **Parallel** | An orchestrator assigns ready tasks to tracks, serializes tasks that touch the same file and writes the live memory one track at a time |
 
-Default is **Parallel mode (C3)**. If mode is absent from `RULES.md §7`, Parallel is assumed.
-
-> **Shared-Constraint Detection**: In Parallel mode, the Manager reads task descriptions *and* associated spec sections. If two tasks reference a shared file — even when only visible in the spec body — those tasks are serialized to prevent race conditions.
+Default is **Parallel mode (C3)**.
 
 ## 5. Key Workflow Steps
 
-### 5.1 Pre-flight
+### 5.1 Pre-flight and Selection
 
-Validates project state before execution:
+`check-docs` verifies the set first. A set with findings is not handed to a builder: the run ends naming the stage that owns them (`spec`, `plan` or `task`). Findings that only a missing milestone causes are the plan's to settle and do not stop the tasks already written.
 
-- **C15 Filter**: Checksums and registry integrity. In-scope issues → **HALT**.
-- **Bootstrap Detection**: If `PLAN.md` contains `[Bootstrap]` markers, warns that specs are not yet Stable. A `[Bootstrap]` task runs against its `Draft` spec: the guards that demand `Stable` (Quarantine, Spec Stability, the Mid-Run check, the orchestrator's re-read) hold it to the status the spec and its L1 parent had when the task started (Bootstrap exception).
-- **Spec Stability Spot-Check**: For each spec referenced by a `Todo` task, confirms status = `Stable` in `INDEX.md`. A task flagged `stabilizes:` is exempt for the spec its flag names (Stabilizing exception, C12.1) — its work is what makes that spec `Stable`.
-- **File-Header Parity**: Spec file headers must match `INDEX.md` (status, version). For L2 specs, verification includes L1 parent headers (including cross-workspace parents).
+The run then selects the task you name, otherwise the task of a `- Now:` line an earlier session left, otherwise the next ready one (not done, its `After` tasks done, highest priority first). With none it names `/magicspec task {workspace}`.
 
-### 5.2 Execute & QA Review (C24 — Tester Persona)
+### 5.2 Build and Review
 
-After implementation and before marking work as `Done`, the engine adopts a **Tester Persona** to review:
+The builder — a fresh subagent where the host has one — receives the pack of the task and the open items that name it. Depending on the task, the engine adds the interface, game and scenario stances, an opt-in decision review, a diff review, a review of changed AI instructions and a QA review that checks the observations, the boundary, the edge cases, the side effects and the regression risk. A failed check is recorded and goes to the debugger.
 
-- **Spec Boundary**: Does the implementation stay within the assigned spec section?
-- **Edge Cases**: Are error states, boundary inputs, and null/empty conditions handled?
-- **Side Effects**: Does the change affect files or state outside the spec's declared scope?
-- **Regression Risk**: Could this break any already-`Done` tasks in the current phase?
+### 5.3 Observe and Record
 
-If any check fails → task status set to `Blocked [!]` with reason. Execution does not proceed to Update.
+Every `Observe` of the task's `Done when` is run and compared with the expected result, exit status included. The task then becomes one `- Done:` line. A task that cannot be done becomes an `- Open:` line that ends with the resolving command — `/magicspec spec` when the documents leave a question open, `/magicspec plan` when the plan no longer fits — and the run ends naming it.
 
-### 5.3 Mid-Run Stability Check
+- **Handoff**: a unit that is ambiguous, or code that has drifted from what the task assumes, is an open item naming `/magicspec plan {workspace}`; a run proposes no analysis and changes no document of the set outside `memory/`.
 
-Before committing any task as `Done`, the engine re-verifies the target spec is still `Stable` in `INDEX.md` and confirms file header parity. This also recursively includes the spec's L1 parent. Demotion or drift → **HALT** that track. A task flagged `stabilizes:` or marked `[Bootstrap]` is held to the status its spec had when the task started, instead of `Stable`; reaching `Stable` does not halt it.
+### 5.4 Milestone End
 
-### 5.4 Update
+When every `must` and `should` task is done and the milestone's `Observed by` holds on what was built, unfinished `could` tasks go to the Backlog of `plan.md`, and `mark-built` records the milestone, adds the components to `memory/map.md` and sets its changes `built`. An `Observed by` that does not hold is recorded as an open item with the command that resolves it.
 
-After each task completes:
+## 6. Chore Lane and Scope Path
 
-- **STATE Sync**: STATE.md updated via executor script before touching TASKS.md.
-- **Task Status**: The tracking entry moves `In Progress` → `Done` (or `Blocked [!]`); the TASKS.md Phase Checklist line is ticked when `Done`.
-- **Plan Sync**: Completed specs/phases → `[x]` in `PLAN.md`.
-- **Change Record**: 1-line summary in the task's `Changes` field.
-- **Handoff**: If the spec is ambiguous or a drift signal appears → **HALT** with exactly one recommended command, `/magicspec plan {workspace}`. `/magicspec spec` is never named from the run; it surfaces only when `/magicspec plan` itself cannot resolve the gap.
+**Chore lane.** A change that alters no specified behaviour — a test for behaviour that exists, tooling, a dependency bump, housekeeping, a cleanup that keeps behaviour — is run as one recorded task with its own check, with no unit, milestone or task file. The change is first tested against the specifications' text; one that alters, adds to or contradicts a specified behaviour, or is in doubt, is handed to `/magicspec goal` with nothing edited.
 
-### 5.5 Blocked Task Escalation
-
-If a task encounters ambiguous instructions or missing details, the agent marks it `Blocked`, records the reason in the task's `Notes` and halts with that single `/magicspec plan {workspace}` recommendation. `/magicspec plan` then ends with the one `/magicspec spec` step when the reason is a specification gap; the specification is amended there, and the blocked task is released once its cause is resolved.
-
-**Pause Propagation**: When a task becomes `Blocked [!]` and no `Todo` tasks remain in the current phase, STATE.md is automatically updated to `Blocked` status and the engine recommends `/magicspec plan {workspace}` to revalidate the plan.
-
-## 6. Lifecycle & Conclusion
-
-### Phase Completion
-
-- **Retro L1**: Auto-run Level 1 (snapshot) retrospective.
-- **Changelog L1**: Append phase changelog entry extracted from Done task `Changes` fields.
-- **Frontmatter Update**: Update `phase-{N}.md` YAML: set `status: Done`, fill `provides`, `key_files`, `patterns_established`, `duration_minutes`.
-- **STATE.md Update**: Advance to next phase.
-
-### Plan Completion
-
-- **Retro L2**: Auto-run Level 2 (Full) retrospective.
-- **Changelog L2**: Compile and write the release entry, then display it verbatim. You review it afterwards; there is no inline Yes/No prompt.
-- **Version Bump**: Bump the project's own release version file (`package.json`, `pyproject.toml`, `Cargo.toml` or the like) per the changelog (Major/Minor/Patch). The engine's `.version` is never touched.
-- **Finalize**: Regenerate `CONTEXT.md`.
+**Scope path.** `--scope {path}` keeps every edit of one invocation inside the path. An edit outside it is not made and is reported in one line; the path is never widened.
 
 ## 7. One Stage per Command
 
-The run ends by naming the next command and how much reasoning it takes; it does not start it. Because state is checkpointed after every workflow, you may open a new chat or switch the model before the next phase or before returning to specification or planning, and lose nothing: if work was left in flight, the next session opens with a one-line resume report. `/magicspec goal` runs the stages without pausing.
+After the tasks, `finalize` raises the project's version and writes the changelog entry when the run changed the documents of the set, and prints the next command with its reasoning demand. The run does not start it. Because state is checkpointed as it goes, you may open a new chat or switch the model at any point and lose nothing. `/magicspec goal` runs the stages without pausing.
+
+Above the next command, a list headed `Also useful now:` may name up to three optional commands that fit the moment — committing and reviewing uncommitted work, running scenarios built since their last run, measuring health after a milestone, updating the documentation the project keeps, a security measure after a dependency change, or `goal` when several milestones remain. They are suggestions: the next command is still the step to take. `nextSteps.beside` in `.magicspec/settings.json` switches the list off.
 
 ## 8. Run Completion Checklist
 
 After every execution cycle, the engine verifies:
 
-- Spec Stability: all active-phase specs confirmed Stable before execution (the spec a `stabilizes:` task names and the `Draft` specs of `[Bootstrap]` tasks excepted)
-- Rules Parity: current RULES.md version matches TASKS.md base
-- TASKS.md read first; execution bound to spec section
-- C24 QA Review: internal "Tester" audit performed before marking tasks Done
-- Parallel: Manager role enforced; shared files serialized
-- Status: TASKS.md / phase files / PLAN.md `[x]` synced
-- Blockers: all Blocked tasks have notes explaining handoff
-- Conclusion: Retro L1/L2 run, Changelog L1/L2 written, manifests bumped, CONTEXT.md updated
-
-## On a 4.0 Workspace
-
-On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) `memory/state.md` takes the place of `STATE.md`; the ledger, the phase workbooks, the specification-status guards and phase archival are 3.x only.
-
-- **Pre-flight**: `check-docs`. A set with findings is not handed to a builder.
-- **Select**: the task you name, otherwise the `- Now:` task an earlier session left, otherwise the next ready task (not done, its `After` tasks done, highest priority first).
-- **Build**: the builder receives the pack of the task and reads nothing else of the documents. The task is done only when every `Observe` of its `Done when` holds.
-- **Record**: `- Done: {task} — {outcome}` in `memory/state.md`, decisions in `memory/decisions.md`. A task that cannot be done is an `- Open:` line that ends with the command that resolves it.
-- **Milestone end**: when every `must` and `should` task is done and the milestone's `Observed by` holds, `mark-built` records it, adds the new components to `memory/map.md` and sets its changes `built`.
+- The workspace was resolved before any workspace file was read.
+- A set with findings was not built from.
+- Each task had its `Now` line and its pack before any file was edited.
+- Every abandoned approach was recorded when it was abandoned.
+- Every `Observe` held before the `Done` line.
+- A finished milestone was recorded with `mark-built`.
+- Parallel tracks shared no file unserialized.
+- No approval prompt was raised for routine decisions.
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.35).
+Synchronized with engine workflows on 2026-12-10 (v4.1.49).

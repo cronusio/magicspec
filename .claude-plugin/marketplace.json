@@ -9,7 +9,11 @@
   "plugins": [
     {
       "name": "magicspec",
-      "source": "./skills/magicspec",
+      "source": {
+        "source": "github",
+        "repo": "cronusio/magicspec",
+        "ref": "dist"
+      },
       "description": "Specification-Driven Development for AI coding agents: specify, plan, break down, build, fix, review and ship through one pipeline of Markdown workflows and Node scripts.",
       "category": "productivity",
       "homepage": "https://github.com/cronusio/magicspec"

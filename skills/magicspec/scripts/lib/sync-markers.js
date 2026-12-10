@@ -63,9 +63,10 @@ function replaceRange(text, range, content) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * The classes of SDD reference a text carries, by the reference rule of the containment module:
- * a task identifier, a phase designator, an SDD system file, a specification file name and a path
- * into the state folder. Generated content that carries one is refused, never written.
+ * The classes of SDD reference a text carries, by the reference rule of the containment module,
+ * those that are a record in any product: a task identifier, a binding unit, a map, term or asset
+ * reference and a path into the state folder. Generated content that carries one is refused,
+ * never written.
  *
  * @param {string} text
  * @returns {string[]} Class names found, each once.
@@ -74,19 +75,15 @@ function sddReferences(text) {
     const classes = [
         [
             'a task identifier',
-            /\bT-\d+[A-Z]\d+(\.\d+)?\b/,
+            /\bM\d+\.T\d+\b/,
         ],
         [
-            'a phase designator',
-            /\b[Pp]hase[-\s]\d+/,
+            'a binding unit',
+            /\b[a-z][a-z0-9_-]*\.b\d+\b/,
         ],
         [
-            'an SDD system file',
-            /\b(PLAN|TASKS|INDEX|RULES)\.md\b/,
-        ],
-        [
-            'a specification file name',
-            /\bl[12]-[a-z0-9-]+\.md\b/,
+            'a map, term or asset reference',
+            /\b(map|term|asset):[a-z][\w./-]*/,
         ],
         [
             'a state-folder path',

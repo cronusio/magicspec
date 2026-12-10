@@ -1,19 +1,10 @@
 # {Product} Design System
 
-**Version:** {X.Y.Z}
-**Status:** {Draft | RFC | Stable | Deprecated}
-**Layer:** {concept | implementation}
-**Implements:** {l1-layer-1-file.md} <!-- Only if Layer is implementation -->
-
 ## Overview
 
-<!-- One design-system specification per product with an interface. It is the one place tokens, components and the rules for overriding them are defined; screen and flow specifications reference it and never redefine a token. Applies to any surface a person sees and operates: a web page, a desktop or mobile screen, a terminal interface. -->
+<!-- One design-system document per product with an interface. It is the one place tokens, components and the rules for overriding them are defined; screen and flow units reference it and never redefine a token. Applies to any surface a person sees and operates: a web page, a desktop or mobile screen, a terminal interface. -->
 
 What the product looks and feels like in a few sentences, and the surfaces this design system covers.
-
-## Related Specifications
-
-- [other-spec.md](other-spec.md) - Screens and flows that use this design system.
 
 ## 1. Motivation
 
@@ -50,7 +41,7 @@ Why the product needs a design system of its own, and what goes wrong without on
 
 ## 5. Overrides
 
-<!-- The rules for departing from the system, in this one place. A screen specification that needs something not here amends this document. -->
+<!-- The rules for departing from the system, in this one place. A screen unit that needs something not here amends this document. -->
 
 - {When a token or component may be overridden, by whom, and where the override is recorded.}
 
@@ -71,17 +62,3 @@ Why the product needs a design system of its own, and what goes wrong without on
 ## 8. Implementation Notes
 
 <!-- Optional. Where the tokens live in the product's code, and how a change to one reaches the screens. -->
-
-## Canonical References
-
-<!-- Expected on Stable specifications: the authoritative files downstream agents read before implementing this one. -->
-
-| Alias | Path | Purpose |
-| --- | --- | --- |
-| `[TOKENS]` | `{path/to/tokens.file}` | {Why this file is the source of truth for the tokens} |
-
-## Document History
-
-| Version | Date | Author | Description |
-| --- | --- | --- | --- |
-| {X.Y.Z} | {YYYY-MM-DD} | {Name} | Initial version |

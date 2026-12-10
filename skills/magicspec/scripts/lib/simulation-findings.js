@@ -79,6 +79,28 @@ function findingsOfFile(text, area) {
 }
 
 /**
+ * The scenario files of a workspace, in name order. A missing folder holds none.
+ *
+ * @param {string} wsDir - The workspace design directory.
+ * @returns {{area: string, file: string}[]}
+ */
+function scenarioFiles(wsDir) {
+    const dir = path.join(wsDir, SIMULATIONS_DIR);
+    try {
+        return fs
+            .readdirSync(dir)
+            .filter((name) => name.endsWith('.md'))
+            .sort()
+            .map((name) => ({
+                area: name.slice(0, -3),
+                file: path.join(dir, name),
+            }));
+    } catch {
+        return [];
+    }
+}
+
+/**
  * The open simulation findings of a workspace, in file and step order. A missing folder, an
  * unreadable file or a file in another layout holds none: a fault in this reader never changes
  * what a workflow does, it only costs the recommendation that would have named the findings.
@@ -88,21 +110,11 @@ function findingsOfFile(text, area) {
  *   result: string, mode: string, observed: string}>}
  */
 function readSimulationFindings(wsDir) {
-    const dir = path.join(wsDir, SIMULATIONS_DIR);
-    let names;
-    try {
-        names = fs
-            .readdirSync(dir)
-            .filter((name) => name.endsWith('.md'))
-            .sort();
-    } catch {
-        return [];
-    }
     const findings = [];
-    for (const name of names) {
+    for (const { area, file } of scenarioFiles(wsDir)) {
         try {
-            const text = fs.readFileSync(path.join(dir, name), 'utf8');
-            findings.push(...findingsOfFile(text, name.slice(0, -3)));
+            const text = fs.readFileSync(file, 'utf8');
+            findings.push(...findingsOfFile(text, area));
         } catch {
             // one unreadable scenario file costs its own findings, not the others'
         }
@@ -116,4 +128,5 @@ module.exports = {
     recognisedLines,
     findingsOfFile,
     readSimulationFindings,
+    scenarioFiles,
 };

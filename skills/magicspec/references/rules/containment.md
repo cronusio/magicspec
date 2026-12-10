@@ -49,23 +49,21 @@ Never write references to SDD artifacts into product files — source code,
 comments, docstrings, identifiers, string literals, test names, build/config
 files, or user-facing docs (README, CHANGELOG). Forbidden reference classes:
 
-- Task IDs in **any** form — bracketed (`[T-1A01]`), bare (`T-22A01`), or split
-  (`T-1A01.1`). The generated shape is `T-{phase}{track}{seq}` and phase numbers
-  reach two digits, so match `T-\d+[A-Z]\d+(\.\d+)?`, never a fixed width. Bare
-  is the form that actually leaks — checklists bracket the ID, prose and code
-  do not.
-- Phase designators in **any** form — the file form (`phase-{n}`,
-  `phase-{n}.md`) **and** prose (`Phase 20`, `Phase 20 Track B`, `Phase 22's
-  closing validation`). Match `[Pp]hase[-\s]\d+`.
-- SDD system files: `PLAN.md`, `TASKS.md`, `INDEX.md`, `RULES.md`.
-- Specification file names (e.g., `l1-*.md`, `l2-*.md`).
-- Any `.magicspec/…` path.
+- **Always**: a task `M{n}.T{k}`; a binding unit `{key}.b{n}`, where `{key}`
+  is a component of the set; `map:{key}`, `term:{word}` and `asset:{path}`; and
+  any `.magicspec/…` path.
+- **After the self-containment test**, because a product can write the same
+  characters as words of its own: the short forms `R{n}`, `S{n}`, `P{n}`,
+  `X{n}`, `D{n}`, `C{n}` and `M{n}`, a requirement `{key}.{n}`, and a file
+  of the set named without the state folder (`product.md`, `plan.md`,
+  `changes.md`, `rules.md`, `spec/`, `stack/`, `memory/`).
+- **Never a finding**: a component key written where the bindings use it as a
+  name.
 
-Prose `Phase {n}` is the one class that needs judgment: many domains own the
-word (handshake phases, build phases, moon phases). Disambiguate by the
-self-containment test — if the sentence stops making sense once `.magicspec/` is
-absent, it denotes the plan's phase and is a leak; if it reads fine, it is
-domain vocabulary and is not. Every other class above is unconditional.
+Prose `Phase {n}` needs judgment: many domains own the word (handshake phases,
+build phases, moon phases). Disambiguate by the self-containment test — if the
+sentence stops making sense once `.magicspec/` is absent, it denotes a plan's
+phase and is a leak; if it reads fine, it is domain vocabulary and is not.
 
 ### The One Exception: a Product About a Specification-Driven Process
 
@@ -80,13 +78,11 @@ say what the product does, and the words survive once the scaffold is gone.
   README say it is, never from a page's wish to cite. A product that merely *uses*
   an SDD is not one: its pages stay under the Reference Rule in full.
 - **Never the project's own records.** The exception covers the *kind* of record,
-  not an instance of this project's: a task ID, a phase designator of this
-  project's plan, a specification file name, a path into its state folder and a
-  system file named as this project's own (`PLAN.md`, `TASKS.md`, `INDEX.md`,
-  `RULES.md`) remain forbidden, on a 4.0 workspace the addresses of the set too.
-  The test is the one above: a sentence that describes what the product does for
-  its users reads the same once `.magicspec/` is gone; a sentence that points at
-  this project's own record does not.
+  not an instance of this project's: a task ID, a unit address, a path into its
+  state folder and a document of its set named as this project's own remain
+  forbidden. The test is the one above: a sentence that describes what the
+  product does for its users reads the same once `.magicspec/` is gone; a
+  sentence that points at this project's own record does not.
 - **The Structural Rule is untouched.** Naming a command in a page is not wiring
   the engine into the build; no manifest, CI step, runtime read or release artifact
   may depend on the scaffold, whatever the product is about.
@@ -94,33 +90,17 @@ say what the product does, and the words survive once the scaffold is gone.
   the Code-reviewer role does not FAIL it, and `/magicspec analyze` does not report
   it as `SDD_REFERENCE_LEAK`; every class that stays forbidden is still reported.
 
-### On a 4.0 Workspace
-
-A workspace whose entry in `workspace.json` carries `"format": "4"` names its
-work by address instead of task and phase. A project that holds one forbids these
-classes too, beside every `.magicspec/` path:
-
-- **Always**: a task `M{n}.T{k}`; a binding unit `{key}.b{n}`, where `{key}`
-  is a component of the set; `map:{key}`, `term:{word}` and `asset:{path}`.
-- **After the self-containment test**, because a product can write the same
-  characters as words of its own: the short forms `R{n}`, `S{n}`, `P{n}`,
-  `X{n}`, `D{n}`, `C{n}` and `M{n}`, a requirement `{key}.{n}`, and a file
-  of the set named without the state folder (`product.md`, `plan.md`,
-  `changes.md`, `spec/`, `stack/`, `memory/`).
-- **Never a finding**: a component key written where the bindings use it as a
-  name.
-
 If design rationale matters at a code site, restate it in plain language.
-Provenance ("which task produced this") lives in the SDD layer (task `Changes`
-fields, phase files) and git metadata (commit messages, PR descriptions) —
+Provenance ("which task produced this") lives in the SDD layer (the `Done` lines
+and the decisions) and git metadata (commit messages, PR descriptions) —
 both legitimate channels.
 
 ### Example
 
 ```plaintext
-BAD : // Implements T-2B03 (see .magicspec/{workspace}/tasks/phase-2.md)
+BAD : // Implements M2.T3 (see .magicspec/{workspace}/spec/parser.md)
 GOOD: // Reject zero-length payloads: the upstream queue treats them as poison messages.
-GOOD: (commit message) feat(parser): add payload guard [T-2B03]
+GOOD: (commit message) feat(parser): add payload guard [M2.T3]
 ```
 
 ### Exemptions
@@ -136,7 +116,7 @@ GOOD: (commit message) feat(parser): add payload guard [T-2B03]
 **In this engine's own repository, the engine-folder exemption above does
 not hold.** The skill folder is the product
 here — the same flip the Structural Rule above already makes for scaffold
-boundary — so a task ID, phase designator, or spec file name inside a shipped
+boundary — so a task ID, unit address or document name inside a shipped
 script's comment is a leak exactly as it would be in any consumer's product
 file, and refusing to introduce one applies to editing the skill folder itself, not
 only to editing a downstream project. A stable in-text protocol label (`C14`,

@@ -1,6 +1,6 @@
 ---
-description: "Creates, amends and checks specifications and the registry, from a raw idea through status promotion; it ends at the specification, and building it is goal"
-argument-hint: "an idea [from {source}] · amend {file} … · apply review · stabilize [workspace]"
+description: "Writes, changes and checks the documents of a project, from a raw idea to checked units; it ends at the documents, and building it is goal"
+argument-hint: "an idea [from {source}] · amend {file} … · apply review"
 disable-model-invocation: true
 ---
 

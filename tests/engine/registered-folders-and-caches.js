@@ -59,7 +59,6 @@ module.exports = () => {
             for (const command of [
                 'update-state',
                 'generate-context',
-                'archive-phases',
                 'finalize',
                 'resume-state',
             ]) {
@@ -158,16 +157,11 @@ module.exports = () => {
             {
                 script: 'update-state',
                 args: [
-                    '--decision',
-                    'noted',
+                    '--goal-file=goal.json',
                 ],
             },
             {
                 script: 'generate-context',
-                args: [],
-            },
-            {
-                script: 'archive-phases',
                 args: [],
             },
             {
@@ -184,9 +178,12 @@ module.exports = () => {
             ]) {
                 const dir = createTempWorkspace();
                 try {
-                    copyStateTemplate(dir);
-                    writeRoutingFixture(dir);
+                    // The goal record is written in a workspace on the current layout only.
+                    const registry = routingRegistry();
+                    registry.workspaces.web.format = '4';
+                    writeRoutingFixture(dir, registry);
                     seedWorkspaceFolder(dir, 'web');
+                    fs.writeFileSync(path.join(dir, 'goal.json'), '{"statement": "ship it"}\n');
                     const run = (workspace) =>
                         spawnSync(
                             process.execPath,
@@ -240,7 +237,7 @@ module.exports = () => {
                 [
                     path.join(dir, 'skills', 'magicspec', 'scripts', 'update-state.js'),
                     '--workspace=.magicspec/ghost',
-                    '--decision=x',
+                    '--goal-clear',
                 ],
                 {
                     cwd: dir,
@@ -251,23 +248,6 @@ module.exports = () => {
             assert.strictEqual(result.status, 1);
             assert.strictEqual(result.stderr.trim(), `[update-state] HALT: ${unknownGhost}`);
             assert.deepStrictEqual(treeDigest(dir), before, 'no lock file, no folder');
-            // A caller in the same process meets the same refusal as an exception.
-            const { updateState } = requireFromFixture(dir, 'update-state.js');
-            assert.throws(
-                () =>
-                    updateState(
-                        path.join(dir, '.magicspec', 'ghost'),
-                        {
-                            decision: 'x',
-                        },
-                        {
-                            addDecision: true,
-                        },
-                    ),
-                {
-                    message: unknownGhost,
-                },
-            );
         } finally {
             cleanup(dir);
         }
@@ -342,7 +322,6 @@ module.exports = () => {
 
     test('every engine script that reads MAGIC_WORKSPACE_DIR is classified, and every one that writes into a workspace folder makes the registered-folder check', () => {
         const writers = [
-            'archive-phases.js',
             'finalize.js',
             'generate-context.js',
             'update-state.js',
@@ -361,7 +340,6 @@ module.exports = () => {
             'check-prerequisites.js',
             'checkpoint.js',
             'export-wiki.js',
-            'extract-rationale.js',
             'resolve-workspace.js',
             'resume-state.js',
             'memory-query.js',
@@ -426,8 +404,6 @@ module.exports = () => {
             rule: 1,
             analyze: 3,
             status: 1,
-            // The move to 4.0 acts on one workspace; the move from the 2.x layout on none.
-            migrate: 1,
         };
         for (const [command, count] of Object.entries(checklists)) {
             const text = read(command);
@@ -590,29 +566,34 @@ module.exports = () => {
     // 32. Cache retention — every cache has an owner that prunes it (Cache Retention)
     // ═══════════════════════════════════════════════════════════════════════
 
-    const cacheSpecText = (name, extra = '') =>
-        `# ${name}\n\n**Version:** 1.0.0\n**Status:** Stable\n**Layer:** concept\n\n## Overview\n\nSpec ${name}.\n${extra}`;
+    // A component file of one requirement, named after itself.
+    const componentText = (name) =>
+        `# ${name} — A component\n\n## Requirements\n\n### ${name}.1 — Does\n\nIt does.\n\n- Accept: it did\n`;
 
-    // One workspace of three specifications, so that a build leaves three extraction entries.
-    const writeCacheFixture = () => {
+    // One document set of three components.
+    const writeSetFixture = () => {
         const dir = createTempWorkspace();
         writeRoutingFixture(dir, {
             default: 'main',
             workspaces: {
                 main: {
+                    format: '4',
                     scope: [
                         'src',
                     ],
                 },
             },
         });
-        const specs = path.join(dir, '.magicspec', 'main', 'specifications');
+        const specs = path.join(dir, '.magicspec', 'main', 'spec');
+        fs.mkdirSync(specs, {
+            recursive: true,
+        });
         for (const name of [
-            'l1-a',
-            'l1-b',
-            'l1-c',
+            'alpha',
+            'beta',
+            'gamma',
         ]) {
-            fs.writeFileSync(path.join(specs, `${name}.md`), cacheSpecText(name));
+            fs.writeFileSync(path.join(specs, `${name}.md`), componentText(name));
         }
         return {
             dir,
@@ -635,184 +616,9 @@ module.exports = () => {
             },
         );
 
-    const extractionFolder = (dir) => path.join(dir, '.magicspec', '.graph', '.cache');
-    const extractionEntries = (dir) => fs.readdirSync(extractionFolder(dir)).sort();
-    // The entry a specification has in the cache, by the cache's own key.
-    const extractionEntryOf = (dir, file) =>
-        `${requireFromFixture(dir, 'graph-cache.js').fileHash(file, dir)}.json`;
-
-    test('the extraction cache holds one entry per current specification after each successful build: an edited file and a deleted one leave nothing behind', () => {
-        const { dir, specs } = writeCacheFixture();
-        try {
-            assert.strictEqual(buildGraph(dir).status, 0);
-            const first = extractionEntries(dir);
-            assert.strictEqual(first.length, 3);
-
-            fs.writeFileSync(
-                path.join(specs, 'l1-a.md'),
-                cacheSpecText('l1-a', '\nA new paragraph.\n'),
-            );
-            fs.rmSync(path.join(specs, 'l1-b.md'));
-            const second = buildGraph(dir);
-            assert.strictEqual(second.status, 0, second.stderr);
-            const expected = [
-                'l1-a',
-                'l1-c',
-            ]
-                .map((name) => extractionEntryOf(dir, path.join(specs, `${name}.md`)))
-                .sort();
-            assert.deepStrictEqual(extractionEntries(dir), expected);
-            assert.match(second.stdout, /Extraction cache : pruned 2 stale files/);
-            assert.ok(
-                first.includes(extractionEntryOf(dir, path.join(specs, 'l1-c.md'))),
-                'the entry of the untouched file is the one the first build wrote',
-            );
-
-            // The machine-readable output stays one document: the line about the cache is for people.
-            fs.writeFileSync(path.join(specs, 'l1-c.md'), cacheSpecText('l1-c', '\nChanged.\n'));
-            const machine = buildGraph(dir, [
-                '--json',
-            ]);
-            assert.strictEqual(machine.status, 0, machine.stderr);
-            assert.doesNotThrow(() => JSON.parse(machine.stdout));
-            assert.strictEqual(extractionEntries(dir).length, 2);
-        } finally {
-            cleanup(dir);
-        }
-    });
-
-    test('two builds on unchanged input leave the extraction cache byte for byte the same, and say nothing about pruning', () => {
-        const { dir } = writeCacheFixture();
-        try {
-            assert.strictEqual(buildGraph(dir).status, 0);
-            const before = treeDigest(extractionFolder(dir));
-            const again = buildGraph(dir);
-            assert.strictEqual(again.status, 0);
-            assert.deepStrictEqual(treeDigest(extractionFolder(dir)), before);
-            assert.doesNotMatch(again.stdout, /pruned/);
-        } finally {
-            cleanup(dir);
-        }
-    });
-
-    test('a build that fails before it writes its output prunes nothing, and a build that bypassed the cache does not empty it', () => {
-        const { dir, specs } = writeCacheFixture();
-        try {
-            assert.strictEqual(buildGraph(dir).status, 0);
-            const first = extractionEntries(dir);
-            fs.writeFileSync(
-                path.join(specs, 'l1-a.md'),
-                cacheSpecText('l1-a', '\nA new paragraph.\n'),
-            );
-            fs.rmSync(path.join(specs, 'l1-b.md'));
-
-            // The output folder is a file, so the write fails after the specifications were read.
-            fs.writeFileSync(path.join(dir, 'blocked'), 'x');
-            const failed = buildGraph(dir, [
-                '--json',
-                '--out',
-                path.join(dir, 'blocked', 'graph.json'),
-            ]);
-            assert.notStrictEqual(failed.status, 0);
-            const afterFailure = extractionEntries(dir);
-            for (const entry of first) {
-                assert.ok(
-                    afterFailure.includes(entry),
-                    `${entry.slice(0, 8)}… is still there after a failed build`,
-                );
-            }
-
-            // Bypassing the cache reads and writes no entry, so it must not look at the folder either.
-            const bypassed = buildGraph(dir, [
-                '--no-cache',
-            ]);
-            assert.strictEqual(bypassed.status, 0, bypassed.stderr);
-            assert.deepStrictEqual(extractionEntries(dir), afterFailure);
-
-            // The next build that gets through prunes what the failed one left.
-            assert.strictEqual(buildGraph(dir).status, 0);
-            assert.strictEqual(extractionEntries(dir).length, 2);
-        } finally {
-            cleanup(dir);
-        }
-    });
-
-    test('the extraction cache prune removes entries and the temporary files of interrupted writes, and leaves files that are not entries', () => {
-        const { dir } = writeCacheFixture();
-        try {
-            assert.strictEqual(buildGraph(dir).status, 0);
-            const folder = extractionFolder(dir);
-            const unrelated = '0'.repeat(64);
-            const current = extractionEntries(dir)[0].replace(/\.json$/, '');
-            fs.writeFileSync(path.join(folder, `${unrelated}.json`), '{}');
-            fs.writeFileSync(path.join(folder, `${unrelated}.json.tmp`), '{');
-            // A temporary file is debris even when its entry is one the build uses.
-            fs.writeFileSync(path.join(folder, `${current}.json.tmp`), '{');
-            fs.writeFileSync(path.join(folder, 'notes.txt'), 'kept');
-            assert.strictEqual(buildGraph(dir).status, 0);
-            const left = extractionEntries(dir);
-            assert.ok(!left.includes(`${unrelated}.json`));
-            assert.ok(!left.includes(`${unrelated}.json.tmp`));
-            assert.ok(!left.includes(`${current}.json.tmp`));
-            assert.ok(left.includes(`${current}.json`), 'the entry itself stays');
-            assert.ok(
-                left.includes('notes.txt'),
-                'a file that is not a cache entry is not ours to remove',
-            );
-            assert.strictEqual(left.length, 4);
-        } finally {
-            cleanup(dir);
-        }
-    });
-
-    test('pruneUnused keeps what this process read or wrote and nothing else, and forgets it afterwards', () => {
-        const { dir, specs } = writeCacheFixture();
-        try {
-            const cache = requireFromFixture(dir, 'graph-cache.js');
-            const designAbs = path.join(dir, '.magicspec');
-            const empty = {
-                refs: [],
-                parent: null,
-                conventions: [],
-            };
-            const written = path.join(specs, 'l1-a.md');
-            const read = path.join(specs, 'l1-b.md');
-
-            cache.saveCached(read, empty, designAbs, dir); // an entry from an earlier round
-            cache.pruneUnused(designAbs); // ends that round: nothing is in use any more
-            cache.saveCached(written, empty, designAbs, dir); // written in this round
-            assert.deepStrictEqual(cache.loadCached(read, designAbs, dir), empty); // read in this round
-            fs.writeFileSync(path.join(extractionFolder(dir), `${'1'.repeat(64)}.json`), '{}');
-
-            assert.strictEqual(
-                cache.pruneUnused(designAbs),
-                1,
-                'only the entry nobody asked for goes',
-            );
-            assert.deepStrictEqual(
-                extractionEntries(dir),
-                [
-                    extractionEntryOf(dir, written),
-                    extractionEntryOf(dir, read),
-                ].sort(),
-            );
-            // Nothing was used since the last prune: both entries are stale in the next round.
-            assert.strictEqual(cache.pruneUnused(designAbs), 2);
-            assert.deepStrictEqual(extractionEntries(dir), []);
-        } finally {
-            cleanup(dir);
-        }
-    });
-
     // The caches the engine writes, with who owns each and whether it can be rebuilt. A script that
     // introduces a cache adds its row here and in the specification's inventory in the same change.
     const cacheInventory = [
-        {
-            cache: '.graph/.cache/',
-            owner: 'graph-cache.js',
-            mark: 'inUse',
-            rebuildable: true,
-        },
         {
             cache: '.graph/query.json',
             owner: 'build-spec-graph.js',
@@ -931,15 +737,14 @@ module.exports = () => {
             [],
             `add a row for the cache these scripts write: ${missing.join(', ')}`,
         );
-        // graph-cache.js reaches the folder through graphPaths, so it is found by that call.
         for (const { cache, owner, mark } of cacheInventory) {
             const text = fs.readFileSync(path.resolve(scriptsDir, owner), 'utf8');
             assert.ok(text.includes(mark), `${owner} still writes ${cache} (${mark})`);
         }
     });
 
-    test('the wiki holds the pages the current input needs after each write: a deleted specification, a new one and a leftover temporary file', () => {
-        const { dir, specs } = writeCacheFixture();
+    test('the wiki holds the pages the current input needs after each write: a deleted component, a new one and a leftover temporary file', () => {
+        const { dir, specs } = writeSetFixture();
         try {
             const exportWiki = () =>
                 spawnSync(
@@ -959,23 +764,20 @@ module.exports = () => {
             const first = fs.readdirSync(wiki).sort();
             assert.ok(first.includes('index.md'));
             for (const name of [
-                'l1-a',
-                'l1-b',
-                'l1-c',
+                'alpha',
+                'beta',
+                'gamma',
             ]) {
-                assert.ok(
-                    first.some((file) => file.includes(`__${name}.md`)),
-                    `a page for ${name}`,
-                );
+                assert.ok(first.includes(`doc__main__spec-${name}.md`), `a page for ${name}`);
             }
 
-            fs.writeFileSync(path.join(wiki, 'spec__main__l1-b.md.tmp'), 'half a page');
-            fs.rmSync(path.join(specs, 'l1-b.md'));
-            fs.writeFileSync(path.join(specs, 'l1-d.md'), cacheSpecText('l1-d'));
+            fs.writeFileSync(path.join(wiki, 'doc__main__spec-beta.md.tmp'), 'half a page');
+            fs.rmSync(path.join(specs, 'beta.md'));
+            fs.writeFileSync(path.join(specs, 'delta.md'), componentText('delta'));
             assert.strictEqual(exportWiki().status, 0);
             const expected = first
-                .filter((file) => !file.includes('__l1-b.md'))
-                .concat('spec__main__l1-d.md')
+                .filter((file) => file !== 'doc__main__spec-beta.md')
+                .concat('doc__main__spec-delta.md')
                 .sort();
             assert.deepStrictEqual(fs.readdirSync(wiki).sort(), expected);
         } finally {
@@ -984,65 +786,46 @@ module.exports = () => {
     });
 
     test('the query snapshot and the interactive page are single files that the next build replaces', () => {
-        const { dir, specs } = writeCacheFixture();
+        const { dir, specs } = writeSetFixture();
         try {
             const graphFolder = path.join(dir, '.magicspec', '.graph');
             const nodeIds = () =>
                 JSON.parse(fs.readFileSync(path.join(graphFolder, 'query.json'), 'utf8')).nodes.map(
                     (node) => node.id,
                 );
-            assert.strictEqual(
-                buildGraph(dir, [
-                    '--json',
-                    '--out',
-                ]).status,
-                0,
-            );
-            assert.ok(nodeIds().includes('spec:main/l1-b'));
+            const build = (args) => assert.strictEqual(buildGraph(dir, args).status, 0);
+            const query = [
+                '--json',
+                '--out',
+            ];
+            build(query);
+            assert.ok(nodeIds().includes('unit:main:beta.1'));
             assert.deepStrictEqual(fs.readdirSync(graphFolder).sort(), [
-                '.cache',
                 'query.json',
             ]);
 
-            fs.rmSync(path.join(specs, 'l1-b.md'));
-            fs.writeFileSync(path.join(specs, 'l1-d.md'), cacheSpecText('l1-d'));
-            assert.strictEqual(
-                buildGraph(dir, [
-                    '--json',
-                    '--out',
-                ]).status,
-                0,
-            );
+            fs.rmSync(path.join(specs, 'beta.md'));
+            fs.writeFileSync(path.join(specs, 'delta.md'), componentText('delta'));
+            build(query);
             assert.ok(
-                nodeIds().includes('spec:main/l1-d') && !nodeIds().includes('spec:main/l1-b'),
+                nodeIds().includes('unit:main:delta.1') && !nodeIds().includes('unit:main:beta.1'),
             );
-            assert.deepStrictEqual(fs.readdirSync(graphFolder).sort(), [
-                '.cache',
-                'query.json',
-            ]);
 
-            assert.strictEqual(
-                buildGraph(dir, [
-                    '--html',
-                ]).status,
-                0,
-            );
-            fs.rmSync(path.join(specs, 'l1-c.md'));
-            assert.strictEqual(
-                buildGraph(dir, [
-                    '--html',
-                ]).status,
-                0,
-            );
+            build([
+                '--html',
+            ]);
+            fs.rmSync(path.join(specs, 'gamma.md'));
+            build([
+                '--html',
+            ]);
             assert.deepStrictEqual(fs.readdirSync(graphFolder).sort(), [
-                '.cache',
                 'graph.html',
                 'query.json',
             ]);
-            const page = fs.readFileSync(path.join(graphFolder, 'graph.html'), 'utf8');
             assert.ok(
-                page.includes('l1-d') && !page.includes('l1-c'),
-                'the page shows the current specifications',
+                !fs
+                    .readFileSync(path.join(graphFolder, 'graph.html'), 'utf8')
+                    .includes('unit:main:gamma.1'),
             );
         } finally {
             cleanup(dir);
@@ -1050,10 +833,10 @@ module.exports = () => {
     });
 
     test('the finalize state is one file, rewritten by the next run with the new input', () => {
-        const { dir } = writeCacheFixture();
+        const { dir } = writeSetFixture();
         try {
             copyStateTemplate(dir);
-            const planFile = path.join(dir, '.magicspec', 'main', 'PLAN.md');
+            const planFile = path.join(dir, '.magicspec', 'main', 'plan.md');
             const stateFile = path.join(dir, '.magicspec', '.cache', 'finalize-state.json');
             const finalize = () =>
                 spawnSync(
@@ -1097,9 +880,9 @@ module.exports = () => {
     });
 
     test('update-state leaves no lock file behind, and takes over one a killed process left', () => {
-        const { dir } = writeCacheFixture();
+        const { dir } = writeSetFixture();
         try {
-            copyStateTemplate(dir);
+            fs.writeFileSync(path.join(dir, 'goal.json'), '{"statement": "ship it"}\n');
             const cacheFolder = path.join(dir, '.magicspec', '.cache');
             const update = () =>
                 spawnSync(
@@ -1107,8 +890,7 @@ module.exports = () => {
                     [
                         path.join(dir, 'skills', 'magicspec', 'scripts', 'executor.js'),
                         'update-state',
-                        '--decision',
-                        'noted',
+                        '--goal-file=goal.json',
                     ],
                     {
                         cwd: dir,
@@ -1137,7 +919,7 @@ module.exports = () => {
     });
 
     // ═══════════════════════════════════════════════════════════════════════
-    // 33. clean-cache — the rebuildable caches removed; findings, notes, baselines and backups never touched
+    // 33. clean-cache — the rebuildable caches removed; findings, notes, baselines and files of the project never touched
     // ═══════════════════════════════════════════════════════════════════════
 
     const runCleanCache = (dir, args = []) =>
@@ -1156,9 +938,9 @@ module.exports = () => {
         );
 
     // A project in which every cache exists, beside what must survive: recorded findings, a feedback
-    // note, a graph baseline the person saved, and a migration backup in the project root.
+    // note, a graph baseline the person saved, and a folder of the project's own in its root.
     const writeCachedProject = () => {
-        const { dir, specs } = writeCacheFixture();
+        const { dir, specs } = writeSetFixture();
         copyStateTemplate(dir);
         const design = path.join(dir, '.magicspec');
         assert.strictEqual(
@@ -1187,6 +969,15 @@ module.exports = () => {
             },
         );
         assert.strictEqual(exportWiki.status, 0);
+        // The extraction cache an earlier engine left behind is still removed.
+        fs.mkdirSync(path.join(design, '.graph', '.cache'));
+        for (const name of [
+            'a',
+            'b',
+            'c',
+        ]) {
+            fs.writeFileSync(path.join(design, '.graph', '.cache', `${name}.json`), '{}');
+        }
         fs.mkdirSync(path.join(design, '.cache'), {
             recursive: true,
         });
@@ -1206,9 +997,9 @@ module.exports = () => {
             'a note the person wrote\n',
         );
         fs.writeFileSync(path.join(design, '.graph', 'snapshot.json'), '{"baseline":true}');
-        const backup = path.join(dir, 'magicspec-migration-backup-2026-01-02');
+        const backup = path.join(dir, 'project-copy');
         fs.mkdirSync(backup);
-        fs.writeFileSync(path.join(backup, 'old.txt'), 'the safety copy');
+        fs.writeFileSync(path.join(backup, 'old.txt'), 'a file of the project');
         return {
             dir,
             specs,
@@ -1226,7 +1017,7 @@ module.exports = () => {
         path.join(backup, 'old.txt'),
     ];
 
-    test('clean-cache --dry-run lists each rebuildable cache with its size, names the backups, and removes nothing', () => {
+    test('clean-cache --dry-run lists each rebuildable cache with its size and removes nothing', () => {
         const { dir, backup } = writeCachedProject();
         try {
             const before = treeDigest(dir);
@@ -1279,18 +1070,7 @@ module.exports = () => {
                 !/diagnostics|feedback|snapshot\.json/.test(listed.stdout.split('Kept:')[0]),
                 'what is kept is not listed for removal',
             );
-            const name = path.basename(backup);
-            const row = listed.stdout.split('\n').find((line) => line.includes(`${name}/`));
-            assert.ok(row, 'the backup is listed');
-            assert.match(row, /\d+ days old/);
-            assert.ok(
-                row.includes(
-                    process.platform === 'win32'
-                        ? `Remove-Item -Recurse -Force "${name}"`
-                        : `rm -r "${name}"`,
-                ),
-                'with the command that deletes it by hand',
-            );
+            assert.ok(!listed.stdout.includes(path.basename(backup)), 'nothing else is listed');
         } finally {
             cleanup(dir);
         }

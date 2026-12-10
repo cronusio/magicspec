@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 const { COMMANDS } = require('./commands');
 const { read: readFindings } = require('./diagnostics');
+const { readSettings } = require('./settings');
 const {
     engineRoot,
     executorHint,
@@ -60,7 +61,6 @@ const WORKFLOWS = Object.freeze([
     'graph',
     'rule',
     'status',
-    'migrate',
     'sync',
     'help',
 ]);
@@ -108,38 +108,23 @@ const ENGINE_FILE_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_./-]*$/;
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Reads the channel setting from the project's registry (`feedback.channel`).
- * An unrecognized value gives `draft` and a warning: it never widens the channel (EF-10).
+ * Reads the channel setting (`feedback.channel`). A value that is not a channel, or a settings
+ * file that cannot be read, gives `draft` and a warning: it never widens the channel (EF-10).
  *
  * @param {string} [root] - Project root (default: found from the working directory).
  * @returns {{channel: string, warning: string|null}} The effective channel.
  */
 function readChannel(root) {
-    let registry = {};
-    try {
-        registry = JSON.parse(
-            fs.readFileSync(statePath(root || resolveProjectRoot(), 'workspace.json'), 'utf8'),
-        );
-    } catch {
+    const held = readSettings(root || resolveProjectRoot());
+    const wrong = held.invalid.find((problem) => problem.key === 'feedback.channel');
+    if (!wrong && !held.broken)
         return {
-            channel: CHANNELS[0],
-            warning: null,
-        };
-    }
-    const value = registry?.feedback?.channel;
-    if (value === undefined)
-        return {
-            channel: CHANNELS[0],
-            warning: null,
-        };
-    if (CHANNELS.includes(value))
-        return {
-            channel: value,
+            channel: /** @type {string} */ (held.values['feedback.channel'].value),
             warning: null,
         };
     return {
         channel: 'draft',
-        warning: `feedback.channel '${String(value).slice(0, 40)}' is not one of ${CHANNELS.join(', ')}; the channel is 'draft' (text and link only).`,
+        warning: `${wrong ? `feedback.channel '${String(wrong.found).slice(0, 40)}' is not one of ${CHANNELS.join(', ')}` : 'the settings file is not valid JSON'}; the channel is 'draft' (text and link only).`,
     };
 }
 

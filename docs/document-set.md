@@ -1,6 +1,6 @@
-# The 4.0 Document Set
+# The Document Set
 
-A workspace can keep its design in one of two layouts. The 3.x layout holds specifications, a plan and a task ledger. The 4.0 layout holds a **document set**: small addressed units from which the engine computes, for every task, exactly what its builder has to read. Both layouts are supported, one per workspace. A workspace is in the 4.0 layout when its entry in `.magicspec/workspace.json` carries `"format": "4"`; every other workspace stays as it is.
+A workspace keeps its design as a **document set**: small addressed units from which the engine computes, for every task, exactly what its builder has to read. It is registered in `.magicspec/workspace.json`.
 
 ## The ideas behind it
 
@@ -15,8 +15,8 @@ A workspace can keep its design in one of two layouts. The 3.x layout holds spec
 ```plaintext
 .magicspec/
 ├── README.md                    # what the folder is and where to get the engine
-├── workspace.json               # the workspaces; "format": "4" marks a document set
-├── INDEX.md                     # one row per workspace; only while a workspace is still on 3.x
+├── settings.json                # every setting a person may change
+├── workspace.json               # the registry of workspaces
 └── {workspace}/
     ├── product.md               # purpose, scope, glossary, components, decisions, external needs
     ├── rules.md                 # how work is done on any stack
@@ -35,8 +35,32 @@ A workspace can keep its design in one of two layouts. The 3.x layout holds spec
     │   ├── map.md               # what exists where, at which revision
     │   └── goal.md              # the goal a `goal` run pursues
     ├── simulations/{area}.md    # scenarios of a person using the product
-    └── archives/                # retrospectives, reports and the files of an earlier layout
+    └── archives/                # closed changes and old records moved out of the way
 ```
+
+## Settings
+
+`.magicspec/settings.json` holds every setting that fits the engine to the project. `init` writes it with every default; a key you delete takes its default, and the environment variable of a setting, where one exists, outranks the file for one session.
+
+| Setting | Default | What it changes |
+| --- | --- | --- |
+| `finalization.enabled` | `true` | Whether a command finalizes: version, changelog, live state (`MAGIC_FINALIZE`) |
+| `finalization.autoBump`, `finalization.autoChangelog` | `true` | The version bump and the changelog entry of a finalization |
+| `finalization.versionPath`, `finalization.changelogPath` | `.magicspec/.version`, `CHANGELOG.md` | The files they write |
+| `feedback.channel` | `full` | Feedback about the engine: `full`, `draft` or `off` |
+| `memory.embeddings` | `null` | The embeddings provider of search by meaning |
+| `bloat.spec`, `bloat.task`, `bloat.doc` | lines, lines, KB | The `soft` and `hard` sizes the audit warns at; `0` turns a tier off |
+| `checks.drift` | `true` | The note that the engine is newer than the analyzed one (`MAGIC_DRIFT_CHECK`) |
+| `checks.resume` | `true` | The note about unfinished work on a new session (`MAGIC_RESUME_CHECK`) |
+| `checks.decisionAutonomy` | `true` | The agent deciding open choices itself (`MAGIC_DECISION_AUTONOMY`) |
+| `checks.replan` | `true` | The replan offered after a run that found drift (`MAGIC_POST_TASK_REPLAN`) |
+| `checkpoints.enabled` | `true` | The record of the command in flight, which `resume` reads |
+| `graph.autoRefresh` | `true` | The graph refreshed after a change of the state folder |
+| `nextSteps.beside` | `true` | The optional commands finalization shows beside the next step |
+
+`executor.js settings` prints every setting in force with where it came from, and writes nothing; the pre-flight reports a key the engine does not know and a value of the wrong kind.
+
+## Layers
 
 `product.md`, `rules.md`, `plan.md` and `spec/` are the neutral layer. Each document is written from a template of the engine folder (`templates/set/`), which states the form of its units. Not every file exists from the first day: a set gains its stack layer when the stack is known, its task files milestone by milestone, and its changes after the first version.
 
@@ -64,19 +88,18 @@ The other commands work on the same files:
 | `resume` | continues unfinished work: the `- Now:` task, a recorded goal or an interrupted command; writes only through the command it continues |
 | `graph` | shows the units and the references between them |
 | `sync` | recomputes the next task in `memory/state.md` and reports the checker's findings |
-| `migrate --to 4` | moves a 3.x workspace to this layout ([Migrating](migration.md#from-3x-to-40)) |
 
-## Starting a workspace on 4.0
+## Starting a workspace
 
-A new project needs no step of its own: `init` registers its first workspace, `main`, in this format, and `create-workspace --name={name}` does the same for another. To register one by hand:
+A new project needs no step of its own: `init` registers its first workspace, `main`, and `create-workspace --name={name}` does the same for another. To register one by hand:
 
-1. Add the workspace to `.magicspec/workspace.json` with the format set. Its folder needs nothing in it yet:
+1. Add the workspace to `.magicspec/workspace.json`. Its folder needs nothing in it yet:
 
    ```json
    {
      "default": "app",
      "workspaces": {
-       "app": { "description": "The product", "scope": ["src"], "format": "4" }
+       "app": { "description": "The product", "scope": ["src"] }
      }
    }
    ```
@@ -84,8 +107,6 @@ A new project needs no step of its own: `init` registers its first workspace, `m
 2. Give the idea to the specification stage: `/magicspec spec app "{your idea}"`.
 
 The first run writes the neutral layer, has it reviewed by a reader of another stack so that no concept of one technology stays in it, and, when the stack is named, writes the stack layer. It ends by naming `/magicspec plan`. A question that is left unanswered becomes an `- Open:` line on the unit it concerns; a task that would need it is reported as not ready.
-
-To move an existing 3.x workspace instead, see [Migrating](migration.md#from-3x-to-40).
 
 ## The checker
 
@@ -107,10 +128,10 @@ The summary goes to standard error. A clean set exits 0:
 13 addresses, 1 tasks, largest pack 116 tokens, 0 findings
 ```
 
-On a workspace that is not in the 4.0 format the command exits 0 with one line:
+On a name that is not a registered workspace the command exits 0 with one line:
 
 ```plaintext
-[check-docs] old is not a 4.0 workspace (no "format": "4" in workspace.json).
+[check-docs] old is not a registered workspace of .magicspec/workspace.json.
 ```
 
 ## The pack
@@ -181,4 +202,4 @@ The first line is a history in order; the second is the finding for a change tha
 check-log: changes.md has no committed history; nothing to check.
 ```
 
-[Documentation Index](README.md) | [Migrating](migration.md) | [Specification](spec.md) | [Run](run.md)
+[Documentation Index](README.md) | [Specification](spec.md) | [Run](run.md)

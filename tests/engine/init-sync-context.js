@@ -13,10 +13,16 @@ module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
     // 2. init.js
     // ───────────────────────────────────────────────────────────────────────────
-    test('init.js creates the registry of workspaces and a first workspace in the document set format that holds only its live state, and a second run changes nothing (bootstrap.1, C4)', () => {
+    test('init.js creates the registry of workspaces and a first workspace that holds only its live state, and a second run changes nothing (bootstrap.1, C4)', () => {
         const tempDir = createTempWorkspace();
         try {
-            copyTemplates(tempDir, 'workspace.json', path.join('set', 'state.md'), 'readme.md');
+            copyTemplates(
+                tempDir,
+                'workspace.json',
+                'settings.json',
+                path.join('set', 'state.md'),
+                'readme.md',
+            );
             const scriptPath = path.join(tempDir, 'skills', 'magicspec', 'scripts', 'init.js');
             const state = path.join(tempDir, '.magicspec');
             const run = (designDir) =>
@@ -56,20 +62,24 @@ module.exports = () => {
                 [
                     'README.md',
                     'main/memory/state.md',
+                    'settings.json',
                     'workspace.json',
                 ],
-                'the state folder holds only the readme, the registry and the live state of main',
+                'the state folder holds only the readme, the settings, the registry and the live state of main',
             );
             const registry = JSON.parse(
                 fs.readFileSync(path.join(state, 'workspace.json'), 'utf8'),
             );
             assert.strictEqual(registry.default, 'main');
-            assert.strictEqual(registry.workspaces.main.format, '4');
+            assert.deepStrictEqual(Object.keys(registry.workspaces), [
+                'main',
+            ]);
             assert.strictEqual(
                 fs.readFileSync(path.join(state, 'main', 'memory', 'state.md'), 'utf8'),
                 '# State\n\n- Next: none\n',
             );
             assert.match(first, /Created \.magicspec\/workspace\.json/);
+            assert.match(first, /Created \.magicspec\/settings\.json/);
             assert.match(first, /Created \.magicspec\/main\/memory\/state\.md/);
             assert.match(first, /Created \.magicspec\/README\.md/);
             for (const retired of [
@@ -100,7 +110,13 @@ module.exports = () => {
     test("init.js gives the state folder the engine's readme with the repository address of the engine folder, leaves a readme of the project's own, rewrites a stale marked one but not one whose line endings alone differ, and writes none with a finding when the engine folder states no address (bootstrap.8, bootstrap.b5, C10)", () => {
         const tempDir = createTempWorkspace();
         try {
-            copyTemplates(tempDir, 'workspace.json', path.join('set', 'state.md'), 'readme.md');
+            copyTemplates(
+                tempDir,
+                'workspace.json',
+                'settings.json',
+                path.join('set', 'state.md'),
+                'readme.md',
+            );
             const engine = path.join(tempDir, 'skills', 'magicspec');
             const readme = path.join(tempDir, '.magicspec', 'README.md');
             const run = () =>
@@ -372,7 +388,7 @@ module.exports = () => {
         }
     });
 
-    test('the maintenance pipeline runs the shipped sync pass as its project-meta stage: it writes the registry count once, bumps no registry version and appends no history row, and its dry run lists the report and writes nothing (SY-9)', () => {
+    test('the maintenance pipeline runs the shipped sync pass as its project-meta stage: it recomputes a stale Next line once, and its dry run lists the report and writes nothing (SY-9)', () => {
         const tempDir = createTempWorkspace(true);
         try {
             const put = simPutter(tempDir);
@@ -383,22 +399,22 @@ module.exports = () => {
                     workspaces: {
                         ws: {
                             description: 'W',
+                            format: '4',
                         },
                     },
                 }),
             );
-            const index = (count) =>
-                `# Index\n\n**Version:** 1.0.0\n\n## Workspaces\n\n| Workspace | Description | Specs | Registry |\n| --- | --- | --- | --- |\n| ws | W | ${count} | [ws/INDEX.md](ws/INDEX.md) |\n\n## Document History\n\n| Version | Date | Author | Description |\n| --- | --- | --- | --- |\n| 1.0.0 | 2026-01-01 | Agent | First |\n`;
-            put('.magicspec/INDEX.md', index(7));
-            put(
-                '.magicspec/ws/INDEX.md',
-                '# R\n\n| File | Description | Status | Layer | Version |\n| --- | --- | --- | --- | --- |\n| [l1-a.md](specifications/l1-a.md) | A | Stable | 1 | 1.0.0 |\n',
+            fs.cpSync(
+                path.join(__dirname, 'fixtures', 'document-set', 'sets', 'good'),
+                path.join(tempDir, '.magicspec', 'ws'),
+                {
+                    recursive: true,
+                },
             );
-            put(
-                '.magicspec/ws/specifications/l1-a.md',
-                '# A\n\n**Version:** 1.0.0\n**Status:** Stable\n',
-            );
-            put('.magicspec/RULES.md', '# Rules\n');
+            const statePath = '.magicspec/ws/memory/state.md';
+            const stale =
+                '# State\n\n- Done: M1 — shared types compile\n- Next: M9.T9\n- Open: —\n';
+            put(statePath, stale);
             const pipeline = (...flags) =>
                 execFileSync(
                     process.execPath,
@@ -418,34 +434,22 @@ module.exports = () => {
                         },
                     },
                 );
-            const read = () => fs.readFileSync(path.join(tempDir, '.magicspec/INDEX.md'), 'utf8');
+            const read = () => fs.readFileSync(path.join(tempDir, statePath), 'utf8');
 
             const preview = pipeline('--dry-run');
             assert.ok(
-                preview.includes('[Sync] (dry run)') && preview.includes('would write'),
+                preview.includes('[Sync] (dry run)') &&
+                    preview.includes(`would write state: ${statePath}`),
                 preview,
             );
-            assert.strictEqual(read(), index(7), 'a dry run of the pipeline writes nothing');
+            assert.strictEqual(read(), stale, 'a dry run of the pipeline writes nothing');
 
             const first = pipeline();
-            assert.ok(first.includes('registry: .magicspec/INDEX.md — ws Specs 7 → 1'), first);
-            assert.strictEqual(
-                read(),
-                index(1),
-                'only the count changed: no version bump, no Last Updated stamp, no history row',
-            );
-            const second = pipeline();
-            assert.match(second, /\[Sync\] 0 written · /, second);
-            assert.ok(!second.includes('registry:'), 'the second run reports no registry write');
-            assert.strictEqual(
-                read(),
-                index(1),
-                'a second pipeline run writes nothing to the registry',
-            );
-            assert.ok(
-                !fs.existsSync(path.join(tempDir, 'scripts', 'update-project-meta.js')),
-                'the retired updater is gone',
-            );
+            assert.ok(first.includes(`state: ${statePath}`), first);
+            assert.ok(!read().includes('M9.T9'), 'the stale line was recomputed');
+            const written = read();
+            pipeline();
+            assert.strictEqual(read(), written, 'a second pipeline run leaves the state as it is');
         } finally {
             cleanup(tempDir);
         }

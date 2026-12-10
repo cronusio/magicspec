@@ -1,12 +1,12 @@
 # Task Workflow
 
-This document explains how Magic SDD decomposes a planned phase into atomic tasks, and how it keeps their recorded state in step with the plan.
+This document explains how Magic SDD decomposes a milestone into atomic tasks.
 
 ## 1. Overview
 
-The Task Workflow is the bridge between *Planning* (which specifications are built when) and *Execution* (the steps that build them). It reads the plan's active phase and produces the ledger and the workbooks `/magicspec run` executes. The plan itself — phases, order, backlog, replanning — is `/magicspec plan` ([Plan Workflow](plan.md)).
+The Task Workflow is the bridge between *Planning* (which milestones are built in which order) and *Execution* (the tasks that build them). It reads the next milestone of the plan and writes its task file, `stack/{stack}/tasks/M{n}.md`, which `/magicspec run` executes. The plan itself — milestones, order, backlog, replanning — is `/magicspec plan` ([Plan Workflow](plan.md)).
 
-**Triggers:** *"Generate tasks"*, *"Create tasks"*, *"Update tasks"*, *"Sync tasks"*, *"Decompose phase"*, *"Break down the phase"*, *"Smaller tasks"*.
+**Triggers:** *"Generate tasks"*, *"Create tasks"*, *"Update tasks"*, *"Sync tasks"*, *"Decompose the milestone"*, *"Break down the milestone"*, *"Smaller tasks"*.
 
 **Slash command:** `/magicspec task [arg]`
 
@@ -14,144 +14,97 @@ The Task Workflow is the bridge between *Planning* (which specifications are bui
 
 Key Goals:
 
-- **Atomicity**: Features decomposed into individual tasks completable in a single session.
-- **Verifiable Tasks**: Every task names the specification section it implements and a `Verify` line.
-- **Honest Handoffs**: a plan that cannot be decomposed as it stands is handed back to `/magicspec plan` with the reason, never repaired here.
+- **Atomicity**: every task fits one pack of one builder.
+- **One owner**: every binding unit of a milestone is built by exactly one task.
+- **Observable completion**: every task states under `Done when` what is observed and the result expected, and names its tests under `Creates`.
+- **Honest Handoffs**: a plan that cannot be decomposed as it stands goes back to `/magicspec plan` with the reason, never repaired here.
 
 ## 2. Argument Routing
 
 | Input | Mode | Behavior |
 | --- | --- | --- |
-| *(empty)* | Active phase | Resolve the workspace automatically and decompose its active phase |
-| `{workspace}` | Scoped | Decompose the active phase of that workspace |
+| *(empty)* | Next milestone | Decompose the next milestone, and every change that waits for tasks |
+| `{workspace}` | Scoped | The same, in that workspace |
 | `update` | Plan alias | Reserved keyword (also `{workspace} update`): the plan's revalidation, kept for habit — it runs `/magicspec plan` and says so |
 | `"text"` | Guided | Interpret text as a decomposition directive (focus, instruction, filter) |
 | `{workspace} "text"` | Scoped + Guided | Directive applied within workspace scope |
 
 ```
-/magicspec task                              # Decompose the active phase of the resolved workspace
+/magicspec task                              # Decompose the next milestone
 /magicspec task {workspace}                  # Scoped to one workspace
-/magicspec task "decompose phase-2"          # Guided decomposition of a phase
+/magicspec task "decompose M3 in more detail"  # Guided decomposition
 /magicspec task docs "validation tasks only" # Scoped + guided
 ```
 
-> **Disambiguation**: If an unquoted word matches a workspace name, workspace takes priority. Wrap in quotes to force directive interpretation (this also turns `update` into a directive).
-> **A directive about order or membership** ("postpone", "move before", "split phase") belongs to `/magicspec plan`; this workflow names that command and writes nothing.
-> **Handoff Propagation**: After decomposition, the engine names `/magicspec run {workspace}` — when the current phase holds a task to run; a phase with only blocked tasks ends with the Stalled Plan report instead (§6.4).
+> **Disambiguation**: If an unquoted word matches a workspace name, the workspace takes priority. Wrap it in quotes to force directive interpretation (this also turns `update` into a directive).
+> **A directive about order or membership** ("postpone", "move before", "split a milestone") belongs to `/magicspec plan`; this workflow names that command and writes nothing.
 
 ## 3. Core Invariants
-
-The engine enforces mandatory invariants during every task operation:
 
 | # | Invariant | Summary |
 | ---: | --- | --- |
 | 1 | **Context (Zero-Prompt)** | Automatic workspace resolution chain |
-| 2 | **Plan Integrity** | Account for every specification the active phase holds before decomposing |
-| 3 | **Auto-Init** | Silently creates `.magicspec/` structure if missing; preserves user intent across sub-delegation |
-| 4 | **Logic Guards** | Plan Gate, Atomic Tasks (C10), Auto-Decompose (C9), One Stage, Findings Go Back, T4 Capture |
-| 5 | **Rules Parity** | Record current `RULES.md` version in `TASKS.md`; detect and notify on drift |
-| 6 | **Engine Integrity (C14)** | Checksums validated and updated after any `skills/magicspec/` modification |
+| 2 | **Milestone Integrity** | Account for every unit and change a selected milestone builds before decomposing |
+| 3 | **Auto-Init** | Silently creates the `.magicspec/` structure if missing; preserves user intent across sub-delegation |
+| 4 | **Logic Guards** | Auto-Decompose (C9), One Stage, Findings Go Back, T4 Capture |
+| 5 | **Engine Integrity (C14)** | Checksums validated and updated after any change of the engine folder |
 
-## 4. Context Quality Guidance
+## 4. Reading Economy
 
 Read economy is guidance, not a measurement: the agent has no reliable reading of its own context-window fill, so no tier or percentage is used.
 
-- Prefer the wiki, `INDEX.md`, STATE.md `Next Action` and the phase files' `provides` frontmatter before broad scans; read the relevant spec sections rather than whole files.
-- Once a context begins with a summary standing in for earlier turns, re-ground on STATE.md and the phase files rather than on the summary.
+- Prefer the wiki and `memory/state.md` before broad scans; read the units a milestone names rather than whole documents.
+- Once a context begins with a summary standing in for earlier turns, re-ground on `memory/state.md` and the task files rather than on the summary.
 
-## 5. The Task Layer
+## 5. The Task File
 
-Magic uses three file levels to manage project state; this workflow owns the last two:
+One file per milestone holds its tasks, written from the template of the engine folder. Task addresses are `M{n}.T{k}`. Each task states:
 
-- **`PLAN.md`**: Strategic overview — Phases, assigned Specifications, order and backlog. Written by `/magicspec plan`.
-- **`TASKS.md`**: Master Phase Index — phase registry and status tracking. Its Overview describes the file and tracks nothing; status lives in the phase table. It records the plan version and the constitution version the tasks were decomposed from.
-- **`tasks/phase-{N}.md`**: Tactical execution workbooks — atomic checklists with `T-XXXX` IDs.
+- **Builds** — the units (and so the bindings) it realizes.
+- **After** — the tasks it needs first.
+- **Context** — what else its builder reads, including a change it builds.
+- **Creates** — the files it adds, its tests among them.
+- **Done when** — each observation with the way to make it and the result expected.
 
-When the tasks are updated, a task that survives keeps its recorded state (`Status`, `Changes`, `Attempts`) verbatim — regeneration never resets work already done or attempted. Only the explicit transitions of §6.4 (blocking, cancellation, release) change a surviving task's status.
-
-### Task ID Format
-
-Each task receives a unique ID: `T-{phase}{track}{seq}` (e.g., `T-1A01`).
-
-- **Phase**: Numeric (1, 2, 3...).
-- **Track**: Alphabetic (A, B...) — groups tasks by file independence.
-- **Seq**: Sequential number within the track.
-
-When specs are split, the original ID is preserved for the first sub-task; others receive `.N` suffixes (e.g., `T-1A01.1`, `T-1A01.2`).
-
-### Phase Frontmatter
-
-Each `phase-{N}.md` includes YAML frontmatter with: `phase`, `name`, `status`, `subsystem`, `requires`. Fields `provides`, `key_files`, `patterns_established`, and `duration_minutes` are filled by `run.md` upon phase completion.
+The task files of done milestones stay as written. A replan that extends a milestone adds the missing tasks to its file.
 
 ## 6. Key Workflow Steps
 
-### 6.1 The Plan Gate
+### 6.1 The Gate
 
-Before any decomposition, the engine checks the plan. A plan that is **missing or stale** — its recorded registry or constitution version differs from the current one, or a Stable specification is in neither a phase nor the backlog — is not decomposed: nothing is written and the run ends with `/magicspec plan {workspace}` as the next step, naming why. The plan's own pre-flight findings (header drift, orphaned specifications, an engine integrity finding) are judged by `/magicspec plan`, so seeing one ends the run the same way.
+`check-docs` runs before anything is written. A plan with no milestone, or a finding in `plan.md`, ends the run naming `/magicspec plan {workspace}`; another finding names `/magicspec spec {workspace}`; in both cases nothing is written.
 
-### 6.2 Decomposition
+### 6.2 Selection and Splitting
 
-The engine splits each spec of the active phase into 2–3 atomic tasks per track. Every feature track includes at least one **Validation Task** (e.g., `T-1T01`) to verify implementation against the spec. Every task carries a concrete `Verify` line; "works" and "covered by tests" are not criteria.
+The run takes every milestone that builds a placed change and has no task file, every milestone a replan handed back, and the next milestone of the highest priority whose `Needs` are done. A binding unit too large for one task is split first: the part built first keeps the address, each other part takes a new one.
 
-### 6.3 Task Instruction Review
+### 6.3 Decomposition
 
-Before the write-back, the task text — descriptions, `Verify` lines and phase notes, the instructions `/magicspec run` executes — is reviewed by the prompt-engineer role.
+The planner role reviews the tasks. A milestone that changes user-facing behaviour gets tasks that write or update its scenarios; a task that builds an interface gets a design acceptance that names how the result is looked at; a game task keeps what a machine checks apart from what waits for a playtest. The task text — the instructions `/magicspec run` executes — is then reviewed by the prompt-engineer role.
 
-### 6.4 Applying the Plan's Decisions
+### 6.4 Pack and Check
 
-- **Quarantine**: A spec the plan moved to the Backlog because its L1 parent is no longer `Stable` has its open tasks marked `Blocked [!]` with that reason.
-- **Bootstrap Tasks**: A task marked `[Bootstrap]` is exempt from the blocks while its spec is `Draft` — a Bootstrap plan is tentative, so a spec and its `Draft` L1 parent are decomposed together. Once the spec leaves `Draft`, both rules judge its tasks like any other.
-- **Demoted Spec**: Its `Done` tasks keep their entries and every other task not already blocked becomes `Blocked [!]` ("Spec `{file}` is `{status}`").
-- **Release**: When the plan returns a spec it had held, the tasks blocked by that quarantine return to `Todo`. Tasks blocked for any other reason are untouched.
-- **Stalled Plan**: If, after those rules, the current phase has no `Todo` or `In Progress` task but at least one `Blocked [!]` task, the ledger is still written, then the engine **HALTs** instead of handing off to `/magicspec run` — it would only stall. It reports each blocked task with its reason and exactly one next step: `/magicspec spec` when the first blocked task's reason is a specification gap, otherwise the resolution the task's notes name. A block `/magicspec task` does not own is lifted by setting the task's `Status` to `Todo` once its cause is resolved.
-- **Stabilizing Tasks (C12.1)**: Only a task flagged `stabilizes: {spec-file}` may bypass a block, and only for the spec the flag names. The flag comes from the plan's `[Stabilize]` marker on that spec — never from the conversation, never inferred from a title. It holds through the whole run: `/magicspec run` lets the flagged task past its own Quarantine and Spec Stability guards.
-- **Missing specifications**: Specs missing from disk cause task cancellation.
+`pack` computes what the builder of each task will read. A task over the budget is split, and a task whose pack holds an `- Open:` question is reported not ready. `check-docs` runs again at the end.
 
 ### 6.5 Findings Go Back
 
-When a phase cannot be decomposed as planned — a specification too large for one phase, a dependency the plan does not state, an order the tasks contradict, a task with no verifiable outcome — the engine changes nothing in the plan. It decomposes what the finding does not touch, writes the finding into the ledger as a **Replan Directive** (the plan's version and the finding in plain words) and ends with `/magicspec plan {workspace} "{directive}"` as the next step. The directive stays pending only while the plan's version is the one it records; a rewritten plan retires it.
+When a milestone cannot be decomposed as planned — a component too large for one milestone, a dependency the plan does not state, an order the tasks contradict, a unit whose content leaves a task without a verifiable outcome — the engine changes nothing in the plan. It decomposes what the finding does not touch, records the finding as an `- Open:` line in `memory/state.md` that ends with `/magicspec plan {workspace}` (or `/magicspec spec {workspace}` when a unit must change) and ends naming it.
 
-## 7. Orchestration & Tracks
+## 7. One Stage per Command
 
-Tasks are organized into Execution Tracks (Track A, Track B, etc.):
+Task decomposition ends by naming `/magicspec run` and how much reasoning it takes while a task is ready, otherwise the command that resolves what holds it; it does not start it. The task files are the run's only source of truth, so you may open a new chat or switch the model before running `/magicspec run`. `/magicspec goal` runs the stages without pausing.
 
-- **Sequential Mode**: One agent works through tracks in order.
-- **Parallel Mode** (default per C3): Multiple agents work on independent tracks simultaneously, coordinated by a Manager Agent.
-
-## 8. Maintenance
-
-- **Plan Synchronization**: When specifications change, run `/magicspec plan` to update the plan, then `/magicspec task` to bring the tasks in line with it.
-- **Archival (C8)**: Completed phases are moved to `.magicspec/archives/tasks/`. Set `archival.enabled` to `false` in `workspace.json` to keep finished phases in `tasks/`; the explicit `archive-phases` command still archives them.
-- **STATE.md Update**: After the write-back, STATE.md is updated with the phase and next action.
-- **Context Regeneration**: `CONTEXT.md` is regenerated after every ledger write.
-
-## 9. One Stage per Command
-
-Task decomposition ends by naming `/magicspec run` and how much reasoning it takes; it does not start it. The tasks are written to the workspace and are the run's only source of truth, so you may open a new chat or switch the model before running `/magicspec run`. `/magicspec goal` runs the stages without pausing.
-
-## 10. Task Completion Checklist
+## 8. Task Completion Checklist
 
 After every task session, the engine verifies:
 
-- A missing or stale plan ended the run with `/magicspec plan` named and nothing written
-- Every specification of the active phase has tasks; none from the backlog was decomposed
-- Validation tasks included for all new features; every task has a `Verify` line
-- Rules Parity: current RULES.md version recorded in TASKS.md
-- Task units reviewed by the prompt-engineer role
-- Phase Frontmatter populated in `phase-*.md` files
-- Only the ledger and the workbooks were written; `PLAN.md` was not
-- STATE.md updated; CONTEXT.md regenerated
-- The next command was named, not started
-
-## On a 4.0 Workspace
-
-On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) the tasks of a milestone are one file, `stack/{stack}/tasks/M{n}.md`, instead of `TASKS.md` and the phase workbooks.
-
-- **Select**: every milestone that builds a placed change, every milestone a replan extended, and the next milestone of the highest priority whose `Needs` are done.
-- **Write**: every binding unit of the milestone is built by exactly one task. A task names its tests under `Creates` and states each observation with its expected result under `Done when`.
-- **Pack**: `pack {task}` computes what the builder of each task will read. A task over the budget is split, and a task whose pack holds an `- Open:` question is reported not ready.
-- The stage names `/magicspec run` while a task is ready, otherwise `/magicspec spec` for the open question.
+- A finding of the plan or of a unit ended the run with the owning command named and nothing written.
+- Every binding unit of the milestone is built by exactly one task.
+- Every task states observable results and names its tests.
+- Every task was packed; an oversized one split, one with an open question reported not ready.
+- Only task files and `memory/` were written; `plan.md` was not.
+- The next command was named, not started.
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.35).
+Synchronized with engine workflows on 2026-12-10 (v4.1.49).

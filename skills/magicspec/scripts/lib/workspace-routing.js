@@ -15,7 +15,6 @@ const {
     unknownWorkspaceMessage,
 } = require('../utils');
 const { hasWorkInFlight } = require('./in-flight');
-const { isMoveTree } = require('./doc-set-state');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // WORKSPACE ROUTING (Shared Library)
@@ -28,7 +27,7 @@ const { isMoveTree } = require('./doc-set-state');
 //
 // Every step is computed from the registry, the paths and the words of the request, never
 // judged, so identical input routes identically. Nothing here writes: the module reads the
-// registry, the specification folders and the phase workbooks, and nothing else. Creating a
+// registry, the documents of each set and their live states, and nothing else. Creating a
 // workspace is not part of the chain; it stays with the `spec` workflow.
 
 /** Raised for input the chain cannot route; the caller prints the message and stops. */
@@ -307,7 +306,7 @@ function firstHeading(file) {
 
 /**
  * The words a workspace is about: its description, the segments of its scope entries, the names
- * of its specifications (layer prefix removed) and their top-level headings.
+ * of its component files and the top-level headings of those and of its product document.
  *
  * @param {string} designAbs - Absolute state folder.
  * @param {string} name - Workspace name.
@@ -321,7 +320,8 @@ function lexicon(designAbs, name, entry) {
     };
     add(entry.description);
     for (const scope of Array.isArray(entry.scope) ? entry.scope : []) add(scope);
-    const specsDir = path.join(designAbs, name, 'specifications');
+    add(firstHeading(path.join(designAbs, name, 'product.md')));
+    const specsDir = path.join(designAbs, name, 'spec');
     let files = [];
     try {
         files = fs
@@ -329,10 +329,10 @@ function lexicon(designAbs, name, entry) {
             .filter((f) => f.endsWith('.md'))
             .sort();
     } catch {
-        /* a workspace without specifications has a short lexicon */
+        /* a workspace without component files has a short lexicon */
     }
     for (const file of files) {
-        add(file.replace(/\.md$/, '').replace(/^l\d+-/, ''));
+        add(file.replace(/\.md$/, ''));
         add(firstHeading(path.join(specsDir, file)));
     }
     return [
@@ -405,7 +405,6 @@ function scopeCoverage(root, names, scopes) {
             const relative = normalizePath(path.relative(root, full));
             if (isSkippedDir(BUILD_NOISE_DIRS, entry.name, relative) || isIgnored(relative))
                 continue;
-            if (isMoveTree(relative)) continue;
             if (entry.isSymbolicLink()) continue;
             if (entry.isDirectory()) walk(full);
             else files.push(relative);

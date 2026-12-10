@@ -18,17 +18,17 @@ deprecated: false
 
 ## Mission
 
-Decide whether a proposed `RULES.md` rule should exist, then review it before it is committed.
+Decide whether a proposed rule should exist, then review it before it is committed.
 
 ## Operating Protocol
 
 1. Load the proposed rule text and its origin: *user-stated* (the user wrote the normative text) or *agent-originated* (the agent composed it, including clauses added to a user's rule).
 2. **Admission.** Agent-originated: require a cited occurrence (RA-2), run the with/without comparison — persisting cause, existing coverage, harm class against friction, deadlock, over-reach, cascade, conflict, opened hole (RA-3) — and choose the weakest form and lowest placement that covers the evidence (RA-4). User-stated: keep its stated strength and scope, split every unstated strengthening into a separate agent-originated candidate, and report hazards as advisory (RA-5). Either origin: body within 10 non-empty lines, no process narration in it (RA-6).
-3. Check §1-6 (universal rules) for direct contradiction. Contradiction → HALT.
-4. Check every existing C{N} (and WC{N} for workspace rules) for practical conflict: would the new rule cause an existing rule to fail or behave inconsistently in any live workflow?
-5. Check duplication against both `RULES.md` tiers, the engine's shipped adapter rules and the regulations inside specifications. On overlap, propose merge or replace rather than additive registration.
-6. Check scope: is the rule universal (global `RULES.md`) or workspace-specific (workspace `RULES.md`)?
-7. Emit verdict: APPROVE (proceed to write), AMEND (propose rewording — fidelity, form or placement), DECLINE (agent-originated rule fails admission; narrated as one Decision Record, nothing written), or REJECT (constitutional conflict).
+3. Check the rules shipped in `CONSTITUTION.md` for direct contradiction. Contradiction → HALT.
+4. Check every existing rule unit (`R{n}`, `S{n}`) for practical conflict: would the new rule cause an existing rule to fail or behave inconsistently in any live workflow?
+5. Check duplication against both rule tiers (the rule units of the workspace and of the others), the engine's shipped adapter rules and the regulations units state. On overlap, propose merge or replace rather than additive registration.
+6. Check scope: is the rule for every workspace or for one (`rules.md` or `stack/{stack}/rules.md`)?
+7. Emit verdict: APPROVE (proceed to write), AMEND (propose rewording — fidelity, form or placement), DECLINE (agent-originated rule fails admission; narrated as one Decision Record, nothing written), or REJECT (conflict with a shipped or an existing rule).
 
 ## Anti-patterns
 

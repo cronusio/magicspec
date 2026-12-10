@@ -19,21 +19,12 @@ const {
     workspaceNameProblem,
     STATE_DIR_NAME,
 } = require('./utils');
-const { execSync, execFileSync } = require('child_process');
-const { stripQuoted } = require('./lib/scan-hygiene');
 const diagnostics = require('./lib/diagnostics');
-const { isDocSetWorkspace } = require('./lib/doc-set-state');
-const { earlierFolders } = require('./lib/state-layout');
+const { isRegisteredWorkspace, notSetLine } = require('./lib/doc-set-state');
+const { readSettings, shownFile } = require('./lib/settings');
 
 // Every path below is relative to the project root: run from there whatever directory the caller is in.
 process.chdir(resolveProjectRoot());
-const { findPendingWork, SPEC_FILENAME_SRC } = require('./lib/pending-work');
-
-// The `specifications/{file}.md` filename grammar is defined once, in
-// lib/pending-work.js, and shared by every extraction site in this script
-// and by the pending-work predicate: the grammar (not an unrelated closing
-// paren) bounds the capture, so one definition backs the `matchAll()` site
-// and the single-match `.match()` sites instead of independent copies.
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CONFIGURATION & ARGUMENTS
@@ -44,7 +35,6 @@ const jsonOutput = args.includes('--json');
 const reqPlan = args.includes('--require-plan');
 const reqTasks = args.includes('--require-tasks');
 const reqSpecs = args.includes('--require-specs');
-const verifyHeaders = args.includes('--verify-headers');
 
 const missing = [];
 const warnings = [];
@@ -71,11 +61,6 @@ const RECHECK_ARGS = [
               '--require-specs',
           ]
         : []),
-    ...(verifyHeaders
-        ? [
-              '--verify-headers',
-          ]
-        : []),
 ];
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -84,7 +69,7 @@ const RECHECK_ARGS = [
 
 /**
  * Push a structured warning object.
- * @param {string} type - Warning category (e.g., 'ENGINE_INTEGRITY', 'GHOST_REGISTRY').
+ * @param {string} type - Warning category (e.g., 'ENGINE_INTEGRITY', 'DOC_SET').
  * @param {string} message - Human-readable description.
  * @param {string|null} fix - Suggested fix command or null if no automated fix.
  */
@@ -221,337 +206,14 @@ if (fs.existsSync(checksumsFile)) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// PROJECT INTEGRITY (Artifact Scan)
-// ═══════════════════════════════════════════════════════════════════════════
-
-const designDir = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
-const indexPath = path.join(designDir, 'INDEX.md');
-const planPath = path.join(designDir, 'PLAN.md');
-const tasksPath = path.join(designDir, 'TASKS.md');
-
-const indexExists = fs.existsSync(indexPath);
-// A 4.0 workspace has no 3.x plan, ledger or constitution of its own, and a case-insensitive
-// file system answers those names with the set's `plan.md` and `rules.md`: they are not looked
-// for in its folder; a global constitution is read while one exists and is never required of it.
-const inSet = isDocSetWorkspace(designDir);
-let rulesPath = path.join(inSet ? STATE_DIR_NAME : designDir, 'RULES.md');
-let rulesExists = fs.existsSync(rulesPath);
-
-// Multi-workspace fallback: If RULES.md is not in workspace, check the state folder root
-if (!rulesExists && designDir !== STATE_DIR_NAME) {
-    const rootRulesPath = path.join(STATE_DIR_NAME, 'RULES.md');
-    if (fs.existsSync(rootRulesPath)) {
-        rulesPath = rootRulesPath;
-        rulesExists = true;
-    }
-}
-
-const planExists = !inSet && fs.existsSync(planPath);
-const tasksExists = !inSet && fs.existsSync(tasksPath);
-
-if (!indexExists) missing.push('INDEX.md');
-if (!rulesExists) missing.push('RULES.md');
-if (reqPlan && !planExists) missing.push('PLAN.md');
-if (reqTasks && !tasksExists) missing.push('TASKS.md');
-
-let specCount = 0;
-let stableCount = 0;
-let draftCount = 0;
-let rfcCount = 0;
-
-let indexContent = '';
-let indexContentForMatch = '';
-if (indexExists) {
-    indexContent = fs.readFileSync(indexPath, 'utf8');
-    // SH-1: strip fenced/inline-quoted spans once, shared by every
-    // `specifications/` extraction site below that reads INDEX.md.
-    indexContentForMatch = stripQuoted(indexContent);
-    stableCount = (indexContent.match(/\|\s*Stable\s*\|/g) || []).length;
-    draftCount = (indexContent.match(/\|\s*Draft\s*\|/g) || []).length;
-    rfcCount = (indexContent.match(/\|\s*RFC\s*\|/g) || []).length;
-    specCount = stableCount + draftCount + rfcCount;
-}
-
-if (reqSpecs && stableCount === 0) {
-    if (specCount === 0) missing.push('Stable specs (0 specs found)');
-    else missing.push('Stable specs (only Draft/RFC found)');
-}
-
-if (draftCount > 0)
-    warn('SPEC_STATUS', `${draftCount} specs are still in Draft status`, '/magicspec spec');
-if (rfcCount > 0)
-    warn('SPEC_STATUS', `${rfcCount} specs are still in RFC status`, '/magicspec spec');
-
-// One predicate answers all three pending-work questions (orphaned spec,
-// registry ahead of the plan, open Backlog item on a complete plan) for this
-// script and for the next-step line finalize prints, so the two cannot disagree.
-const pending = planExists ? findPendingWork(designDir) : null;
-
-// A stale-plan remedy names the workspace this check ran for, so following it
-// re-plans that workspace and not whichever one happens to be the default.
-// The flat legacy layout (the state folder itself) has no workspace to name.
-const planWorkspace = path.basename(designDir);
-const planRemedy =
-    planWorkspace === STATE_DIR_NAME ? '/magicspec plan' : `/magicspec plan ${planWorkspace}`;
-
-// The registry-vs-disk scan reads INDEX.md alone, so it runs whether or not a plan
-// exists: a spec that is registered but absent from disk (or misnamed) is as much a
-// defect between the first spec and the first plan as after it, and that window is where
-// specs are created and deleted most. Only the checks that compare against the plan
-// wait for one.
-//
-// SH-1 + SH-4: read from the stripped copy, bound to the filename grammar — the
-// pre-fix `[^)]*` capture doesn't exclude newlines, so a bare `specifications/` mention
-// in prose (no immediate closing `)`) could run the match past the paragraph it started in.
-const indexSpecMatches = [
-    ...indexContentForMatch.matchAll(new RegExp(SPEC_FILENAME_SRC, 'g')),
-];
-const indexSpecs = [
-    ...new Set(indexSpecMatches.map((m) => m[1])),
-];
-
-for (const spec of indexSpecs) {
-    if (!fs.existsSync(path.join(designDir, 'specifications', spec))) {
-        warn(
-            'GHOST_REGISTRY',
-            `'${spec}' is registered in INDEX.md but file is missing from ${designDir}/specifications/.`,
-            '/magicspec analyze',
-        );
-    }
-
-    // §1 Naming Convention Check
-    if (!spec.startsWith('l1-') && !spec.startsWith('l2-')) {
-        warn(
-            'NAMING_VIOLATION',
-            `'${spec}' does not follow the Layer Prefix rule (§1). Must start with 'l1-' or 'l2-'.`,
-            'Rename file and update INDEX.md references',
-        );
-    }
-}
-
-if (planExists && indexExists) {
-    const planContent = fs.readFileSync(planPath, 'utf8');
-    // SH-1/SH-4: a spec filename quoted in a code
-    // span or fence (e.g. a Backlog entry illustrating a template placeholder)
-    // is a mention, not a reference — strip before matching, and bound the
-    // capture to the filename grammar so one match can't span several
-    // comma-separated tokens up to an unrelated closing paren.
-    const planContentForMatch = stripQuoted(planContent);
-
-    for (const spec of indexSpecs) {
-        if (pending.orphanedSpecs.includes(spec)) {
-            warn('ORPHANED_SPEC', `'${spec}' is in INDEX.md but missing from PLAN.md.`, planRemedy);
-        }
-    }
-
-    const planSpecMatches = [
-        ...planContentForMatch.matchAll(new RegExp(SPEC_FILENAME_SRC, 'g')),
-    ];
-    const planSpecs = [
-        ...new Set(planSpecMatches.map((m) => m[1])),
-    ];
-
-    for (const pSpec of planSpecs) {
-        if (!indexSpecs.includes(pSpec)) {
-            warn(
-                'REGISTRY_MISMATCH',
-                `'${pSpec}' is referenced in PLAN.md but missing from INDEX.md.`,
-                '/magicspec spec audit',
-            );
-        }
-    }
-
-    if (pending.syncGap) {
-        warn(
-            'SYNC_GAP',
-            `PLAN.md is based on INDEX.md v${pending.syncGap.planBasedOn}, but registry is at v${pending.syncGap.indexVersion}.`,
-            planRemedy,
-        );
-    }
-
-    if (pending.rulesGap) {
-        warn(
-            'SYNC_GAP',
-            `PLAN.md is based on RULES.md v${pending.rulesGap.planBasedOn}, but the constitution is at v${pending.rulesGap.rulesVersion}.`,
-            planRemedy,
-        );
-    }
-
-    // Rule 57: Layer Integrity
-    // SH-1: iterate the stripped copy so a quoted mention in a code span
-    // doesn't masquerade as a registry row.
-    const lines = indexContentForMatch.split(/\r?\n/);
-    for (const line of lines) {
-        if (line.includes('| [') && line.includes('implementation')) {
-            const specMatch = line.match(new RegExp(SPEC_FILENAME_SRC));
-            if (specMatch) {
-                const specFile = specMatch[1];
-                const parts = line.split('|').map((s) => s.trim());
-                if (parts.length >= 5) {
-                    const status = parts[3];
-                    if (status === 'Stable' || status === 'RFC') {
-                        const specPath = path.join(designDir, 'specifications', specFile);
-                        if (fs.existsSync(specPath)) {
-                            const specContent = stripQuoted(fs.readFileSync(specPath, 'utf8'));
-                            // Extract parent link reliably — SH-1 + SH-4
-                            const parentMatch = specContent.match(
-                                new RegExp(
-                                    `\\*\\*Implements:\\*\\*\\s*(?:\\[.*?\\]\\()?${SPEC_FILENAME_SRC}\\)?`,
-                                ),
-                            );
-                            if (parentMatch) {
-                                const parent = parentMatch[1];
-                                const parentLine = lines.find((l) =>
-                                    l.includes(`(specifications/${parent})`),
-                                );
-                                if (parentLine) {
-                                    const parentParts = parentLine.split('|').map((s) => s.trim());
-                                    if (parentParts.length >= 5) {
-                                        const parentStatus = parentParts[3];
-                                        if (parentStatus && parentStatus !== 'Stable') {
-                                            warn(
-                                                'RULE_57_VIOLATION',
-                                                `L2 spec '${specFile}' is ${status}, but its L1 parent '${parent}' is ${parentStatus} (Must be Stable).`,
-                                                planRemedy,
-                                            );
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// DESIGN-DEBT BACKLOG (SC-2.4)
-// ═══════════════════════════════════════════════════════════════════════════
-//
-// A plan can go mechanically clean — every check above passes — while still
-// holding real, undone design work: Backlog entries that need a `/magicspec spec`
-// pass before anything is implementable. Every other Pre-flight gate tests
-// mechanical drift (header parity, missing parents, collisions, checksums),
-// none of which fires here, so nothing HALTs and the plan-complete funnel
-// (SC-2.1(c)) recommends the very command that just produced no scope. This
-// check gives Pre-flight the one signal it was missing to raise that HALT
-// through the door CONSTITUTION.md §5 already sanctions.
-
-// A complete plan is recognized by positive reads only (a marker, all-terminal
-// rows, or a vacant section), and Backlog bullets carrying a trailing Parked
-// marker are not open — both rules live in lib/pending-work.js.
-//
-// Only the Backlog of a current plan is judged. A plan the registry or the
-// constitution has moved past is stale (SYNC_GAP above) and is revalidated
-// first: the pass that moved it may have answered the very item counted here,
-// and only the revalidation can record that disposition. Halting on it would
-// send the person back to the specification pass that just ran.
-//
-// A pending replan directive says the same: the revalidation it names is the
-// recorded next step, and it may park or close the item counted here.
-const planIsCurrent = !pending?.syncGap && !pending?.rulesGap && !pending?.replanDirective;
-if (pending?.planComplete && planIsCurrent && pending.openBacklogItems.length > 0) {
-    const workspaceName = normalizePath(designDir).split('/').pop();
-    warn(
-        'DESIGN_DEBT_PENDING',
-        `Plan complete with no active phase, but ## Backlog holds ${pending.openBacklogItems.length} open item(s) needing design input.`,
-        `/magicspec spec ${workspaceName}`,
-    );
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// FILE-HEADER PARITY (Spec Drift Detection)
-// ═══════════════════════════════════════════════════════════════════════════
-
-if (verifyHeaders && indexExists) {
-    // SH-1: iterate the stripped copy — same reasoning as the Layer Integrity scan above.
-    const lines = indexContentForMatch.split(/\r?\n/);
-    for (const line of lines) {
-        const specMatch = line.match(new RegExp(SPEC_FILENAME_SRC));
-        if (!specMatch) continue;
-
-        const specFile = specMatch[1];
-        const specPath = path.join(designDir, 'specifications', specFile);
-        if (!fs.existsSync(specPath)) continue; // GHOST_REGISTRY handles missing files
-
-        // Extract INDEX.md values from table row: | [Name](path) | Status | Layer | Version |
-        const parts = line.split('|').map((s) => s.trim());
-        if (parts.length < 5) continue;
-
-        const indexStatus = parts[3];
-        const indexVersion = parts[parts.length - 2]; // Version is second-to-last column
-
-        // Read file header fields
-        const specContent = fs.readFileSync(specPath, 'utf8');
-        const fileVersionMatch = specContent.match(/^\*\*Version:\*\*\s+([0-9.]+)/m);
-        const fileStatusMatch = specContent.match(/^\*\*Status:\*\*\s+(\w+)/m);
-
-        // RE-1: the registry — not the file — decides whether a header must exist.
-        // A valid INDEX value paired with a MISSING file header is drift, never a silent pass.
-
-        // ── Version parity ──
-        if (indexVersion && /^\d+\.\d+\.\d+$/.test(indexVersion)) {
-            if (!fileVersionMatch) {
-                warn(
-                    'VERSION_DRIFT',
-                    `'${specFile}' file header Version is MISSING but INDEX.md declares (${indexVersion}). Spec headers must mirror the registry.`,
-                    `Run /magicspec spec to restore the header, then re-run /magicspec plan`,
-                );
-            } else if (fileVersionMatch[1] !== indexVersion) {
-                warn(
-                    'VERSION_DRIFT',
-                    `'${specFile}' file header Version (${fileVersionMatch[1]}) ≠ INDEX.md (${indexVersion}). External edit without lifecycle protocol.`,
-                    `Run /magicspec spec to reconcile, then re-run /magicspec plan`,
-                );
-            }
-        }
-
-        // ── Status parity ──
-        if (
-            indexStatus &&
-            [
-                'Draft',
-                'RFC',
-                'Stable',
-                'Deprecated',
-            ].includes(indexStatus)
-        ) {
-            if (!fileStatusMatch) {
-                warn(
-                    'STATUS_DRIFT',
-                    `'${specFile}' file header Status is MISSING but INDEX.md declares (${indexStatus}). Spec headers must mirror the registry.`,
-                    `Run /magicspec spec to restore the header, then re-run /magicspec plan`,
-                );
-            } else if (fileStatusMatch[1] !== indexStatus) {
-                warn(
-                    'STATUS_DRIFT',
-                    `'${specFile}' file header Status (${fileStatusMatch[1]}) ≠ INDEX.md (${indexStatus}). External edit without lifecycle protocol.`,
-                    `Run /magicspec spec to reconcile, then re-run /magicspec plan`,
-                );
-            }
-        }
-    }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// HOST PROJECTIONS (copies of the rule; command entries left by an earlier install)
+// HOST PROJECTIONS (copies of the rule)
 // ═══════════════════════════════════════════════════════════════════════════
 
 // A projection that differs from the engine folder it was generated from says something
 // the engine no longer says. The remedy is to write it again; nothing is changed here.
-// A command entry is different: the engine registers none, so one left by an earlier
-// installation is retired, and the same `init` removes it.
 try {
     for (const item of require('./lib/hosts').findProjections(process.cwd())) {
-        if (item.kind === 'command') {
-            warn(
-                'PROJECTION_RETIRED',
-                `'${item.path}' is a command entry of an earlier installation; the engine registers none now.`,
-                `${executorHint()} init --host=${item.host}`,
-            );
-        } else if (item.stale) {
+        if (item.stale) {
             warn(
                 'PROJECTION_STALE',
                 `'${item.path}' differs from its source in ${ENGINE_REL}/.`,
@@ -781,80 +443,12 @@ if (fs.existsSync(rolesDir)) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// CONFIG DRIFT DETECTION (Kernel Safety)
-// ═══════════════════════════════════════════════════════════════════════════
-
-/**
- * Check if RULES.md files have uncommitted changes (manual edits outside workflow).
- * Uses git diff when available; skips silently if git is not installed or not a repo.
- */
-function checkConfigDrift() {
-    try {
-        // Verify git is available and we're in a repo
-        execSync('git rev-parse --is-inside-work-tree', {
-            stdio: 'pipe',
-        });
-    } catch {
-        return; // No git or not a repo — skip silently
-    }
-
-    // The global constitution is always monitored; a workspace RULES.md (C22) is monitored
-    // in addition — it never stands in for the global one.
-    const rulesToCheck = [
-        path.join(STATE_DIR_NAME, 'RULES.md'),
-    ];
-
-    if (designDir !== STATE_DIR_NAME && !inSet) {
-        const wsRulesPath = path.join(designDir, 'RULES.md');
-        if (fs.existsSync(wsRulesPath)) rulesToCheck.push(wsRulesPath);
-    }
-
-    for (const rPath of rulesToCheck) {
-        // On a document set a global constitution that is gone was moved to the archive by the move
-        // to the set: that is not an edit made outside the workflows.
-        if (inSet && !fs.existsSync(rPath)) continue;
-        const posixPath = normalizePath(rPath);
-        try {
-            const diff = execFileSync(
-                'git',
-                [
-                    'diff',
-                    'HEAD',
-                    '--',
-                    posixPath,
-                ],
-                {
-                    encoding: 'utf8',
-                    stdio: [
-                        'pipe',
-                        'pipe',
-                        'pipe',
-                    ],
-                },
-            );
-            if (diff.trim().length > 0) {
-                warn(
-                    'CONFIG_DRIFT',
-                    `'${posixPath}' has uncommitted changes (modified outside workflow).`,
-                    `Review changes: git diff HEAD -- ${posixPath}`,
-                );
-            }
-        } catch {
-            // git diff failed for this path — skip silently
-        }
-    }
-}
-
-checkConfigDrift();
-
-// ═══════════════════════════════════════════════════════════════════════════
 // STATE FOLDER LAYOUT (Names the Engine Keeps Apart)
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Reports a registered workspace whose name a file system reserves for a device (what is written
- * under it is lost, and `git add` of the state folder fails), and a folder that the state folder
- * still holds under the name an earlier engine gave it.
+ * Reports a registered workspace whose name a file system reserves for a device: what is written
+ * under it is lost, and `git add` of the state folder fails.
  */
 function checkStateLayout() {
     let registered = [];
@@ -873,102 +467,137 @@ function checkStateLayout() {
             `Rename the folder ${STATE_DIR_NAME}/${name}/ and its entry in ${STATE_DIR_NAME}/workspace.json to another name`,
         );
     }
-    for (const { from, to, both } of earlierFolders(STATE_DIR_NAME, registered)) {
-        warn(
-            'LAYOUT_EARLIER',
-            both
-                ? `'${STATE_DIR_NAME}/${from}/' is held beside '${STATE_DIR_NAME}/${to}/', the name the engine gives that folder now.`
-                : `'${STATE_DIR_NAME}/${from}/' is held under the name an earlier engine gave it; the engine now uses '${STATE_DIR_NAME}/${to}/'.`,
-            `${executorHint()} sync layout`,
-        );
-    }
 }
 
 checkStateLayout();
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 4.0 DOCUMENT SET (the checker in place of the registry)
+// SETTINGS (The One File of Settings)
 // ═══════════════════════════════════════════════════════════════════════════
 
-// A workspace in the 4.0 format has no registry, constitution, plan or ledger to require: its
-// rules are the set's own `rules.md`, which the checker reads. The findings that compare those
-// files (and the artifacts they require) do not apply, and the checker's findings take their
-// place, one DOC_SET warning each.
-const REGISTRY_FINDINGS = new Set([
-    'SPEC_STATUS',
-    'ORPHANED_SPEC',
-    'SYNC_GAP',
-    'VERSION_DRIFT',
-    'STATUS_DRIFT',
-    'DESIGN_DEBT_PENDING',
-    'GHOST_REGISTRY',
-    'REGISTRY_MISMATCH',
-    'NAMING_VIOLATION',
-]);
 /**
- * The artifacts a document set is made of, in place of the registry, plan and ledger of the earlier
- * layout: the product, the rules, the plan, the live state and the component files.
+ * Reports a settings file that cannot be read, a key the engine does not know and a value of the
+ * wrong kind.
+ */
+function checkSettings() {
+    const root = resolveProjectRoot();
+    const held = readSettings(root);
+    const file = shownFile(root);
+    if (held.broken)
+        warn(
+            'SETTINGS_KIND',
+            `'${file}' is not a JSON object, so every setting takes its default.`,
+            `Correct ${file}`,
+        );
+    for (const key of held.unknown)
+        warn(
+            'SETTINGS_UNKNOWN',
+            `'${file}' holds '${key}', which is not a setting the engine knows.`,
+            `${executorHint()} settings`,
+        );
+    for (const { key, expected } of held.invalid)
+        warn(
+            'SETTINGS_KIND',
+            `Setting '${key}' takes ${expected}; the default stands.`,
+            `Correct '${key}' in ${file}`,
+        );
+}
+
+checkSettings();
+
+// ═══════════════════════════════════════════════════════════════════════════
+// THE WORKSPACE (the document set)
+// ═══════════════════════════════════════════════════════════════════════════
+
+const designDir = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
+
+/**
+ * @param {string} dir - A folder.
+ * @returns {string[]} The `.md` files in it, none when it is not there.
+ */
+function markdownFiles(dir) {
+    try {
+        return fs.readdirSync(dir).filter((name) => name.endsWith('.md'));
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * The artifacts a document set is made of: the product, the rules, the plan, the live state and
+ * the component files.
  *
  * @param {string} dir - The workspace folder.
- * @returns {Record<string, unknown>} The same shape as the earlier layout's artifacts block.
+ * @returns {Record<string, unknown>}
  */
-function setArtifactsOf(dir) {
+function artifactsOf(dir) {
     const entry = (rel) => ({
         exists: fs.existsSync(path.join(dir, rel)),
         path: normalizePath(path.join(dir, rel)),
     });
-    let components = 0;
-    try {
-        components = fs.readdirSync(path.join(dir, 'spec')).filter((n) => n.endsWith('.md')).length;
-    } catch {
-        // no spec/ folder yet: no component files
-    }
     return {
         'product.md': entry('product.md'),
         'rules.md': entry('rules.md'),
         'plan.md': entry('plan.md'),
         'memory/state.md': entry('memory/state.md'),
         specs: {
-            count: components,
+            count: markdownFiles(path.join(dir, 'spec')).length,
         },
     };
 }
 
+/**
+ * Records what a workflow asked for and the set does not hold.
+ *
+ * @param {string} dir - The workspace folder.
+ * @param {number | null} tasks - The tasks the checker read, null when it could not read the set.
+ */
+function requireArtifacts(dir, tasks) {
+    if (reqPlan && !fs.existsSync(path.join(dir, 'plan.md'))) missing.push('plan.md');
+    if (reqTasks && tasks === 0) missing.push('task files');
+    if (reqSpecs && markdownFiles(path.join(dir, 'spec')).length === 0)
+        missing.push('component files');
+}
+
 let docSet = null;
-let setArtifacts = null;
-try {
-    const { locateSet, loadDocSet, checkDocSet } = require('./check-docs');
-    const { ownerOf } = require('./lib/doc-set-sync');
-    const where = locateSet();
-    if (where.isSet && where.dir) {
-        const result = checkDocSet(loadDocSet(where.dir));
-        docSet = {
-            workspace: where.name,
-            addresses: result.addresses,
-            tasks: result.tasks,
-            findings: result.findings.length,
-        };
-        for (let i = missing.length - 1; i >= 0; i--) {
-            if (/^(INDEX|RULES|PLAN|TASKS)\.md$|^Stable specs/.test(missing[i]))
-                missing.splice(i, 1);
+let artifacts = {};
+const registryFile = path.join(STATE_DIR_NAME, 'workspace.json');
+const workspaceName = path.basename(designDir);
+
+if (!fs.existsSync(registryFile)) {
+    missing.push(registryFile.split(path.sep).join('/'));
+} else if (designDir !== STATE_DIR_NAME && fs.existsSync(designDir)) {
+    if (!isRegisteredWorkspace(designDir)) {
+        missing.push(notSetLine('check-prerequisites', workspaceName));
+    } else {
+        artifacts = artifactsOf(designDir);
+        let tasks = null;
+        try {
+            const { locateSet, loadDocSet, checkDocSet } = require('./check-docs');
+            const { ownerOf } = require('./lib/doc-set-sync');
+            const where = locateSet();
+            if (where.isSet && where.dir) {
+                const result = checkDocSet(loadDocSet(where.dir));
+                docSet = {
+                    workspace: where.name,
+                    addresses: result.addresses,
+                    tasks: result.tasks,
+                    findings: result.findings.length,
+                };
+                tasks = result.tasks;
+                for (const finding of result.findings)
+                    warn('DOC_SET', finding, `/magicspec ${ownerOf(finding)} ${where.name}`);
+            }
+        } catch {
+            // A set the checker cannot read is reported by check-docs itself; the pre-flight goes on.
         }
-        for (let i = warnings.length - 1; i >= 0; i--) {
-            if (REGISTRY_FINDINGS.has(warnings[i].type)) warnings.splice(i, 1);
-        }
-        setArtifacts = setArtifactsOf(where.dir);
-        for (const finding of result.findings)
-            warn('DOC_SET', finding, `/magicspec ${ownerOf(finding)} ${where.name}`);
+        requireArtifacts(designDir, tasks);
     }
-} catch {
-    // A set the checker cannot read is reported by check-docs itself; the pre-flight goes on.
 }
 
 const integrity_ok = !warnings.some(
     (w) =>
         w.type === 'ENGINE_INTEGRITY' ||
-        w.type === 'GHOST_REGISTRY' ||
-        w.type === 'VERSION_DRIFT' ||
-        w.type === 'STATUS_DRIFT' ||
         w.type === 'ROLE_MISSING' ||
         w.type === 'ROLE_HANDOFF_DANGLING',
 );
@@ -984,29 +613,7 @@ if (jsonOutput) {
         ok,
         checked_at: date,
         design_dir: designDir,
-        artifacts: setArtifacts ?? {
-            'INDEX.md': {
-                exists: indexExists,
-                path: normalizePath(indexPath),
-            },
-            'RULES.md': {
-                exists: rulesExists,
-                path: normalizePath(rulesPath),
-            },
-            'PLAN.md': {
-                exists: planExists,
-                path: normalizePath(planPath),
-            },
-            'TASKS.md': {
-                exists: tasksExists,
-                path: normalizePath(tasksPath),
-            },
-            specs: {
-                count: specCount,
-                stable: stableCount,
-                draft: draftCount,
-            },
-        },
+        artifacts,
         role_registry: roleRegistry,
         ...(docSet
             ? {
@@ -1023,9 +630,7 @@ if (jsonOutput) {
         // A pre-flight that finds nothing wrong still says so: silence is also what a script
         // that failed to run looks like.
         console.log(
-            (setArtifacts
-                ? `Pre-flight: ok — ${setArtifacts.specs.count} component file(s)`
-                : `Pre-flight: ok — ${specCount} specification(s), ${stableCount} Stable`) +
+            `Pre-flight: ok — ${artifacts.specs?.count ?? 0} component file(s)` +
                 (warnings.length > 0 ? `; ${warnings.length} advisory finding(s):` : '.'),
         );
         for (const w of warnings) {
@@ -1034,7 +639,7 @@ if (jsonOutput) {
         process.exit(0);
     } else {
         let errorMsg = `Missing required artifacts: ${missing.join(', ')}`;
-        if (missing.includes('INDEX.md') && missing.includes('RULES.md')) {
+        if (missing.includes(`${STATE_DIR_NAME}/workspace.json`)) {
             errorMsg += `. 💡 SDD structure missing. Any /magicspec <command> workflow sets it up automatically (Auto-Init), or run: ${executorHint()} init`;
         }
         // For non-JSON mode, also print warnings as plain strings for backward compatibility

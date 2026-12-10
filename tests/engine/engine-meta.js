@@ -494,8 +494,12 @@ module.exports = () => {
         fs.mkdirSync(path.join(tempDir, '.magicspec'), {
             recursive: true,
         });
-        fs.writeFileSync(path.join(tempDir, '.magicspec', 'INDEX.md'), '# Index\n');
-        fs.writeFileSync(path.join(tempDir, '.magicspec', 'RULES.md'), '# Rules\n');
+        fs.writeFileSync(
+            path.join(tempDir, '.magicspec', 'workspace.json'),
+            JSON.stringify({
+                workspaces: {},
+            }),
+        );
         generateChecksums(tempDir);
         if (userInstallation)
             fs.rmSync(path.join(tempDir, 'scripts'), {

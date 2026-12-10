@@ -4,15 +4,15 @@
 const { loadDocSet } = require('../check-docs');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// DOC SET GRAPH (the units of a 4.0 workspace and the references between them)
+// DOC SET GRAPH (the units of a workspace and the references between them)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// The knowledge graph of a workspace in the 4.0 format has one node per unit of the set, keyed
+// The knowledge graph of a workspace has one node per unit of the set, keyed
 // by its address, and one edge per reference the checker resolves — a field that names addresses,
 // or an address written in a unit's text. The graph builder and, through it, the wiki read a set
 // from here; the checker's loader does the parsing.
 
-/** The address forms of the set (concept §5.2), tried in this order; anything else is a component key. */
+/** The address forms of the set, tried in this order; anything else is a component key. */
 const FORMS = /** @type {const} */ ([
     [
         /^M\d+\.T\d+$/,

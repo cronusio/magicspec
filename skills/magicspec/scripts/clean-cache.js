@@ -21,16 +21,12 @@ const { graphPaths, normalizePath, resolveProjectRoot, STATE_DIR_NAME } = requir
  * asks nothing.
  *
  * It never touches what cannot be rebuilt: the diagnostics sink (recorded findings), the feedback
- * notes, the graph baselines a person saved, and the migration backups in the project root. The
- * backups are listed, with their age and the command that deletes one by hand, and left alone.
- * Nothing outside the state folder is removed, and a link is never followed.
+ * notes and the graph baselines a person saved. Nothing outside the state folder is removed, and a
+ * link is never followed.
  *
  * Usage:
  *   node skills/magicspec/scripts/executor.js clean-cache [--dry-run]
  */
-
-const BACKUP_PREFIX = 'magicspec-migration-backup-';
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // ───────────────────────────────────────────────────────────────────────────
 // What Is a Rebuildable Cache
@@ -104,63 +100,6 @@ function formatSize(bytes) {
  */
 function formatFiles(count) {
     return `${count} ${count === 1 ? 'file' : 'files'}`;
-}
-
-// ───────────────────────────────────────────────────────────────────────────
-// Backups
-// ───────────────────────────────────────────────────────────────────────────
-
-/**
- * Finds the migration backups in the project root.
- *
- * @param {string} projectRoot - Absolute project root.
- * @param {number} now - The time to measure age from, in milliseconds.
- * @returns {{name: string, days: number, bytes: number}[]} Oldest first.
- */
-function findBackups(projectRoot, now) {
-    let names;
-    try {
-        names = fs.readdirSync(projectRoot);
-    } catch {
-        return [];
-    }
-    const found = [];
-    for (const name of names.sort()) {
-        if (!name.startsWith(BACKUP_PREFIX)) continue;
-        const full = path.join(projectRoot, name);
-        let stat;
-        try {
-            stat = fs.lstatSync(full);
-        } catch {
-            continue;
-        }
-        if (!stat.isDirectory()) continue;
-        // The date in the name is when the backup was made; the folder's own time is the fallback.
-        const dated = /(\d{4}-\d{2}-\d{2})$/.exec(name);
-        const madeAt = dated ? Date.parse(`${dated[1]}T00:00:00Z`) : stat.mtimeMs;
-        let bytes = 0;
-        try {
-            bytes = measure(full).bytes;
-        } catch {
-            /* a backup that cannot be measured is still listed */
-        }
-        found.push({
-            name,
-            days: Math.max(0, Math.floor((now - madeAt) / DAY_MS)),
-            bytes,
-        });
-    }
-    return found;
-}
-
-/**
- * @param {string} name - A backup folder's name.
- * @returns {string} The command that deletes it by hand on this platform.
- */
-function deleteCommand(name) {
-    return process.platform === 'win32'
-        ? `Remove-Item -Recurse -Force "${name}"`
-        : `rm -r "${name}"`;
 }
 
 /**
@@ -238,40 +177,6 @@ function processPresentCaches(present, dryRun, shown) {
     return failed;
 }
 
-/**
- * Prints migration backups and their manual deletion instructions.
- *
- * @param {string} projectRoot - Absolute project root.
- * @returns {void}
- */
-function printMigrationBackups(projectRoot) {
-    const backups = findBackups(projectRoot, Date.now());
-    if (backups.length === 0) return;
-    console.log('Migration backups (never removed by this command):');
-    for (const backup of backups) {
-        const age =
-            backup.days === 0
-                ? 'made today'
-                : `${backup.days} ${backup.days === 1 ? 'day' : 'days'} old`;
-        console.log(
-            `  ${backup.name}/  (${age}, ${formatSize(backup.bytes)}) — delete it by hand: ${deleteCommand(backup.name)}`,
-        );
-    }
-}
-
-/**
- * Prints the data this command deliberately keeps and lists any migration backups.
- *
- * @param {string} projectRoot - Absolute project root.
- * @returns {void}
- */
-function printKeptData(projectRoot) {
-    console.log(
-        'Kept: the diagnostics sink, the feedback notes and the graph baselines (they cannot be rebuilt).',
-    );
-    printMigrationBackups(projectRoot);
-}
-
 // ───────────────────────────────────────────────────────────────────────────
 // Main
 // ───────────────────────────────────────────────────────────────────────────
@@ -294,7 +199,9 @@ function main() {
 
     const present = findPresentCaches(designAbs, shown);
     const failed = processPresentCaches(present, dryRun, shown);
-    printKeptData(projectRoot);
+    console.log(
+        'Kept: the diagnostics sink, the feedback notes and the graph baselines (they cannot be rebuilt).',
+    );
     return failed > 0 ? 1 : 0;
 }
 
@@ -304,5 +211,4 @@ if (require.main === module) {
 
 module.exports = {
     rebuildableCaches,
-    findBackups,
 };

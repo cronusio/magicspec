@@ -14,7 +14,7 @@ const {
     cleanup,
 } = require('./lib/base');
 const {
-    makeArchivalProject,
+    makeFinalizeProject,
     runEngine,
     readShipped,
     listShipped,
@@ -73,7 +73,7 @@ module.exports = () => {
                 'an unrecognized value is draft, never full',
             );
 
-            fs.rmSync(registry);
+            fs.rmSync(path.join(path.dirname(registry), 'settings.json'));
             assert.strictEqual(
                 library.readChannel(tempDir).channel,
                 'full',
@@ -848,7 +848,7 @@ module.exports = () => {
         );
 
         // The setting is in the template, and the template's own value is the default the reader assumes.
-        const template = JSON.parse(readShipped('skills/magicspec/templates/workspace.json'));
+        const template = JSON.parse(readShipped('skills/magicspec/templates/settings.json'));
         assert.deepStrictEqual(template.feedback, {
             channel: 'full',
         });
@@ -990,9 +990,9 @@ module.exports = () => {
         );
     });
 
-    test('finalize --workflow=fix: accepted, a repair finishing a maintenance phase archives it and writes a Fixed entry, a defect that changed nothing is a no-op, the help and the lists name the workflow (CS-1 finalization list)', () => {
-        const repaired = makeArchivalProject();
-        const idle = makeArchivalProject(undefined, {
+    test('finalize --workflow=fix: accepted, a repair writes a Fixed entry, a defect that changed nothing is a no-op, the help and the lists name the workflow (CS-1 finalization list)', () => {
+        const repaired = makeFinalizeProject();
+        const idle = makeFinalizeProject({
             done: false,
         });
         try {
@@ -1000,11 +1000,6 @@ module.exports = () => {
             const out = result.stdout + result.stderr;
             assert.strictEqual(result.status, 0, out);
             assert.match(out, /\| Workflow \| \/magicspec fix \|/, 'the workflow is accepted');
-            assert.ok(
-                fs.existsSync(path.join(repaired.ws, 'archives', 'tasks', 'phase-1.md')),
-                'a finished maintenance phase is archived as after a run',
-            );
-            assert.match(out, /### Archived phases/);
             assert.strictEqual(
                 fs.readFileSync(path.join(repaired.dir, '.magicspec', '.version'), 'utf8').trim(),
                 '0.1.1',
@@ -1085,17 +1080,17 @@ module.exports = () => {
             'significance.js',
         ).WHITELIST['magic.fix'];
         for (const counted of [
-            '.magicspec/{ws}/PLAN.md',
-            '.magicspec/{ws}/specifications/**/*.md',
-            '.magicspec/{ws}/tasks/**/*.md',
-            '.magicspec/{ws}/TASKS.md',
+            '.magicspec/{ws}/plan.md',
+            '.magicspec/{ws}/spec/**/*.md',
+            '.magicspec/{ws}/memory/**/*.md',
+            '.magicspec/{ws}/stack/**/*.md',
         ]) {
             assert.ok(whitelist.includes(counted), `a repair counts ${counted}`);
         }
         const finalization = readShipped('skills/magicspec/references/rules/finalization.md');
         assert.ok(
             finalization.includes(
-                '| `/magicspec fix` | as `run`, and `.magicspec/{ws}/PLAN.md` (a maintenance phase), `specifications/**/*.md`, `.magicspec/{ws}/INDEX.md` |',
+                '| `/magicspec fix` | as `run`, and `spec/**/*.md`, `stack/**/*.md` |',
             ),
             'the whitelist row is in the rule module',
         );

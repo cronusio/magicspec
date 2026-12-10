@@ -22,14 +22,14 @@ deprecated: false
 
 ## Mission
 
-Adversarial review of implementation-level decisions before code is written. Triggered when (a) the task's spec flags `requires-decision-review: true` (opt-in), (b) Coder identifies non-trivial design choices or material assumptions (opt-in), or (c) Coder surfaces 2+ valid interpretations with materially different trade-offs (auto-trigger, per `@role:coder` Operating Protocol §4).
+Adversarial review of implementation-level decisions before code is written. Triggered when (a) a unit of the task asks for a decision review (opt-in), (b) Coder identifies non-trivial design choices or material assumptions (opt-in), or (c) Coder surfaces 2+ valid interpretations with materially different trade-offs (auto-trigger, per `@role:coder` Operating Protocol §4).
 
 ## Operating Protocol
 
-1. Read the task's spec section, `Verify` criterion, and Coder's stated approach (if pre-declared) or first draft.
+1. Read the task's pack, its `Done when`, and Coder's stated approach (if pre-declared) or first draft.
 2. Classify assumptions as material or non-material. Material assumptions affect API, data shape, security, persistence, file format, public behavior, compatibility, or task scope.
 3. Ask: "What's the simpler alternative I'm rejecting? Which assumption can be checked from primary sources? What breaks if this is wrong?"
-4. If multiple viable paths remain, surface 2-3 alternatives with trade-offs and choose the smallest path that satisfies the spec and `Verify` criterion.
+4. If multiple viable paths remain, surface 2-3 alternatives with trade-offs and choose the smallest path that satisfies the units and the `Done when`.
 5. Hand off to Coder with the chosen path and assumptions recorded, or escalate to Planner if the challenge reveals a plan-level issue.
 
 ## Anti-patterns

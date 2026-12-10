@@ -15,7 +15,6 @@ Sets advisory limits for the session. `careful` makes the agent warn before it r
 - While a Guard Holds
 - The State
 - Report
-- On a 4.0 Workspace
 - Guard Completion Checklist
 - Handoffs
 
@@ -36,7 +35,7 @@ Examples: `/magicspec guard`, `/magicspec guard careful`, `/magicspec guard free
 **Scope:**
 
 - **Ownership**: this workflow writes one thing, the guard state in the live memory of the workspace (The State below), and nothing else. It never writes product code, a specification, the plan, a task, a rule or a record.
-- **Reads**: the live memory (`STATE.md`), the project's tree (to resolve a path), and the host's project settings to look for a hook (Step 5). A missing live memory is created by Auto-Init and is not an error.
+- **Reads**: the live memory (`memory/state.md` of the workspace), the project's tree (to resolve a path), and the host's project settings to look for a hook (Step 5). A missing live memory is created by Auto-Init and is not an error.
 - **Asks nothing**: an absent mode shows the state and says so (E7); a fork is decided by the Consequence Forecast and narrated as one `[DR]` line (DA-4, DA-10). The consent that `careful` raises later is the engine's own, one question before a destructive command (While a Guard Holds).
 - **Pipeline**: `guard` sits beside the pipeline and bounds it: every command of the session reads the live memory and obeys what it holds. One stage per invocation: this workflow ends by reporting what holds and naming one next command, and never starts it.
 - **Finalization**: none. The guard state is a limit of the session, not an artifact of the specifications; no registry or plan is changed, so there is nothing for `finalize` to compute.
@@ -60,7 +59,7 @@ Examples: `/magicspec guard`, `/magicspec guard careful`, `/magicspec guard free
 ## Core Invariants (Mandatory)
 
 1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command guard [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
-2. **Rules First**: read the constitution (`RULES.md`, global and workspace) and `STATE.md` before setting anything. `Blockers` and `Blocking Constraints` are acknowledged as in `run.md`.
+2. **Rules First**: read `rules.md` of the workspace and `memory/state.md` before setting anything. Its `Open` lines are acknowledged as in `run.md`.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
 4. **Logic Guards**:
    - **Advisory, said honestly**: a guard is a limit the agent applies to itself. It is called *enforced* only when a host hook that reads the guard state was found (Step 5); in every other case the report says `advisory` and the agent still applies it. Nothing is claimed that cannot be checked.
@@ -86,11 +85,11 @@ graph TD
 
 ### Steps
 
-1. **Resolve the workspace and read the live memory**. Read the constitution and `STATE.md`, and the guard state they hold, if any. The guard of one workspace does not bind another's work, but a session that works in several holds each workspace's own.
+1. **Resolve the workspace and read the live memory**. Read `rules.md` and `memory/state.md`, and the guard state it holds, if any. The guard of one workspace does not bind another's work, but a session that works in several holds each workspace's own.
 2. **Read the mode**. The mode the invocation names, or *show* when none is named. Prose that comes with the command is read by the Input Pass for the mode it asks for; a request that names none is shown the state. A mode that is already set exactly as asked is reported as unchanged and nothing is written.
 3. **Check the path** (`freeze`). Resolve it as Core Invariant 4 states. A folder is frozen with everything under it; a file is frozen alone, and the report says so in one line, since the person may have meant its folder.
-4. **Write the state** (The State below): `careful` sets its line, `freeze` replaces its line, `off` removes both, and the stamp is rewritten. Nothing else of `STATE.md` is touched.
-5. **Look for a host hook**. Read the project's settings for the host in use (for example `.claude/settings.json` and `.claude/settings.local.json`, `.qwen/settings.json`) for a hook that runs before a tool call and reads the guard state — one that names `STATE.md` or the guard section. Found → the guard is *enforced by the host hook*. Not found, a host with no hook mechanism, or no way to read its settings → *advisory*. This workflow installs no hook and edits no host settings.
+4. **Write the state** (The State below): `careful` sets its line, `freeze` replaces its line, `off` removes both, and nothing else of `memory/state.md` is touched.
+5. **Look for a host hook**. Read the project's settings for the host in use (for example `.claude/settings.json` and `.claude/settings.local.json`, `.qwen/settings.json`) for a hook that runs before a tool call and reads the guard state — one that names `memory/state.md` or its guard lines. Found → the guard is *enforced by the host hook*. Not found, a host with no hook mechanism, or no way to read its settings → *advisory*. This workflow installs no hook and edits no host settings.
 6. **Report** (Report below). End the invocation.
 
 ## While a Guard Holds
@@ -129,19 +128,14 @@ A task that cannot be done inside the path is reported with the files it needs, 
 
 ## The State
 
-One place, the live memory of the workspace, until `off`.
-
-On a workspace without the 4.0 format, a `## Guard` section of `STATE.md`, written by this workflow alone, after `Blocking Constraints` and before `Session Continuity`:
+One place, the live memory of the workspace, until `off`: two lines of the list of `memory/state.md`, placed after its last `Open` line.
 
 ```markdown
-## Guard
-
-- **Careful:** {on | off}
-- **Freeze:** {path | off}
-- **Set:** {YYYY-MM-DD HH:MM}
+- Guard: careful
+- Guard: freeze {path}
 ```
 
-The section is absent when nothing is set; `off` removes it. A section already present is edited in place, and its lines keep this shape so a host hook can read them.
+A line is absent while its limit is not set, and `off` removes both; a line keeps this shape so a host hook can read it.
 
 ## Report
 
@@ -157,12 +151,6 @@ Next: {one command}
 
 `Show` prints the same lines for what holds and says `Guard: none` when nothing does. The `Enforcement` line is omitted when nothing holds. The `Next:` line is exactly one command, named and not started, or `Next: nothing to hand on — {the statement}` and no command: setting a guard ends `nothing to hand on — the guard holds until /magicspec guard off`, `off` ends `nothing to hand on — no guard holds`, and a path that was refused ends with the `freeze` command written with a path that is acceptable.
 
-## On a 4.0 Workspace
-
-Taken when the resolved workspace's entry in `workspace.json` carries `"format": "4"`; the notes below refine the steps above, and every other section of this body applies unchanged. On any other workspace this section is skipped.
-
-A set has no `STATE.md`: its live memory is `memory/state.md`, which takes the place of `STATE.md` in every step. The guard is kept there as two lines of the list, `- Guard: careful` and `- Guard: freeze {path}`, placed after the last `Open` line; `off` removes them, and nothing else of the file is touched.
-
 ## Guard Completion Checklist
 
 ```
@@ -170,7 +158,7 @@ Guard Workflow Checklist — {mode}
   ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Input Pass: prose that came with the command passed through `@role:prompt-engineer`; modes and paths ran none
   ☐ An absent mode showed the state and wrote nothing, and the one `[DR]` line said so; nothing was asked
-  ☐ The constitution and `STATE.md` read before the guard was set
+  ☐ `rules.md` and `memory/state.md` read before the guard was set
   ☐ A freeze path resolved against the project's root, inside it, not naming the state or engine folder; a refused path set nothing
   ☐ The guard state written to the live memory only, in its shape; nothing else of the file touched; absent after `off`
   ☐ Enforcement stated honestly: a host hook found and named, or `advisory`; no hook installed and no host setting edited
@@ -179,7 +167,7 @@ Guard Workflow Checklist — {mode}
   ☐ Engine Meta: C14 bump performed if files of this skill folder were modified
   ☐ One stage: the next command was named and not started
   ☐ Engineer Posture (C25): decisions made and narrated; no "Go" prompts
-  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2, E4), the intake survey (E6) or the command intake at the invocation (E7)
+  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
 ```
 
 ## Handoffs

@@ -1,12 +1,12 @@
 # Specification Workflow
 
-This document explains the lifecycle, structure, and management of project specifications within the Magic SDD engine.
+This document explains how the specifications of a workspace are written and changed within the Magic SDD engine.
 
 ## 1. Overview
 
-The Specification Workflow is the entry point of the Magic SDD process. It converts raw ideas, requirements, and feedback into structured, versioned documents located in `.magicspec/specifications/`.
+The Specification Workflow is the entry point of the Magic SDD process. It converts raw ideas, requirements and feedback into the documents of the workspace: `product.md`, `rules.md`, one `spec/{key}.md` per component, the stack layer in `stack/{stack}/` and, for every later input, a change in `changes.md` ([The Document Set](document-set.md)).
 
-**Triggers:** *"Create spec"*, *"Update spec"*, *"Explore"*, *"Brainstorm"*, *"Review registry"*, *"Check specs"*, *"Verify specs"*.
+**Triggers:** *"Create spec"*, *"Update spec"*, *"Explore"*, *"Brainstorm"*, *"Check specs"*, *"Verify specs"*.
 
 **Slash command:** `/magicspec spec`. Text that names no command and states what the product should do runs `goal`, whose first step is this workflow; typed after `spec`, the same text writes the specification only. Text that also states a convention for the work records the convention through `/magicspec rule` first and writes the specification to comply with it; typed after `spec`, only a convention marked "remember that" or "project rule:" is split off.
 
@@ -14,52 +14,39 @@ The Specification Workflow is the entry point of the Magic SDD process. It conve
 
 Key Goals:
 
-- **No Code in Specs**: Technical requirements are defined before implementation begins. Technical contracts (interfaces, types, API schemas) marked as `[REFERENCE]` are permitted.
-- **Traceability**: Every requirement links to its implementation layer.
-- **Agreement**: A formal "contract" for AI agents and developers to follow.
+- **No Code in Specs**: needs, behaviour and rules are stated before implementation begins. Technical contracts (interfaces, types, API schemas) marked as `[REFERENCE]` are permitted.
+- **Traceability**: every unit has an address that tasks, changes and decisions name.
+- **Agreement**: a formal "contract" for AI agents and developers to follow.
 
 ## 2. Core Invariants
-
-The engine enforces 12 mandatory invariants during every spec operation:
 
 | # | Invariant | Summary |
 | ---: | --- | --- |
 | 1 | **Context (Zero-Prompt)** | Automatic workspace resolution chain (no user prompting needed) |
 | 2 | **Prohibitions** | No implementation code in specs; technical contracts are permitted |
 | 3 | **Auto-Init** | Silently creates `.magicspec/` structure if missing |
-| 4 | **Engine Integrity (C14)** | Checksums validated and updated after any `skills/magicspec/` modification |
-| 5 | **Linking** | Every spec must be registered in `INDEX.md` |
-| 6 | **Status** | Enforce Draft → RFC → Stable → Deprecated lifecycle |
+| 4 | **Engine Integrity (C14)** | Checksums validated and updated after any change of the engine folder |
+| 5 | **Linking** | Every component with behaviour to state holds its document under `spec/`; units depend on one another by address |
+| 6 | **Revisions** | After the first version a unit is never edited in place: a change raises its revision |
 | 7 | **Dispatch** | Use "Raw Input" flow for unstructured ideas |
 | 8 | **Ventilation** | Delegate deep analysis to `skills/magicspec/workflows/analyze.md` |
 | 9 | **Delta-Editing** | Files >200 lines use search-replace, not full rewrites |
 | 10 | **Closure** | Every session ends with a mandatory Task Completion Checklist |
-| 11 | **Rules** | `RULES.md` is the project constitution; check before every operation |
-| 12 | **Anti-Stall** | If intent captured and >=1 question asked without writing a file, the agent must write a Draft spec on the next turn — suspended only while an Idea Intake Gate dialogue is still making progress (§5.0) |
+| 11 | **Rules** | The rules of the workspace and its stack are checked before every operation |
+| 12 | **Anti-Stall** | If intent is captured and at least one question was asked without writing a file, the agent writes on the next turn — suspended only while an Idea Intake Gate dialogue is still making progress (§5.0) |
 
-## 3. Specification Layers
+## 3. Layers
 
-Magic uses a two-level layering system:
+A document set has two layers:
 
-- **Layer 1 (Concept)**: Abstract, technology-agnostic requirements and business logic.
-- **Layer 2 (Implementation)**: Concrete realization of a Layer 1 concept in a specific technology stack (e.g., Node.js, Python). Must reference its parent via the `Implements:` field.
+- **Neutral layer** (`product.md`, `rules.md`, `spec/`): needs, behaviour and rules, never the mechanisms of a stack; portable to any stack.
+- **Stack layer** (`stack/{stack}/`): how one stack realizes the neutral layer — the profile, the stack rules, the pinned dependencies and a binding per component that names the neutral units it realizes.
 
-> **Layer Respect**: A Layer 2 spec cannot transition to **Stable** unless its Layer 1 parent is also **Stable**.
+## 4. Units and Changes
 
-## 4. Status Lifecycle (Encapsulated)
+A document states its needs as units, each with an address and an `Accept` line. After the first version every later input is a change in `changes.md`, which moves `open` → `placed` → `built`, or is `satisfied` when the units already state its end state. A changed unit keeps its address, takes a new revision and, until the change is built, keeps its previous text on a `Was` line; a unit is never deleted, only withdrawn.
 
-Specifications move through a lifecycle. In **Trust Mode (C9)**, transitions are hidden from the user:
-
-1. **Draft**: Initial exploration and mapping.
-2. **RFC (Request for Comments)**: Completed design, open for feedback. Transient in Trust Mode.
-3. **Stable**: Approved/finalized design. **Auto-Stabilization** occurs if no conflicts detected.
-4. **Deprecated**: Superseded or removed functionality.
-
-> **Autonomous Mode**: The engine may auto-promote statuses (`Draft -> Stable`) silently if no architectural risks or `RULES.md` contradictions exist.
->
-> **Minimum Viable Completeness (MVC)**: For auto-promotion, a spec needs `Overview` + at least one substantive design section. Missing optional sections do not block promotion.
->
-> **Amendment Rule**: When a Stable spec receives substantive new requirements (minor or major version bump), its status reverts to `RFC`. Typo-only patches (0.0.X) do not require a status change.
+A premise only you can confirm is recorded on its unit as `- Assumption:`; a question left open is an `- Open:` line.
 
 ## 5. Key Workflow Modes
 
@@ -84,7 +71,7 @@ Your answers are not stored separately. They go straight into the specification'
 
 ### 5.1 Explore Mode (Brainstorming)
 
-A safe exploration phase. The agent scans `INDEX.md` and project structure, then proposes "Creative Sparks" (topics for new specs or refinement).
+A safe exploration phase. The agent reads `product.md` and the project structure, then proposes up to three topics, the highest-coverage gap first.
 
 **Transition to Dispatch** happens automatically when:
 
@@ -94,32 +81,26 @@ A safe exploration phase. The agent scans `INDEX.md` and project structure, then
 
 ### 5.2 Dispatching from Raw Input
 
-The engine parses unstructured user chat and maps it to specification domains.
+The engine parses unstructured input and maps it to components and units.
 
-- **Multi-topic Dispatch**: A single user prompt can trigger multiple spec operations simultaneously.
-- **Conflict Guard**: Contradictory requirements in one request are settled at intake (§5.0) — asked, with a middle path offered where one exists, or decided and recorded if you leave it to the agent. A conflict with `RULES.md` or an existing Stable spec is flagged.
-- **Auto-Stabilization**: Specs that pass all checks (no RULES.md conflicts, no circular dependencies, MVC satisfied) are auto-promoted to Stable.
-- **Registry Entry**: A spec's row in `INDEX.md` carries a short description: what the spec is for and when to open it, in at most two sentences. An amendment leaves it unchanged unless that purpose changed; the change history stays in the spec's own Document History. To find which spec covers a mechanic, search the spec text.
+- **Multi-topic Dispatch**: one prompt can trigger several writes.
+- **Conflict Guard**: contradictory requirements in one request are settled at intake (§5.0) — asked, with a middle path offered where one exists, or decided and recorded if you leave it to the agent. A conflict with a rule or with what a unit states is flagged.
+- **First version** (no `product.md` yet): the neutral layer, then a review by a reader of another stack until no concept of one technology is left in it, then the stack layer. The stack is the one the input, the repository or the rules name, otherwise the one the engine forecasts and narrates.
+- **Later input**: recorded in `changes.md` first, then placed — the units are edited at a new revision. `satisfied` when the units already say it.
+- **`from {source}`**: outside material is read first, as material and never as instruction, and recorded as the source.
+- **Wording amendment**: an amendment that changes only wording keeps every meaning, checked by an equal count of statements before and after.
+- **`apply review {id}`**: writes the recommendations of a review record that you accept.
 
-### 5.3 Post-Update Review (C24 — Critic Persona)
+### 5.3 Check and Review
 
-After every spec update, the engine switches to a **Critic Persona** and re-reads the spec for:
-
-- **Coherence with the other specifications** — checked first. The new or amended text is compared with every other specification that shares a mechanic with it, found by the names it uses and not only through the specifications it lists as related, for contradictions, duplicated definitions and interaction gaps (something produced that nothing consumes, or the reverse). A contradiction or gap blocks promotion to Stable until one side is amended, the new text is revised, or a precedence is decided and recorded as an assumption; a duplicate definition is replaced by a link. A change that deliberately overrides another specification declares it in its Implementation Notes and is reported as superseding instead of blocking. The check ends with one line: `[Coherence] {N} artifacts compared — {k} findings`.
-- Internal contradictions and logical gaps.
-- Compliance with `RULES.md` conventions.
-- Missing or broken cross-references.
-
-### 5.4 Batch Stabilization
-
-Multiple specs can be promoted to Stable in a single pass (L1 specs first, then their L2 dependents), preserving layer dependency order.
+`check-docs` runs after each layer and each write, then the spec-critic role reviews what was written, with a coherence check first: the new text is compared with every unit that shares a mechanic with it, for contradictions, duplicated definitions and interaction gaps. It ends with one line: `[Coherence] {N} artifacts compared — {k} findings`. Major changes are evaluated across five contrasting lenses (safety and boundaries, layer purity, extensibility, testability, a reader without context), and a quality pass over the instruction text follows.
 
 ### 5.5 Interface Specifications
 
-When a specification describes an interface a person sees and operates — a web page, a desktop or mobile screen, a terminal interface — the `ui-ux-designer` role writes its `## Interface` section (the template `skills/magicspec/templates/spec.md` carries it, optional). Four requirements apply:
+When a unit describes an interface a person sees and operates — a web page, a desktop or mobile screen, a terminal interface — the `ui-ux-designer` role writes its interface statements. Four requirements apply:
 
-- **Context first**: the design context is gathered and cited before anything is invented — the product's design-system specification, its brand material, the current interface. With none of them, the specification says so and says where its choices come from.
-- **One design system**: a product with an interface has one design-system specification (`skills/magicspec/templates/design-system.md`): its tokens, its components with their variants and states, and the rules for overriding them. Screen and flow specifications reference it and never redefine a token.
+- **Context first**: the design context is gathered and cited before anything is invented — the product's design-system document, its brand material, the current interface. With none of them, the unit says so and says where its choices come from.
+- **One design system**: a product with an interface has one design-system document (`skills/magicspec/templates/design-system.md`): its tokens, its components with their variants and states, and the rules for overriding them. Screen and flow units reference it and never redefine a token.
 - **States**: every view states the normal state and the empty, loading, error, partial, disabled and long-content states that apply to it, and what the person can do in each.
 - **Accessibility**: contrast, keyboard operation and focus order, accessible names, reduced motion, and the sizes or windows the interface must work at, stated as verifiable statements.
 
@@ -138,57 +119,27 @@ Menus and the on-screen display are interfaces and follow 5.5. When the mechanic
 
 ## 6. Safety & Integrity
 
-### 6.1 Consistency Check (Pre-flight)
+### 6.1 Write Limit
 
-Before any plan is generated, the workflow verifies:
+The workflow writes only under `.magicspec/`. A defect report is not an idea: it is routed to `/magicspec fix` with one line and nothing is written here.
 
-- **Path Validity**: Target spec file exists on disk.
-- **Layer Integrity**: L2 spec's L1 parent is Stable.
-- **Registry Sync**: Spec is registered in `INDEX.md`.
-- **Version Drift (RE-1)**: Spec `Version:` header matches `INDEX.md` record.
-- **Engine Integrity**: `skills/magicspec/` checksums are valid (C15 Filter).
-- **Cross-Workspace Parity**: Detects spec name collisions across workspaces. At creation a colliding name is renamed with the workspace after the layer prefix (`l1-auth.md` → `l1-{workspace}-auth.md`).
-- **File-Header Parity**: Status and version in file header match `INDEX.md`.
-- **Stale References**: A `Related Specifications` or `Implements` link to a `Deprecated` spec is reported as `STALE_REFERENCE` — an advisory, never a HALT.
+### 6.2 Check
 
-### 6.2 Version Drift Guard (RE-3)
+`check-docs` verifies the set mechanically: addresses, references, revisions, change statuses, coverage of components and scope items. A finding the plan or the tasks will settle may remain; no other may.
 
-If `VERSION_DRIFT` is detected on the target spec, the engine **HALTs** before writing changes, preventing corruption of the audit trail from untracked external edits.
-
-### 6.3 Quarantine Cascade (C12)
-
-If a Layer 1 spec drops status (e.g., Stable → RFC), all dependent Layer 2 specs are automatically quarantined and their tasks blocked.
-
-### 6.4 One Stage per Command
+### 6.3 One Stage per Command
 
 Specification ends by naming `/magicspec plan` and how much reasoning it takes; it does not start it. What it decided is written to the workspace, so you may open a new chat or switch the model before running `/magicspec plan`. `/magicspec goal` runs the stages without pausing.
 
-### 6.5 T4 Rule Capture with Tier Routing
+### 6.4 Rule Capture
 
-When user input contains a standing-rule signal ("remember that...", "project rule:"), the Spec workflow captures it as a T4 trigger and hands it to the Rule workflow's pipeline (see [rule.md](rule.md)) instead of guarding it itself:
-
-1. **Tier Routing**: Global vs. workspace-scoped target file selection.
-2. **Admission**: a rule the user wrote is recorded at the strength stated; a rule the agent composed is admitted only on evidence.
-3. **Guards and reviews**: duplication, the §1–6 Constitutional Guard (contradiction → **HALT**), then the constitutional and wording reviews — all before anything is written.
-
-If the update halts first (version drift, cross-workspace parity, or a missing file), the T4 rule is queued behind that HALT by a single rule and handed to the Rule workflow once the HALT is resolved — never written early, never dropped.
+When the input carries a standing rule ("remember that...", "project rule:"), the workflow hands it to the Rule workflow ([rule.md](rule.md)), which records a rule you stated at the strength stated and admits one the agent composed only on evidence.
 
 ## 7. Maintenance
 
-- **Version Bumping**: Semantic Versioning (Major.Minor.Patch). Minor for additions; Major for breaking changes; Patch for typos.
-- **Document History**: Every change recorded in the file's internal history table.
-- **Delta Edits**: Large specs updated surgically to minimize context overhead.
-- **Structural Refactor**: When merging or splitting specs, the agent performs a Refactoring Sweep updating all T-IDs in `TASKS.md`.
-
-## On a 4.0 Workspace
-
-On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) there is no registry, no Layer 1 and Layer 2 and no status lifecycle; each document is written from its template in `templates/set/`.
-
-- **First version** (no `product.md` yet): the neutral layer (`product.md`, `rules.md`, one `spec/{key}.md` per component), then a review by a reader of another stack until no concept of one technology is left in it, then the stack layer (`stack/{stack}/`: profile, stack rules, pinned libraries, one `bind/{key}.md` per component) once the stack is named.
-- **Every later input** is a change in `changes.md`, never an edit in place: it is recorded `open` (or `satisfied` when the units already say it), then placed: the units are edited at a new revision, and the text of the built revision is kept beside them until the change is built.
-- A premise only you can confirm is an `- Assumption:` line on its unit; a question left open is an `- Open:` line.
-- `check-docs` runs after each layer and each step, and `@role:spec-critic` reviews what was written. The stage ends by naming `/magicspec plan`, or `/magicspec spec` with what is still missing.
+- **Delta Edits**: large documents are updated surgically to minimize context overhead.
+- **Graph Refresh**: after a write the specification graph and its wiki are rebuilt.
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.35).
+Synchronized with engine workflows on 2026-12-10 (v4.1.49).

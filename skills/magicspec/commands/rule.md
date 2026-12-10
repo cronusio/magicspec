@@ -1,5 +1,5 @@
 ---
-description: "Adds, amends or removes a project convention in the constitution, global or per workspace, and keeps notes apart from the conventions"
+description: "Adds, amends or removes a project convention, for every workspace or one, and keeps notes apart from the conventions"
 argument-hint: "the rule text · amend {id} · remove {id} · note · notes · prune"
 disable-model-invocation: true
 ---

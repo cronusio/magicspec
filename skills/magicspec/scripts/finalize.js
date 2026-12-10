@@ -19,8 +19,8 @@ const {
     workspaceNameProblem,
     unregisteredWorkspaceMessage,
     hasEngineWriteTooling,
+    normalizePath,
 } = require('./utils');
-const { stripQuoted } = require('./lib/scan-hygiene');
 const { ensureInitialized, bumpPatch, writeVersion } = require('./lib/project-version');
 const { withFileLock } = require('./lib/file-lock');
 const {
@@ -28,19 +28,11 @@ const {
     gitChangedPaths,
     gitFileStatus,
     gitFileNumstat,
-    patternsOfFormat,
 } = require('./lib/significance');
 const { createIfMissing, appendBullet } = require('./lib/changelog-writer');
 const { deriveChangelogCategory, buildChangelogBullet } = require('./lib/changelog-bullets');
-const { archiveCompletedPhases, findArchiveCandidates } = require('./lib/phase-archiver');
-const { listPhaseFiles } = require('./lib/phase-files');
-const { OPEN_TASK_RE, parseOpenTask } = require('./lib/checklist');
-const { findPendingWork } = require('./lib/pending-work');
 const { readSimulationFindings } = require('./lib/simulation-findings');
-const { getTrackingBlock, readField } = require('./lib/tracking-entries');
-const { updateState } = require('./update-state');
 const {
-    isDocSetWorkspace,
     doneAddresses,
     nextReadyTask,
     openLines,
@@ -52,6 +44,7 @@ const {
 const diagnostics = require('./lib/diagnostics');
 const feedback = require('./lib/feedback');
 const { readInvocation, ownerOf, clearInvocation } = require('./lib/invocation');
+const { setting, settingGroup } = require('./lib/settings');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // FINALIZATION PROTOCOL (Post-Workflow Orchestrator)
@@ -91,13 +84,16 @@ const VALID_WORKFLOWS = new Set([
 ]);
 
 /**
- * The words finalize uses to tell the user that the SC-2 state update was
+ * The words finalize uses to tell the user that the state update was
  * written (SC-6.1), so the moment is known to be safe to end a session at.
  * Printed only after an update that actually succeeded — never for a preview,
  * a skipped update or a failed one: a promise of safety the engine did not earn
  * is worse than silence.
  */
 const CHECKPOINT_CLAIM = 'checkpoint saved';
+
+/** The live memory of a workspace, relative to its folder. */
+const STATE_FILE = 'memory/state.md';
 
 // ───────────────────────────────────────────────────────────────────────────
 // Argument Parsing
@@ -191,7 +187,7 @@ function resolveWorkspace(cliWorkspace) {
 }
 
 /**
- * Loads the `finalization` section from workspace.json, applying defaults.
+ * The finalization settings in force.
  *
  * @returns {{
  *   enabled: boolean,
@@ -202,512 +198,12 @@ function resolveWorkspace(cliWorkspace) {
  * }}
  */
 function loadConfig() {
-    const defaults = {
-        enabled: true,
-        autoBump: true,
-        autoChangelog: true,
-        changelogPath: 'CHANGELOG.md',
-        versionPath: `${STATE_DIR_NAME}/.version`,
-    };
-    const workspaceJson = statePath(projectRoot, 'workspace.json');
-    if (!fs.existsSync(workspaceJson)) return defaults;
-    try {
-        const data = JSON.parse(fs.readFileSync(workspaceJson, 'utf8'));
-        return Object.assign({}, defaults, data.finalization || {});
-    } catch {
-        return defaults;
-    }
-}
-
-/**
- * Reports whether phase archival is on. Archival stays on unless the
- * `archival.enabled` setting of workspace.json is exactly `false`: a missing
- * file, an unreadable one, an absent section or key, and any other value
- * (the string "false" included) all leave it on.
- *
- * @returns {boolean} False only when workspace.json sets `archival.enabled` to `false`.
- */
-function isArchivalEnabled() {
-    const workspaceJson = statePath(projectRoot, 'workspace.json');
-    if (!fs.existsSync(workspaceJson)) return true;
-    try {
-        const data = JSON.parse(fs.readFileSync(workspaceJson, 'utf8'));
-        return !(data.archival && data.archival.enabled === false);
-    } catch {
-        return true;
-    }
-}
-
-/**
- * Stands in for the archival step when `archival.enabled` is `false`. Nothing
- * is moved. One informational line says why, and it is printed only when a
- * finished phase is waiting, so a skipped step can be told from nothing to
- * archive.
- *
- * @param {string} wsDir - Absolute path to the workspace design directory.
- * @returns {{ archived: never[], skipped: never[], unrecognized: never[] }} An empty archival result.
- */
-function noteArchivalOff(wsDir) {
-    const waiting = findArchiveCandidates(wsDir);
-    if (waiting.length > 0) {
-        console.log(
-            `ℹ  Phase archival is off (archival.enabled = false in workspace.json): ` +
-                `${waiting.length} finished phase(s) stay in tasks/.`,
-        );
-    }
-    return {
-        archived: [],
-        skipped: [],
-        unrecognized: [],
-    };
+    return /** @type {ReturnType<typeof loadConfig>} */ (settingGroup(projectRoot, 'finalization'));
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// Session-State Update (SC-2)
+// Session-State Update (memory/state.md)
 // ───────────────────────────────────────────────────────────────────────────
-
-/**
- * Commands that must never appear in a synthesized `Next Action`.
- *
- * `CONSTITUTION.md` §5 reserves `/magicspec spec` to a real `/magicspec plan` Pre-flight
- * HALT and keeps `/magicspec analyze` on-demand. The constraint is enforced on the
- * field rather than per-branch because STATE.md `Next Action` carries no
- * provenance: `/magicspec status` replays it verbatim, so a line written by one
- * workflow is read back in the context of another.
- *
- * @type {RegExp}
- */
-const RESERVED_COMMAND_RE = /\/magicspec (spec|analyze)\b/;
-
-/**
- * The part of a `Next Action` that names the step, with the task title taken out. The
- * `Execute {id} {title} via /magicspec run {ws}` step embeds the title as the ledger wrote it,
- * and a title may name a command (`Document /magicspec spec …`). Both readers of the field that
- * look for a command — the reserved-command guard and the handoff line — must read the command the
- * composer appended after the title, never one inside it. The composer's own tail is the last
- * ` via /magicspec ` of the text, so a title that contains the same words is skipped too.
- *
- * @param {string} nextAction - A `Next Action`.
- * @returns {string} The text with the title removed from an `Execute` step; any other text unchanged.
- */
-function stepOf(nextAction) {
-    const text = nextAction || '';
-    const at = text.lastIndexOf(' via /magicspec ');
-    const head = /^Execute (\S+) /.exec(text);
-    if (!head || at < head[0].length - 1) return text;
-    return `Execute ${head[1]}${text.slice(at)}`;
-}
-
-/**
- * In the engine's own repository the notes the agent recorded are a work queue (EF-12): while
- * any wait, the next step is `/magicspec fix` with them. A step that sends the plan to be revalidated
- * (`Run /magicspec plan …`: a pending directive, a stale plan, a plan to update) keeps its place,
- * because a repair is recorded in a phase of a plan that must stand; the open-ended "plan new scope"
- * and "nothing pending" states do not.
- *
- * @param {string} workspace - Workspace name.
- * @param {string} wsDir - The workspace design directory (`<project>/<state folder>/<workspace>`).
- * @param {string} next - The next step the plan state computed.
- * @returns {string} `next`, or the work-queue step.
- */
-function workQueueFirst(workspace, wsDir, next) {
-    try {
-        if (!hasEngineWriteTooling() || /^Run \/magicspec plan\b/.test(next)) return next;
-        const count = feedback.pendingCount(path.resolve(wsDir, '..', '..'));
-        if (count === 0) return next;
-        return `Run /magicspec fix ${workspace} to work through ${count} pending feedback note${count === 1 ? '' : 's'}`;
-    } catch {
-        return next; // a fault in the channel never changes a workflow's result (EF-11)
-    }
-}
-
-/**
- * Computes the post-workflow `Next Action` for STATE.md and enforces the §5
- * reserved-command invariant on the result.
- *
- * The guard is deliberately placed at the single exit rather than on each
- * branch of the synthesis: an earlier fix corrected only the `run` branch and
- * left `task` emitting `/magicspec spec`, which is the regression this closes.
- * A violation degrades to the planning funnel with a warning — `finalize` is
- * non-blocking by contract and must never abort over a recommendation string.
- *
- * @param {string} workflow - `spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs`.
- * @param {string} workspace
- * @param {string} wsDir - Absolute path to the workspace design directory.
- * @param {Object} [plan] - A {@link classifyPlanState} result already read by the
- *   caller, so `Next Action` and `Status` share one ledger read.
- * @returns {string}
- */
-function computeNextAction(workflow, workspace, wsDir, plan) {
-    const next = workQueueFirst(
-        workspace,
-        wsDir,
-        synthesizeNextAction(workflow, workspace, wsDir, plan),
-    );
-    if (RESERVED_COMMAND_RE.test(stepOf(next))) {
-        const message =
-            `Next Action "${next}" names a command reserved by ` +
-            `CONSTITUTION.md §5; substituting the /magicspec plan funnel.`;
-        console.warn(`[state] ${message}`);
-        diagnostics.record({
-            severity: 'fix',
-            source: 'finalize',
-            code: 'NEXT_ACTION_SUBSTITUTED',
-            message,
-            locus: 'STATE.md',
-        });
-        return `Run /magicspec plan ${workspace} to plan`;
-    }
-    return next;
-}
-
-/**
- * The value for a plan with no open tasks. When work is waiting — an open
- * Backlog item, a spec the plan has not caught up with, a registry ahead of
- * the plan — the planning funnel is the true recommendation. When nothing is,
- * naming any command would invite a run that can only report no changes, and
- * the value would be persisted and replayed by the briefing every session, so
- * it states the fact and names none.
- *
- * "Nothing pending" is only ever concluded from checks that actually ran and
- * came back empty: a missing input, an unreadable one, or any error resolves
- * to the funnel. A wrongly silent line hides work; a wrongly present one costs
- * one command.
- *
- * @param {string} workspace - Workspace name, for the funnel command.
- * @param {string} wsDir - The workspace design directory.
- * @returns {string} A one-line `Next Action` value.
- */
-function planCompleteNextAction(workspace, wsDir) {
-    const funnel = `Plan complete — run /magicspec plan ${workspace} to plan new scope`;
-    try {
-        const pending = findPendingWork(wsDir);
-        // A phase the plan holds and the ledger has no row for is waiting for its tasks, not complete.
-        if (pending.nextUndecomposed) {
-            const phase = pending.nextUndecomposed.phase;
-            // The task command decomposes nothing on a plan the registry has moved past or that
-            // leaves a Stable specification unplaced (its Plan Gate, PL-4), so those findings of
-            // the planning command come first, as in the status briefing's order. A constitution
-            // the plan has not caught up with is named earlier, for every workflow but `plan`.
-            if (pending.syncGap || pending.orphanedSpecs.length > 0) {
-                return `Run /magicspec plan ${workspace} to bring the plan up to date before decomposing Phase ${phase}`;
-            }
-            return `Run /magicspec task ${workspace} to decompose Phase ${phase}`;
-        }
-        const nothingPending =
-            pending.registryEvaluated &&
-            pending.backlogEvaluated &&
-            pending.planComplete &&
-            pending.orphanedSpecs.length === 0 &&
-            pending.syncGap === null &&
-            pending.openBacklogItems.length === 0;
-        return nothingPending ? 'Plan complete — nothing pending' : funnel;
-    } catch (err) {
-        diagnostics.record({
-            severity: 'warning',
-            source: 'finalize',
-            code: 'PENDING_WORK_UNEVALUABLE',
-            message:
-                `Could not tell whether work is pending (${err.message}); ` +
-                'recommending the planning funnel instead of concluding nothing is.',
-            locus: 'STATE.md',
-        });
-        return funnel;
-    }
-}
-
-/**
- * Reports whether a phase is blocked, reading its two independent signals: the
- * phase file's own frontmatter `status:` and its registry row in TASKS.md.
- *
- * Either signal alone is authoritative. The two are written by different steps
- * and are not updated atomically, so requiring agreement would wave a
- * half-applied transition straight through the guard.
- *
- * @param {string} phaseContent - Phase file source.
- * @param {string} tasksContent - TASKS.md source.
- * @param {string} phaseNo - Phase number as it appears in the file name.
- * @returns {boolean}
- */
-function isPhaseBlocked(phaseContent, tasksContent, phaseNo) {
-    const frontmatter = phaseContent.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-    if (frontmatter && /^status:\s*["']?Blocked["']?\s*$/im.test(frontmatter[1])) return true;
-
-    const row = tasksContent.match(
-        new RegExp(`^\\| \\[Phase ${phaseNo}\\]\\([^)]*\\)[^\\n]*$`, 'm'),
-    );
-    return row ? /\bBlocked\b/.test(row[0]) : false;
-}
-
-/**
- * Reports whether a specific checklist task is excluded from an
- * agent-executable recommendation, reading its own `## Detailed Tracking`
- * entry — independent of the phase-level signals {@link isPhaseBlocked}
- * checks.
- *
- * A phase in good standing can still have, as an open checklist line, a task
- * whose own tracking entry marks it `Status: Blocked` or `Assignment: User`
- * — the same class of contradiction `isPhaseBlocked` guards against, one
- * level down (SC-2.1(c)). Absence of either field,
- * or an `Assignment` value outside `Agent | User`, defaults to
- * agent-actionable: the defect this closes is a missing check on tasks that
- * positively declare themselves off-limits, not grounds for a stricter
- * default against tasks that declare nothing.
- *
- * @param {string} content - Phase file source (scan-hygiene stripped).
- * @param {string} taskId - Task ID as it appears in the checklist, e.g. `T-1A01`.
- * @returns {boolean}
- */
-function isTaskExcluded(content, taskId) {
-    // The block reader is shared with resume-state.js (lib/tracking-entries.js)
-    // so the two can never disagree about where an entry ends.
-    const block = getTrackingBlock(content, taskId);
-    if (block === null) return false;
-    const status = readField(block, 'Status');
-    if (status && /^Blocked\b/.test(status)) return true;
-    const assignment = readField(block, 'Assignment');
-    return !!(assignment && /^User\b/.test(assignment));
-}
-
-/**
- * Reads the plan ledger once and classifies where the plan stands. Both
- * `Next Action` (the string) and `Status` (the reconciliation) derive from this
- * one result, so the two fields cannot describe different plans.
- *
- * Three-tier lookup: inline TASKS.md → phase files → registry table. Kinds:
- * - `inline-open` — an open checkbox in TASKS.md itself (`id`, `title`).
- * - `blocked-phase` — the first open phase file is Blocked (`id` of its first
- *   open task).
- * - `actionable` — an open, agent-executable task in a phase in good standing
- *   (`id`, `title`).
- * - `all-excluded` — open tasks exist but every one is Blocked (by its
- *   Detailed Tracking entry, or by being written as a `- [!]` line) or
- *   `Assignment: User` (`id` of the first excluded task).
- * - `registry-open` — no open checkbox, but the registry shows a phase that is
- *   not Done (`phase`).
- * - `complete` — no open work anywhere.
- * - `unreadable` — the ledger could not be read; never thrown, so callers
- *   degrade to the planning funnel.
- *
- * @param {string} wsDir - Absolute path to the workspace design directory.
- * @returns {{kind: string, id?: string, title?: string, phase?: string}}
- */
-function classifyPlanState(wsDir) {
-    try {
-        const tasks = fs.readFileSync(path.join(wsDir, 'TASKS.md'), 'utf8');
-        const inline = findInlinePlanTask(tasks);
-        if (inline.state) return inline.state;
-        const phases = findPhasePlanTask(wsDir, tasks, inline.excludedTask);
-        if (phases.state) return phases.state;
-        if (phases.excludedTask)
-            return {
-                kind: 'all-excluded',
-                id: phases.excludedTask,
-            };
-        return classifyRegistryPlanState(tasks);
-    } catch {
-        return {
-            kind: 'unreadable',
-        };
-    }
-}
-
-/**
- * Finds the first inline task that can be recommended and remembers excluded work.
- *
- * @param {string} tasks - TASKS.md contents.
- * @returns {{state: Object|null, excludedTask: string|null}}
- */
-function findInlinePlanTask(tasks) {
-    let excludedTask = null;
-    for (const line of tasks.split(/\r?\n/)) {
-        const task = parseOpenTask(line);
-        if (!task) continue;
-        if (task.blocked) {
-            excludedTask = excludedTask || task.id;
-            continue;
-        }
-        return {
-            state: {
-                kind: 'inline-open',
-                id: task.id,
-                title: task.title,
-            },
-            excludedTask,
-        };
-    }
-    return {
-        state: null,
-        excludedTask,
-    };
-}
-
-/**
- * Finds actionable work in canonical phase files, retaining the first excluded task.
- *
- * @param {string} wsDir - Workspace design directory.
- * @param {string} tasks - TASKS.md contents.
- * @param {string|null} excludedTask - First excluded inline task, if any.
- * @returns {{state: Object|null, excludedTask: string|null}}
- */
-function findPhasePlanTask(wsDir, tasks, excludedTask) {
-    const tasksDir = path.join(wsDir, 'tasks');
-    if (!fs.existsSync(tasksDir))
-        return {
-            state: null,
-            excludedTask,
-        };
-    for (const { file, number } of listPhaseFiles(tasksDir)) {
-        const result = classifyPhaseFile(tasksDir, file, String(number), tasks);
-        excludedTask = excludedTask || result.excludedTask;
-        if (result.state)
-            return {
-                state: result.state,
-                excludedTask,
-            };
-    }
-    return {
-        state: null,
-        excludedTask,
-    };
-}
-
-/**
- * Classifies open work in one phase workbook.
- *
- * @param {string} tasksDir - Phase workbook directory.
- * @param {string} file - Phase filename.
- * @param {string} phaseNo - Phase number.
- * @param {string} tasks - TASKS.md registry contents.
- * @returns {{state: Object|null, excludedTask: string|null}}
- */
-function classifyPhaseFile(tasksDir, file, phaseNo, tasks) {
-    const rawContent = fs.readFileSync(path.join(tasksDir, file), 'utf8');
-    const content = stripQuoted(rawContent);
-    const anyOpen = content.match(OPEN_TASK_RE);
-    if (!anyOpen)
-        return {
-            state: null,
-            excludedTask: null,
-        };
-    if (isPhaseBlocked(content, tasks, phaseNo)) {
-        return {
-            state: {
-                kind: 'blocked-phase',
-                id: anyOpen[2],
-            },
-            excludedTask: null,
-        };
-    }
-    return findActionablePhaseTask(content, rawContent);
-}
-
-/**
- * Scans a phase workbook for an open task not assigned to a user or blocker.
- *
- * @param {string} content - Quote-stripped phase source.
- * @param {string} rawContent - Original phase source for display titles.
- * @returns {{state: Object|null, excludedTask: string|null}}
- */
-function findActionablePhaseTask(content, rawContent) {
-    let excludedTask = null;
-    const strippedLines = content.split(/\r?\n/);
-    const rawLines = rawContent.split(/\r?\n/);
-    for (let i = 0; i < strippedLines.length; i++) {
-        const task = parseOpenTask(strippedLines[i]);
-        if (!task) continue;
-        if (task.blocked || isTaskExcluded(content, task.id)) {
-            excludedTask = excludedTask || task.id;
-            continue;
-        }
-        const rawTask = parseOpenTask(rawLines[i] ?? '');
-        return {
-            state: {
-                kind: 'actionable',
-                id: task.id,
-                title: rawTask ? rawTask.title : task.title,
-            },
-            excludedTask,
-        };
-    }
-    return {
-        state: null,
-        excludedTask,
-    };
-}
-
-/**
- * Uses the registry table when no inline or phase-file task remains.
- *
- * @param {string} tasks - TASKS.md contents.
- * @returns {Object} Plan classification.
- */
-function classifyRegistryPlanState(tasks) {
-    const activePhase = tasks.match(/\| \[Phase (\d+)\]\([^)]+\) \|[^|]+\| `(?!Done)([^`]+)` \|/);
-    return activePhase
-        ? {
-              kind: 'registry-open',
-              phase: activePhase[1],
-          }
-        : {
-              kind: 'complete',
-          };
-}
-
-/**
- * Derives the raw recommendation from the plan ledger, following pipeline
- * order (spec → plan → task → run). Plan-state-aware per SC-2.1: for task/run the
- * recommendation comes from the actual plan state (open tasks → run; plan
- * complete → replan), never a fixed "execute the active phase" against an
- * empty plan.
- *
- * Callers should use {@link computeNextAction}, which applies the §5 guard.
- *
- * @param {string} workflow - `spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs`.
- * @param {string} workspace
- * @param {string} wsDir - Absolute path to the workspace design directory.
- * @param {Object} [classified] - A pre-read {@link classifyPlanState} result.
- * @returns {string}
- */
-function synthesizeNextAction(workflow, workspace, wsDir, classified) {
-    const earlyAction = earlyWorkflowNextAction(workflow, workspace, wsDir);
-    if (earlyAction) return earlyAction;
-    return planStateNextAction(workspace, wsDir, classified || classifyPlanState(wsDir));
-}
-
-/**
- * Resolves workflow-specific handoffs that precede plan-state recommendations.
- *
- * @param {string} workflow
- * @param {string} workspace
- * @param {string} wsDir
- * @returns {string|null}
- */
-function earlyWorkflowNextAction(workflow, workspace, wsDir) {
-    // spec/rule changes require (re)planning before execution — the plan must
-    // absorb the amended specs/rules first (pipeline order).
-    // A finding a decomposition or a run handed back is the next step until the plan is rewritten.
-    const directive = pendingDirective(wsDir);
-    if (directive) return `Run /magicspec plan ${workspace} \x22${directive}\x22`;
-
-    const simulationAction = simulationNextAction(workflow, workspace, wsDir);
-    if (simulationAction) return simulationAction;
-    if (workflow === 'spec') return `Run /magicspec plan ${workspace} to update the plan`;
-    if (workflow === 'rule')
-        return `Run /magicspec plan ${workspace} to revalidate the plan against amended rules`;
-    if (workflow !== 'plan') {
-        // A plan written against an older constitution is stale (PL-4): it is revalidated before more work.
-        const stale = rulesGapAfter(wsDir);
-        if (stale)
-            return `Run /magicspec plan ${workspace} to revalidate the plan against amended rules`;
-    }
-    if (workflow === 'plan') {
-        // A plan that was just written leaves the task ledger behind it: decomposition is next.
-        const behind = ledgerAfterPlan(wsDir);
-        if (behind) return behind.replace('{ws}', workspace);
-    }
-    return null;
-}
 
 /**
  * Whether a scenario step still recorded as failing has a repair that is built: a change of the set
@@ -740,147 +236,24 @@ function simulationNextAction(workflow, workspace, wsDir) {
 }
 
 /**
- * Maps a classified plan state to the corresponding user-facing next step.
+ * In the engine's own repository the notes the agent recorded are a work queue (EF-12): while
+ * any wait, the next step is `/magicspec fix` with them. A step that sends the set to the plan
+ * keeps its place, because a repair is recorded against a plan that must stand.
  *
- * @param {string} workspace
- * @param {string} wsDir
- * @param {Object} plan
- * @returns {string}
+ * @param {string} workspace - Workspace name.
+ * @param {string} wsDir - The workspace design directory (`<project>/<state folder>/<workspace>`).
+ * @param {string} next - The next step the document set computed.
+ * @returns {string} `next`, or the work-queue step.
  */
-function planStateNextAction(workspace, wsDir, plan) {
-    // task/run: derive the next step from the actual plan state (SC-2.1).
-    // A plan with nothing left to execute has one way forward, from either workflow: `/magicspec
-    // run` would only Stall, so `task.md` Step 8 hands nothing to it and `run.md` Select (*Stalled*)
-    // sends the user to `/magicspec task`, which surfaces whatever the blocker needs.
-    const afterBlocker = `re-run /magicspec plan ${workspace}`;
-    switch (plan.kind) {
-        case 'inline-open':
-        case 'actionable':
-            return `Execute ${plan.id} ${plan.title} via /magicspec run ${workspace}`;
-        case 'blocked-phase':
-            return (
-                `Resolve blocker on ${plan.id} (${workspace}) — ` +
-                `see STATE.md ## Blockers, then ${afterBlocker}`
-            );
-        case 'all-excluded':
-            return (
-                `${plan.id} and any other open tasks need user or blocker ` +
-                `action — see STATE.md ## Blockers / the phase's ## Detailed Tracking, ` +
-                `then ${afterBlocker}`
-            );
-        case 'registry-open':
-            return `Continue Phase ${plan.phase} via /magicspec run ${workspace}`;
-        case 'complete':
-            // No open tasks anywhere → plan complete. The recommendation is
-            // uniform across workflows (SC-2.1 + CONSTITUTION.md §5): new scope
-            // enters through the /magicspec plan funnel, whose Pre-flight raises the
-            // HALT that sanctions spec authoring. Naming /magicspec spec here would
-            // short-circuit that funnel — and, because /magicspec status replays this
-            // field verbatim, would resurface after /magicspec run where §5 forbids it.
-            return planCompleteNextAction(workspace, wsDir);
-        default:
-            return `Run /magicspec plan ${workspace} to plan`;
-    }
-}
-
-/**
- * The pending replan directive of a workspace, in one line for a quoted argument, or `null` when
- * there is none, it was retired by a rewritten plan, or the files cannot be read (a missing
- * recommendation is better than a wrong one).
- *
- * @param {string} wsDir - The workspace design directory.
- * @returns {string|null}
- */
-function pendingDirective(wsDir) {
+function workQueueFirst(workspace, wsDir, next) {
     try {
-        const pending = findPendingWork(wsDir);
-        return pending.replanDirective
-            ? pending.replanDirective.directive.replace(/\x22/g, '\x27')
-            : null;
+        if (!hasEngineWriteTooling() || /^Run \/magicspec plan\b/.test(next)) return next;
+        const count = feedback.pendingCount(path.resolve(wsDir, '..', '..'));
+        if (count === 0) return next;
+        return `Run /magicspec fix ${workspace} to work through ${count} pending feedback note${count === 1 ? '' : 's'}`;
     } catch {
-        return null;
+        return next; // a fault in the channel never changes a workflow's result (EF-11)
     }
-}
-
-/**
- * Whether the plan records a constitution version that is not the constitution's own now.
- *
- * @param {string} wsDir - The workspace design directory.
- * @returns {boolean} False when it cannot be told.
- */
-function rulesGapAfter(wsDir) {
-    try {
-        return findPendingWork(wsDir).rulesGap !== null;
-    } catch {
-        return false;
-    }
-}
-
-/**
- * After `/magicspec plan`: whether the task ledger was decomposed from an older plan, and then
- * the decomposition step to name. `{ws}` stands for the workspace, filled by the caller.
- *
- * A complete plan — every phase of the ledger terminal — is left to the plan-complete resolution,
- * which names the planning funnel when work is pending and no step when nothing is, for every
- * workflow. The task command re-syncs only tasks that are not Done, so a ledger with no open phase
- * has nothing for it to apply (PL-5), and its Plan Gate refuses on an open design item, which is
- * a finding of the planning command, so a re-sync there could only send the person back.
- *
- * @param {string} wsDir - The workspace design directory.
- * @returns {string|null} The next step, or `null` when the ledger is in step with the plan or the
- *   plan state decides the step.
- */
-function ledgerAfterPlan(wsDir) {
-    try {
-        const pending = findPendingWork(wsDir);
-        if (pending.nextUndecomposed) {
-            return `Run /magicspec task {ws} to decompose Phase ${pending.nextUndecomposed.phase}`;
-        }
-        // The task command's Sync step blocks, releases or cancels only tasks that are not Done, so a
-        // ledger whose every phase is terminal has nothing to apply: the plan state decides the step.
-        if (!pending.ledgerBehindPlan || pending.planComplete) return null;
-        return 'Run /magicspec task {ws} to bring the tasks in line with the plan';
-    } catch {
-        return null;
-    }
-}
-
-/**
- * Reads the top-level `Status` value from STATE.md, through the shared
- * quote-strip so a quoted label is never read as the field.
- *
- * @param {string} wsDir - Absolute path to the workspace design directory.
- * @returns {string|null} The trimmed value, or null when unreadable or absent.
- */
-function readTopStatus(wsDir) {
-    try {
-        const content = stripQuoted(fs.readFileSync(path.join(wsDir, 'STATE.md'), 'utf8'));
-        const match = content.match(/^\*\*Status:\*\* (.+)$/m);
-        return match ? match[1].trim() : null;
-    } catch {
-        return null;
-    }
-}
-
-/**
- * Decides the checkpoint's `Status` write from the same classification that
- * produced `Next Action` (SC-1.4): `Active` becomes `Blocked` when nothing
- * agent-executable is left in a blocked phase, and a stale `Blocked` returns
- * to `Active` when work can proceed or the plan is complete. Every other case
- * — an unreadable ledger, a registry-only row, a value outside
- * `Active | Blocked` (a hand-set `Paused`), a missing field — writes nothing.
- *
- * @param {{kind: string}} plan - A {@link classifyPlanState} result.
- * @param {string|null} current - The current top-level `Status` value.
- * @returns {'Active'|'Blocked'|null} The value to write, or null for no write.
- */
-function reconcileStatus(plan, current) {
-    const blocked = plan.kind === 'blocked-phase' || plan.kind === 'all-excluded';
-    const workable =
-        plan.kind === 'actionable' || plan.kind === 'inline-open' || plan.kind === 'complete';
-    if (blocked && current === 'Active') return 'Blocked';
-    if (workable && current === 'Blocked') return 'Active';
-    return null;
 }
 
 /**
@@ -910,99 +283,6 @@ function resolveWorkspaceDir(cliWorkspace, workspace, designAbs) {
 }
 
 /**
- * SC-2: patches STATE.md after every finalize invocation — significant or
- * not — so live memory reflects each completed command. Non-blocking:
- * failures degrade to a warning and never abort finalization.
- *
- * @param {Object} opts - Parsed CLI options.
- * @param {string} workspace
- * @param {string} wsDir - Absolute path to the workspace's design directory.
- * @returns {{updated: boolean, dryRun?: boolean, nextAction?: string}}
- */
-function updateSessionState(opts, workspace, wsDir) {
-    if (isDocSetWorkspace(wsDir, workspace)) return updateDocSetState(opts, workspace, wsDir);
-    // One ledger read feeds both fields, so they cannot describe different plans.
-    const plan = classifyPlanState(wsDir);
-    const nextAction = computeNextAction(opts.workflow, workspace, wsDir, plan);
-    const status = reconcileStatus(plan, readTopStatus(wsDir));
-    if (opts.dryRun) {
-        const statusPart = status ? `, Status=${status}` : '';
-        console.log(
-            `[state] (dry-run) Would patch STATE.md: Updated=<now>, Next Action="${nextAction}"${statusPart}, auto-progress recompute.`,
-        );
-        return {
-            updated: false,
-            dryRun: true,
-            nextAction,
-        };
-    }
-    try {
-        updateState(
-            wsDir,
-            status
-                ? {
-                      nextAction,
-                      status,
-                  }
-                : {
-                      nextAction,
-                  },
-            {
-                autoProgress: true,
-            },
-        );
-        return {
-            updated: true,
-            nextAction,
-        };
-    } catch (e) {
-        console.warn(`⚠  STATE.md update skipped (non-blocking): ${e.message}`);
-        diagnostics.record({
-            severity: 'error',
-            source: 'finalize',
-            code: 'STATE_UPDATE_SKIPPED',
-            message: `STATE.md update skipped (non-blocking): ${e.message}`,
-            locus: 'STATE.md',
-        });
-        return {
-            updated: false,
-        };
-    }
-}
-
-/**
- * Archives the finished phases of a 3.x workspace, or reports archival off; a 4.0 workspace has no
- * phase workbooks (its done milestones stay in plan.md), so nothing is archived there.
- *
- * @param {string} wsDir - The workspace design directory.
- * @param {string} workspace
- * @param {{ dryRun?: boolean }} opts
- * @returns {{ archived: string[], skipped: string[] }}
- */
-function archivePhases(wsDir, workspace, opts) {
-    if (isDocSetWorkspace(wsDir, workspace))
-        return {
-            archived: [],
-            skipped: [],
-        };
-    return isArchivalEnabled()
-        ? archiveCompletedPhases(wsDir, {
-              dryRun: opts.dryRun,
-          })
-        : noteArchivalOff(wsDir);
-}
-
-/**
- * The state file a finalize result wrote: `memory/state.md` on a 4.0 workspace, `STATE.md` otherwise.
- *
- * @param {{ stateFile?: string }} stateResult
- * @returns {string}
- */
-function stateFileOf(stateResult) {
-    return stateResult.stateFile || 'STATE.md';
-}
-
-/**
  * SC-10(c): the invocation record of the command being finalized goes with its saved checkpoint —
  * the same moment `${CHECKPOINT_CLAIM}` is earned. A record owned by another command stays: it
  * belongs to an invocation that has not ended, such as a goal whose steps finalize one by one.
@@ -1024,22 +304,17 @@ function releaseInvocation(opts, designAbs, workspace, stateResult) {
     }
 }
 
-// ───────────────────────────────────────────────────────────────────────────
-// A 4.0 Workspace (memory/state.md)
-// ───────────────────────────────────────────────────────────────────────────
-
 /**
- * The session-state step of a 4.0 workspace: the next ready task is written as the `Next` line of
- * `memory/state.md`; `Now`, `Done` and `Open` stay as the workflows wrote them, and `STATE.md`
- * is not written. Non-blocking, as the 3.x step is.
+ * The session-state step, run after every finalize invocation, significant or not: the next ready
+ * task is written as the `Next` line of `memory/state.md`; `Now`, `Done` and `Open` stay as the
+ * workflows wrote them. Non-blocking.
  *
  * @param {Object} opts - Parsed CLI options.
  * @param {string} workspace
  * @param {string} wsDir - Absolute path to the workspace's design directory.
  * @returns {{updated: boolean, dryRun?: boolean, nextAction?: string, stateFile: string}}
  */
-function updateDocSetState(opts, workspace, wsDir) {
-    const stateFile = 'memory/state.md';
+function updateSessionState(opts, workspace, wsDir) {
     try {
         const statePath = path.join(wsDir, 'memory', 'state.md');
         const text = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '# State\n';
@@ -1051,22 +326,25 @@ function updateDocSetState(opts, workspace, wsDir) {
         const lines = openLines(answered);
         const next = nextReadyTask(set.tasks, done, heldAddresses(lines, done));
         // Findings a simulation just recorded outrank whatever the set waits for: they go to the repair.
-        const nextAction =
+        const nextAction = workQueueFirst(
+            workspace,
+            wsDir,
             simulationNextAction(opts.workflow, workspace, wsDir) ??
-            nextStep(set, done, {
-                next,
-                hasStack: fs.existsSync(path.join(wsDir, 'stack')),
-                workspace,
-                lines,
-                rerun: repairedFindingsOpen(set.changes, wsDir),
-            });
+                nextStep(set, done, {
+                    next,
+                    hasStack: fs.existsSync(path.join(wsDir, 'stack')),
+                    workspace,
+                    lines,
+                    rerun: repairedFindingsOpen(set.changes, wsDir),
+                }),
+        );
         if (opts.dryRun) {
-            console.log(`[state] (dry-run) Would set ${stateFile}: Next=${next ?? 'none'}.`);
+            console.log(`[state] (dry-run) Would set ${STATE_FILE}: Next=${next ?? 'none'}.`);
             return {
                 updated: false,
                 dryRun: true,
                 nextAction,
-                stateFile,
+                stateFile: STATE_FILE,
             };
         }
         const after = withNextLine(answered, next);
@@ -1077,20 +355,20 @@ function updateDocSetState(opts, workspace, wsDir) {
         return {
             updated: true,
             nextAction,
-            stateFile,
+            stateFile: STATE_FILE,
         };
     } catch (e) {
-        console.warn(`⚠  ${stateFile} update skipped (non-blocking): ${e.message}`);
+        console.warn(`⚠  ${STATE_FILE} update skipped (non-blocking): ${e.message}`);
         diagnostics.record({
             severity: 'error',
             source: 'finalize',
             code: 'STATE_UPDATE_SKIPPED',
-            message: `${stateFile} update skipped (non-blocking): ${e.message}`,
-            locus: stateFile,
+            message: `${STATE_FILE} update skipped (non-blocking): ${e.message}`,
+            locus: STATE_FILE,
         });
         return {
             updated: false,
-            stateFile,
+            stateFile: STATE_FILE,
         };
     }
 }
@@ -1224,7 +502,6 @@ function describeChangeCounts(total, whitelisted) {
 function emitSuccess(ctx) {
     const lines = successHeaderLines(ctx);
     appendChangedArtifacts(lines, ctx.files, ctx.omitted === undefined ? 0 : ctx.omitted);
-    appendArchivedPhases(lines, ctx.archivedPhases);
 
     // Diagnostics digest and next step render once, from emitTail() — never
     // here (that split is what keeps their order identical to the skip
@@ -1305,7 +582,7 @@ function appendStateStatus(lines, result) {
         : result.dryRun
           ? 'dry-run preview'
           : 'skipped (warning above)';
-    lines.push(`| ${stateFileOf(result)} | ${status} |`);
+    lines.push(`| ${STATE_FILE} | ${status} |`);
 }
 
 /**
@@ -1345,21 +622,6 @@ function appendChangedArtifacts(lines, files, omitted) {
 }
 
 /**
- * Appends the archived phase section when at least one phase was moved.
- *
- * @param {string[]} lines
- * @param {Array<{file: string, name?: string}>|undefined} archivedPhases
- * @returns {void}
- */
-function appendArchivedPhases(lines, archivedPhases) {
-    if (!archivedPhases || archivedPhases.length === 0) return;
-    lines.push(``, `### Archived phases`, ``);
-    for (const { file, name } of archivedPhases) {
-        lines.push(`- \`${file}\`${name ? ` — ${name}` : ''} → \`archives/tasks/${file}\``);
-    }
-}
-
-/**
  * The handoff line a stage ends with: `Next: /magicspec {command} {argument} — {demand} reasoning`.
  * The command and its argument are the ones the `Next Action` records — the command is the first
  * `/magicspec <command>` of that text, the argument its flags (`--to 4`, as an Open line names
@@ -1375,7 +637,7 @@ function appendArchivedPhases(lines, archivedPhases) {
 function handoffLine(nextAction, workspace) {
     const hit =
         /\/magicspec ([a-z][a-z-]*)((?: --[a-z][a-z-]*(?: [A-Za-z0-9][A-Za-z0-9._/-]*)?)*)(?: ([A-Za-z0-9][A-Za-z0-9._-]*))?(?: (\x22[^\x22]*\x22))?/.exec(
-            stepOf(nextAction),
+            nextAction || '',
         );
     if (!hit) return null;
     let commands;
@@ -1413,15 +675,50 @@ function pendingNotesBlock(dryRun) {
 }
 
 /**
+ * The commands worth running beside the next step, under their own heading, unless the settings
+ * switch the list off. A fault costs the list and nothing else.
+ *
+ * @param {{opts?: {workflow: string}, wsDir?: string, config?: ReturnType<typeof loadConfig>}} ctx
+ * @param {string|null} handoff - The handoff line.
+ * @returns {string|null} The block, or null.
+ */
+function besideBlock(ctx, handoff) {
+    const { opts, wsDir, config } = ctx;
+    if (!opts || !wsDir || !config || !setting(projectRoot, 'nextSteps.beside')) return null;
+    try {
+        const { besideCommands } = require('./lib/next-commands');
+        const list = besideCommands({
+            projectRoot,
+            wsDir,
+            workflow: opts.workflow,
+            handoff: handoff?.split(' ')[2] ?? null,
+            written: [
+                config.changelogPath,
+                config.versionPath,
+            ].map(normalizePath),
+        });
+        if (list.length === 0) return null;
+        return [
+            'Also useful now:',
+            ...list.map(({ command, reason }) => `  /magicspec ${command} — ${reason}`),
+        ].join('\n');
+    } catch (e) {
+        console.warn(`⚠  Commands beside the next step skipped (non-blocking): ${e.message}`);
+        return null;
+    }
+}
+
+/**
  * Renders the terminal block shared by both finalize exit paths, in a fixed
  * order (DG-5): the engine diagnostics digest
  * (omitted entirely when there is nothing to report — DG-7), then the next
- * step (DG-6) — the exact string this invocation persisted to STATE.md,
+ * step (DG-6) — the exact step this invocation computed,
  * never recomputed. Neither `emitSkip()` nor `emitSuccess()` may render
  * either of these blocks; that prohibition is the whole mechanism by which
  * the two exit paths cannot drift apart.
  *
- * @param {{nextAction?: string, workspace?: string, findings?: Object[]}} ctx
+ * @param {{nextAction?: string, workspace?: string, findings?: Object[], dryRun?: boolean,
+ *   opts?: {workflow: string}, wsDir?: string, config?: ReturnType<typeof loadConfig>}} ctx
  * @returns {void}
  */
 function emitTail(ctx) {
@@ -1436,9 +733,11 @@ function emitTail(ctx) {
     if (digest.length > 0) blocks.push(digest.join('\n'));
     const notes = pendingNotesBlock(ctx.dryRun);
     if (notes) blocks.push(notes);
+    // The handoff line follows the step it summarizes, once: the next command, its argument, its demand.
+    const handoff = nextAction ? handoffLine(nextAction, workspace) : null;
+    const beside = besideBlock(ctx, handoff);
+    if (beside) blocks.push(beside);
     if (nextAction) {
-        // The handoff line follows the step it summarizes, once: the next command, its argument, its demand.
-        const handoff = handoffLine(nextAction, workspace);
         blocks.push(
             [
                 '### Next step',
@@ -1481,7 +780,7 @@ function main() {
 }
 
 /**
- * Reports whether environment settings disable finalization.
+ * Reports whether the environment disables finalization for this session.
  *
  * @returns {boolean}
  */
@@ -1508,12 +807,12 @@ function validateWorkflow(workflow) {
 }
 
 /**
- * Reports the workspace configuration's disabled state.
+ * Reports that the settings switch finalization off.
  *
  * @returns {0}
  */
 function noteWorkspaceFinalizationDisabled() {
-    console.log(`⏭️  Finalization disabled in workspace.json (finalization.enabled = false).`);
+    console.log(`⏭️  Finalization disabled in the settings (finalization.enabled = false).`);
     return 0;
 }
 
@@ -1610,7 +909,7 @@ function resolveFinalizationOutputPaths(config) {
     ]) {
         if (resolved) continue;
         console.error(
-            `❌ finalization.${key} in ${STATE_DIR_NAME}/workspace.json must name a file inside the project (relative, no link or \`..\` that leaves it); nothing was written.`,
+            `❌ finalization.${key} in ${STATE_DIR_NAME}/settings.json must name a file inside the project (relative, no link or \`..\` that leaves it); nothing was written.`,
         );
         return null;
     }
@@ -1647,21 +946,16 @@ function reportUnreadableHashes(snapshot) {
  */
 function finalizeSkipped(context) {
     const { opts, workspace, wsDir, currentVersion, designAbs, state, sig } = context;
-    emitSkip(
-        opts.workflow,
-        workspace,
-        patternsOfFormat(sig.patterns, isDocSetWorkspace(wsDir, workspace), workspace),
-        currentVersion,
-    );
+    emitSkip(opts.workflow, workspace, sig.patterns, currentVersion);
     const stateResult = updateSessionState(opts, workspace, wsDir);
     releaseInvocation(opts, designAbs, workspace, stateResult);
     if (stateResult.updated) {
-        console.log(`[state] ${stateFileOf(stateResult)} updated — ${CHECKPOINT_CLAIM}.`);
+        console.log(`[state] ${STATE_FILE} updated — ${CHECKPOINT_CLAIM}.`);
     }
     const findings = diagnostics.revalidate(opts.dryRun ? diagnostics.read() : diagnostics.drain());
     emitTail({
+        ...context,
         nextAction: stateResult.nextAction,
-        workspace,
         findings,
         dryRun: opts.dryRun,
     });
@@ -1691,7 +985,6 @@ function finalizeSignificant(context) {
         ...updateProjectVersion(config, opts, versionPath),
         changelogResult: updateProjectChangelog(context),
     }));
-    const archivedPhases = archiveFinalizedPhases(context);
     const stateResult = updateSessionState(opts, workspace, wsDir);
     releaseInvocation(opts, designAbs, workspace, stateResult);
     const findings = diagnostics.revalidate(opts.dryRun ? diagnostics.read() : diagnostics.drain());
@@ -1707,13 +1000,12 @@ function finalizeSignificant(context) {
         whitelistCount: sig.files.length,
         gitAvailable: sig.gitAvailable,
         changelogResult,
-        archivedPhases,
         stateResult,
         diagnosticsCount,
     });
     emitTail({
+        ...context,
         nextAction: stateResult.nextAction,
-        workspace,
         findings,
         dryRun: opts.dryRun,
     });
@@ -1802,58 +1094,11 @@ function reportChangelogFormatWarning() {
     });
 }
 
-/**
- * Archives eligible phases for run/fix workflows and records any failure.
- *
- * @param {Object} context - Prepared finalization context.
- * @returns {string[]}
- */
-function archiveFinalizedPhases(context) {
-    const { opts, workspace, wsDir } = context;
-    if (opts.workflow !== 'run' && opts.workflow !== 'fix') return [];
-    try {
-        const result = archivePhases(wsDir, workspace, opts);
-        if (result.skipped.length > 0) reportSkippedArchive(result.skipped.length);
-        return result.archived;
-    } catch (error) {
-        console.warn(`⚠  Phase archival warning: ${error.message}`);
-        diagnostics.record({
-            severity: 'error',
-            source: 'finalize',
-            code: 'PHASE_ARCHIVE_FAILED',
-            message: `Phase archival warning: ${error.message}`,
-        });
-        return [];
-    }
-}
-
-/**
- * Records already-archived files skipped by the archival step.
- *
- * @param {number} count
- * @returns {void}
- */
-function reportSkippedArchive(count) {
-    console.warn(`⚠  Phase archival: skipped ${count} already-archived file(s).`);
-    diagnostics.record({
-        severity: 'warning',
-        source: 'finalize',
-        code: 'PHASE_ARCHIVE_SKIPPED',
-        message: `Phase archival skipped ${count} already-archived file(s).`,
-    });
-}
-
 // Exported for the regression harness.
-// computeNextAction carries the SC-2.1 plan-state logic and is unit-tested
-// in isolation; main() is the CLI entrypoint.
 module.exports = {
     main,
-    computeNextAction,
-    workQueueFirst,
-    RESERVED_COMMAND_RE,
-    classifyPlanState,
-    reconcileStatus,
     updateSessionState,
+    workQueueFirst,
     resolveWorkspaceDir,
     collectChangedFiles,
     emitSuccess,

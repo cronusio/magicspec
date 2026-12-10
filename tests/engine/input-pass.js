@@ -70,7 +70,7 @@ module.exports = () => {
             .filter((f) => f.endsWith('.md'))
             .map((f) => f.slice(0, -3))
             .sort();
-        assert.strictEqual(bodies.length, 19, 'nineteen shipped bodies');
+        assert.strictEqual(bodies.length, 18, 'eighteen shipped bodies');
         const triggered = [
             ...card.matchAll(/- workflow: (\S+)\.md\n {4}gate: "Input Pass"/g),
         ]
@@ -109,10 +109,6 @@ module.exports = () => {
                 '## Core Invariants (Mandatory)',
             ],
             'skills/magicspec/workflows/status.md': [
-                '## Entry',
-                '## Core Invariants (Mandatory)',
-            ],
-            'skills/magicspec/workflows/migrate.md': [
                 '## Entry',
                 '## Core Invariants (Mandatory)',
             ],
@@ -214,9 +210,9 @@ module.exports = () => {
         // goal starts with the intake (IP-6): its statement runs the pass, a phase and a count are names, and the card says the comprehension check is performed in `goal` too.
         assert.ok(
             lineWith(readShipped('skills/magicspec/workflows/goal.md'), '**Input Pass**:').includes(
-                'a phase and a count are names and run none',
+                'a milestone and a count are names and run none',
             ),
-            'goal runs the pass for a statement and none for a phase or a count',
+            'goal runs the pass for a statement and none for a milestone or a count',
         );
         assert.ok(
             card.includes(
@@ -248,22 +244,6 @@ module.exports = () => {
             'one intake line per invocation',
         );
         assert.ok(spec.includes('☐ Input Pass (IP):'), 'the checklist has the line');
-    });
-
-    test('the shipped constitution template carries the Input Pass row of C24 once, after the audit row', () => {
-        const row =
-            '| every workflow body | Input Pass (before the workflow acts on prose) | `@role:prompt-engineer` | `roles/prompt-engineer.md` |';
-        const template = readShipped('skills/magicspec/templates/rules.md');
-        assert.strictEqual(template.split(row).length - 1, 1, 'the row is in the table once');
-        assert.ok(
-            template.indexOf(row) >
-                template.indexOf('| `analyze.md` | Prompt Quality Audit (Mode C) |'),
-            'after the audit row',
-        );
-        assert.ok(
-            template.includes('18 registered role cards'),
-            'the card count follows the registry',
-        );
     });
 
     test("the Input Pass keeps the request apart from material where the host marks pasted text: the card states that the marking only adds to what is material, and that the person's own words make an instruction theirs, subject to every gate (IP-3)", () => {

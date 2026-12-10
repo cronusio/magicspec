@@ -1,5 +1,5 @@
 ---
-description: "Brings derived state — registries, projections, graph, version anchors, registered documentation blocks — back in line with its sources, and reports what needs a judgement instead of settling it"
+description: "Brings derived state — live memory, projections, graph, version anchors, registered documentation blocks — back in line with its sources, and reports what needs a judgement instead of settling it"
 argument-hint: "an area · a workspace · --dry-run"
 disable-model-invocation: true
 ---

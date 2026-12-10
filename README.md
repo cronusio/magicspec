@@ -20,7 +20,7 @@ The repository is a plugin marketplace, and the plugin holds only the engine fol
 | --- | --- | --- |
 | Claude Code | `/plugin marketplace add cronusio/magicspec`, then `/plugin install magicspec@magicspec` | `/magicspec:spec`, `/magicspec:plan`, … one entry per command |
 | Codex | `codex plugin marketplace add cronusio/magicspec`, then install `magicspec` from `/plugins` | `$magicspec spec`, `$magicspec plan`, … |
-| Antigravity | `agy plugin install https://github.com/cronusio/magicspec/tree/master/skills/magicspec` | `/magicspec spec`, `/magicspec plan`, … |
+| Antigravity | `agy plugin install https://github.com/cronusio/magicspec/tree/dist` | `/magicspec spec`, `/magicspec plan`, … |
 | Any other agent with skills[^1] | `npx skills add cronusio/magicspec` | as the agent invokes a skill |
 
 In Claude Code the plugin's command entries only hand their command to the same router, so `/magicspec:spec` and `/magicspec spec` do the same thing, and every text the engine prints uses the second form; text with no command is typed `/magicspec <text>` in a plugin installation too. The plugin updates with your agent (`/plugin update magicspec@magicspec` in Claude Code).
@@ -33,7 +33,7 @@ Paste this prompt into your AI coding assistant, opened in the target project:
 
 ````markdown
 Install and configure MagicSpec in this project from https://github.com/cronusio/magicspec.
-Ask me nothing but the one consent question a 2.x migration asks; decide everything else yourself, say what you chose in one line, and stop at the first failure.
+Ask me nothing; decide everything yourself, say what you chose in one line, and stop at the first failure.
 
 1. Decide two things, unless I already named them:
    - Version: the latest stable release from GitHub Releases.
@@ -45,9 +45,6 @@ Ask me nothing but the one consent question a 2.x migration asks; decide everyth
 3. Look for an installed engine before you change anything:
    - A `magicspec` skill folder already in a skills folder (.claude/skills, .agents/skills, .qwen/skills): read its `.version`.
      This is an update: replace the folder with the new one, keep `.magicspec/`.
-   - A `.magic/` folder or a `.design/` folder: this is a 2.x project. Install the new folder beside it (steps 4 and 5), then
-     run `/magicspec migrate` instead of `init`. If the host cannot invoke the skill, run
-     `node <skills folder>/magicspec/scripts/executor.js migrate`, show me the plan, and add `--apply` only if I say yes.
 
 4. Fetch the archive into a temporary folder outside the project and copy only its `skills/magicspec/` folder.
    - Stable release, POSIX shell:
@@ -66,7 +63,7 @@ Ask me nothing but the one consent question a 2.x migration asks; decide everyth
    If it reports a mismatch, the download is corrupt: delete the copy, fetch again once, and stop if it fails again.
    Never edit the folder after placing it.
 
-6. Initialize (skip this on a 2.x project: the migration did it). From the project root run
+6. Initialize. From the project root run
    node <skills folder>/magicspec/scripts/executor.js init --host=<comma-separated hosts>
    It creates the SDD workspace with a readme that says what it is, writes the always-on rule and the
    links each host needs, installs the pre-commit hook and writes the .gitignore lines itself.
@@ -100,23 +97,27 @@ rm -rf _magicspec_tmp
 node .agents/skills/magicspec/scripts/executor.js init --host=claude,codex
 ```
 
-**Ignored (default)** — the engine and what is generated from it are installed dependencies, like `node_modules/`:
+**Ignored (default)** — the engine and what is generated from it are installed dependencies, like `node_modules/`. `init` writes these lines into a block of your `.gitignore` for what lies in your project, and `sync` keeps the block current:
 
 ```gitignore
-# SDD engine (installed skill and its generated projections)
-/.agents/skills/magicspec/
-/.claude/skills/magicspec/
+# The engine, the skill in each host's folder and the rule files it wrote
+/.agents/skills/magicspec
+/.claude/skills/magicspec
 /.claude/rules/magicspec.md
 /.qwen/rules/magicspec.md
 
-## Generated artifacts
+# What the engine rebuilds under the state folder
 /.magicspec/.graph/
-/.magicspec/*cache*/
+/.magicspec/.cache/
+/.magicspec/CONTEXT.md
+/.magicspec/*/CONTEXT.md
+/.magicspec/**/*.lock
+/.magicspec/**/*.tmp
 ```
 
-**Vendored** — to commit the engine so teammates get it without installing, add the folder to `.gitattributes`; `init` then leaves the engine folder out of the block it keeps in `.gitignore` (for example `/.agents/skills/magicspec/** -text`). Without it, Git on Windows checks the files out with CRLF endings and the integrity check reports every engine file as modified. `init` prints the exact lines for your layout.
+Everything else under `.magicspec/` is yours and belongs in version control: the registry of workspaces, the settings, the readme, the project version and every workspace's documents. When one of your own ignore rules hides one of these files, `init` names the file and the rule.
 
-**From 2.x** — install the new folder beside `.magic/` and run `/magicspec migrate` once instead of `init`; see [Migrating](./docs/migration.md).
+**Vendored** — to commit the engine so teammates get it without installing, add the folder to `.gitattributes`; `init` then leaves the engine folder out of the block it keeps in `.gitignore` (for example `/.agents/skills/magicspec/** -text`). Without it, Git on Windows checks the files out with CRLF endings and the integrity check reports every engine file as modified. `init` prints the exact lines for your layout.
 
 **Removal** — `remove` deletes only what carries the engine's marker (the projections, the hook and the skill folder) and keeps your own files and `.magicspec/`:
 
@@ -138,8 +139,7 @@ Update MagicSpec in this project from https://github.com/cronusio/magicspec.
 Do everything yourself, ask me nothing, and stop at the first failure.
 
 1. Find the installed engine: a `magicspec` folder in .claude/skills, .agents/skills or .qwen/skills. Read its `.version`.
-   No such folder: stop and tell me to install MagicSpec first. A `.magic/` or `.design/` folder instead: this is a 2.x
-   project, stop and tell me to use the installation prompt, which migrates it.
+   No such folder: stop and tell me to install MagicSpec first.
 
 2. Read the latest release version:
    - POSIX shell: curl -fsSL https://api.github.com/repos/cronusio/magicspec/releases/latest | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p'
@@ -174,9 +174,6 @@ Do everything yourself, ask me nothing, and stop at the first failure.
 
 Never edit the skill folder or regenerate its `.checksums`: on a mismatch, restore the folder from the release archive.
 
-> [!NOTE]
-> **3.x and 4.0 workspaces.** The engine reads both layouts, one per workspace. A new workspace starts on the 4.0 [document set](./docs/document-set.md); a 3.x workspace moves only when you run `/magicspec migrate --to 4` — see [From 3.x to 4.0](./docs/migration.md#from-3x-to-40).
-
 ## ⌨️ Commands
 
 Every command is typed as `/magicspec <command> [argument]` (`$magicspec <command> [argument]` in Codex; a Claude Code plugin installation also lists `/magicspec:<command>`). A bare `/magicspec` or `/magicspec help` lists them and offers one to run; a command missing a required argument asks for it. Text with no command runs as it reads: `/magicspec Users can export their bookings as a table` specifies and builds it with `goal`, stopping only for consent, `/magicspec Always write a test before the code it covers` records a rule, text that holds both records the rule and then builds the rest, a defect report goes to `fix`, and a request for another command's work runs that command. Plain requests work too: the agent routes *"create a spec for user authentication"* to `spec`.
@@ -184,9 +181,9 @@ Every command is typed as `/magicspec <command> [argument]` (`$magicspec <comman
 | Command | What it does |
 | --- | --- |
 | [`/magicspec spec`](./docs/spec.md) | Create or update specifications from an idea |
-| [`/magicspec plan`](./docs/plan.md) | Plan and replan which specifications are built, and in what order |
-| [`/magicspec task`](./docs/task.md) | Break the next stage of the plan into atomic tasks |
-| [`/magicspec run`](./docs/run.md) | Execute the next task, a chosen task or stage, or a quoted chore |
+| [`/magicspec plan`](./docs/plan.md) | Plan and replan which milestones build what, and in what order |
+| [`/magicspec task`](./docs/task.md) | Break the next milestone of the plan into atomic tasks |
+| [`/magicspec run`](./docs/run.md) | Execute the next task, a chosen task or milestone, or a quoted chore |
 | [`/magicspec review`](./docs/review.md) | Judge an idea, a specification, the plan or a diff without changing it |
 | [`/magicspec goal`](./docs/goal.md) | Carry a change through the whole pipeline without pausing between steps |
 | [`/magicspec resume`](./docs/resume.md) | Continue work a session left unfinished; keep session notes |
@@ -199,11 +196,10 @@ Every command is typed as `/magicspec <command> [argument]` (`$magicspec <comman
 | [`/magicspec analyze`](./docs/analyze.md) | Audit project health and detect drift; builds the specification [graph](./docs/graph.md) |
 | [`/magicspec rule`](./docs/rule.md) | Add or amend project conventions |
 | [`/magicspec status`](./docs/status.md) | Read-only briefing: position, progress, blockers, next command; `retro` for a retrospective |
-| [`/magicspec migrate`](./docs/migration.md) | Move a 2.x project to this layout, or a workspace to the 4.0 document set |
-| [`/magicspec sync`](./docs/sync.md) | Bring derived state up to date: registry, rule copies, graph, version anchors |
+| [`/magicspec sync`](./docs/sync.md) | Bring derived state up to date: next step, rule copies, graph, version anchors |
 | `/magicspec help` | List the commands, explain one, offer to run it |
 
-The pipeline `spec` → `plan` → `task` → `run` runs one stage per command; each stage writes what the next needs into your project and names the next command. The [documentation](./docs/README.md) covers the workflows, the [SDD philosophy](./docs/conception.md) and the [4.0 document set](./docs/document-set.md).
+The pipeline `spec` → `plan` → `task` → `run` runs one stage per command; each stage writes what the next needs into your project and names the next command. The [documentation](./docs/README.md) covers the workflows, the [SDD philosophy](./docs/conception.md) and the [document set](./docs/document-set.md).
 
 ## 🤝 Support and Contributing
 
@@ -213,6 +209,6 @@ Questions and bugs: open an [issue](https://github.com/cronusio/magicspec/issues
 
 [MIT](./LICENSE) © Oleg Alexandrov.
 
-**Active Development** (v4.0.35).
+**Active Development** (v4.1.49).
 
 [^1]: Cursor, Gemini CLI, Qwen Code, OpenCode, GitHub Copilot, etc. — any agent that can invoke a skill from a folder or a package, and that can run Node.js scripts in the project.

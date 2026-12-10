@@ -3,6 +3,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const {
     engineRoot,
     engineRel,
@@ -14,7 +15,7 @@ const {
 } = require('../utils');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// HOST PROJECTIONS (rule, skill link; retired command entries)
+// HOST PROJECTIONS (rule, skill link)
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Whatever must exist outside the skill folder for a host to find it is derived from
@@ -31,21 +32,11 @@ const BLOCK_BEGIN = '<!-- magicspec:begin -->';
 const BLOCK_END = '<!-- magicspec:end -->';
 
 /**
- * Marker of a command entry an earlier 3.0.x installation wrote. The engine writes none any
- * more (the router is the only command surface); the marker is how a leftover is recognized
- * and removed.
- */
-const COMMAND_MARKER_RE = /<!-- magicspec-command ([\w-]+) -->/;
-
-/**
  * The hosts, by the name `init --host` accepts.
  *
  * - `skills`: the project folder the host reads skills from.
  * - `rule`: where the always-on rule goes — a file of its own, or a managed block in
  *   the host's instruction file when the host documents no rules folder.
- * - `retired`: the folder in which 3.0.x installations placed command entries (a
- *   `magicspec/` subfolder of the host's command folder); null when the host never had one.
- *   Nothing is written there; whatever carries the entry marker is removed.
  */
 const HOSTS = Object.freeze({
     claude: {
@@ -55,7 +46,6 @@ const HOSTS = Object.freeze({
             kind: 'file',
             path: '.claude/rules/magicspec.md',
         },
-        retired: '.claude/commands/magicspec',
     },
     codex: {
         label: 'Codex',
@@ -64,7 +54,6 @@ const HOSTS = Object.freeze({
             kind: 'block',
             path: 'AGENTS.md',
         },
-        retired: null,
     },
     qwen: {
         label: 'Qwen Code',
@@ -73,7 +62,6 @@ const HOSTS = Object.freeze({
             kind: 'file',
             path: '.qwen/rules/magicspec.md',
         },
-        retired: '.qwen/commands/magicspec',
     },
     // Antigravity reads `AGENTS.md` as an always-on instruction file; a file of `.agents/rules/`
     // would need a trigger header the rule source does not carry, so the pointer block is used.
@@ -84,7 +72,6 @@ const HOSTS = Object.freeze({
             kind: 'block',
             path: 'AGENTS.md',
         },
-        retired: null,
     },
 });
 
@@ -347,9 +334,8 @@ function inPluginStore(dir = realOrNull(engineRoot()) || engineRoot()) {
 }
 
 /**
- * Writes the projections of one host: the skill link and the rule, and removes the command
- * entries an earlier installation left. Nothing is written into a command folder. In a plugin
- * installation no link is made: the row says why.
+ * Writes the projections of one host: the skill link and the rule. Nothing is written into a
+ * command folder. In a plugin installation no link is made: the row says why.
  *
  * @param {string} name - A key of `HOSTS`.
  * @param {string} rootDir - Project root.
@@ -385,68 +371,7 @@ function projectHost(name, rootDir) {
         });
     }
 
-    results.push(...retireCommandEntries(name, rootDir));
     return results;
-}
-
-// ───────────────────────────────────────────────────────────────────────────
-// Retired command entries
-// ───────────────────────────────────────────────────────────────────────────
-
-/**
- * Removes a command folder the removal of its entries left empty.
- *
- * @param {string} rootDir - Project root.
- * @returns {void}
- */
-function removeEmptyCommandFolders(rootDir) {
-    for (const host of Object.values(HOSTS)) {
-        if (!host.retired) continue;
-        const dir = path.join(rootDir, host.retired);
-        try {
-            if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
-        } catch {
-            /* absent or not empty: leave it */
-        }
-    }
-}
-
-/**
- * Removes the command entries an earlier 3.0.x installation placed for one host: exactly the
- * files that carry the entry marker. A file of the project's own in the same folder stays, and
- * so does the folder when it is not empty afterwards.
- *
- * @param {string} name - A key of `HOSTS`.
- * @param {string} rootDir - Project root.
- * @returns {{path: string, action: 'retired'}[]} One row per entry removed.
- */
-function retireCommandEntries(name, rootDir) {
-    const host = HOSTS[name];
-    const rows = [];
-    if (!host.retired) return rows;
-    const dir = path.join(rootDir, host.retired);
-    let files;
-    try {
-        files = fs.readdirSync(dir);
-    } catch {
-        return rows;
-    }
-    for (const file of files) {
-        const full = path.join(dir, file);
-        try {
-            if (!file.endsWith('.md') || !fs.statSync(full).isFile()) continue;
-            if (!COMMAND_MARKER_RE.test(fs.readFileSync(full, 'utf8'))) continue;
-            fs.unlinkSync(full);
-            rows.push({
-                path: normalizePath(path.relative(rootDir, full)),
-                action: 'retired',
-            });
-        } catch {
-            /* unreadable or already gone: not ours to report */
-        }
-    }
-    removeEmptyCommandFolders(rootDir);
-    return rows;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -455,11 +380,10 @@ function retireCommandEntries(name, rootDir) {
 
 /**
  * Lists every projection present in a project, by its marker, with whether it is stale.
- * A command entry an earlier installation left is always listed as stale: it is retired.
  * Nothing is read from a record: a copy that lost its marker is no longer ours.
  *
  * @param {string} rootDir - Project root.
- * @returns {{path: string, host: string, kind: 'rule'|'block'|'command'|'link', stale: boolean}[]}
+ * @returns {{path: string, host: string, kind: 'rule'|'block'|'link', stale: boolean}[]}
  */
 function findProjections(rootDir) {
     const found = [];
@@ -474,7 +398,6 @@ function findProjections(rootDir) {
 
     for (const [name, host] of Object.entries(HOSTS)) {
         findRuleProjection(rootDir, name, host, ruleSource, seen, found, rel);
-        findRetiredCommandProjections(rootDir, name, host, seen, found, rel);
         findSkillProjection(rootDir, name, host, seen, found, rel);
     }
     return found;
@@ -527,39 +450,6 @@ function findRuleProjection(rootDir, name, host, ruleSource, seen, found, rel) {
  * @param {(file: string) => string} rel
  * @returns {void}
  */
-function findRetiredCommandProjections(rootDir, name, host, seen, found, rel) {
-    if (!host.retired) return;
-    const dir = path.join(rootDir, host.retired);
-    if (!fs.existsSync(dir)) return;
-
-    for (const file of fs.readdirSync(dir)) {
-        const full = path.join(dir, file);
-        if (!file.endsWith('.md') || !fs.statSync(full).isFile()) continue;
-        const marker = COMMAND_MARKER_RE.exec(fs.readFileSync(full, 'utf8'));
-        if (!marker) continue;
-        // Host folders may be links to one folder: the same file is one projection.
-        const commandKey = realOrNull(full) || full;
-        if (seen.has(commandKey)) continue;
-        seen.add(commandKey);
-        // An entry is never current: the engine registers none, so every one is retired.
-        found.push({
-            path: rel(full),
-            host: name,
-            kind: 'command',
-            stale: true,
-        });
-    }
-}
-
-/**
- * @param {string} rootDir
- * @param {string} name
- * @param {Object} host
- * @param {Set<string>} seen
- * @param {Array<Object>} found
- * @param {(file: string) => string} rel
- * @returns {void}
- */
 function findSkillProjection(rootDir, name, host, seen, found, rel) {
     const link = path.join(rootDir, host.skills, 'magicspec');
     if (!isLink(link) || seen.has(link)) return;
@@ -573,9 +463,9 @@ function findSkillProjection(rootDir, name, host, seen, found, rel) {
 }
 
 /**
- * Regenerates the projections that exist and have fallen behind their source, in place, and
- * removes every command entry it finds (all are retired). Nothing is created: a host that has
- * no projection is `projectHost`'s business, and a file whose marker is gone is not ours to touch.
+ * Regenerates the projections that exist and have fallen behind their source, in place. Nothing
+ * is created: a host that has no projection is `projectHost`'s business, and a file whose marker
+ * is gone is not ours to touch.
  *
  * @param {string} rootDir - Project root.
  * @returns {{path: string, host: string, kind: string}[]} The projections rewritten.
@@ -587,10 +477,8 @@ function refreshProjections(rootDir) {
         const full = path.join(rootDir, item.path);
         if (item.kind === 'rule') {
             fs.writeFileSync(full, readRuleSource());
-        } else if (item.kind === 'block') {
-            writeBlock(full, pointerBlock());
         } else {
-            fs.unlinkSync(full);
+            writeBlock(full, pointerBlock());
         }
         refreshed.push({
             path: item.path,
@@ -598,7 +486,6 @@ function refreshProjections(rootDir) {
             kind: item.kind,
         });
     }
-    removeEmptyCommandFolders(rootDir);
     return refreshed;
 }
 
@@ -615,7 +502,6 @@ function removeProjections(rootDir) {
         removeProjection(full, item.kind);
         removed.push(item.path);
     }
-    removeEmptyCommandFolders(rootDir);
     return removed;
 }
 
@@ -623,7 +509,7 @@ function removeProjections(rootDir) {
  * Removes one marked projection. A link is removed as a link, never its target.
  *
  * @param {string} full - Absolute projection path.
- * @param {'rule'|'block'|'command'|'link'} kind - The projection kind.
+ * @param {'rule'|'block'|'link'} kind - The projection kind.
  * @returns {void}
  */
 function removeProjection(full, kind) {
@@ -663,11 +549,32 @@ function removeManagedBlock(full) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
+ * What the engine generates under the state folder and rebuilds on demand. The documents, the
+ * registry of workspaces, the settings, the readme and the project version beside them are the
+ * project's own and stay under version control. A pattern names no file a person writes: the
+ * context file is the one at the root of the state folder or of a workspace, never a component.
+ */
+const GENERATED_STATE = Object.freeze([
+    `/${STATE_DIR_NAME}/${GRAPH_DIR_NAME}/`,
+    `/${STATE_DIR_NAME}/.cache/`,
+    `/${STATE_DIR_NAME}/CONTEXT.md`,
+    `/${STATE_DIR_NAME}/*/CONTEXT.md`,
+    `/${STATE_DIR_NAME}/**/*.lock`,
+    `/${STATE_DIR_NAME}/**/*.tmp`,
+]);
+
+/**
  * The lines a project adds to `.gitignore` so the engine and what is generated from it stay
- * out of its history: the engine and each host's copy of the skill, the rule projections of
- * the named hosts, and the graph and cache folders under the state folder.
+ * out of its history: the engine, the skill in each host's folder, the rule files the engine
+ * wrote, and what it generates under the state folder. A skill or a rule file that lies in the
+ * project counts whether this run was asked for its host or not, so a later run without hosts, or
+ * an installer other than `init`, leaves none of them behind. A host line the managed block
+ * already holds stays too: the copies are ignored, so another checkout has the block and not the
+ * copy. A line for a skill or an engine
+ * folder carries no trailing slash: where the folder is a symbolic link, version control reads it
+ * as a file, and a line ending in a slash would not match it.
  *
- * @param {string[]} hostNames - Hosts the project is set up for; may be empty.
+ * @param {string[]} hostNames - Hosts the project is being set up for; may be empty.
  * @param {string} rootDir - Project root.
  * @returns {{ignore: string[], engineInProject: string|null}} The lines, and the engine folder
  *   relative to the project (null when it lies outside, for example in a shared cache).
@@ -679,19 +586,86 @@ function versionControlLines(hostNames, rootDir) {
     const add = (line) => {
         if (!ignore.includes(line)) ignore.push(line);
     };
-    if (engineInProject) add(`/${engineInProject}/`);
+    if (engineInProject) add(`/${engineInProject}`);
     const linked = !inPluginStore();
-    for (const name of hostNames) {
-        const host = HOSTS[name];
-        if (linked) add(`/${host.skills}/magicspec/`);
-        if (host.rule.kind === 'file') add(`/${host.rule.path}`);
+    const held = linesInIgnoreBlock(rootDir);
+    for (const [name, host] of Object.entries(HOSTS)) {
+        const named = hostNames.includes(name);
+        const skill = `${host.skills}/magicspec`;
+        const present = fs.existsSync(path.join(rootDir, skill, 'SKILL.md'));
+        if ((named && linked) || present || held.has(`/${skill}`)) add(`/${skill}`);
+        if (host.rule.kind !== 'file') continue;
+        const rule = `/${host.rule.path}`;
+        if (named || held.has(rule) || holdsRule(path.join(rootDir, host.rule.path))) add(rule);
     }
-    add(`/${STATE_DIR_NAME}/${GRAPH_DIR_NAME}/`);
-    add(`/${STATE_DIR_NAME}/*cache*/`);
+    for (const line of GENERATED_STATE) add(line);
     return {
         ignore,
         engineInProject,
     };
+}
+
+/**
+ * @param {string} file - Absolute path of a rule file.
+ * @returns {boolean} True when the file is a copy of the rule this engine wrote.
+ */
+function holdsRule(file) {
+    try {
+        return fs.readFileSync(file, 'utf8').includes(RULE_MARKER);
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * The lines the managed block takes: all of them, less the engine folder when the project commits
+ * it, which `.gitattributes` says with the line that keeps its line endings.
+ *
+ * @param {{ignore: string[], engineInProject: string|null}} guidance - From `versionControlLines`.
+ * @param {string} rootDir - Project root.
+ * @returns {string[]}
+ */
+function blockLines({ ignore, engineInProject }, rootDir) {
+    const attributes = path.join(rootDir, '.gitattributes');
+    const vendored =
+        engineInProject !== null &&
+        fs.existsSync(attributes) &&
+        fs.readFileSync(attributes, 'utf8').includes(`/${engineInProject}/** -text`);
+    return vendored ? ignore.filter((line) => line !== `/${engineInProject}`) : ignore;
+}
+
+/**
+ * The files of the state folder a project commits that its own ignore rules leave out, each with
+ * the rule that does it. Nothing is reported outside a git working copy or without git.
+ *
+ * @param {string} rootDir - Project root.
+ * @param {string[]} files - Project-relative paths to ask about.
+ * @returns {{file: string, rule: string}[]}
+ */
+function ignoredByProject(rootDir, files) {
+    const asked = spawnSync(
+        'git',
+        [
+            'check-ignore',
+            '-v',
+            '--no-index',
+            '--',
+            ...files,
+        ],
+        {
+            cwd: rootDir,
+            encoding: 'utf8',
+        },
+    );
+    if (asked.status !== 0) return [];
+    return asked.stdout
+        .split('\n')
+        .map((line) => /^(.*?):(\d+):(.*)\t(.*)$/.exec(line.replace(/\r$/, '')))
+        .filter((m) => m !== null && !m[3].startsWith('!'))
+        .map((m) => ({
+            file: m[4],
+            rule: `${m[1]}:${m[2]} \`${m[3]}\``,
+        }));
 }
 
 /** Marks of the block `init` keeps in `.gitignore`. */
@@ -722,33 +696,69 @@ function aroundIgnoreBlock(text) {
 }
 
 /**
- * Writes the `.gitignore` lines of `versionControlLines` as one managed block, so the person never
- * edits the file by hand: the block is created, or replaced in place when a later run needs other
- * lines. A line the file holds outside the block is not repeated. A project that is this engine's
- * own repository (it holds the maintenance tooling) commits the engine, so nothing is written there.
+ * @param {string} rootDir - Project root.
+ * @returns {Set<string>} The lines the managed block of `.gitignore` holds now.
+ */
+function linesInIgnoreBlock(rootDir) {
+    const file = path.join(rootDir, '.gitignore');
+    const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    const { found, before, after } = aroundIgnoreBlock(text);
+    if (!found) return new Set();
+    const inside = text.slice(before.length, text.length - after.length);
+    return new Set(inside.split(/\r?\n/).map((line) => line.trim()));
+}
+
+/**
+ * The `.gitignore` of a project with the lines of `versionControlLines` held as one managed block,
+ * so the person never edits the file by hand: the block is created, or replaced in place when a
+ * later run needs other lines. A line the file holds outside the block is not repeated. A project
+ * that is this engine's own repository (it holds the maintenance tooling) commits the engine, so
+ * its file is never planned.
+ *
+ * @param {string} rootDir - Project root.
+ * @param {string[]} lines - The lines to ignore.
+ * @returns {{file: string, text: string, next: string, held: boolean}|null} The file, what it
+ *   holds, what it should hold and whether it holds the block now; null where nothing is written.
+ */
+function plannedIgnore(rootDir, lines) {
+    if (fs.existsSync(path.join(rootDir, 'scripts', 'generate-checksums.js'))) return null;
+    const file = path.join(rootDir, '.gitignore');
+    const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    const { found, before, after } = aroundIgnoreBlock(text);
+    const outside = new Set((before + after).split(/\r?\n/).map((l) => l.trim()));
+    const wanted = lines.filter((l) => !outside.has(l));
+    const block = wanted.length ? `${IGNORE_BEGIN}\n${wanted.join('\n')}\n${IGNORE_END}\n` : '';
+    const gap = before === '' || before.endsWith('\n') ? '' : '\n';
+    const next = found ? before + block + after : before + (block ? gap + block : '');
+    return {
+        file,
+        text,
+        next,
+        held: found,
+    };
+}
+
+/**
+ * Writes the managed block of `.gitignore`.
  *
  * @param {string} rootDir - Project root.
  * @param {string[]} lines - The lines to ignore.
  * @returns {'written' | 'unchanged' | 'skipped'}
  */
 function writeIgnoreBlock(rootDir, lines) {
-    if (fs.existsSync(path.join(rootDir, 'scripts', 'generate-checksums.js'))) return 'skipped';
-    const file = path.join(rootDir, '.gitignore');
-    const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-    const { found, before, after } = aroundIgnoreBlock(text);
-    const held = new Set((before + after).split(/\r?\n/).map((l) => l.trim()));
-    const wanted = lines.filter((l) => !held.has(l));
-    const block = wanted.length ? `${IGNORE_BEGIN}\n${wanted.join('\n')}\n${IGNORE_END}\n` : '';
-    const gap = before === '' || before.endsWith('\n') ? '' : '\n';
-    const next = found ? before + block + after : before + (block ? gap + block : '');
-    if (next === text) return 'unchanged';
-    fs.writeFileSync(file, next);
+    const planned = plannedIgnore(rootDir, lines);
+    if (planned === null) return 'skipped';
+    if (planned.next === planned.text) return 'unchanged';
+    fs.writeFileSync(planned.file, planned.next);
     return 'written';
 }
 
 module.exports = {
     HOSTS,
     writeIgnoreBlock,
+    plannedIgnore,
+    blockLines,
+    ignoredByProject,
     RULE_MARKER,
     BLOCK_BEGIN,
     BLOCK_END,

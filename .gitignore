@@ -50,3 +50,5 @@ copilot-instructions.md
 
 # Local settings (never commit)
 */settings*.json
+# The engine's settings are the project's, shared like the registry beside them
+!.magicspec/settings.json

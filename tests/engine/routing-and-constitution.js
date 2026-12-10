@@ -5,27 +5,15 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
+const { TESTS_DIR, scriptsDir, requireFromFixture, cleanup } = require('./lib/base');
 const {
-    TESTS_DIR,
-    scriptsDir,
-    createTempWorkspace,
-    requireFromFixture,
-    cleanup,
-    generateChecksums,
-    makeSpecWorkspace,
-    runCheckPrerequisites,
-} = require('./lib/base');
-const {
-    makeArchivalProject,
+    makeFinalizeProject,
     runEngine,
     shippedRoot,
     readShipped,
     listShipped,
     engineBodies,
-    stepBlock,
     lineWith,
-    runGuards,
-    runStep,
     cardLine,
 } = require('./lib/sim');
 
@@ -98,15 +86,18 @@ module.exports = () => {
 
     // A function that sets `feedback.channel` in an existing registry and keeps the rest of it.
     const channelPatcher = (registry) => (value) => {
-        const config = JSON.parse(fs.readFileSync(registry, 'utf8'));
-        config.feedback = {
-            channel: value,
-        };
-        fs.writeFileSync(registry, JSON.stringify(config));
+        fs.writeFileSync(
+            path.join(path.dirname(registry), 'settings.json'),
+            JSON.stringify({
+                feedback: {
+                    channel: value,
+                },
+            }),
+        );
     };
 
     test('finalize lists the pending notes between the digest and the next step: each draft offered once, off prints nothing, a preview offers nothing, a fault in the store costs the block and nothing else (EF-10, EF-11)', () => {
-        const project = makeArchivalProject();
+        const project = makeFinalizeProject();
         try {
             const library = requireFromFixture(project.dir, 'lib', 'feedback.js');
             const note = (summary) =>
@@ -218,7 +209,7 @@ module.exports = () => {
     });
 
     test("in the engine's repository the notes are a work queue: listed as fix candidates, nothing offered, the next step is the fix command unless the replan funnel comes first (EF-12)", () => {
-        const project = makeArchivalProject();
+        const project = makeFinalizeProject();
         try {
             fs.mkdirSync(path.join(project.dir, 'scripts'), {
                 recursive: true,
@@ -648,36 +639,6 @@ module.exports = () => {
         assert.strictEqual(cited.size, 14, 'every invariant of the concept is cited');
     });
 
-    test('the shipped constitution template authorizes the whole maintenance set in C11, names no maintenance entry, and the consumer guard stays intact', () => {
-        const template = readShipped('skills/magicspec/templates/rules.md');
-        const start = template.indexOf('### C11 — ');
-        assert.notStrictEqual(start, -1, 'C11 is in the template');
-        const end = template.indexOf('\n### ', start + 5);
-        const c11 = template.slice(start, end === -1 ? undefined : end);
-        for (const needle of [
-            '### C11 — Maintenance Commands (C2 Exception)',
-            "The commands of `/magicspec-dev` — `init`, `test`, `sync`, `release`, `fix`, `reverse` and `steward` — are explicitly authorized as developer-facing tools of the engine's own repository",
-            'They are exceptions to C2. Not intended for use in regular project workflows.',
-        ]) {
-            assert.ok(c11.includes(needle), `C11 states: ${needle}`);
-        }
-        assert.ok(
-            !c11.includes('one-time exception'),
-            'it no longer authorizes `test` alone as a one-time exception',
-        );
-        assert.ok(
-            !template.includes('/magicspec-dev fix'),
-            'the shipped template names no maintenance entry',
-        );
-        const shippedRules = readShipped('skills/magicspec/CONSTITUTION.md');
-        assert.ok(
-            shippedRules.includes(
-                'do NOT edit it: emit the `MAGICSPEC ENGINE BUG REPORT` block for the user',
-            ),
-            'the consumer prohibition is as it was',
-        );
-    });
-
     test('the fix body states its entry and argument contract, the steps FX-1 to FX-9 in order, the five classes and the specification test, the report layout, asks nothing and finalizes as a fix; the router row, help and the page agree (FX-1 to FX-9, CS-9)', () => {
         const body = readShipped('skills/magicspec/workflows/fix.md');
         assert.ok(
@@ -725,8 +686,8 @@ module.exports = () => {
             '4. **Classify (closed rule)**',
             '4a. **Group by cause**',
             '5. **Sibling sites**',
-            '6. **Record the repair as a task**',
-            '7. **Repair under the gates**',
+            '6. **Record the repair as a change**',
+            '7. **Leave the repair to the build**',
             '8. **Regression left behind**',
         ];
         const positions = steps.map((s) => body.indexOf(`\n${s}`));
@@ -780,34 +741,27 @@ module.exports = () => {
             ),
             'the deciding question of the specification test, verbatim',
         );
-        assert.ok(step('4a. **Group by cause**').includes('one cause is one task'));
+        assert.ok(step('4a. **Group by cause**').includes('one cause is one change'));
         assert.ok(
             step('5. **Sibling sites**').includes(
                 'the same guard, parser, path computation or rule in another file',
             ),
         );
-        const record = step('6. **Record the repair as a task**');
+        const record = step('6. **Record the repair as a change**');
         assert.ok(
-            record.includes('`T-{phase}F{nn}`') &&
-                record.includes('`Verify` line equal to the reproduction'),
+            record.includes('a change of kind `fix` in `changes.md`') &&
+                record.includes('`workflows/spec.md` §A Later Input') &&
+                record.includes('`@role:spec-critic`'),
+            'the repair is a recorded change, checked and reviewed as a later input',
         );
+        const repair = step('7. **Leave the repair to the build**');
         assert.ok(
-            record.includes('the body calls the planning write as one step of its own stage') &&
-                record.includes('The body never edits `PLAN.md` by any other route.'),
-            'PL-1: the plan is written by the planning write only',
-        );
-        assert.ok(
-            record.includes('the Post-Update Review including its coherence check'),
-            'a specification amendment follows the spec steps',
-        );
-        const repair = step('7. **Repair under the gates**');
-        assert.ok(
-            repair.includes('`workflows/run.md` Steps 2b to 4') &&
-                repair.includes('`@role:debugger` takes the branch when the first attempt fails'),
+            repair.includes('writes no product code and no task') &&
+                repair.includes('`@role:debugger` when the first attempt fails'),
         );
         assert.ok(
             step('8. **Regression left behind**').includes(
-                'written and run **before** the repair so that it is seen to fail',
+                'It was seen to fail here, before any repair',
             ),
         );
 
@@ -912,20 +866,18 @@ module.exports = () => {
 
         // The planning steps are on the plan page, not on the task page.
         for (const owned of [
-            'Pre-Planning Stabilization',
+            'First Plan and Replan',
             'Planning Audit',
-            'Circular Guard',
-            'Stable-Spec Requirement',
-            'C6 Selection',
+            'Applying a Review',
         ]) {
             assert.ok(planDoc.includes(owned), `docs/plan.md describes ${owned}`);
             assert.ok(!taskDoc.includes(owned), `docs/task.md does not describe ${owned}`);
         }
         for (const kept of [
-            'The Plan Gate',
+            'The Gate',
             'Findings Go Back',
-            'Replan Directive',
-            'Stalled Plan',
+            'Selection and Splitting',
+            'Pack and Check',
         ]) {
             assert.ok(taskDoc.includes(kept), `docs/task.md describes ${kept}`);
         }
@@ -984,7 +936,7 @@ module.exports = () => {
         assert.deepStrictEqual(phantoms, [], 'every command a page names is a row of the router');
     });
 
-    test('shipped text: no workflow body starts a later stage by itself, and a drift found in a run goes back to plan as a recorded directive (PS-1, PS-5, PL-6)', () => {
+    test('shipped text: no workflow body starts a later stage by itself, and a drift found in a run goes back to plan (PS-1, PS-5)', () => {
         const dir = path.join(shippedRoot, 'skills', 'magicspec', 'workflows');
         // Wording that makes one stage start the next: an automatic invocation, an auto-run, the old narration.
         const chaining =
@@ -1012,202 +964,13 @@ module.exports = () => {
             );
         }
 
-        // run: the drift guards end the run with the one next step, the plan.
+        // run: a drift ends the run with the one next step, the plan.
         const run = readShipped('skills/magicspec/workflows/run.md');
-        const sync = lineWith(run, '- **Sync**: `RULES.md` version > `TASKS.md` base');
-        assert.ok(sync, 'run.md carries the Sync guard');
-        for (const needle of [
-            '**HALT**',
-            'the plan is stale (PL-4) and is not repaired inside a run',
-            '## Replan Directive',
-            '**Plan version:**',
-            '**Directive:**',
-            '`/magicspec plan {workspace}` as the one next step',
-        ]) {
-            assert.ok(sync.includes(needle), `the Sync guard states: ${needle}`);
-        }
-        const handoff = lineWith(run, '- **Handoff**: spec ambiguous OR any drift signal');
-        for (const needle of [
-            "record the finding in the ledger's `## Replan Directive` section",
-            'exactly ONE command — `/magicspec plan {workspace}`',
-            'which reads the directive',
-            'its Stalled Plan report',
-        ]) {
-            assert.ok(handoff?.includes(needle), `the run Handoff states: ${needle}`);
-        }
-        assert.ok(
-            lineWith(run, '**Quarantine (C12)**')?.includes(
-                'the plan decides the quarantine and `/magicspec task` applies it to the tasks',
-            ),
-        );
-        assert.ok(
-            lineWith(run, '**Spec Stability**')?.includes('Run `/magicspec plan {workspace}`'),
-        );
-        assert.ok(
-            lineWith(run, '**Mid-Run Stability Check**')?.includes(
-                'run `/magicspec plan {workspace}` to re-evaluate',
-            ),
-        );
-        assert.ok(
-            lineWith(run, '- *Backlog-Only*:')?.includes(
-                'Run `/magicspec plan` to activate a phase',
-            ),
-        );
         assert.ok(run.includes('- **Replan** → `/magicspec plan`'));
-        assert.ok(run.includes('next-step recommendation is `/magicspec plan` only'));
-        // The read set, and no leftover naming the task stage as a recommendation.
-        assert.ok(
-            run.includes(
-                '- **Reads**: the active phase workbook, the sections of the specifications its tasks cite, and the code.',
-            ),
-        );
-        for (const old of [
-            'ONE command — `/magicspec task {workspace}`',
-            'ONE next step: `/magicspec task {workspace}`',
-            're-run `/magicspec task`',
-            '`/magicspec task {workspace} update`',
-            'Force re-run of `/magicspec task`',
-        ]) {
-            assert.ok(!run.includes(old), `run.md no longer recommends the task stage: ${old}`);
-        }
-        assert.ok(run.includes("set by `task.md` Step 4 from the plan's `[Stabilize]` marker"));
+        assert.ok(run.includes('naming `/magicspec plan {workspace}` per Post-Task Replan'));
     });
 
-    test('shipped text: plan.md defines the Stable-spec branch of Pre-flight, the demoted-spec decision and the quarantine release, and task.md applies them to the tasks (T242, T244)', () => {
-        const plan = readShipped('skills/magicspec/workflows/plan.md');
-        const task = readShipped('skills/magicspec/workflows/task.md');
-        const steps = plan.slice(plan.indexOf('\n### Steps'));
-
-        // Pre-flight runs `--require-specs` before Step 2 can promote anything, so the
-        // script's `Stable specs` finding is the normal state of a Draft-only registry.
-        const preflight = stepBlock(steps, '1.');
-        assert.ok(preflight, 'Step 1 must be found');
-        const branchAt = preflight.indexOf('**Stable-Spec Requirement**');
-        assert.notStrictEqual(branchAt, -1, 'Pre-flight must define the Stable-Spec Requirement');
-        assert.ok(
-            branchAt < preflight.indexOf('**T4 Queue'),
-            'it must precede the T4 Queue bullet, which covers the gates above it',
-        );
-        const branch = preflight.slice(branchAt, preflight.indexOf('\n', branchAt));
-        for (const needle of [
-            '`Stable specs`',
-            'Pre-Planning Stabilization',
-            'Bootstrap',
-            '`Stable specs (0 specs found)`',
-            '`/magicspec spec`',
-            '`/magicspec analyze first-time`',
-            '**HALT**',
-        ]) {
-            assert.ok(branch.includes(needle), `the branch must state ${needle}`);
-        }
-
-        // Update mode, the plan's side: a spec demoted after the plan was written moves to the backlog
-        // with its reason, and the way back out returns it to the plan.
-        const sync = stepBlock(steps, '6.');
-        assert.ok(sync, 'plan.md Step 6 (Sync) must be found');
-        const demoted = sync.slice(
-            sync.indexOf('**Demoted Spec**'),
-            sync.indexOf('**Quarantine Release**'),
-        );
-        assert.ok(demoted.length > 0, 'Step 6 must define Demoted Spec before Quarantine Release');
-        for (const needle of [
-            '## Backlog',
-            'Spec `{file}` is `{status}`',
-        ]) {
-            assert.ok(demoted.includes(needle), `Demoted Spec must state ${needle}`);
-        }
-        const release = sync.slice(sync.indexOf('**Quarantine Release**'));
-        for (const needle of [
-            'C12',
-            'Demoted Spec',
-            '`Stable`',
-            'returns to the active plan',
-        ]) {
-            assert.ok(release.includes(needle), `Quarantine Release must state ${needle}`);
-        }
-
-        // The tasks' side: the block that decision causes, and the release that undoes it.
-        const taskSync = stepBlock(task.slice(task.indexOf('\n### Steps')), '6.');
-        assert.ok(taskSync, 'task.md Step 6 (Sync) must be found');
-        const blocking = lineWith(taskSync, "**Blocking a demoted specification's tasks**");
-        assert.ok(blocking, 'task.md must apply the demoted-spec decision to the tasks');
-        for (const needle of [
-            '## Backlog',
-            '`Done`',
-            '`Blocked [!]`',
-            'Spec `{file}` is `{status}`',
-        ]) {
-            assert.ok(blocking.includes(needle), `the block must state ${needle}`);
-        }
-        const releasing = lineWith(taskSync, '**Releasing a block**');
-        for (const needle of [
-            'quarantine reason',
-            'return to `Todo`',
-        ]) {
-            assert.ok(releasing?.includes(needle), `the release must state ${needle}`);
-        }
-        assert.ok(
-            /Preserve recorded task state[^\n]*release of a block/.test(task),
-            'the rule that survivors keep their recorded status must name the release of a block among the explicit transitions',
-        );
-    });
-
-    test('the collision rename spec.md prescribes keeps the layer prefix first, so check-prerequisites accepts it (T106)', () => {
-        const spec = readShipped('skills/magicspec/workflows/spec.md');
-        const documented = spec.match(/`(l1-\{active-workspace\}-auth\.md)`/);
-        assert.ok(documented, 'spec.md must show the renamed file with the layer prefix first');
-        assert.ok(
-            !spec.includes("'{active-workspace}-{file}'"),
-            'the workspace name must not lead the file name',
-        );
-
-        const tempDir = createTempWorkspace();
-        try {
-            const { designDir, specsDir } = makeSpecWorkspace(tempDir);
-            const prescribed = documented[1].replace('{active-workspace}', 'app');
-            const legacyForm = 'app-l1-auth.md';
-            for (const name of [
-                prescribed,
-                legacyForm,
-            ]) {
-                fs.writeFileSync(
-                    path.join(specsDir, name),
-                    '# Auth\n\n**Version:** 1.0.0\n**Status:** Stable\n',
-                );
-            }
-            fs.writeFileSync(
-                path.join(designDir, 'INDEX.md'),
-                [
-                    '# Index',
-                    '',
-                    `| [${prescribed}](specifications/${prescribed}) | x | Stable | 1 | 1.0.0 |`,
-                    `| [${legacyForm}](specifications/${legacyForm}) | y | Stable | 1 | 1.0.0 |`,
-                    '',
-                ].join('\n'),
-            );
-            fs.writeFileSync(path.join(designDir, 'RULES.md'), '# Rules');
-            fs.writeFileSync(
-                path.join(designDir, 'PLAN.md'),
-                `# Plan\n- [ ] ([${prescribed}](specifications/${prescribed}), [${legacyForm}](specifications/${legacyForm}))\n`,
-            );
-            generateChecksums(tempDir);
-
-            const flagged = runCheckPrerequisites(tempDir)
-                .warnings.filter((w) => w.type === 'NAMING_VIOLATION')
-                .map((w) => w.message.match(/^'([^']+)'/)[1]);
-            assert.deepStrictEqual(
-                flagged,
-                [
-                    legacyForm,
-                ],
-                'the name the workflow prescribes passes the Layer Prefix rule; the workspace-first form it replaces does not',
-            );
-        } finally {
-            cleanup(tempDir);
-        }
-    });
-
-    test('shipped text: no engine body promises a manual command it has no wrapper for, and Retro L2 names the step that fires it (T247)', () => {
+    test('shipped text: no engine body promises a manual command it has no wrapper for (T247)', () => {
         const promisesManualCommand = (text) => /\bmanual command\b/i.test(text);
         assert.ok(
             promisesManualCommand('| **L2** | Full audit | Plan Complete or manual command |'),
@@ -1226,253 +989,6 @@ module.exports = () => {
                 `${rel} advertises a "manual command" that no workflow wrapper provides`,
             );
         }
-        const l2 = readShipped('skills/magicspec/references/retrospective.md')
-            .split(/\r?\n/)
-            .find((line) => line.startsWith('| **L2**'));
-        assert.ok(l2, 'the Levels table must carry an L2 row');
-        assert.match(
-            l2,
-            /Plan Complete[^|]*`run\.md` Plan Completion/,
-            'the L2 trigger must name the step that fires it',
-        );
-    });
-
-    test('shipped text: the Consistency Check flags a reference to a Deprecated spec as an advisory, never a HALT (T246)', () => {
-        const spec = readShipped('skills/magicspec/workflows/spec.md');
-        const table = spec.slice(
-            spec.indexOf('### Consistency Check (Pre-flight)'),
-            spec.indexOf('## Finalization Protocol'),
-        );
-        const rows = table.split(/\r?\n/);
-        const stale = rows.find((line) => line.startsWith('| **Stale References**'));
-        assert.ok(stale, 'the table must carry a Stale References row');
-        for (const needle of [
-            '`Related Specifications`',
-            '`Implements`',
-            '`Deprecated`',
-            '`STALE_REFERENCE`',
-            'advisory',
-        ]) {
-            assert.ok(stale.includes(needle), `the row must state ${needle}`);
-        }
-        assert.ok(
-            !stale.includes('**HALT**'),
-            'a stale reference is reported, never a HALT — it mirrors the Deprecation Cascade report',
-        );
-        const layer = rows.find((line) => line.startsWith('| Layer Integrity'));
-        assert.ok(
-            layer?.includes('`Stable`'),
-            'Layer Integrity must say the L1 parent has to be Stable, not merely valid (T25)',
-        );
-    });
-
-    test('shipped text: the C12.1 stabilization exception has a data trigger — the stabilizes flag — in the planning workflow and the shipped constitution template (T71)', () => {
-        const task = readShipped('skills/magicspec/workflows/task.md');
-        const plan = readShipped('skills/magicspec/workflows/plan.md');
-        const steps = task.slice(task.indexOf('\n### Steps'));
-
-        // The flag is set by task.md Decompose, from the marker the plan wrote — never from the conversation.
-        const decompose = stepBlock(steps, '4.');
-        assert.ok(decompose, 'task.md Step 4 (Decompose) must be found');
-        const setting = decompose.slice(decompose.indexOf('**Stabilizing Tasks'));
-        assert.ok(
-            setting.startsWith('**Stabilizing Tasks'),
-            'Step 4 must define Stabilizing Tasks',
-        );
-        assert.ok(
-            setting.includes('`stabilizes: {spec-file}`'),
-            'Step 4 must define how the flag is set',
-        );
-        const settingLine = setting.slice(0, setting.indexOf('\n'));
-        assert.ok(
-            settingLine.includes('the plan marks `[Stabilize]`') &&
-                /never from the request in the conversation/.test(settingLine),
-            "the flag comes from the plan's marker, never from the request, never inferred from a title",
-        );
-
-        // The plan's side: only a marked spec bypasses the quarantine; every other child stays quarantined.
-        const planSync = stepBlock(plan.slice(plan.indexOf('\n### Steps')), '6.');
-        assert.ok(planSync, 'plan.md Step 6 must be found');
-        const c12 = planSync.split(/\r?\n/).find((line) => line.includes('**C12 Quarantine**'));
-        assert.ok(c12, 'plan.md Step 6 must carry the C12 Quarantine bullet');
-        const exception = c12.slice(c12.indexOf('**C12.1 Stabilization Exception**'));
-        assert.ok(
-            exception.includes('`[Stabilize]`') && exception.includes('stays quarantined'),
-            'C12.1 in plan.md must require the marker and keep every other child quarantined',
-        );
-
-        // The tasks' side: the flag is the one thing that lets a task past the block.
-        const sync = stepBlock(steps, '6.');
-        assert.ok(sync, 'task.md Step 6 must be found');
-        const blocking = lineWith(sync, "**Blocking a quarantined specification's tasks**");
-        assert.ok(
-            blocking?.includes('`stabilizes: {spec-file}`') && blocking.includes('stays blocked'),
-            'task.md must require the flag and keep every other task blocked',
-        );
-
-        // The template shipped to consumers states the same exception.
-        const clause = readShipped('skills/magicspec/templates/rules.md')
-            .split(/\r?\n/)
-            .find((line) => line.startsWith('**C12.1'));
-        assert.ok(
-            clause?.includes('`stabilizes: {spec-file}`'),
-            'the shipped template C12.1 must name the flag',
-        );
-    });
-
-    test('shipped text: spec.md queues a T4 rule once, for every HALT of the Sync step (T245)', () => {
-        const spec = readShipped('skills/magicspec/workflows/spec.md');
-        const updating = spec.slice(spec.indexOf('### Updating an Existing Specification'));
-        const sync = stepBlock(updating, '3.');
-        assert.ok(sync, 'the Sync step must be found');
-
-        assert.strictEqual(
-            sync.split('**T4 Queue**').length - 1,
-            1,
-            'one T4 Queue statement — a single source, not a copy per guard',
-        );
-        const queueAt = sync.indexOf('**T4 Queue**');
-        assert.ok(queueAt < sync.indexOf('**Version Drift Guard**'), 'it must precede the guards');
-        const queue = sync.slice(queueAt, sync.indexOf('\n', queueAt));
-        for (const needle of [
-            'every HALT',
-            'queued pending {reason} resolution',
-            '`drift`',
-            '`parity`',
-            '`file`',
-            'RULES.md',
-            'rule.md',
-        ]) {
-            assert.ok(queue.includes(needle), `the T4 Queue rule must state ${needle}`);
-        }
-        assert.ok(
-            !/queued pending (drift|file) resolution/.test(sync),
-            'no guard may keep its own copy of the message',
-        );
-    });
-
-    test('shipped text: the stabilizes flag is honored end to end — by every run guard and role card that demands a Stable spec, and by the Guided Planning Filter (T248, T249)', () => {
-        const exception = lineWith(runGuards(), '**Stabilizing exception (C12.1)**');
-        assert.ok(exception, 'run.md must define the Stabilizing exception among its Logic Guards');
-        for (const needle of [
-            '`stabilizes: {spec-file}`',
-            'Quarantine (C12)',
-            'Spec Stability',
-            'Spot-Check',
-            'Mid-Run',
-            'File-Header Parity',
-            'Phantom Spec',
-        ]) {
-            assert.ok(exception.includes(needle), `the exception must name ${needle}`);
-        }
-
-        // The two steps that repeat a guard point back to the exception instead of contradicting it.
-        const spot = lineWith(runStep('1.'), '**Spec Stability Spot-Check**');
-        assert.ok(spot?.includes('`stabilizes:`'), 'the Spot-Check must except the named spec');
-        const midRun = lineWith(runStep('4.'), '**Mid-Run Stability Check**');
-        assert.ok(
-            midRun?.includes('`stabilizes:`'),
-            'the Mid-Run check must use the dispatch baseline',
-        );
-
-        const filter = lineWith(
-            readShipped('skills/magicspec/workflows/plan.md'),
-            '**Guided Planning Filter**',
-        );
-        assert.ok(filter, 'plan.md must carry the Guided Planning Filter');
-        for (const needle of [
-            '**Stabilization interaction (C12.1)**',
-            'whatever its status',
-            '`[Stabilize]`',
-        ]) {
-            assert.ok(filter.includes(needle), `the filter must state ${needle}`);
-        }
-
-        // The role cards that repeat a Stable demand follow the same exception — in
-        // Parallel mode (the default) the orchestrator's re-read runs before any guard
-        // above — and the cards spec carries the two lines verbatim.
-        const reread = cardLine('skills/magicspec/roles/orchestrator.md', '5. Between dispatches');
-        assert.ok(
-            reread?.includes('`stabilizes:`'),
-            'the orchestrator re-read must hold a stabilization task to its status at dispatch',
-        );
-        const readStep = cardLine('skills/magicspec/roles/planner.md', '1. Read all');
-        assert.ok(readStep, 'the planner card must open with a Read step');
-        assert.ok(
-            !readStep.includes('`Stable`'),
-            'the planner must read the spec a stabilization task targets, not only Stable ones',
-        );
-    });
-
-    test('shipped text: a [Bootstrap] task passes every guard that demands a Stable spec — in run, in the orchestrator re-read and in the Sync step (T250, T251)', () => {
-        const exception = lineWith(runGuards(), '**Bootstrap exception**');
-        assert.ok(exception, 'run.md must define the Bootstrap exception among its Logic Guards');
-        for (const needle of [
-            '`[Bootstrap]`',
-            'Task Start',
-            'Quarantine (C12)',
-            'Spec Stability',
-            'Mid-Run',
-            'orchestrator',
-            'File-Header Parity',
-            'Phantom Spec',
-        ]) {
-            assert.ok(exception.includes(needle), `the exception must name ${needle}`);
-        }
-
-        // Step 4 points back to the exception instead of demanding a spec that never was Stable.
-        const midRun = lineWith(runStep('4.'), '**Mid-Run Stability Check**');
-        assert.ok(
-            midRun?.includes('`[Bootstrap]`'),
-            'the Mid-Run check must use the Task Start baseline for a Bootstrap task',
-        );
-
-        // The orchestrator re-read runs before every guard above in Parallel mode (the default).
-        const reread = cardLine('skills/magicspec/roles/orchestrator.md', '5. Between dispatches');
-        assert.ok(
-            reread?.includes('`[Bootstrap]`'),
-            'the orchestrator re-read must hold a Bootstrap task to its status at dispatch',
-        );
-
-        // Planning side: the Sync step must not return a tentative plan's specs to Backlog.
-        const plan = readShipped('skills/magicspec/workflows/plan.md');
-        const sync = stepBlock(plan.slice(plan.indexOf('\n### Steps')), '6.');
-        const bootstrapPlan = lineWith(sync, '**Bootstrap Plan**');
-        assert.ok(
-            bootstrapPlan,
-            'plan.md Step 6 must define the Bootstrap Plan beside C12 and Demoted Spec',
-        );
-        for (const needle of [
-            '`[Bootstrap]`',
-            'C12 Quarantine',
-            'Demoted Spec',
-            'while it is `Draft`',
-            'leaves `Draft`',
-        ]) {
-            assert.ok(bootstrapPlan.includes(needle), `the Bootstrap Plan must state ${needle}`);
-        }
-        assert.ok(
-            sync.indexOf('**Bootstrap Plan**') < sync.indexOf('**Demoted Spec**'),
-            'the Bootstrap Plan must come before Demoted Spec, the rule it limits',
-        );
-
-        // Task side: the tasks of a tentative spec are not blocked while it is Draft.
-        const task = readShipped('skills/magicspec/workflows/task.md');
-        const taskSync = stepBlock(task.slice(task.indexOf('\n### Steps')), '6.');
-        const exemption = lineWith(taskSync, '**Bootstrap exemption**');
-        assert.ok(exemption, 'task.md Step 6 must define the Bootstrap exemption');
-        for (const needle of [
-            '`[Bootstrap]`',
-            'while its specification is `Draft`',
-            'leaves `Draft`',
-        ]) {
-            assert.ok(exemption.includes(needle), `the exemption must state ${needle}`);
-        }
-        assert.ok(
-            taskSync.indexOf('**Bootstrap exemption**') <
-                taskSync.indexOf("**Blocking a demoted specification's tasks**"),
-            'the exemption must come before the block it limits',
-        );
     });
 
     test('shipped text: /magicspec-dev:test adjudicates and fixes its findings itself — no approval gate, an evidence ladder, one outcome per finding (T252)', () => {
@@ -1577,7 +1093,6 @@ module.exports = () => {
             ...listShipped('skills/magicspec/roles', [
                 '.md',
             ]),
-            'skills/magicspec/templates/rules.md',
             'skills/magicspec/CONSTITUTION.md',
             ...listShipped('workflows', [
                 '.md',
@@ -1597,28 +1112,7 @@ module.exports = () => {
         }
     });
 
-    test('shipped text: the Consequence Forecast (DA-10) is stated where those forks used to be asked — the shipped constitution template, user rules, routing, intake and scan depth', () => {
-        // C27 in the template every consumer project receives.
-        const template = readShipped('skills/magicspec/templates/rules.md');
-        for (const prefix of [
-            '2. **Escalation Whitelist (DA-2)**',
-            '5. **Single-Question Format (DA-5)**',
-            '8. **Consequence Forecast (DA-10)**',
-            '3. **Bounded Ambiguity Resolution**',
-        ]) {
-            assert.ok(lineWith(template, prefix), `the shipped template C27 must carry ${prefix}`);
-        }
-        // E7, the command intake, is named wherever the whitelist is stated.
-        for (const prefix of [
-            '2. **Escalation Whitelist (DA-2)**',
-            '5. **Single-Question Format (DA-5)**',
-            '3. **Bounded Ambiguity Resolution**',
-        ]) {
-            assert.ok(
-                lineWith(template, prefix).includes('E7'),
-                `${prefix} must name E7 in the shipped template`,
-            );
-        }
+    test('shipped text: the Consequence Forecast (DA-10) is stated where those forks used to be asked — the constitution, routing, intake and scan depth', () => {
         const agentRules = readShipped('skills/magicspec/CONSTITUTION.md');
         assert.match(agentRules, /- \*\*E7 \(Command Intake\)\*\*/, 'the always-on rules state E7');
         assert.match(
@@ -1628,46 +1122,9 @@ module.exports = () => {
         );
         assert.match(
             agentRules,
-            /- `\/magicspec help` — read-only list of the commands[\s\S]*- `\/magicspec migrate` — runs before the project/,
-            'help and migrate join the drift-check exemptions',
+            /- `\/magicspec help` — read-only list of the commands/,
+            'help joins the drift-check exemptions',
         );
-        const forecast = lineWith(template, '8. **Consequence Forecast (DA-10)**');
-        for (const needle of [
-            'status quo',
-            'hedge',
-            'Expected',
-            'Wrong premise',
-            'Boundary',
-            'Adversarial',
-            'Change later',
-            'worst-case',
-            'Assumption (forecast)',
-            'except at intake',
-        ]) {
-            assert.ok(forecast.includes(needle), `C27 DA-10 must name ${needle}`);
-        }
-        const whitelist = lineWith(template, '2. **Escalation Whitelist (DA-2)**');
-        assert.ok(/consent/.test(whitelist), 'DA-2 must ask for consent');
-        assert.ok(
-            whitelist.includes('at intake, through E6'),
-            'DA-2 must keep the intake survey (E6)',
-        );
-        assert.ok(
-            /E3[^.]*E5[^.]*Consequence Forecast/.test(whitelist),
-            'DA-2 must send E3 and E5 to the forecast',
-        );
-
-        // C9: the hard fork and the scan-depth gate resolve by the forecast in the shipped template.
-        for (const gate of [
-            '3. **Architectural Hard Fork**',
-            '7. **Depth Control Limit**',
-        ]) {
-            assert.ok(
-                lineWith(template, gate)?.includes('DA-10'),
-                `the shipped template ${gate} must resolve by DA-10`,
-            );
-        }
-
         // The user rules carry the procedure to watching-process agents.
         const rules = readShipped('skills/magicspec/CONSTITUTION.md');
         const start = rules.indexOf('**DA-10 (Consequence Forecast)**');
@@ -1706,7 +1163,7 @@ module.exports = () => {
             '**Other: …**',
             'goes back through Gates 1 and 2',
             'strictly smaller',
-            '**Assumption (forecast):**',
+            '`- Assumption: {premise} — if wrong:',
             '`[Intake] Understood as:',
         ]) {
             assert.ok(intake.includes(needle), `spec.md Step 0.5 must state ${needle}`);
@@ -1736,119 +1193,12 @@ module.exports = () => {
         );
     });
 
-    test('shipped text: run.md Select takes a task left In Progress by an earlier session before any Todo task, and never one a live track owns (T256)', () => {
-        const select = runStep('2.');
-        assert.ok(select, 'Step 2 (Select) must be found');
-        const rule = select.split(/\r?\n/)[0];
-
-        // The order is the contract: the task left in flight is named first, the Todo search is the
-        // fallback, and only then do the three halting branches apply.
-        const inFlightAt = rule.indexOf('reads `In Progress`');
-        const todoAt = rule.indexOf('locate a `Todo` task');
-        assert.notStrictEqual(
-            inFlightAt,
-            -1,
-            'Select must name the `In Progress` task it takes first',
-        );
-        assert.notStrictEqual(
-            todoAt,
-            -1,
-            'Select must keep locating a `Todo` task when nothing is in flight',
-        );
-        assert.ok(
-            inFlightAt < todoAt,
-            'the task left in flight must be taken before any `Todo` task',
-        );
-        assert.ok(
-            rule.indexOf('*Stalled*') > todoAt,
-            'the halting branches must be evaluated after the selection, not instead of it',
-        );
-        for (const needle of [
-            'no track of this invocation is executing',
-            'earlier session',
-            'Task Start (2b)',
-            'the scope the invocation selects',
-        ]) {
-            assert.ok(rule.includes(needle), `Select must state ${needle}`);
-        }
-
-        // The other half of the contract: Task Start treats an entry already `In Progress` as resumed.
-        assert.match(
-            runStep('2b.'),
-            /already reads `In Progress`[^\n]*resumed/,
-            'Task Start must treat an entry that already reads `In Progress` as a task being resumed',
-        );
-    });
-
-    test('shipped text: task.md ends a phase left with only blocked tasks with the Stalled Plan report instead of a handoff to /magicspec run (T257)', () => {
-        const task = readShipped('skills/magicspec/workflows/task.md');
-
-        // The handoff is conditional on something to run, and names the report it falls back to.
-        const handoff = lineWith(task, '**One Stage**');
-        assert.ok(handoff, 'task.md must carry the One Stage guard');
-        for (const needle of [
-            '`Todo` or `In Progress` task',
-            '`Blocked [!]`',
-            'Stalled Plan',
-        ]) {
-            assert.ok(handoff.includes(needle), `the handoff must state ${needle}`);
-        }
-
-        // Step 6 defines the report: its trigger, the single next step, the line a spec gap ends with
-        // and the one block the workflow does not lift itself.
-        const sync = stepBlock(task.slice(task.indexOf('\n### Steps')), '6.');
-        assert.ok(sync, 'Step 6 must be found');
-        const stalled = lineWith(sync, '**Stalled Plan**');
-        assert.ok(stalled, 'Step 6 must define the Stalled Plan outcome');
-        assert.ok(
-            sync.indexOf('**Stalled Plan**') > sync.indexOf('**Releasing a block**'),
-            'the outcome must follow the release rule: it judges what the rules above left',
-        );
-        for (const needle of [
-            'no `Todo` or `In Progress` task',
-            '≥1 `Blocked [!]`',
-            '**HALT** after the ledger is written',
-            'no handoff to `/magicspec run`',
-            'exactly ONE next step',
-            'first blocked task in checklist order',
-            'requires design input',
-            '`/magicspec spec`',
-            'releases only the blocks it owns',
-            "setting its task's `Status` to `Todo`",
-        ]) {
-            assert.ok(stalled.includes(needle), `Stalled Plan must state ${needle}`);
-        }
-        assert.ok(
-            task.includes('☐ Stalled Plan:'),
-            'the Completion Checklist must cover the Stalled Plan outcome',
-        );
-
-        // The recommendation that sends the user here stays the single one, and the run still never
-        // names the specification workflow itself.
-        const run = readShipped('skills/magicspec/workflows/run.md');
-        assert.ok(
-            lineWith(run, '*Stalled*:')?.includes(
-                'exactly ONE next step: `/magicspec plan {workspace}`',
-            ),
-            'run.md *Stalled* must keep recommending /magicspec plan as its one next step',
-        );
-        assert.ok(
-            lineWith(run, '*Stalled*:')?.includes('only inside a `/magicspec plan` HALT'),
-            'run.md *Stalled* must say the specification workflow surfaces only inside a /magicspec plan HALT',
-        );
-        assert.ok(
-            !/Pre-flight only/.test(run),
-            'run.md must not say a blocked spec surfaces in /magicspec task Pre-flight only: the Stalled Plan report of task.md Step 6 is a second surface',
-        );
-    });
-
     test('shipped text: a spec ambiguity found in a run takes one route — the single /magicspec plan recommendation — in the debugger card and the run page (T258)', () => {
         const card = cardLine('skills/magicspec/roles/debugger.md', '4. For (b)');
         assert.ok(card, 'the debugger card must carry its step for a spec ambiguity');
         for (const needle of [
-            '`Notes`',
-            '`run.md` Step 4',
-            '`/magicspec plan {workspace}`',
+            '`- Open: {address} —',
+            '; /magicspec plan {workspace}`',
             'only inside a `/magicspec plan` HALT',
         ]) {
             assert.ok(card.includes(needle), `the debugger step must state ${needle}`);
@@ -1893,7 +1243,7 @@ module.exports = () => {
         for (const needle of [
             '**HALT**',
             '(already written)',
-            '`/magicspec rule amend C{N}`',
+            '`/magicspec rule amend R{n}`',
         ]) {
             assert.ok(halt.includes(needle), `the post-write HALT must state ${needle}`);
         }
@@ -1922,12 +1272,11 @@ module.exports = () => {
         ]) {
             assert.ok(delegation.includes(needle), `the delegation must state ${needle}`);
         }
-        // The guard the delegated analysis could not obey: analyze.md repairs the registry and
-        // writes the engine snapshot into the registry of workspaces in every mode.
+        // The guard the delegated analysis could not obey: analyze.md writes the engine snapshot
+        // into the registry of workspaces in every mode.
         assert.ok(
-            analyze.includes('`INDEX.md` registry fields') &&
-                analyze.includes('node scripts/executor.js record-engine-snapshot'),
-            'analyze.md must still write the registry fields and the engine snapshot (the premise of the delegation)',
+            analyze.includes('node scripts/executor.js record-engine-snapshot'),
+            'analyze.md must still write the engine snapshot (the premise of the delegation)',
         );
         for (const stale of [
             'MUST NOT modify',
@@ -1974,7 +1323,7 @@ module.exports = () => {
         );
     });
 
-    test('shipped text: the drift section reads the engine snapshot from the engineVersion key of the registry of workspaces, the global registry only while one exists, and the analysis, the status briefing and the sync body name the same place', () => {
+    test('shipped text: the drift section reads the engine snapshot from the engineVersion key of the registry of workspaces, and the analysis, the status briefing and the sync body name the same place', () => {
         const constitution = readShipped('skills/magicspec/CONSTITUTION.md');
         const start = constitution.indexOf('## 1. Engine Upgrade Detection');
         const section = constitution.slice(start, constitution.indexOf('## 2. Specification'));
@@ -1989,12 +1338,7 @@ module.exports = () => {
             /`engineVersion` key of `\.magicspec\/workspace\.json`, the\s+registry of workspaces/,
             'step 2 reads the snapshot from the registry of workspaces',
         );
-        assert.match(
-            step2,
-            /only while a global registry\s+`\.magicspec\/INDEX\.md` exists, read the `\*\*Engine Version:\*\*` field/,
-            'the global registry is read only while it exists',
-        );
-        assert.match(step2, /treat as `fresh`/, 'no snapshot and no global registry is fresh');
+        assert.match(step2, /treat as `fresh`/, 'no snapshot is fresh');
         assert.match(
             section,
             /the `engineVersion` key updates \*\*only\*\* when/,
@@ -2136,7 +1480,7 @@ module.exports = () => {
         const rule = readShipped('skills/magicspec/references/rules/containment.md');
         const exception = rule.slice(
             rule.indexOf('### The One Exception'),
-            rule.indexOf('### On a 4.0 Workspace'),
+            rule.indexOf('### Example'),
         );
         assert.ok(exception.length > 0, 'the rule module has its exception section');
         const flat = exception.replace(/\s+/g, ' ');
@@ -2145,7 +1489,7 @@ module.exports = () => {
             'The subject is read from the product',
             'A product that merely *uses* an SDD is not one',
             "Never the project's own records.",
-            "a task ID, a phase designator of this project's plan, a specification file name, a path into its state folder",
+            'a task ID, a unit address, a path into its state folder and a document of its set',
             'The Structural Rule is untouched.',
             'The scans follow the exception.',
         ]) {
@@ -2156,8 +1500,7 @@ module.exports = () => {
         for (const needle of [
             '### Reference Rule',
             'Never write references to SDD artifacts into product files',
-            'Task IDs in **any** form',
-            'Every other class above is unconditional.',
+            '- **Always**:',
             '### Structural Rule (Scaffold Boundary)',
         ]) {
             assert.ok(before.includes(needle), `the rule module keeps: ${needle}`);
@@ -2335,45 +1678,31 @@ module.exports = () => {
         );
     });
 
-    test('shipped text takes a person of any level from the idea to the built product: an idea runs goal, a bare goal on an empty project asks what to build, the picker recommends goal for a pipeline stage, and the rule template traces instead of asking (router.3, router.4, workflows.7, constitution.4)', () => {
+    test('shipped text takes a person of any level from the idea to the built product: an idea runs goal, a bare goal on an empty project asks what to build, and the picker recommends goal for a pipeline stage (router.3, router.4, workflows.7)', () => {
         const flat = (/** @type {string} */ rel) => readShipped(rel).replace(/\s+/g, ' ');
         const goal = flat('skills/magicspec/workflows/goal.md');
         for (const needle of [
             'on a project with nothing written yet, ask once what to build',
-            'Nothing is asked, except on a project with nothing written yet — no specification and no plan — where the argument form of `workflows/help.md` Step 4 asks once what to build (E7), and the answer runs as a statement',
-            'With no plan and no registered specification — nothing written yet — the argument form',
+            'Nothing is asked, except on a project with nothing written yet — no unit and no plan — where the argument form of `workflows/help.md` Step 4 asks once what to build (E7), and the answer runs as a statement',
             'With no unit written yet in `product.md` or `spec/`, the argument form',
             '[DR] Routed to goal — {what it builds}, specified and built without stopping. (Override: /magicspec spec "{text}")',
-            'A goal that stopped for no progress is continued with `withoutProgress` set back to 0',
+            'a goal that stopped for no progress is continued with `withoutProgress` set back to 0',
         ])
             assert.ok(goal.includes(needle), `goal.md: ${needle}`);
         const help = flat('skills/magicspec/workflows/help.md');
         for (const needle of [
             'A pipeline stage found this way is recommended as `goal`, which takes that stage and every one after it without stopping, and on a project with nothing written asks what to build.',
-            'a pipeline stage is recommended as `goal`, as Step 1 says',
         ])
             assert.ok(help.includes(needle), `help.md: ${needle}`);
         const router = flat('skills/magicspec/SKILL.md');
         assert.ok(
-            router.includes('otherwise the active phase; with neither, asked for |'),
+            router.includes('otherwise the next milestone; with neither, asked for |'),
             'the goal row says a bare goal with nothing to continue asks',
-        );
-        const template = flat('skills/magicspec/templates/rules.md');
-        assert.ok(
-            !template.includes('stop and ask'),
-            'the rule template never tells the agent to stop and ask',
-        );
-        assert.ok(
-            template.includes(
-                'what the trace cannot settle is decided by the consequence forecast and recorded',
-            ),
-            'the rule template traces and forecasts',
         );
         const constitution = flat('skills/magicspec/CONSTITUTION.md');
         for (const needle of [
-            'Questions are reserved for consent — destructive or irreversible actions, external release artifacts, and constitutional amendments',
+            'Questions are reserved for consent — destructive or irreversible actions and external release artifacts',
             'A safety measure (a backup, a dry run, a disposable copy) is a default, never a question.',
-            'a script that prints a `HALT:` line because a move to 4.0 is under way and not finished — relay that line',
         ])
             assert.ok(constitution.includes(needle), `the constitution: ${needle}`);
         const run = flat('skills/magicspec/workflows/run.md');
@@ -2396,19 +1725,14 @@ module.exports = () => {
         );
         const readme = flat('README.md');
         assert.ok(
-            readme.includes('Ask me nothing but the one consent question a 2.x migration asks') &&
+            readme.includes('Ask me nothing; decide everything yourself') &&
                 !readme.includes('Ask me two things'),
             'the installation prompt decides the version and the hosts',
         );
     });
 
-    test("shipped text: a scenario run records the product's own version, and first-time analysis of a workspace holding next/ takes the reverse mode (workflows.8)", () => {
+    test("shipped text: a scenario run records the product's own version (workflows.8)", () => {
         const flat = (/** @type {string} */ rel) => readShipped(rel).replace(/\s+/g, ' ');
-        assert.ok(
-            flat('skills/magicspec/workflows/analyze.md').includes(
-                'Mode B runs instead, except on a workspace whose folder holds `next/`, which takes The Reverse Mode',
-            ),
-        );
         assert.ok(
             flat('skills/magicspec/workflows/simulate.md').includes(
                 "never the state folder's `.version`",

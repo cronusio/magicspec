@@ -46,7 +46,7 @@ node scripts/executor.js feedback note --kind={bug|missing-capability|improvemen
 - **Kinds:** `bug` — the engine does not do what its text says; `missing-capability` — something the work needed and the engine lacks; `improvement` — it works and could work better; `docs` — an instruction that is misleading, ambiguous or missing.
 - **Not worth a note:** a defect of the user's product, of the host, or of the user's environment. Those are not the engine's.
 - **A note carries no project content:** no code, file contents, task text, plan, secret or personal name. The engine scrubs what it drafts, but the text you write is the first gate.
-- **The channel** is the setting `feedback.channel` of `.magicspec/workspace.json`: `full` (the default: copy, link, submission), `draft` (text and link only; you can never publish) or `off` (no notes, no offer). An unrecognized value means `draft`. The command always exits 0; recording a note never changes a workflow's result.
+- **The channel** is the setting `feedback.channel` of `.magicspec/settings.json`: `full` (the default: copy, link, submission), `draft` (text and link only; you can never publish) or `off` (no notes, no offer). An unrecognized value means `draft`. The command always exits 0; recording a note never changes a workflow's result.
 
 #### Offering the drafts
 

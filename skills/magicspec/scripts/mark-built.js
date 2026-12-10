@@ -13,10 +13,10 @@ const { openLines, doneAddresses } = require('./lib/doc-set-state');
 const { runMain } = require('./utils');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// MARK BUILT (A Milestone of a 4.0 Workspace Recorded as Done)
+// MARK BUILT (A Milestone Recorded as Done)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// Records that a milestone is built, as the concept's memory and changes say (§5.7, §5.8 step 3):
+// Records that a milestone is built, as the memory and the changes of the set say:
 // `memory/state.md` gains its Done line and loses the Open lines of the milestone and of its tasks,
 // `memory/map.md` gains a row for each component it builds
 // that has none and the current revision of every unit of the components it closes, extends or
@@ -466,7 +466,7 @@ function markBuilt(dir, milestone) {
 /**
  * Entry point.
  *
- * @returns {number} Exit code: 0 when recorded or the workspace is not a 4.0 one, else 1.
+ * @returns {number} Exit code: 0 when recorded or the workspace is not registered, else 1.
  */
 function main() {
     const where = locateSet();

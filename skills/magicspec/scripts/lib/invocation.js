@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { withFileLock } = require('./file-lock');
 const { isDryRun } = require('../utils');
+const { readSettings } = require('./settings');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // INVOCATION RECORD (what a command was doing when it stopped)
@@ -92,21 +93,16 @@ function ownerOf(record) {
 }
 
 /**
- * Whether finalization is switched off, in which case no record is written at all: a record
- * nothing would remove would announce an interruption at every later session.
+ * Whether no record of a command in flight is written: finalization is switched off, so nothing
+ * would remove the record and it would announce an interruption at every later session, or the
+ * record itself is switched off.
  *
  * @param {string} designAbs - Absolute path of the state folder.
  * @returns {boolean}
  */
 function recordingDisabled(designAbs) {
-    const env = process.env.MAGIC_FINALIZE;
-    if (env === '0' || env === 'false') return true;
-    try {
-        const data = JSON.parse(fs.readFileSync(path.join(designAbs, 'workspace.json'), 'utf8'));
-        return data?.finalization?.enabled === false;
-    } catch {
-        return false;
-    }
+    const { values } = readSettings(path.dirname(designAbs));
+    return !values['finalization.enabled'].value || !values['checkpoints.enabled'].value;
 }
 
 // ───────────────────────────────────────────────────────────────────────────

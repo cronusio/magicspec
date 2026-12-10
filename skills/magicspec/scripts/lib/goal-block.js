@@ -4,22 +4,18 @@
 // GOAL BLOCK (Shared Library)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// The goal `/magicspec goal` pursues lives in one section of STATE.md, `## Goal`:
-// the statement, a phase (or a range of phases) or a task limit, an optional stated bound,
+// The goal `/magicspec goal` pursues lives in `memory/goal.md` of its workspace:
+// the statement, a milestone (or a range of milestones) or a task limit, an optional stated bound,
 // the two counters the stop conditions read, each criterion with its state, the consents
 // queued until the mode stops and the premises the pursuit accepted, each with its
 // override. One module renders it, parses it and checks it, so the
 // writer (`update-state.js`) and the reader (`resume-state.js`) cannot come to
-// disagree about its layout. The section is wholly engine-owned: it is rebuilt from a
+// disagree about its layout. The file is wholly engine-owned: it is rebuilt from a
 // validated object on every write and is never patched line by line.
 
-/** The heading that opens the section; absent from a STATE.md that records no goal. */
-const GOAL_HEADING = '## Goal';
-
 /**
- * Where a 4.0 workspace keeps its goal, as path segments under the workspace folder. The file
- * holds the section a 3.x `STATE.md` holds, under `GOAL_FILE_HEADING`, and exists only while a
- * goal is recorded.
+ * Where a workspace keeps its goal, as path segments under the workspace folder. The file holds
+ * the goal under `GOAL_FILE_HEADING` and exists only while a goal is recorded.
  */
 const GOAL_FILE = Object.freeze([
     'memory',
@@ -260,17 +256,15 @@ function normalizeGoal(input) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Renders the section for a normalized goal. The text runs from the heading to
- * its last line and ends in one line break, the shape every engine-owned
- * section of STATE.md has, so the blank line before the next heading is the
- * file's own. The goal file of a 4.0 workspace passes its own heading.
+ * Renders the record of a normalized goal. The text runs from the heading to
+ * its last line and ends in one line break. The goal file passes its own heading.
  *
  * @param {ReturnType<typeof normalizeGoal>} goal - A normalized goal.
- * @param {string} [heading] - The heading: the section's in STATE.md, `GOAL_FILE_HEADING` in the goal file.
+ * @param {string} [heading] - The heading of the goal file.
  * @returns {string} The section text.
  * @throws {GoalError} When the section would be longer than the bound.
  */
-function renderGoalSection(goal, heading = GOAL_HEADING) {
+function renderGoalSection(goal, heading = GOAL_FILE_HEADING) {
     const lines = [
         heading,
         '',
@@ -465,16 +459,16 @@ function readItem(goal, state, rest) {
 }
 
 /**
- * Reads the goal a STATE.md or a goal file records. Tolerant by design — it is the reader a
+ * Reads the goal a goal file records. Tolerant by design — it is the reader a
  * resuming session depends on: a line it does not know is skipped, and a file
  * with no goal section, or one that names no goal, gives `null`. The goal file opens with
- * `# Goal`, or with `## Goal` when an earlier engine wrote it.
+ * `# Goal`.
  *
- * @param {string} stateText - The text of STATE.md or of the goal file.
+ * @param {string} stateText - The text of the goal file.
  * @returns {ReturnType<typeof normalizeGoal>|null} The goal, or `null` when none is recorded.
  */
 function parseGoalSection(stateText) {
-    const heading = /^#{1,2} Goal\b/m.exec(stateText);
+    const heading = /^# Goal\b/m.exec(stateText);
     if (!heading) return null;
     const next = stateText.indexOf('\n## ', heading.index + 1);
     const section = stateText.slice(heading.index, next === -1 ? stateText.length : next);
@@ -531,38 +525,24 @@ function countCriteria(goal) {
 }
 
 /**
- * Names the scope of a goal in the words the commands use: the statement, `phase-N`,
- * `phase-N..M`, `N tasks`, or the statement or phases with their task limit. On a 4.0
- * workspace the numbers of a goal are those of its milestones, spelled `M{n}` and
- * `M{n}..M{m}`.
+ * Names the scope of a goal in the words the commands use: the statement, `M{n}`, `M{n}..M{m}`,
+ * `N tasks`, or the statement or milestones with their task limit.
  *
  * @param {ReturnType<typeof normalizeGoal>} goal - A goal.
- * @param {string|null} [format] - The workspace's format, `'4'` for a document set.
  * @returns {string}
  */
-function describeScope(goal, format = null) {
+function describeScope(goal) {
     const parts = [];
     if (goal.statement !== null) parts.push(`"${goal.statement}"`);
     if (goal.phase !== null) {
-        const [first, again] =
-            format === '4'
-                ? [
-                      'M',
-                      'M',
-                  ]
-                : [
-                      'phase-',
-                      '',
-                  ];
-        const range = goal.phaseTo === null ? '' : `..${again}${goal.phaseTo}`;
-        parts.push(`${first}${goal.phase}${range}`);
+        const range = goal.phaseTo === null ? '' : `..M${goal.phaseTo}`;
+        parts.push(`M${goal.phase}${range}`);
     }
     if (goal.taskLimit !== null) parts.push(`${goal.taskLimit} tasks`);
     return parts.join(' ');
 }
 
 module.exports = {
-    GOAL_HEADING,
     GOAL_FILE,
     GOAL_FILE_HEADING,
     MAX_GOAL_LINES,

@@ -17,7 +17,7 @@ const drafts = require('./feedback-draft');
 // The tracker is reached only through the person's own signed-in command-line client. The
 // engine stores no credential, and no outcome is claimed that the tracker did not confirm.
 
-/** The outcomes a submission can report: exactly one (§5.3). */
+/** The outcomes a submission can report: exactly one. */
 const OUTCOMES = Object.freeze([
     'created',
     'duplicate found',

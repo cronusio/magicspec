@@ -4,11 +4,11 @@ MagicSpec is an agentic, Specification-Driven Development (SDD) workflow system.
 
 ## 🧭 Core Philosophy
 
-1. **Specs First, Code Later**: The AI agent is strictly forbidden from writing implementation code from raw user input. All ideas must first be synthesized into a Specification (`.magicspec/{workspace}/spec/*.md` in a 4.0 document set, `specifications/*.md` in the 3.x layout).
+1. **Specs First, Code Later**: The AI agent is strictly forbidden from writing implementation code from raw user input. All ideas must first be synthesized into a Specification (`.magicspec/{workspace}/spec/*.md` of the [document set](document-set.md)).
 2. **Deterministic Process**: The system enforces a strict pipeline: *Thought → Spec → Plan → Task → Run → Code*.
-3. **Governance via Rules**: All logic is governed by the engine's always-on constitution and the project's own rules (`rules.md` of a 4.0 workspace, `RULES.md` in the 3.x layout), and enforced by rigorous **Code Quality & Engineering Standards** (SOLID, DRY, KISS, YAGNI) during execution.
+3. **Governance via Rules**: All logic is governed by the engine's always-on constitution and the project's own rules (`rules.md` of the workspace), and enforced by rigorous **Code Quality & Engineering Standards** (SOLID, DRY, KISS, YAGNI) during execution.
 4. **Resilience & Integrity**: Continuous validation via SHA256 checksums and automated versioning (C14).
-5. **Continuous Self-Improvement**: Built-in auto-retrospectives analyze actual usage data after every phase.
+5. **Feedback**: `status retro` looks back over a range of work and feeds what it finds into the project's rules and documents.
 
 > For a deep dive into the SDD philosophy — Two-Layer Specification Model, Integrity by Design, Silent Orchestration, and the Self-Improving Feedback Loop — see [**SDD Philosophy**](conception.md).
 
@@ -30,7 +30,7 @@ graph TD
     TASK -.->|"a finding goes back"| PLAN
     RUN -.->|"drift goes back"| PLAN
     RUN --> CODE["🚀 Code"]
-    RUN -.->|"auto: phase done"| RETRO["🔍 Retrospective"]
+    RUN -.->|"on request: status retro"| RETRO["🔍 Retrospective"]
     RETRO -.->|Feedback loop| SPEC
 
     style INIT fill:#1e1e2e,stroke:#fab387,stroke-dasharray: 5 5
@@ -43,10 +43,10 @@ graph TD
 
 | # | Workflow | Primary File | Purpose | Documentation |
 | ---: | --- | --- | --- | --- |
-| **1** | **Specification** | `spec.md` | Converts thoughts into structured specs. Manages lifecycle (Draft → RFC → Stable). | [Detailed Guide](spec.md) |
-| **2** | **Plan** | `plan.md` | Reads Stable specs, builds dependency graphs and writes `PLAN.md`: phases, order and backlog. The one command for replanning. | [Detailed Guide](plan.md) |
-| **3** | **Task** | `task.md` | Decomposes the planned phase into atomic tasks in `TASKS.md` and the phase workbooks, and hands findings back to the plan. | [Detailed Guide](task.md) |
-| **4** | **Run** | `run.md` | Executes tasks sequentially or in parallel. Triggers automatic retrospectives at phase completion. | [Detailed Guide](run.md) |
+| **1** | **Specification** | `spec.md` | Converts thoughts into the documents of the workspace, and every later input into a change. | [Detailed Guide](spec.md) |
+| **2** | **Plan** | `plan.md` | Writes `plan.md`: milestones, order and backlog. The one command for replanning. | [Detailed Guide](plan.md) |
+| **3** | **Task** | `task.md` | Decomposes a milestone into atomic tasks in its task file, and hands findings back to the plan. | [Detailed Guide](task.md) |
+| **4** | **Run** | `run.md` | Executes tasks sequentially or in parallel and records milestones as built. | [Detailed Guide](run.md) |
 
 ### Auxiliary Workflows
 
@@ -59,15 +59,14 @@ graph TD
 | **Docs** | `docs.md` | Writes and checks the product's documentation: sync, write, diagram, notes, migration, onboarding. | [Detailed Guide](docs.md) |
 | **Fix** | `fix.md` | Takes a reported defect, reproduces it, classifies it against the specifications by a closed rule, repairs it and leaves a check that fails without the repair. | [Detailed Guide](fix.md) |
 | **Simulate** | `simulate.md` | Runs the product's user-interaction scenarios live where the product can be driven and traced where it cannot, labels every result and hands each failed step to `fix`. | [Detailed Guide](simulate.md) |
-| **Goal** | `goal.md` | Pursues a goal in words, a phase or a number of tasks through the pipeline without pausing between steps, queues what needs consent and stops on a closed list of conditions. | [Detailed Guide](goal.md) |
-| **Rule** | `rule.md` | Manages the project's rules (`rules.md` of a 4.0 workspace, the constitution `RULES.md` in the 3.x layout). Add/Amend/Remove project conventions. | [Detailed Guide](rule.md) |
-| **Retrospective** | `status.md` (`retro`) | Collects metrics and generates recommendations. Level 1 (Snapshot) vs Level 2 (Full). | [Detailed Guide](retrospective.md) |
-| **Analyze** | `analyze.md` | Audits project health (Ventilation); bootstraps specs from code; detects coverage gaps and drift. | [Detailed Guide](analyze.md) |
+| **Goal** | `goal.md` | Pursues a goal in words, a milestone or a number of tasks through the pipeline without pausing between steps, queues what needs consent and stops on a closed list of conditions. | [Detailed Guide](goal.md) |
+| **Rule** | `rule.md` | Manages the project's rules (`rules.md` of a workspace). Add/Amend/Remove project conventions. | [Detailed Guide](rule.md) |
+| **Retrospective** | `status.md` (`retro`) | Looks back over a range: delivered, decided, found, in the way. | [Detailed Guide](retrospective.md) |
+| **Analyze** | `analyze.md` | Audits project health (Ventilation); writes the documents from code; detects coverage gaps and drift. | [Detailed Guide](analyze.md) |
 | **Status** | `status.md` | Read-only resume briefing: position, progress, blockers, and the one next command; `retro` renders a retrospective, written only with `save`. | [Detailed Guide](status.md) |
 | **Resume** | `resume.md` | Continues what a session left unfinished: an interrupted command from its last checkpoint, a task in flight or a recorded goal; `save`, `list` and `show` keep session notes. | [Detailed Guide](resume.md) |
 | **Graph** | `analyze.md` (Graph Mode) | The graph mode of `analyze`, with `/magicspec graph` as its alias. Builds the Specification Knowledge Graph: god nodes, orphaned files, community detection, wiki export, and the artifact index (`memory-query`) that finds the sections bearing on a question, with their lines and size. | [Detailed Guide](graph.md) |
-| **Sync** | `sync.md` | Brings derived state back in line with its sources — registry counts, rule projections, the graph and wiki, progress counters, declared version anchors and registered documentation blocks — and reports what needs a judgement instead of settling it. | [Detailed Guide](sync.md) |
-| **Migrate** | `migrate.md` | Moves a 2.x project to the skill folder, or one 3.x workspace to the 4.0 document set: a dry run, one consent question, then the apply step. | [Detailed Guide](migration.md) |
+| **Sync** | `sync.md` | Brings derived state back in line with its sources — rule projections, the graph and wiki, the next step of live memory, declared version anchors and registered documentation blocks — and reports what needs a judgement instead of settling it. | [Detailed Guide](sync.md) |
 | **Help** | `help.md` | Lists the commands, explains one and offers to run it; a bare `/magicspec` opens it. | — |
 
 ## 🏗️ Architecture & Directory Structure
@@ -82,7 +81,8 @@ your-project/
 │   └── scripts/            #    Initialization & health-check scripts
 └── .magicspec/             # 📦 Project State & Artifacts (Generated)
     ├── README.md           #    What the folder is and where to get the engine (kept under version control)
-    ├── workspace.json      #    Registry of workspaces ("format": "4" marks a document set)
+    ├── settings.json       #    Every setting a person may change
+    ├── workspace.json      #    Registry of workspaces
     └── {workspace}/        #    One folder per workspace (default name: main)
         ├── product.md      #    What the product is: purpose, scope, components
         ├── rules.md        #    How work is done on any stack
@@ -92,8 +92,6 @@ your-project/
         ├── changes.md      #    Every change after the first version
         └── memory/         #    Live state, decisions, the map of what was built
 ```
-
-> **Two layouts**: the tree above is the [4.0 document set](document-set.md), which `init` gives every new workspace: small addressed units from which each task's reading is computed. A workspace created by an earlier engine keeps the 3.x layout (`INDEX.md`, `RULES.md`, `STATE.md`, `PLAN.md`, `TASKS.md`, `specifications/`) until `/magicspec migrate --to 4` moves it ([Migrating](migration.md#from-3x-to-40)). Each workspace is in one layout.
 
 > **Advanced Routing**: For large mono-repos, MagicSpec supports **Magic Workspaces**. By defining a `workspace.json`, you can host multiple isolated design environments (e.g. `.magicspec/core/`, `.magicspec/web/`) that all share the same engine without colliding.
 >
@@ -109,7 +107,7 @@ your-project/
 >
 > `default` selects the workspace when a command is given no argument. `scope` bounds every scan — analysis, coverage, and community detection ignore paths outside it. Omit `scope` to let a workspace see the whole project. Every command accepts a workspace name as its first argument to override the default (`/magicspec task web`).
 
-**`.gitignore`**: `init --host` writes the skill folder and the files it generated from it into a managed block of your `.gitignore`, and keeps the block up to date on every run. To vendor the engine instead, add its folder to `.gitattributes` as `README.md` shows; `init` then leaves that folder out of the block.
+**`.gitignore`**: `init` keeps a managed block in your `.gitignore` holding the skill folder in each host's folder, the rule files it wrote and what it rebuilds under `.magicspec/`; every run and `sync` bring the block up to date. The documents of `.magicspec/` stay under version control, and `init` names any of them that your own rules hide. To vendor the engine instead, add its folder to `.gitattributes` as `README.md` shows; `init` then leaves that folder out of the block.
 
 ## 🚀 Usage Guide
 
@@ -118,12 +116,12 @@ Talk to your AI agent (Claude Code, Codex, Qwen Code) using the following natura
 ### 1. Authoring Specifications
 >
 > *"Analyze this idea and create a new specification."*
-The agent will run the **Specification** workflow, writing the workspace's documents (`product.md`, `rules.md` and `spec/` of a document set; a file in `specifications/` and its `INDEX.md` row in the 3.x layout).
+The agent will run the **Specification** workflow, writing the workspace's documents (`product.md`, `rules.md` and `spec/`).
 
 ### 2. Planning Implementation
 >
-> *"Build an implementation plan for the stable specs."*
-The agent will run the **Plan** workflow, writing the milestones to `plan.md` (`PLAN.md` in the 3.x layout); the **Task** workflow then decomposes the next milestone into atomic tasks. Each stage ends by naming the next command and how much reasoning it takes, so you can switch the model between stages.
+> *"Build an implementation plan."*
+The agent will run the **Plan** workflow, writing the milestones to `plan.md`; the **Task** workflow then decomposes the next milestone into atomic tasks. Each stage ends by naming the next command and how much reasoning it takes, so you can switch the model between stages.
 
 ### 3. Executing Tasks
 >
@@ -135,9 +133,9 @@ All four core workflows support **argument routing** to scope operations to a sp
 ```bash
 /magicspec spec {workspace} "new features" # Author specs in one workspace
 /magicspec plan {workspace}                # Plan only for one workspace
-/magicspec plan "postpone phase 4"         # Guided replanning
-/magicspec task "decompose phase-2"        # Guided decomposition of a phase
-/magicspec run {workspace} "phase-1"       # Execute phase 1 in one workspace
+/magicspec plan "postpone M4"              # Guided replanning
+/magicspec task "decompose M2"             # Guided decomposition of a milestone
+/magicspec run {workspace} "M1"            # Execute a milestone in one workspace
 /magicspec analyze "check API coverage"    # Focused analysis on a specific area
 ```
 
@@ -145,21 +143,14 @@ All four core workflows support **argument routing** to scope operations to a sp
 
 MagicSpec includes built-in "Pre-flight" checks:
 
-- **Consistency Check**: Before planning, the engine verifies that specifications match the actual file structure and project configuration. **After updating the engine, it is highly recommended to run the `/magicspec analyze` command to ensure full synchronization.**
+- **Consistency Check**: Before planning, `check-docs` verifies that the documents hold together. **After updating the engine, it is highly recommended to run the `/magicspec analyze` command to ensure full synchronization.**
 - **Engine Integrity**: All core logic files are validated against their stored hashes before execution.
-- **Quarantine Cascade (C12, 3.x layout)**: Implementation tasks are automatically halted if their conceptual foundation (L1 Spec) is no longer stable.
 - **One Stage per Command**: Spec → Plan → Task → Run runs one stage per command; each stage writes what the next needs and names it without starting it, so you can open a new chat or switch the model between stages and lose nothing. `/magicspec goal` runs the stages without pausing.
-- **Agent Memory (`memory/state.md`, `STATE.md` in the 3.x layout)**: A live project state digest read first in every session. Tracks position, decisions, blockers, and constraints. Checkpointed automatically after every workflow: when a workflow reports `checkpoint saved`, ending the session loses nothing. Work left in flight (a task marked `In Progress`) is reported in one line at the start of the next session, with the dead ends already recorded against it.
+- **Agent Memory (`memory/state.md`)**: A live record read first in every session: the task in flight, the next one, what is done and what is open. Checkpointed automatically after every workflow: when a workflow reports `checkpoint saved`, ending the session loses nothing. Work left in flight is reported in one line at the start of the next session.
 - **Task Verification**: No task is marked complete without a confirmed completion checklist.
 
-## 🔍 Self-Improving Engine (Retrospective)
+## 🔍 Retrospective
 
-The Retrospective system is Magic's heartbeat. It detects:
+`/magicspec status retro` looks back over a range of work and says what it delivered, what was decided, what was found and what got in the way, each observation citing its source ([Retrospective](retrospective.md)).
 
-- **Recurring Bottlenecks**: Patterns that slow down development across phases.
-- **Context Friction**: Redundant steps or complex rules that waste agent "brain" capacity.
-- **Zombie Specs**: Outdated or inconsistent specifications.
-
-It runs **automatically** after every phase completion, providing the user with a table of metrics and actionable recommendations to improve the workflow.
-
-[Main Repository](https://github.com/cronusio/magicspec) | [The 4.0 Document Set](document-set.md) | [Migrating](migration.md) | [Distribution Guide](distribution.md) | [Developing the Engine](development.md) | [Context Economy](context-economy.md) | [Engine Integrity (Checksums)](checksums.md) | [Repository Settings](repository-settings.md) | [Repository Steward](repository-steward.md)
+[Main Repository](https://github.com/cronusio/magicspec) | [The Document Set](document-set.md) | [Distribution Guide](distribution.md) | [Developing the Engine](development.md) | [Context Economy](context-economy.md) | [Engine Integrity (Checksums)](checksums.md) | [Repository Settings](repository-settings.md) | [Repository Steward](repository-steward.md)

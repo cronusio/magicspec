@@ -15,7 +15,6 @@ const {
     resolveProjectRoot,
     executorHint,
     graphPaths,
-    retireLegacyGraph,
 } = require('./utils');
 const { slugify, joinMarkdown } = require('./lib/wiki-text');
 const {
@@ -33,12 +32,12 @@ const {
 // Generates a Wikipedia-style, agent-navigable Markdown wiki from the
 // Specification Knowledge Graph.
 //
-// Exports the spec graph as a navigable wiki, reading through the extraction cache.
+// Exports the graph of the document sets as a navigable wiki.
 //
 // Outputs (under $designDir/.graph/wiki/):
 //   index.md                                 — entry point
 //   workspace__{name}.md                     — per-workspace overview
-//   spec__{workspace}__{spec-slug}.md        — per-spec article
+//   doc__{workspace}__{document}.md          — per-document article
 //
 // Usage:
 //   node skills/magicspec/scripts/executor.js export-wiki
@@ -101,8 +100,8 @@ function loadGraph() {
             cwd: rootDir,
             env: process.env,
             timeout: 60000,
-            // The graph arrives on stdout; the default 1 MiB buffer ended the run with a stack trace
-            // at about two thousand specifications.
+            // The graph arrives on stdout; the default 1 MiB buffer ends the run with a stack trace
+            // on a large set.
             maxBuffer: 256 * 1024 * 1024,
         },
     );
@@ -112,18 +111,6 @@ function loadGraph() {
 // ═══════════════════════════════════════════════════════════════════════════
 // INDEXING HELPERS
 // ═══════════════════════════════════════════════════════════════════════════
-
-/**
- * Returns the wiki filename (without extension) for a spec node.
- *
- * @param {object} node
- * @returns {string}
- */
-function specSlug(node) {
-    const ws = node.workspace || 'root';
-    const base = node.id.replace(/^spec:[^/]+\//, '');
-    return `spec__${slugify(ws)}__${slugify(base)}`;
-}
 
 /**
  * Returns the wiki filename (without extension) for a workspace node.
@@ -140,233 +127,43 @@ function workspaceSlug(node) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Groups adjacency entries by edge relation type.
+ * The counts under the index title.
  *
- * @param {object[]} edges
- * @param {string} nodeId
- * @param {Map<string, object>} byId
- * @returns {{outgoing: Record<string, object[]>, incoming: Record<string, object[]>}}
- */
-function groupEdges(edges, nodeId, byId) {
-    const outgoing = {};
-    const incoming = {};
-    for (const e of edges) {
-        if (e.from === nodeId) {
-            if (!outgoing[e.relation]) outgoing[e.relation] = [];
-            outgoing[e.relation].push(byId.get(e.to));
-        } else if (e.to === nodeId) {
-            if (!incoming[e.relation]) incoming[e.relation] = [];
-            incoming[e.relation].push(byId.get(e.from));
-        }
-    }
-    return {
-        outgoing,
-        incoming,
-    };
-}
-
-/**
- * Renders the wiki article for a spec node.
- *
- * @param {object} spec
- * @param {object[]} edges
- * @param {Map<string, object>} byId
- * @returns {string}
- */
-function renderSpecArticle(spec, edges, byId) {
-    const { outgoing, incoming } = groupEdges(edges, spec.id, byId);
-    const lines = [];
-
-    lines.push(`# ${spec.label}`, '');
-    const meta = [
-        `**Workspace:** ${spec.workspace || '—'}`,
-        `**Layer:** ${spec.layer || '—'}`,
-        `**Status:** ${spec.status || '—'}`,
-        `**Version:** ${spec.version || '—'}`,
-    ];
-    lines.push(meta.join(' · '), '');
-
-    appendTargetSection(
-        lines,
-        '## Implements',
-        outgoing.implements,
-        (target) => `- [[${specSlug(target)}|${target.label}]]`,
-    );
-    appendTargetSection(
-        lines,
-        '## Canonical References',
-        outgoing.covers,
-        (target) => `- \`${target.label}\``,
-    );
-    appendTargetSection(
-        lines,
-        '## Enforces Conventions',
-        outgoing.enforces,
-        (target) => `- ${target.label}`,
-    );
-    appendTargetSection(
-        lines,
-        '## Implemented By',
-        incoming.implements,
-        (target) => `- [[${specSlug(target)}|${target.label}]]`,
-    );
-
-    if (spec.workspace) {
-        lines.push(
-            `> Part of [[${workspaceSlug({
-                label: spec.workspace,
-            })}|${spec.workspace}]] · See [[index]] to navigate.`,
-        );
-    } else {
-        lines.push(`> See [[index]] to navigate.`);
-    }
-    return joinMarkdown(lines);
-}
-
-/**
- * Appends a target section when its source array is nonempty, skipping unresolved targets.
- *
- * @param {string[]} lines - Article lines to extend.
- * @param {string} heading - Markdown section heading.
- * @param {object[]} targets - Related graph nodes.
- * @param {(target: object) => string} renderTarget - Formats one related node.
- * @returns {void}
- */
-function appendTargetSection(lines, heading, targets, renderTarget) {
-    if (!targets?.length) return;
-    lines.push(heading, '');
-    for (const target of targets) {
-        if (!target) continue;
-        lines.push(renderTarget(target));
-    }
-    lines.push('');
-}
-
-/**
- * Groups specifications by their layer while preserving their original order.
- *
- * @param {object[]} specs - Workspace specifications.
- * @returns {Map<number, object[]>} Specifications grouped by layer.
- */
-function groupSpecsByLayer(specs) {
-    const byLayer = new Map();
-    for (const spec of specs) {
-        const layer = spec.layer || 0;
-        if (!byLayer.has(layer)) byLayer.set(layer, []);
-        byLayer.get(layer).push(spec);
-    }
-    return byLayer;
-}
-
-/**
- * Appends sorted layer sections and their specifications to a workspace article.
- *
- * @param {string[]} lines - Article lines to extend.
- * @param {Map<number, object[]>} byLayer - Specifications grouped by layer.
- * @returns {void}
- */
-function appendWorkspaceLayers(lines, byLayer) {
-    for (const layer of [
-        ...byLayer.keys(),
-    ].sort()) {
-        lines.push(`## Layer ${layer}`, '');
-        for (const spec of byLayer.get(layer).sort((a, b) => a.label.localeCompare(b.label))) {
-            const tags = [];
-            if (spec.status) tags.push(spec.status);
-            if (spec.version) tags.push(`v${spec.version}`);
-            const tagStr = tags.length ? ` _(${tags.join(', ')})_` : '';
-            lines.push(`- [[${specSlug(spec)}|${spec.label}]]${tagStr}`);
-        }
-        lines.push('');
-    }
-}
-
-/**
- * Appends bridge specifications that include a workspace, when any exist.
- *
- * @param {string[]} lines - Article lines to extend.
- * @param {object} ws - Workspace node.
- * @param {object[]} bridgeSpecs - Cross-workspace specifications.
- * @returns {void}
- */
-function appendBridgeSpecs(lines, ws, bridgeSpecs) {
-    const bridges = bridgeSpecs.filter((bridge) => (bridge.workspaces || []).includes(ws.label));
-    if (!bridges.length) return;
-    lines.push('## Bridge Specs', '');
-    lines.push('_Specs that span multiple workspaces:_', '');
-    for (const bridge of bridges) {
-        lines.push(`- ${bridge.label} → ${bridge.workspaces.join(', ')}`);
-    }
-    lines.push('');
-}
-
-/**
- * Renders the wiki article for a workspace node.
- *
- * @param {object} ws
- * @param {object[]} specs - Spec nodes contained by this workspace.
- * @param {object[]} bridgeSpecs - Specs that bridge multiple workspaces.
- * @returns {string}
- */
-function renderWorkspaceArticle(ws, specs, bridgeSpecs) {
-    const lines = [];
-    lines.push(`# Workspace: ${ws.label}`, '');
-    lines.push(`**Specs:** ${specs.length}`, '');
-
-    appendWorkspaceLayers(lines, groupSpecsByLayer(specs));
-    appendBridgeSpecs(lines, ws, bridgeSpecs);
-
-    lines.push('> See [[index]] to navigate other workspaces.');
-    return joinMarkdown(lines);
-}
-
-/**
- * The counts under the index title; documents are counted only where a workspace holds a set.
- *
- * @param {object[]} specs
  * @param {object[]} workspaces
  * @param {Map<string, Map<string, object[]>>} documents
  * @returns {string}
  */
-function headline(specs, workspaces, documents) {
+function headline(workspaces, documents) {
     const files = [
         ...documents.values(),
     ].reduce((sum, set) => sum + set.size, 0);
-    const documented = files > 0 ? ` · ${files} documents` : '';
-    return `${specs.length} specs · ${workspaces.length} workspaces${documented}`;
+    return `${workspaces.length} workspaces · ${files} documents`;
 }
 
 /**
- * One index line per workspace, with what it holds: documents for a set, specifications else.
+ * One index line per workspace, with the documents it holds.
  *
  * @param {object[]} workspaces
- * @param {Map<string, object[]>} specsByWs
  * @param {Map<string, Map<string, object[]>>} documents
  * @returns {string[]}
  */
-function workspaceLines(workspaces, specsByWs, documents) {
+function workspaceLines(workspaces, documents) {
     return workspaces
         .sort((a, b) => a.label.localeCompare(b.label))
-        .map((ws) => {
-            const set = documents.get(ws.label);
-            const count = set
-                ? `${set.size} documents`
-                : `${(specsByWs.get(ws.label) || []).length} specs`;
-            return `- [[${workspaceSlug(ws)}|${ws.label}]] — ${count}`;
-        });
+        .map(
+            (ws) =>
+                `- [[${workspaceSlug(ws)}|${ws.label}]] — ${documents.get(ws.label)?.size ?? 0} documents`,
+        );
 }
 
 /**
- * The name of a most connected node: a specification or a unit links to its article.
+ * The name of a most connected node: a unit links to its article.
  *
  * @param {object} node - A god node of the analysis.
- * @param {object[]} specs
  * @param {Map<string, object>} byId
  * @returns {string}
  */
-function godNodeName(node, specs, byId) {
-    const spec = node.type === 'spec' ? specs.find((s) => s.id === node.id) : undefined;
-    if (spec) return `[[${specSlug(spec)}|${node.label}]]`;
+function godNodeName(node, byId) {
     const unit = node.type === 'unit' ? byId.get(node.id) : undefined;
     return unit ? unitLink(unit) : node.label;
 }
@@ -375,11 +172,10 @@ function godNodeName(node, specs, byId) {
  * The most connected nodes of the index, or nothing when the analysis names none.
  *
  * @param {object} analysis
- * @param {object[]} specs
  * @param {Map<string, object>} byId
  * @returns {string[]}
  */
-function godNodeLines(analysis, specs, byId) {
+function godNodeLines(analysis, byId) {
     const nodes = analysis?.god_nodes;
     if (!Array.isArray(nodes) || nodes.length === 0) return [];
     return [
@@ -387,7 +183,7 @@ function godNodeLines(analysis, specs, byId) {
         '',
         '_Most connected nodes — the load-bearing abstractions._',
         '',
-        ...nodes.map((g) => `- ${godNodeName(g, specs, byId)} — ${g.degree} edges (${g.type})`),
+        ...nodes.map((g) => `- ${godNodeName(g, byId)} — ${g.degree} edges (${g.type})`),
         '',
     ];
 }
@@ -396,40 +192,23 @@ function godNodeLines(analysis, specs, byId) {
  * Renders the top-level index article.
  *
  * @param {object[]} workspaces
- * @param {object[]} specs
  * @param {object} analysis
- * @param {Map<string, object[]>} specsByWs
+ * @param {Map<string, Map<string, object[]>>} documents
+ * @param {Map<string, object>} byId
  * @returns {string}
  */
-function renderIndex(workspaces, specs, analysis, specsByWs, documents, byId) {
+function renderIndex(workspaces, analysis, documents, byId) {
     const lines = [];
     lines.push('# Specification Knowledge Graph — Wiki Index', '');
     lines.push(
-        '> Auto-generated by `export-wiki`. Start here — read a workspace page for a map, then drill into spec articles for detail.',
+        '> Auto-generated by `export-wiki`. Start here — read a workspace page for a map, then drill into the document pages for detail.',
         '',
     );
-    lines.push(headline(specs, workspaces, documents), '');
+    lines.push(headline(workspaces, documents), '');
 
     lines.push('## Workspaces', '');
-    lines.push(...workspaceLines(workspaces, specsByWs, documents), '');
-    lines.push(...godNodeLines(analysis, specs, byId));
-
-    if (analysis && Array.isArray(analysis.orphaned_files) && analysis.orphaned_files.length) {
-        lines.push('## Knowledge Gaps', '');
-        lines.push(
-            `- **${analysis.orphaned_files.length} orphaned file(s)** in workspace scope but uncovered by any spec.`,
-        );
-        if (Array.isArray(analysis.missing_implements) && analysis.missing_implements.length) {
-            lines.push(
-                `- **${analysis.missing_implements.length} L2 spec(s)** missing an \`Implements:\` link.`,
-            );
-        }
-        const orphanedConv = analysis.convention_coverage?.orphaned;
-        if (Array.isArray(orphanedConv) && orphanedConv.length) {
-            lines.push(`- **${orphanedConv.length} convention(s)** not enforced by any spec.`);
-        }
-        lines.push('');
-    }
+    lines.push(...workspaceLines(workspaces, documents), '');
+    lines.push(...godNodeLines(analysis, byId));
 
     lines.push(`> Regenerate with \`${executorHint()} export-wiki\`.`);
     return joinMarkdown(lines);
@@ -529,7 +308,7 @@ function refreshArtifactIndex() {
 }
 
 /**
- * Writes the article of every document of every 4.0 workspace.
+ * Writes the article of every document of every workspace.
  *
  * @param {ReturnType<typeof documentsOf>} documents
  * @param {object[]} edges
@@ -553,20 +332,14 @@ function writeDocumentArticles(documents, edges, byId) {
 }
 
 /**
- * Writes the article of every workspace: the documents of a set, the specifications else.
+ * Writes the article of every workspace, listing the documents of its set.
  *
  * @param {object[]} workspaces
- * @param {object} analysis
- * @param {Map<string, object[]>} specsByWs
  * @param {ReturnType<typeof documentsOf>} documents
  */
-function writeWorkspaceArticles(workspaces, analysis, specsByWs, documents) {
-    const bridges = Array.isArray(analysis.bridge_specs) ? analysis.bridge_specs : [];
+function writeWorkspaceArticles(workspaces, documents) {
     for (const ws of workspaces) {
-        const set = documents.get(ws.label);
-        const article = set
-            ? renderSetWorkspaceArticle(ws.label, set)
-            : renderWorkspaceArticle(ws, specsByWs.get(ws.label) || [], bridges);
+        const article = renderSetWorkspaceArticle(ws.label, documents.get(ws.label) ?? new Map());
         writeAtomic(path.join(outDir, `${workspaceSlug(ws)}.md`), article);
     }
 }
@@ -575,13 +348,13 @@ function writeWorkspaceArticles(workspaces, analysis, specsByWs, documents) {
  * Says where the wiki went and what it holds.
  *
  * @param {object[]} workspaces
- * @param {object[]} specs
  * @param {{files: number, units: number}} set - The documents and units written.
  */
-function printExported(workspaces, specs, set) {
+function printExported(workspaces, set) {
     console.log(`Wiki exported → ${normalizePath(path.relative(rootDir, outDir) || outDir)}`);
-    const documented = set.files > 0 ? ` · ${set.files} documents · ${set.units} units` : '';
-    console.log(`  ${workspaces.length} workspaces · ${specs.length} specs${documented} · 1 index`);
+    console.log(
+        `  ${workspaces.length} workspaces · ${set.files} documents · ${set.units} units · 1 index`,
+    );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -605,16 +378,7 @@ function main() {
             n,
         ]),
     );
-    const specs = nodes.filter((n) => n.type === 'spec');
     const workspaces = nodes.filter((n) => n.type === 'workspace');
-
-    /** @type {Map<string, object[]>} */
-    const specsByWs = new Map();
-    for (const s of specs) {
-        const ws = s.workspace || 'root';
-        if (!specsByWs.has(ws)) specsByWs.set(ws, []);
-        specsByWs.get(ws).push(s);
-    }
 
     fs.mkdirSync(outDir, {
         recursive: true,
@@ -623,29 +387,14 @@ function main() {
 
     // Index
     const documents = documentsOf(nodes);
-    writeAtomic(
-        path.join(outDir, 'index.md'),
-        renderIndex(workspaces, specs, analysis, specsByWs, documents, byId),
-    );
+    writeAtomic(path.join(outDir, 'index.md'), renderIndex(workspaces, analysis, documents, byId));
 
     // Workspaces
-    writeWorkspaceArticles(workspaces, analysis, specsByWs, documents);
+    writeWorkspaceArticles(workspaces, documents);
 
-    // Specs
-    for (const s of specs) {
-        const article = renderSpecArticle(s, edges, byId);
-        writeAtomic(path.join(outDir, `${specSlug(s)}.md`), article);
-    }
+    printExported(workspaces, writeDocumentArticles(documents, edges, byId));
 
-    printExported(workspaces, specs, writeDocumentArticles(documents, edges, byId));
-
-    // The graph folder now holds everything; the earlier locations are derived and
-    // regenerated, so they go once the new tree exists. A custom --out leaves them be.
     if (outIdx === -1) {
-        const retired = retireLegacyGraph(designAbs, rootDir, 'wiki');
-        if (retired.length > 0) {
-            console.log(`Retired legacy graph artifacts: ${retired.join(', ')}`);
-        }
         // The index belongs to the project's state folder: a wiki written elsewhere, or from a
         // graph file, is not the project's refresh.
         if (!fromFile) refreshArtifactIndex();

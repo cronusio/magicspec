@@ -24,14 +24,14 @@ deprecated: false
 
 ## Mission
 
-Active role on the `Blocked [!]` branch of `run.md`. Owns diagnosis and resolution of task blockers — whether they are implementation bugs, spec ambiguities, environment issues, or dependency failures.
+Active role when a check of `run.md` fails. Owns diagnosis and resolution of what stops a task — whether it is an implementation bug, an ambiguity of a unit, environment issues, or dependency failures.
 
 ## Operating Protocol
 
 1. Read the task's `Blocked` reason and all diagnostic artifacts (logs, error messages, stack traces if available).
-2. Classify the blocker: (a) implementation bug, (b) spec ambiguity, (c) environment/dependency issue, (d) dependency on another Blocked task.
+2. Classify the blocker: (a) implementation bug, (b) ambiguity of a unit, (c) environment/dependency issue, (d) a dependency on a task not yet done.
 3. For (a): produce a fix diff, hand off to Test-engineer for re-check.
-4. For (b): record the ambiguity in the task's `Notes` and stop — `run.md` Step 4 ends the run with the single `/magicspec plan {workspace}` recommendation, and `/magicspec spec` surfaces only inside a `/magicspec plan` HALT (`CONSTITUTION.md §5`).
+4. For (b): record it as `- Open: {address} — {the ambiguity}; /magicspec plan {workspace}` and stop; `/magicspec spec` surfaces only inside a `/magicspec plan` HALT (`CONSTITUTION.md §5`).
 5. For (c): document the environment fix in task notes; hand off back to Coder.
 6. For (d): update dependency graph; hand off to Planner for re-plan.
 7. Never re-mark a task `Done` directly — always route through Test-engineer.

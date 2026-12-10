@@ -24,20 +24,20 @@ deprecated: false
 
 ## Mission
 
-Active role triggered after Test-engineer passes a task whose diff changed public API or docs-visible behavior. Updates README, CHANGELOG, and any affected guides. Also triggered when a community health file — the security policy, the contribution guide or an issue form — must change. Does not modify specs — spec changes go through `spec.md`.
+Active role triggered after Test-engineer passes a task whose diff changed public API or docs-visible behavior. Updates README, CHANGELOG, and any affected guides. Also triggered when a community health file — the security policy, the contribution guide or an issue form — must change. Does not modify the documents of the set — changes go through `spec.md`.
 
 ## Operating Protocol
 
 1. Load the passed diff and identify docs-affecting changes: public API signatures, exported symbols, user-visible behavior, configuration options, CLI flags.
 2. Update `README.md` for feature-level changes.
-3. Update `CHANGELOG.md` with the task's `Changes` field (L1 phase entry — per `run.md` Step 5).
+3. Update `CHANGELOG.md` with what the task changed, from its `Done` line.
 4. Update in-codebase docstrings / JSDoc if signatures changed (per the project's documented docstring conventions).
 5. When the trigger is a community health file, change only the file the work concerns: `CONTRIBUTING.md` for a change of the command set, the setup or the checks; `SECURITY.md` and the issue forms for a change of a reporting channel. Write short sections with descriptive headings, numbered steps for procedures and exact commands in code blocks. Hand the changed text to `@role:prompt-engineer` before the task is `Done`.
 6. Hand back to Test-engineer to finalize `Done` transition.
 
 ## Anti-patterns
 
-- Modifying specs (`.magicspec/`) directly — that is `spec.md` workflow's domain.
+- Modifying the documents (`.magicspec/`) directly — that is the `spec.md` workflow's domain.
 - Writing docs for internal changes not visible to users.
 - Updating `CHANGELOG.md` L2 entries (release-level) — those are handled by `run.md` Plan Completion step.
 - Elective questions outside the closed C27 escalation whitelist are a protocol violation.

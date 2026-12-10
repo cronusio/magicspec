@@ -26,7 +26,6 @@ const {
 
 const FIXTURES = path.join(TESTS_DIR, 'engine', 'fixtures', 'document-set');
 const GOLDEN = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'golden.json'), 'utf8'));
-const NOT_A_SET = '[check-docs] docs is not a 4.0 workspace (no "format": "4" in workspace.json).';
 // The first line of every pack: the documents stay out of what the task creates.
 const CONTAINMENT =
     'No address or path of these documents is written into anything this task creates; a component key is written only where the bindings use it as a name.';
@@ -35,20 +34,14 @@ const CONTAINMENT =
  * A consumer project that holds one fixture set as the workspace `docs`.
  *
  * @param {string} fixture - A folder name under `sets/`.
- * @param {{ format?: string | null }} [options] - `format: null` registers the workspace without the 4.0 format.
  * @returns {string} The project folder.
  */
-const makeSetProject = (fixture, { format = '4' } = {}) => {
+const makeSetProject = (fixture) => {
     const dir = makeSimConsumer();
     const registry = {
         default: 'docs',
         workspaces: {
-            docs:
-                format === null
-                    ? {}
-                    : {
-                          format,
-                      },
+            docs: {},
         },
     };
     fs.mkdirSync(path.join(dir, '.magicspec'), {
@@ -70,18 +63,11 @@ const makeSetProject = (fixture, { format = '4' } = {}) => {
  */
 const linesOf = (text) => text.split('\n').filter(Boolean);
 
-// The first paragraph of every body's 4.0 section: when it is taken and what it replaces.
-const SECTION_OPENING =
-    'Taken when the resolved workspace\'s entry in `workspace.json` carries `"format": "4"`; the steps below replace the workflow steps above, and every other section of this body applies unchanged. On any other workspace this section is skipped.';
-
-// The headings a body's 4.0 section stands right before.
-const FINALIZATION = 'Finalization Protocol (Mandatory)';
-const checklist = (/** @type {string} */ name) => `${name} Completion Checklist`;
 // The argument every script of one workspace is given.
 const HERE = '--workspace={active-workspace}';
 
-// What each body's 4.0 section runs and names, the role it hands the work to, and where it stands.
-/** @type {{ body: string, calls: string[], names?: string[], role?: string, place?: string }[]} */
+// What each body runs and names, and the role it hands the work to.
+/** @type {{ body: string, calls: string[], names?: string[], role?: string }[]} */
 const BODY_SECTIONS = [
     {
         body: 'spec',
@@ -128,7 +114,6 @@ const BODY_SECTIONS = [
             '`--goal-clear`',
             'the command the last finalization named',
         ],
-        place: checklist('Goal'),
     },
     {
         body: 'fix',
@@ -166,7 +151,6 @@ const BODY_SECTIONS = [
             '`memory/goal.md`',
             'read-only',
         ],
-        place: checklist('Status'),
     },
     {
         body: 'rule',
@@ -175,7 +159,7 @@ const BODY_SECTIONS = [
             'export-wiki',
         ],
         names: [
-            'global constitution `.magicspec/RULES.md` is unchanged',
+            '**A rule of the set** is the unit `R{n}` of `rules.md`',
             'the unit `R{n}` of `rules.md`',
             '`templates/set/rules.md`',
             'no `From` line: the plan stage writes it',
@@ -189,9 +173,7 @@ const BODY_SECTIONS = [
         ],
         names: [
             'the `Next` line of its `memory/state.md`',
-            'its row of the global registry, written without a link to one',
         ],
-        place: checklist('Sync'),
     },
     {
         body: 'help',
@@ -200,7 +182,6 @@ const BODY_SECTIONS = [
             '`help goal`',
             '`M{n}..M{m}`',
         ],
-        place: checklist('Help'),
     },
     {
         body: 'analyze',
@@ -213,13 +194,12 @@ const BODY_SECTIONS = [
         names: [
             'The audit writes no document of the set',
             '`map:{key}: {path} is missing`',
-            '`references/rules/containment.md` §On a 4.0 Workspace',
+            '`references/rules/containment.md` §Reference Rule',
             '`/magicspec analyze first-time` on a workspace with code and no `product.md`',
             'run every `Observe` of its `Done when` against the existing code',
             'never a change of the code',
         ],
         role: 'project-auditor',
-        place: checklist('Task'),
     },
 ];
 
@@ -228,23 +208,9 @@ const repoText = (/** @type {string[]} */ ...parts) =>
     fs.readFileSync(path.join(TESTS_DIR, '..', ...parts), 'utf8');
 
 module.exports = () => {
-    for (const { body, calls, names = [], role, place = FINALIZATION } of BODY_SECTIONS) {
-        const before = place === FINALIZATION ? 'the finalization' : 'its checklist';
-        test(`document set: the ${body} body takes its 4.0 section before ${before} and names its scripts${role ? ' and its role' : ''}`, () => {
-            const text = repoText('skills', 'magicspec', 'workflows', `${body}.md`);
-            const parts = text.split('\n## On a 4.0 Workspace\n');
-            assert.strictEqual(parts.length, 2, 'one 4.0 section');
-            const [section, ...after] = parts[1].split('\n## ');
-            assert.ok(
-                after[0]?.startsWith(`${place}\n`),
-                `the section stands right before ${before}`,
-            );
-            if (text.includes('\n**Contents:**\n'))
-                assert.ok(
-                    text.includes(`\n- On a 4.0 Workspace\n- ${place}\n`),
-                    'the contents list names it at the same place',
-                );
-            assert.strictEqual(linesOf(section)[0], SECTION_OPENING);
+    for (const { body, calls, names = [], role } of BODY_SECTIONS) {
+        test(`document set: the ${body} body names the scripts of the set${role ? ' and its role' : ''}`, () => {
+            const section = repoText('skills', 'magicspec', 'workflows', `${body}.md`);
             for (const call of calls)
                 assert.ok(section.includes(`node scripts/executor.js ${call}`), `runs ${call}`);
             for (const name of names) assert.ok(section.includes(name), `names ${name}`);
@@ -252,19 +218,16 @@ module.exports = () => {
         });
     }
 
-    test('document set: the role cards that read a 4.0 workspace end their protocol with their line', () => {
+    test('document set: the role cards that read a set end their protocol with their line', () => {
         const cards = {
-            'spec-critic': [
-                'On a 4.0 workspace the review reads units and changes: the `check-docs` report first, then each unit against the form its template in `templates/set/` states, and each change against the three steps of `workflows/spec.md` (record, place, build).',
-            ],
             planner: [
-                "On a 4.0 workspace the plan is milestones and the decomposition is tasks: Needs justified, the first milestone observed by running the product, every task's pack within its budget.",
+                "The plan is milestones and the decomposition is tasks: Needs justified, the first milestone observed by running the product, every task's pack within its budget.",
             ],
             coder: [
-                "On a 4.0 workspace the builder reads its task's pack and the files of the workspace, and nothing of the documents beyond the pack.",
+                "The builder reads its task's pack and the files of the workspace, and nothing of the documents beyond the pack.",
             ],
             'project-auditor': [
-                'On a 4.0 workspace the audit reads units, the map and the code: the check-docs report, the map compared with the code by analyze-coverage, and the product scanned for the addresses and paths of the set.',
+                'The audit reads units, the map and the code: the check-docs report, the map compared with the code by analyze-coverage, and the product scanned for the addresses and paths of the set.',
             ],
         };
         for (const [id, [line]] of Object.entries(cards)) {
@@ -278,18 +241,16 @@ module.exports = () => {
 
     test('document set: the containment rule names the classes of a set, the unconditional and the ones judged by self-containment', () => {
         const rule = repoText('skills', 'magicspec', 'references', 'rules', 'containment.md');
-        const section = rule
-            .split('\n### On a 4.0 Workspace\n')[1]
-            ?.split('\nIf design rationale')[0];
+        const section = rule.split('\n### Reference Rule\n')[1]?.split('\nIf design rationale')[0];
         assert.ok(section, 'the section stands in the reference rule');
         const flat = section.replace(/\s+/g, ' ');
         for (const name of [
-            'beside every `.magicspec/` path',
+            'any `.magicspec/…` path',
             '**Always**: a task `M{n}.T{k}`; a binding unit `{key}.b{n}`',
             '`map:{key}`, `term:{word}` and `asset:{path}`',
             '**After the self-containment test**',
             '`R{n}`, `S{n}`, `P{n}`, `X{n}`, `D{n}`, `C{n}` and `M{n}`, a requirement `{key}.{n}`',
-            '(`product.md`, `plan.md`, `changes.md`, `spec/`, `stack/`, `memory/`)',
+            '(`product.md`, `plan.md`, `changes.md`, `rules.md`, `spec/`, `stack/`, `memory/`)',
             '**Never a finding**: a component key written where the bindings use it as a name',
         ])
             assert.ok(flat.includes(name), `names ${name}`);
@@ -541,23 +502,6 @@ module.exports = () => {
         }
     });
 
-    test('document set: a workspace without "format": "4" prints one line, exits 0 and changes nothing', () => {
-        const dir = makeSetProject('bad', {
-            format: null,
-        });
-        try {
-            const before = treeHashes(dir);
-            const r = simExec(dir, [
-                'check-docs',
-            ]);
-            assert.strictEqual(r.status, 0, r.stderr);
-            assert.strictEqual(r.stdout.trim(), NOT_A_SET);
-            assert.ok(sameTree(before, treeHashes(dir)), 'the run wrote into the project');
-        } finally {
-            cleanup(dir);
-        }
-    });
-
     test('document set: --budget sets the budget of the computed units of a pack', () => {
         const dir = makeSetProject('good');
         try {
@@ -581,9 +525,7 @@ module.exports = () => {
             const registry = {
                 default: 'docs',
                 workspaces: {
-                    docs: {
-                        format: '4',
-                    },
+                    docs: {},
                     api: {},
                 },
             };
@@ -599,11 +541,7 @@ module.exports = () => {
                 '--workspace',
                 'api',
             ]);
-            assert.strictEqual(api.status, 0, api.stderr);
-            assert.strictEqual(
-                api.stdout.trim(),
-                '[check-docs] api is not a 4.0 workspace (no "format": "4" in workspace.json).',
-            );
+            assert.match(api.stderr, /^0 addresses, 0 tasks/, 'the other workspace holds no set');
             const docs = simExec(dir, [
                 'check-docs',
                 '--workspace=docs',
@@ -1125,7 +1063,7 @@ module.exports = () => {
         }
     });
 
-    test('document set: pack names a task that is not in the set, takes no task as a usage error, and on a 3.x workspace prints its one line', () => {
+    test('document set: pack names a task that is not in the set and takes no task as a usage error', () => {
         const dir = makeSetProject('good');
         try {
             const unknown = simExec(dir, [
@@ -1140,21 +1078,6 @@ module.exports = () => {
             assert.strictEqual(none.status, 1);
             assert.match(none.stderr, /Usage: pack <task>/);
             assert.ok(!fs.existsSync(path.join(dir, PACK_FILE)), 'a failed run writes no pack');
-            writeIn(
-                dir,
-                '.magicspec/workspace.json',
-                '{"default":"docs","workspaces":{"docs":{}}}\n',
-            );
-            const old = simExec(dir, [
-                'pack',
-                'M2.T1',
-            ]);
-            assert.strictEqual(old.status, 0, old.stderr);
-            assert.strictEqual(
-                old.stdout.trim(),
-                '[pack] docs is not a 4.0 workspace (no "format": "4" in workspace.json).',
-            );
-            assert.ok(!fs.existsSync(path.join(dir, PACK_FILE)));
         } finally {
             cleanup(dir);
         }
@@ -1445,7 +1368,6 @@ module.exports = () => {
                     '--json',
                     '--require-plan',
                     '--require-tasks',
-                    '--verify-headers',
                 ]);
                 const out = JSON.parse(r.stdout);
                 assert.deepStrictEqual(out.missing_required, [], fixture);
@@ -1498,82 +1420,6 @@ module.exports = () => {
             );
             assert.strictEqual(placed.length, 1, JSON.stringify(docSet));
             assert.strictEqual(placed[0].fix, '/magicspec plan docs');
-        } finally {
-            cleanup(dir);
-        }
-    });
-
-    test("document set: the 3.x plan and constitution are not looked for in the folder of a set, where a case-insensitive file system gives their names to the set's own files", () => {
-        const dir = makeSetProject('good');
-        try {
-            writeIn(
-                dir,
-                '.magicspec/workspace.json',
-                JSON.stringify({
-                    default: 'docs',
-                    bloat: {
-                        doc: {
-                            soft: 0.001,
-                            hard: 0,
-                        },
-                    },
-                    workspaces: {
-                        docs: {
-                            format: '4',
-                        },
-                    },
-                }),
-            );
-            const preflight = () =>
-                JSON.parse(
-                    simExec(dir, [
-                        'check-prerequisites',
-                        '--json',
-                        '--require-plan',
-                    ]).stdout,
-                );
-            const without = preflight();
-            assert.deepStrictEqual(
-                Object.keys(without.artifacts),
-                [
-                    'product.md',
-                    'rules.md',
-                    'plan.md',
-                    'memory/state.md',
-                    'specs',
-                ],
-                'the artifacts of a set are its documents, not the registry, plan and ledger of the earlier layout (integrity.4)',
-            );
-            assert.strictEqual(
-                without.artifacts['rules.md'].exists,
-                true,
-                "the set's own rules.md is found as itself, whatever the file system does with the constitution's name",
-            );
-            assert.deepStrictEqual(
-                without.missing_required,
-                [],
-                'and a set is not required to have one (C4)',
-            );
-            writeIn(dir, '.magicspec/RULES.md', '# Constitution\n');
-            const held = preflight();
-            assert.deepStrictEqual(held.missing_required, []);
-            assert.ok(
-                !('RULES.md' in held.artifacts),
-                'a global constitution is not an artifact of a set',
-            );
-            const bloat = JSON.parse(
-                simExec(dir, [
-                    'check-bloat',
-                    '--json',
-                ]).stdout,
-            );
-            assert.deepStrictEqual(
-                bloat.issues.filter((i) => i.type.startsWith('DOC_')).map((i) => i.file),
-                [
-                    '.magicspec/RULES.md',
-                ],
-                'only the global working document is measured',
-            );
         } finally {
             cleanup(dir);
         }
@@ -1746,8 +1592,21 @@ module.exports = () => {
             assert.ok(edge('references', 'unit:docs:M2.T1', 'unit:docs:hello.1'), 'a field');
             assert.ok(edge('references', 'unit:docs:hello.1', 'unit:docs:R1'), 'a mention');
             assert.strictEqual(graph.analysis.summary.units, 13);
-            assert.deepStrictEqual(graph.analysis.orphaned_files, [], 'a set has no coverage');
             assert.match(runGood(dir, 'build-spec-graph'), /^ {2}Units +13$/m);
+
+            // The coverage of a set is the share of its scope's files that a map row holds.
+            writeIn(dir, 'stray.js', 'module.exports = 1;\n');
+            const covered = JSON.parse(runGood(dir, 'build-spec-graph', '--json')).analysis.coverage
+                .docs;
+            assert.ok(covered.unmapped.includes('stray.js'), JSON.stringify(covered));
+            assert.strictEqual(
+                covered.total_scope - covered.files_covered,
+                covered.unmapped.length,
+            );
+            assert.match(
+                runGood(dir, 'build-spec-graph'),
+                /^ {2}docs: [\d.]+% \(\d+ of \d+ files\)$/m,
+            );
         } finally {
             cleanup(dir);
         }
@@ -1757,7 +1616,7 @@ module.exports = () => {
         const dir = makeSetProject('good');
         try {
             const out = runGood(dir, 'export-wiki');
-            assert.match(out, /1 workspaces · 0 specs · 7 documents · 13 units · 1 index/);
+            assert.match(out, /1 workspaces · 7 documents · 13 units · 1 index/);
             const page = (/** @type {string} */ name) =>
                 fs.readFileSync(path.join(dir, '.magicspec', '.graph', 'wiki', name), 'utf8');
             assert.match(page('index.md'), /\[\[workspace__docs\|docs\]\] — 7 documents/);
@@ -1837,6 +1696,7 @@ module.exports = () => {
             );
             const json = JSON.parse(runGood(dir, 'analyze-coverage', '--json'));
             assert.deepStrictEqual(json.map, {
+                total: 1,
                 missing: [
                     {
                         address: 'map:core',
@@ -1900,7 +1760,6 @@ module.exports = () => {
     test('document set: sync recomputes the Next line and names the stage of every finding', () => {
         const dir = makeSetProject('good');
         try {
-            assert.ok(!runGood(dir, 'sync', 'registry').includes('is missing'));
             writeIn(
                 dir,
                 '.magicspec/docs/memory/state.md',
@@ -1930,41 +1789,33 @@ module.exports = () => {
         }
     });
 
-    test('document set: archive-phases, update-state and generate-context write nothing on a set', () => {
+    test('document set: generate-context summarizes the components and milestones of a set', () => {
         const dir = makeSetProject('good');
         try {
-            const before = treeHashes(dir);
-            for (const [args, line] of [
-                [
-                    [
-                        'archive-phases',
-                    ],
-                    '[Archive] docs is a 4.0 workspace: done milestones stay in plan.md; nothing written.',
-                ],
-                [
-                    [
-                        'update-state',
-                        '--next-action=x',
-                    ],
-                    '[update-state] docs is a 4.0 workspace: its state is memory/state.md; nothing written.',
-                ],
-                [
-                    [
-                        'generate-context',
-                    ],
-                    '[generate-context] docs is a 4.0 workspace: its documents are the set itself; nothing written.',
-                ],
-            ]) {
-                assert.strictEqual(runGood(dir, ...args).trim(), line);
+            runGood(dir, 'generate-context');
+            const context = readDocs(dir, 'CONTEXT.md');
+            const planned = [
+                ...readDocs(dir, 'plan.md').matchAll(/^## (M\d+) — /gm),
+            ].map((m) => m[1]);
+            assert.ok(planned.length > 0, 'fixture precondition: the plan has milestones');
+            for (const milestone of planned) {
+                assert.match(
+                    context,
+                    new RegExp(`^- ${milestone} — .+ \\((done|not done)\\)$`, 'm'),
+                );
             }
-            assert.strictEqual(runGood(dir, 'archive-phases', '--check').trim(), '');
-            assert.ok(sameTree(before, treeHashes(dir)), 'a script wrote into the set');
+            const components = fs.readdirSync(docsFile(dir, 'spec')).sort();
+            assert.ok(components.length > 0, 'fixture precondition: the set has components');
+            for (const file of components) {
+                const title = /^# (.+)$/m.exec(readDocs(dir, `spec/${file}`))?.[1];
+                assert.ok(context.includes(`\n- ${title}\n`), `the component of ${file} is listed`);
+            }
         } finally {
             cleanup(dir);
         }
     });
 
-    test('document set: update-state records the goal of a 4.0 workspace in memory/goal.md, resume-state reads it, and a refused goal writes nothing', () => {
+    test('document set: update-state records the goal of a workspace in memory/goal.md, resume-state reads it, and a refused goal writes nothing', () => {
         const dir = makeSetProject('good');
         try {
             const goal = {
@@ -1991,7 +1842,6 @@ module.exports = () => {
             const refused = simExec(dir, [
                 'update-state',
                 '--goal-file=refused.json',
-                '--decision=x',
             ]);
             assert.strictEqual(refused.status, 1, refused.stdout);
             assert.match(refused.stderr, /the goal was refused — Unknown goal field 'unknown'/);
@@ -2012,10 +1862,6 @@ module.exports = () => {
             const named = 'goal M2..M3 — 0 met, 1 open, 0 blocked';
             const resumed = `▶ Resume [docs]: Now M2.T1 · Next M2.T1 · Open 0; ${named} — /magicspec resume`;
             assert.strictEqual(resume(), resumed);
-            // A record written before, under the section heading, is still read.
-            writeIn(dir, '.magicspec/docs/memory/goal.md', file.replace(/^# Goal/, '## Goal'));
-            assert.strictEqual(resume(), resumed);
-            writeIn(dir, '.magicspec/docs/memory/goal.md', file);
             const json = JSON.parse(runGood(dir, 'resume-state', '--all', '--json'));
             assert.strictEqual(json.workspaces[0].goal.scope, 'M2..M3');
 
@@ -2053,11 +1899,13 @@ module.exports = () => {
             assert.ok(!resume().includes('goal M2..M3'), resume());
             write('--goal-file=goal.json');
 
-            // A goal beside another flag: the goal is recorded, the rest answered by one line.
-            assert.deepStrictEqual(write('--goal-file=goal.json', '--next-action=x'), [
-                '[update-state] memory/goal.md written',
-                '[update-state] docs is a 4.0 workspace: its state is memory/state.md; nothing written.',
+            // A field of live memory is no option: nothing is written.
+            const field = simExec(dir, [
+                'update-state',
+                '--next-action=x',
             ]);
+            assert.strictEqual(field.status, 1, field.stdout);
+            assert.match(field.stderr, /Unknown option '--next-action'/);
             assert.deepStrictEqual(write('--goal-clear'), [
                 '[update-state] memory/goal.md removed',
             ]);
@@ -2259,61 +2107,6 @@ module.exports = () => {
             lines.some((line) => line && !line.startsWith('#') && !line.startsWith('|')),
             'the paragraphs that introduce the table and describe the review',
         );
-    });
-
-    test('document set: sync writes the number of component files into the global registry row of a set, keeps the link out, and writes nothing on a second run', () => {
-        const dir = makeSetProject('good');
-        try {
-            const components = fs
-                .readdirSync(docsFile(dir, 'spec'))
-                .filter((name) => name.endsWith('.md')).length;
-            assert.ok(components > 0, 'the fixture set holds component files');
-            const registry = path.join(dir, '.magicspec', 'INDEX.md');
-            fs.writeFileSync(
-                registry,
-                '# Index\n\n## Workspaces\n\n| Workspace | Description | Specs | Registry |\n| --- | --- | --- | --- |\n| docs | The docs. | 59 | |\n',
-            );
-            const sync = (/** @type {string[]} */ ...args) => {
-                const r = simExec(dir, [
-                    'sync',
-                    'registry',
-                    ...args,
-                ]);
-                assert.strictEqual(r.status, 0, r.stdout + r.stderr);
-                return r.stdout;
-            };
-            const stale = fs.readFileSync(registry, 'utf8');
-            assert.ok(sync('--dry-run').includes(`docs Specs 59 → ${components}`));
-            assert.strictEqual(
-                fs.readFileSync(registry, 'utf8'),
-                stale,
-                'a preview writes nothing',
-            );
-            sync();
-            assert.ok(
-                fs
-                    .readFileSync(registry, 'utf8')
-                    .includes(`| docs | The docs. | ${components} | |`),
-                'the row holds the component count and no link',
-            );
-            assert.ok(sync().includes('in sync'), 'a second run finds nothing to write');
-        } finally {
-            cleanup(dir);
-        }
-    });
-
-    test('document set: the templates of the 3.x layout stay beside the set, with their own meaning', () => {
-        const templates = path.join(SIM_SCRIPTS, '..', 'templates');
-        for (const name of [
-            'plan.md',
-            'rules.md',
-            'spec.md',
-            'state.md',
-            'tasks.md',
-        ]) {
-            const text = fs.readFileSync(path.join(templates, name), 'utf8');
-            assert.ok(!text.includes('{key}.{n}'), `${name} is the 3.x template, not the set's`);
-        }
     });
 
     test('document set: clean-cache lists the task packs among the rebuildable caches and removes them', () => {

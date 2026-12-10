@@ -15,7 +15,6 @@ const {
     BUILD_NOISE_DIRS,
     isSkippedDir,
 } = require('./utils');
-const { isMoveTree } = require('./lib/doc-set-state');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // COMMUNITY DETECTION — Workspace Discovery via Label Propagation
@@ -101,8 +100,6 @@ function shouldSkip(absPath) {
     if (parts.some((p, i) => isSkippedDir(SKIP_DIRS, p, parts.slice(0, i + 1).join('/'))))
         return true;
     if (SKIP_PATH_FRAGMENTS.some((f) => rel.includes(f))) return true;
-    // The tree a move to 4.0 writes (the first three parts name it): no 3.x reader reads it.
-    if (isMoveTree(parts.slice(0, 3).join('/'))) return true;
     if (isGitignored(rel)) return true;
 
     return false;

@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { TESTS_DIR, scriptsDir, createTempWorkspace, cleanup, removeLink } = require('./lib/base');
-const { trackingEntry, writeResumeFixture, runScript, makeRootFixture } = require('./lib/sim');
+const { writeResumeFixture, runScript, makeRootFixture } = require('./lib/sim');
 
 module.exports = () => {
     // ═══════════════════════════════════════════════════════════════════════
@@ -148,7 +148,7 @@ module.exports = () => {
                 '--workspace=engine',
             ]);
             assert.strictEqual(fromRoot.status, 0);
-            assert.ok(fromRoot.stdout.includes('T-1A01'), where('the task in flight is named'));
+            assert.ok(fromRoot.stdout.includes('M1.T1'), where('the task in flight is named'));
             assert.strictEqual(
                 fromNested.stdout,
                 fromRoot.stdout,
@@ -172,12 +172,6 @@ module.exports = () => {
                 [
                     'check-bloat',
                     [],
-                ],
-                [
-                    'archive-phases',
-                    [
-                        '--dry-run',
-                    ],
                 ],
             ]) {
                 const a = run(tempDir, script, args);
@@ -277,16 +271,21 @@ module.exports = () => {
                 mode,
             );
 
+            const goalFile = path.join(tempDir, 'goal.json');
+            fs.writeFileSync(
+                goalFile,
+                JSON.stringify({
+                    phase: 1,
+                }),
+            );
             const state = run('update-state', [
                 '--workspace=engine',
-                '--next-action=Probe from a subdirectory',
+                `--goal-file=${goalFile}`,
             ]);
             assert.strictEqual(state.status, 0, state.stdout + state.stderr);
             assert.ok(
-                fs
-                    .readFileSync(path.join(tempDir, '.magicspec', 'engine', 'STATE.md'), 'utf8')
-                    .includes('Probe from a subdirectory'),
-                `${mode}: STATE.md of the project is updated`,
+                fs.existsSync(path.join(tempDir, '.magicspec', 'engine', 'memory', 'goal.md')),
+                `${mode}: the goal of the project is recorded`,
             );
 
             const ctx = run('generate-context', [
@@ -348,9 +347,9 @@ module.exports = () => {
                 const fromRoot = flightOf(tempDir);
                 assert.strictEqual(fromRoot.design_dir, '.magicspec/engine');
                 assert.strictEqual(
-                    fromRoot.artifacts['INDEX.md'].exists,
+                    fromRoot.artifacts['memory/state.md'].exists,
                     true,
-                    `${mode}: the registry of the project is found`,
+                    `${mode}: the live memory of the project is found`,
                 );
                 assert.deepStrictEqual(
                     flightOf(nested),
@@ -377,23 +376,17 @@ module.exports = () => {
                 path.join(project, 'skills', 'magicspec'),
                 'junction',
             );
-            const wsDir = writeResumeFixture(project, {
+            const designDir = writeResumeFixture(project, {
                 engine: {
-                    entries: [
-                        trackingEntry('T-1A01', 'Linked probe', 'In Progress'),
-                    ],
+                    now: 'M1.T1 — linked probe',
                 },
             });
-            fs.mkdirSync(path.join(wsDir, 'engine', 'specifications'), {
+            fs.mkdirSync(path.join(designDir, 'engine', 'spec'), {
                 recursive: true,
             });
             fs.writeFileSync(
-                path.join(wsDir, 'engine', 'specifications', 'big.md'),
+                path.join(designDir, 'engine', 'spec', 'big.md'),
                 `# Big\n${'line\n'.repeat(600)}`,
-            );
-            fs.writeFileSync(
-                path.join(wsDir, 'engine', 'tasks', 'phase-2.md'),
-                '---\nphase: 2\nstatus: Done\n---\n\n## Atomic Checklist\n\n- [x] [T-2A01] Done thing\n',
             );
             const nested = path.join(project, 'a');
             fs.mkdirSync(nested);
@@ -409,7 +402,7 @@ module.exports = () => {
                     '--workspace=engine',
                 ]);
                 assert.ok(
-                    resume.stdout.includes('T-1A01'),
+                    resume.stdout.includes('M1.T1'),
                     `through a link, from ${at}: resume-state names the task`,
                 );
 
@@ -426,14 +419,6 @@ module.exports = () => {
                 assert.ok(
                     !/not found/.test(fin.stdout + fin.stderr),
                     `finalize from ${at} finds the project`,
-                );
-
-                const archive = run('archive-phases', [
-                    '--dry-run',
-                ]);
-                assert.ok(
-                    archive.stdout.includes('phase-2.md'),
-                    `archive-phases from ${at} sees the project's workbook`,
                 );
 
                 const bloat = run('check-bloat', []);
@@ -474,7 +459,7 @@ module.exports = () => {
                 `--root=${tempDir}`,
             ]);
             assert.strictEqual(named.status, 0, named.stdout + named.stderr);
-            assert.ok(named.stdout.includes('T-1A01'), '--root points the command at the project');
+            assert.ok(named.stdout.includes('M1.T1'), '--root points the command at the project');
 
             const missing = runScript('executor', tempDir, elsewhere, 'resume-state', [
                 `--root=${path.join(elsewhere, 'missing')}`,
@@ -648,32 +633,7 @@ module.exports = () => {
     //     the state folder, its paths defined once (graph folder)
     // ═══════════════════════════════════════════════════════════════════════
 
-    const LEGACY_GRAPH_NAMES = [
-        '.graph-cache',
-        'wiki',
-        'spec-graph.html',
-        'graph-snapshot.json',
-        'graph-before.json',
-    ];
-
-    // Lays down the five artifacts as an installation before the graph folder left them.
-    const writeLegacyGraph = (tempDir) => {
-        const design = path.join(tempDir, '.magicspec');
-        fs.mkdirSync(path.join(design, 'wiki'), {
-            recursive: true,
-        });
-        fs.writeFileSync(path.join(design, 'wiki', 'old.md'), 'stale\n');
-        fs.mkdirSync(path.join(design, '.graph-cache'), {
-            recursive: true,
-        });
-        fs.writeFileSync(path.join(design, '.graph-cache', 'x.json'), '{}');
-        fs.writeFileSync(path.join(design, 'spec-graph.html'), '<html>old</html>');
-        fs.writeFileSync(path.join(design, 'graph-snapshot.json'), '{"which":"legacy-snapshot"}');
-        fs.writeFileSync(path.join(design, 'graph-before.json'), '{"which":"legacy-before"}');
-        return design;
-    };
-
-    test('the graph folder holds the cache, the wiki, the page and the snapshots, and the paths are defined once (graph folder)', () => {
+    test('the graph folder holds the wiki, the page and the snapshots, and the paths are defined once (graph folder)', () => {
         const { graphPaths } = require(path.join(scriptsDir, 'utils.js'));
         const design = path.join(path.sep, 'p', '.magicspec');
         const p = graphPaths(design);
@@ -683,24 +643,9 @@ module.exports = () => {
         assert.strictEqual(p.html, path.join(design, '.graph', 'graph.html'));
         assert.strictEqual(p.snapshot, path.join(design, '.graph', 'snapshot.json'));
         assert.strictEqual(p.before, path.join(design, '.graph', 'before.json'));
-        assert.deepStrictEqual(
-            p.legacy.map((x) => path.basename(x)).sort(),
-            [
-                ...LEGACY_GRAPH_NAMES,
-            ].sort(),
-            'the earlier locations are exactly the five names',
-        );
 
         const { tempDir } = makeRootFixture();
         try {
-            const specs = path.join(tempDir, '.magicspec', 'engine', 'specifications');
-            fs.mkdirSync(specs, {
-                recursive: true,
-            });
-            fs.writeFileSync(
-                path.join(specs, 'l1-probe.md'),
-                '# Probe\n\n**Version:** 1.0.0\n**Status:** Stable\n**Layer:** concept\n\n## Overview\n\nA probe.\n',
-            );
             const wiki = runScript('executor', tempDir, tempDir, 'export-wiki', []);
             assert.strictEqual(wiki.status, 0, wiki.stdout + wiki.stderr);
             const page = runScript('executor', tempDir, tempDir, 'build-spec-graph', [
@@ -714,75 +659,6 @@ module.exports = () => {
                 'wiki index',
             );
             assert.ok(fs.existsSync(path.join(design2, '.graph', 'graph.html')), 'page');
-            assert.ok(
-                fs.readdirSync(path.join(design2, '.graph', '.cache')).length > 0,
-                'the extraction cache is populated',
-            );
-            for (const name of LEGACY_GRAPH_NAMES) {
-                assert.ok(
-                    !fs.existsSync(path.join(design2, name)),
-                    `nothing is written at ${name}`,
-                );
-            }
-        } finally {
-            cleanup(tempDir);
-        }
-    });
-
-    test('an installation on the earlier paths ends with only the graph folder: derived files are removed, the baseline snapshots are moved, one line says so (graph folder)', () => {
-        const { tempDir } = makeRootFixture();
-        try {
-            const design = writeLegacyGraph(tempDir);
-            const wiki = runScript('executor', tempDir, tempDir, 'export-wiki', []);
-            assert.strictEqual(wiki.status, 0, wiki.stdout + wiki.stderr);
-            assert.match(
-                wiki.stdout,
-                /^Retired legacy graph artifacts: .*\.graph-cache.*wiki.*$/m,
-                'one informational line names what was retired',
-            );
-            assert.strictEqual(
-                wiki.stdout.split('\n').filter((l) => l.startsWith('Retired legacy')).length,
-                1,
-            );
-            for (const name of [
-                '.graph-cache',
-                'wiki',
-                'graph-snapshot.json',
-                'graph-before.json',
-            ]) {
-                assert.ok(
-                    !fs.existsSync(path.join(design, name)),
-                    `${name} is gone from the old place`,
-                );
-            }
-            assert.ok(fs.existsSync(path.join(design, '.graph', 'wiki', 'index.md')));
-            assert.ok(
-                !fs.existsSync(path.join(design, '.graph', 'wiki', 'old.md')),
-                'the old wiki is not carried over',
-            );
-            assert.strictEqual(
-                fs.readFileSync(path.join(design, '.graph', 'before.json'), 'utf8'),
-                '{"which":"legacy-before"}',
-                'the baseline is moved, not lost',
-            );
-            assert.strictEqual(
-                fs.readFileSync(path.join(design, '.graph', 'snapshot.json'), 'utf8'),
-                '{"which":"legacy-snapshot"}',
-            );
-            assert.ok(
-                fs.existsSync(path.join(design, 'spec-graph.html')),
-                'the page waits for its own writer',
-            );
-
-            const page = runScript('executor', tempDir, tempDir, 'build-spec-graph', [
-                '--html',
-            ]);
-            assert.strictEqual(page.status, 0, page.stdout + page.stderr);
-            assert.ok(
-                !fs.existsSync(path.join(design, 'spec-graph.html')),
-                'the old page is retired by the new one',
-            );
-            assert.ok(fs.existsSync(path.join(design, '.graph', 'graph.html')));
         } finally {
             cleanup(tempDir);
         }
@@ -822,61 +698,6 @@ module.exports = () => {
             ]);
             assert.strictEqual(named.status, 0, named.stdout + named.stderr);
             assert.ok(fs.existsSync(path.join(tempDir, 'named.json')), 'a typed path is honored');
-        } finally {
-            cleanup(tempDir);
-        }
-    });
-
-    test('a baseline already in the graph folder is kept: the earlier file is removed, never moved over it (graph folder)', () => {
-        const { tempDir } = makeRootFixture();
-        try {
-            const design = writeLegacyGraph(tempDir);
-            fs.mkdirSync(path.join(design, '.graph'), {
-                recursive: true,
-            });
-            fs.writeFileSync(path.join(design, '.graph', 'before.json'), '{"which":"current"}');
-            const wiki = runScript('executor', tempDir, tempDir, 'export-wiki', []);
-            assert.strictEqual(wiki.status, 0, wiki.stdout + wiki.stderr);
-            assert.strictEqual(
-                fs.readFileSync(path.join(design, '.graph', 'before.json'), 'utf8'),
-                '{"which":"current"}',
-            );
-            assert.ok(!fs.existsSync(path.join(design, 'graph-before.json')));
-        } finally {
-            cleanup(tempDir);
-        }
-    });
-
-    test('the earlier files stay when the new write fails, and when the wiki goes to a path the user chose (graph folder)', () => {
-        const { tempDir } = makeRootFixture();
-        try {
-            const design = writeLegacyGraph(tempDir);
-
-            // A custom --out is not the graph folder: nothing is retired.
-            const custom = runScript('executor', tempDir, tempDir, 'export-wiki', [
-                '--out',
-                'my-wiki',
-            ]);
-            assert.strictEqual(custom.status, 0, custom.stdout + custom.stderr);
-            assert.ok(fs.existsSync(path.join(tempDir, 'my-wiki', 'index.md')));
-            for (const name of LEGACY_GRAPH_NAMES) {
-                assert.ok(
-                    fs.existsSync(path.join(design, name)),
-                    `${name} stays after a custom --out`,
-                );
-            }
-
-            // A graph folder that cannot be created: the run fails before it retires anything.
-            fs.writeFileSync(path.join(design, '.graph'), 'a file where the folder should be');
-            const failed = runScript('executor', tempDir, tempDir, 'export-wiki', []);
-            assert.notStrictEqual(failed.status, 0, 'the export fails');
-            for (const name of LEGACY_GRAPH_NAMES) {
-                assert.ok(
-                    fs.existsSync(path.join(design, name)),
-                    `${name} stays after a failed write`,
-                );
-            }
-            assert.ok(!/Retired legacy/.test(failed.stdout));
         } finally {
             cleanup(tempDir);
         }

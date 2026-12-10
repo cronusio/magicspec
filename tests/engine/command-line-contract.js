@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { spawnSync } = require('child_process');
+const { spawnSync, execFileSync } = require('child_process');
 const { TESTS_DIR, scriptsDir, createTempWorkspace, cleanup } = require('./lib/base');
 const {
     SIM_SCRIPTS,
@@ -16,7 +16,6 @@ const {
     treeHashes,
     simPutter,
     sameTree,
-    seedLayout3,
 } = require('./lib/sim');
 
 module.exports = () => {
@@ -244,6 +243,7 @@ module.exports = () => {
                     workspaces: {
                         ghost: {
                             description: 'x',
+                            format: '4',
                         },
                     },
                 }),
@@ -273,7 +273,7 @@ module.exports = () => {
             ]);
             assert.strictEqual(ctx.status, 0, ctx.stderr);
             assert.ok(
-                fs.existsSync(path.join(ghost, 'specifications')),
+                fs.existsSync(path.join(ghost, 'memory', 'state.md')),
                 'a writing command provisions the folder',
             );
             assert.match(
@@ -287,8 +287,8 @@ module.exports = () => {
         }
     });
 
-    // The Path Matching Contract: one meaning for a scope entry and a reference path.
-    const makeScopeProject = (scope, ref) => {
+    // The Path Matching Contract: one meaning for a scope entry.
+    const makeScopeProject = (scope) => {
         const dir = makeSimConsumer();
         const put = simPutter(dir);
         put(
@@ -298,16 +298,16 @@ module.exports = () => {
                 workspaces: {
                     ws: {
                         description: 'x',
+                        format: '4',
                         scope,
                     },
                 },
             }),
         );
-        put('.magicspec/INDEX.md', '# Index\n');
-        put('.magicspec/ws/INDEX.md', '# Ws\n');
+        // A map with no row: the coverage report names every file the scope selects.
         put(
-            '.magicspec/ws/specifications/alpha.md',
-            `# Alpha\n\n**Version:** 1.0.0\n**Status:** Stable\n\n## Canonical References\n\n| Path | Role |\n| --- | --- |\n| \`${ref}\` | code |\n`,
+            '.magicspec/ws/memory/map.md',
+            '# Map\n\n| Address | Where (path) | API | Provides |\n| --- | --- | --- | --- |\n',
         );
         put('src/app.js', '// WHY: a cache avoids a slow call\nmodule.exports = 1;\n');
         put('src/lib/util.js', '// HACK: temporary\nmodule.exports = 2;\n');
@@ -330,17 +330,12 @@ module.exports = () => {
             'src/*',
             'src/**',
         ]) {
-            const dir = makeScopeProject(
-                [
-                    scope,
-                ],
-                'src/app.js',
-            );
+            const dir = makeScopeProject([
+                scope,
+            ]);
             try {
                 const report = coverageOf(dir);
-                const scanned = report.coverage
-                    .map((c) => c.file)
-                    .filter((f) => f.startsWith('src/'));
+                const scanned = report.map.unmapped.filter((f) => f.startsWith('src/'));
                 assert.deepStrictEqual(
                     scanned.sort(),
                     [
@@ -350,7 +345,7 @@ module.exports = () => {
                     `scope '${scope}'`,
                 );
                 assert.ok(
-                    !report.coverage.some((c) => c.file.startsWith('other/')),
+                    !report.map.unmapped.some((f) => f.startsWith('other/')),
                     `scope '${scope}' excludes other/`,
                 );
                 assert.deepStrictEqual(report.warnings, [], `scope '${scope}' matches`);
@@ -360,38 +355,17 @@ module.exports = () => {
         }
     });
 
-    test('a pattern reference covers what it matches, and a scope entry or pattern that matches nothing is reported, never read as clean', () => {
-        const pattern = makeScopeProject(
-            [
-                'src',
-            ],
-            'src/**/*.js',
-        );
-        const nothing = makeScopeProject(
-            [
-                'src',
-                'does-not-exist',
-            ],
-            'nothing/here/*.js',
-        );
+    test('a scope entry that matches nothing is reported, never read as clean, and a glob scope reaches the markers', () => {
+        const nothing = makeScopeProject([
+            'src',
+            'does-not-exist',
+        ]);
         try {
-            const covered = coverageOf(pattern);
-            const extracted = covered.coverage.filter(
-                (c) => c.file.startsWith('src/') && c.confidence === 'EXTRACTED',
-            );
-            assert.strictEqual(extracted.length, 2, 'both src files are covered by the pattern');
-            assert.deepStrictEqual(covered.shadow_specs, [], 'a matching pattern is not an orphan');
-
-            const empty = coverageOf(nothing);
-            const types = empty.warnings.map((w) => w.type).sort();
-            assert.deepStrictEqual(types, [
-                'REF_NO_MATCH',
-                'SCOPE_NO_MATCH',
-            ]);
-            assert.strictEqual(
-                empty.shadow_specs.length,
-                1,
-                'the pattern that matches nothing is an orphaned reference',
+            assert.deepStrictEqual(
+                coverageOf(nothing).warnings.map((w) => w.type),
+                [
+                    'SCOPE_NO_MATCH',
+                ],
             );
 
             const rationale = JSON.parse(
@@ -404,12 +378,9 @@ module.exports = () => {
                 rationale.warnings.some((w) => w.type === 'SCOPE_NO_MATCH'),
                 'extract-rationale reports it too',
             );
-            const globbed = makeScopeProject(
-                [
-                    'src/**',
-                ],
-                'src/app.js',
-            );
+            const globbed = makeScopeProject([
+                'src/**',
+            ]);
             try {
                 const found = JSON.parse(
                     simExec(globbed, [
@@ -422,18 +393,14 @@ module.exports = () => {
                 cleanup(globbed);
             }
         } finally {
-            cleanup(pattern);
             cleanup(nothing);
         }
     });
 
     test('generate-context keeps the top-level folders a scope selects, whatever its spelling', () => {
-        const dir = makeScopeProject(
-            [
-                'src/**',
-            ],
-            'src/app.js',
-        );
+        const dir = makeScopeProject([
+            'src/**',
+        ]);
         try {
             assert.strictEqual(
                 simExec(dir, [
@@ -453,7 +420,7 @@ module.exports = () => {
     });
 
     test('the build-output names of the floor apply at the project root only: nested source folders are scanned, nested dependency folders are not', () => {
-        const dir = makeScopeProject([], 'src/');
+        const dir = makeScopeProject([]);
         try {
             const put = (rel) => simPutter(dir)(rel, 'module.exports = 1;\n');
             for (const rel of [
@@ -464,7 +431,7 @@ module.exports = () => {
                 'src/node_modules/dep/b.js',
             ])
                 put(rel);
-            const files = coverageOf(dir).coverage.map((c) => c.file);
+            const files = coverageOf(dir).map.unmapped;
             for (const kept of [
                 'src/build/real.js',
                 'src/env/real.js',
@@ -491,7 +458,6 @@ module.exports = () => {
                 ]).status,
                 0,
             );
-            seedLayout3(dir);
             const engine = path.join(dir, ...SIM_ENGINE_REL.split('/'));
             // a checkout that converts line endings does this to every text file
             for (const rel of [
@@ -555,7 +521,6 @@ module.exports = () => {
                 ]).status,
                 0,
             );
-            seedLayout3(dir);
             const result = simExec(dir, [
                 'check-prerequisites',
             ]);
@@ -585,11 +550,15 @@ module.exports = () => {
             ]);
             assert.strictEqual(result.status, 0, result.stderr);
             for (const line of [
-                `/${SIM_ENGINE_REL}/`,
-                '/.claude/skills/magicspec/',
+                `/${SIM_ENGINE_REL}`,
+                '/.claude/skills/magicspec',
                 '/.claude/rules/magicspec.md',
                 '/.magicspec/.graph/',
-                '/.magicspec/*cache*/',
+                '/.magicspec/.cache/',
+                '/.magicspec/CONTEXT.md',
+                '/.magicspec/*/CONTEXT.md',
+                '/.magicspec/**/*.lock',
+                '/.magicspec/**/*.tmp',
             ]) {
                 assert.ok(
                     result.stdout.includes(`   ${line}\n`),
@@ -606,29 +575,6 @@ module.exports = () => {
                 sink,
                 /GIT_HOOKS_NOT_INSTALLED[^\n]*pre-commit hook that this installer did not write/,
                 "the installer's own reason is recorded",
-            );
-        } finally {
-            cleanup(dir);
-        }
-    });
-
-    test('init leaves a workspace in the 3.x layout as it is and still gives a fresh project its live state', () => {
-        const dir = makeSimConsumer();
-        try {
-            const magic = path.join(dir, '.magicspec');
-            fs.cpSync(path.join(TESTS_DIR, 'engine', 'fixtures', 'migrate-to-4'), magic, {
-                recursive: true,
-            });
-            const before = fs.existsSync(path.join(magic, 'docs', 'memory', 'state.md'));
-            const r = simExec(dir, [
-                'init',
-                '--host=claude',
-            ]);
-            assert.strictEqual(r.status, 0, r.stderr);
-            assert.strictEqual(
-                fs.existsSync(path.join(magic, 'docs', 'memory', 'state.md')),
-                before,
-                'no file of the 4.0 layout appears in a 3.x workspace',
             );
         } finally {
             cleanup(dir);
@@ -705,7 +651,7 @@ module.exports = () => {
             assert.match(first.stdout, /📋 \.gitignore updated/);
             const text = fs.readFileSync(ignore, 'utf8');
             assert.ok(text.startsWith('node_modules/\n/.magicspec/.graph/\n# >>> magicspec'));
-            assert.ok(text.includes('/.claude/skills/magicspec/\n'), 'the host copy is listed');
+            assert.ok(text.includes('/.claude/skills/magicspec\n'), 'the host copy is listed');
             assert.strictEqual(
                 text.split('/.magicspec/.graph/').length,
                 2,
@@ -721,11 +667,19 @@ module.exports = () => {
 
             fs.writeFileSync(path.join(dir, '.gitattributes'), `/${SIM_ENGINE_REL}/** -text\n`);
             init();
+            const block = () => fs.readFileSync(ignore, 'utf8').split('\n');
             assert.ok(
-                !fs.readFileSync(ignore, 'utf8').includes(`/${SIM_ENGINE_REL}/\n`),
+                !block().includes(`/${SIM_ENGINE_REL}`),
                 'a vendored engine folder leaves the block',
             );
             fs.rmSync(path.join(dir, '.gitattributes'));
+
+            // A later run that names no host keeps the lines of what lies in the project.
+            simExec(dir, [
+                'init',
+            ]);
+            assert.ok(block().includes('/.claude/skills/magicspec'), 'the skill link stays');
+            assert.ok(block().includes('/.claude/rules/magicspec.md'), 'the rule file stays');
 
             fs.mkdirSync(path.join(dir, 'scripts'), {
                 recursive: true,
@@ -737,6 +691,56 @@ module.exports = () => {
             assert.strictEqual(fs.readFileSync(ignore, 'utf8'), 'node_modules/\n');
         } finally {
             cleanup(dir);
+        }
+    });
+
+    test('init names a committed file of the state folder that the ignore rules of the project hide', () => {
+        const dir = makeSimConsumer();
+        try {
+            execFileSync(
+                'git',
+                [
+                    'init',
+                    '-q',
+                ],
+                {
+                    cwd: dir,
+                },
+            );
+            fs.writeFileSync(path.join(dir, '.gitignore'), 'settings.json\n');
+            const result = simExec(dir, [
+                'init',
+            ]);
+            assert.strictEqual(result.status, 0, result.stderr);
+            assert.match(
+                result.stderr,
+                /\.magicspec\/settings\.json belongs in version control, and \.gitignore:1 `settings\.json` ignores it/,
+            );
+            assert.ok(!result.stderr.includes('workspace.json belongs'), result.stderr);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('every skill of the repository but the engine is marked internal, so an installer that takes all skills takes the engine alone (maintenance.8)', () => {
+        const repo = path.resolve(TESTS_DIR, '..');
+        const skills = execFileSync(
+            'git',
+            [
+                'ls-files',
+                '*SKILL.md',
+            ],
+            {
+                cwd: repo,
+                encoding: 'utf8',
+            },
+        )
+            .split('\n')
+            .filter(Boolean);
+        assert.ok(skills.includes('skills/magicspec/SKILL.md'));
+        for (const rel of skills.filter((name) => name !== 'skills/magicspec/SKILL.md')) {
+            const header = fs.readFileSync(path.join(repo, rel), 'utf8').split(/\r?\n---/)[0];
+            assert.match(header, /^metadata:\r?\n {2}internal: true$/m, rel);
         }
     });
 
@@ -923,64 +927,6 @@ module.exports = () => {
         }
     });
 
-    test('parallel update-state writers each keep their entry: the read-modify-write of STATE.md is serialized', async () => {
-        const dir = makeSimConsumer();
-        try {
-            assert.strictEqual(
-                simExec(dir, [
-                    'init',
-                ]).status,
-                0,
-            );
-            seedLayout3(dir);
-            const executor = path.join(dir, ...SIM_ENGINE_REL.split('/'), 'scripts', 'executor.js');
-            assert.strictEqual(
-                simExec(dir, [
-                    'update-state',
-                    '--workspace=main',
-                    '--decision=seed',
-                ]).status,
-                0,
-            );
-            const writers = 4;
-            const exits = await Promise.all(
-                Array.from(
-                    {
-                        length: writers,
-                    },
-                    (_, i) =>
-                        new Promise((resolve) => {
-                            const child = require('child_process').spawn(
-                                process.execPath,
-                                [
-                                    executor,
-                                    'update-state',
-                                    '--workspace=main',
-                                    `--decision=parallel entry ${i}`,
-                                ],
-                                {
-                                    cwd: dir,
-                                    env: simEnv(),
-                                    stdio: 'ignore',
-                                },
-                            );
-                            child.on('exit', resolve);
-                        }),
-                ),
-            );
-            assert.deepStrictEqual(exits, Array(writers).fill(0));
-            const state = fs.readFileSync(path.join(dir, '.magicspec', 'main', 'STATE.md'), 'utf8');
-            for (let i = 0; i < writers; i++)
-                assert.ok(state.includes(`parallel entry ${i}`), `entry ${i} survived`);
-            assert.ok(
-                !fs.existsSync(path.join(dir, '.magicspec', '.cache', 'state-main.lock')),
-                'the lock is released',
-            );
-        } finally {
-            cleanup(dir);
-        }
-    });
-
     test('the graph page draws every node in the palette of its legend, pins its library with an integrity hash, says so when the library is missing and lays out on a narrow screen', () => {
         const dir = makeSimConsumer();
         try {
@@ -1015,8 +961,6 @@ module.exports = () => {
                 'shape-diamond',
                 'shape-dot',
                 'shape-square',
-                'shape-triangle',
-                'shape-star',
             ]) {
                 assert.ok(html.includes(`legend-dot ${shape}`), `the legend draws ${shape}`);
             }
@@ -1041,109 +985,6 @@ module.exports = () => {
                 /\$\{[A-Za-z_]+\}/,
                 'no template placeholder was left in the page',
             );
-        } finally {
-            cleanup(dir);
-        }
-    });
-
-    test('migrate: an empty .magicspec/ beside .design/ is replaced; one that holds files stops the run with the one action that unblocks it; --host takes both spellings and is checked before anything is written; a finished run says so', () => {
-        const dir = makeSimConsumer();
-        try {
-            const put = simPutter(dir);
-            put(
-                '.design/workspace.json',
-                JSON.stringify({
-                    default: 'main',
-                    workspaces: {
-                        main: {
-                            description: 'x',
-                        },
-                    },
-                }),
-            );
-            put('.design/INDEX.md', '# Index\n');
-            put('.design/main/INDEX.md', '# Main\n');
-            fs.mkdirSync(path.join(dir, '.magicspec'));
-
-            const before = treeHashes(dir);
-            const badHost = simExec(dir, [
-                'migrate',
-                '--apply',
-                '--host=bogus',
-            ]);
-            assert.strictEqual(badHost.status, 1);
-            assert.match(badHost.stderr, /Unknown host 'bogus'/);
-            assert.ok(
-                sameTree(before, treeHashes(dir)),
-                'an unknown host stops the run before anything is written',
-            );
-
-            const spaced = simExec(dir, [
-                'migrate',
-                '--host',
-                'qwen',
-            ]);
-            assert.match(spaced.stdout, /projections for: qwen,/, 'the space spelling is read');
-            assert.match(spaced.stdout, /the empty \.magicspec\/ that is there is replaced/);
-
-            const applied = simExec(dir, [
-                'migrate',
-                '--apply',
-                '--host=claude',
-            ]);
-            assert.strictEqual(applied.status, 0, applied.stdout + applied.stderr);
-            assert.ok(
-                fs.existsSync(path.join(dir, '.magicspec', 'INDEX.md')),
-                'the state folder was renamed over the empty one',
-            );
-            assert.ok(!fs.existsSync(path.join(dir, '.design')));
-
-            const again = simExec(dir, [
-                'migrate',
-                '--apply',
-            ]);
-            assert.strictEqual(again.status, 0);
-            assert.match(again.stdout, /Nothing to migrate/);
-
-            // a project that holds work in both folders
-            const dir2 = makeSimConsumer();
-            try {
-                const put2 = simPutter(dir2);
-                put2(
-                    '.design/workspace.json',
-                    JSON.stringify({
-                        default: 'main',
-                        workspaces: {
-                            main: {},
-                        },
-                    }),
-                );
-                put2('.design/INDEX.md', '# Index\n');
-                put2('.magicspec/NOTES.md', "somebody's work\n");
-                const stopped = simExec(dir2, [
-                    'migrate',
-                    '--apply',
-                ]);
-                assert.strictEqual(stopped.status, 1);
-                assert.match(stopped.stderr, /holds 1 entry \(NOTES\.md\)/);
-                assert.match(stopped.stderr, /rename it to \.magicspec-aside\//);
-                assert.ok(
-                    fs.existsSync(path.join(dir2, '.design', 'INDEX.md')) &&
-                        fs.existsSync(path.join(dir2, '.magicspec', 'NOTES.md')),
-                    'neither folder was touched',
-                );
-                fs.renameSync(path.join(dir2, '.magicspec'), path.join(dir2, '.magicspec-aside'));
-                assert.strictEqual(
-                    simExec(dir2, [
-                        'migrate',
-                        '--apply',
-                    ]).status,
-                    0,
-                    'the stated action unblocks the run',
-                );
-            } finally {
-                cleanup(dir2);
-            }
         } finally {
             cleanup(dir);
         }
@@ -1609,7 +1450,7 @@ module.exports = () => {
                 0,
             );
             const scripts = path.join(dir, ...SIM_ENGINE_REL.split('/'), 'scripts');
-            const helper = path.join(scripts, 'lib', 'scan-hygiene.js');
+            const helper = path.join(scripts, 'lib', 'settings.js');
             const kept = fs.readFileSync(helper);
 
             fs.rmSync(helper);
@@ -1620,7 +1461,7 @@ module.exports = () => {
             assert.strictEqual(lib.status, 1);
             assert.match(
                 lib.stderr,
-                /HALT: The engine is damaged: \d+ file\(s\) it needs are missing — scripts\/lib\/scan-hygiene \(needed by scripts\/check-prerequisites\.js\)/,
+                /HALT: The engine is damaged: \d+ file\(s\) it needs are missing — scripts\/lib\/settings \(needed by/,
             );
             assert.match(
                 lib.stderr,
@@ -1663,41 +1504,6 @@ module.exports = () => {
         }
     });
 
-    test('the executor answers help and refuses an unknown option before it looks at the project: in a project not yet migrated they are not the migration stop', () => {
-        const dir = makeSimConsumer();
-        try {
-            fs.mkdirSync(path.join(dir, '.design'));
-            fs.writeFileSync(path.join(dir, '.design', 'INDEX.md'), '# Index\n');
-            const help = simExec(dir, [
-                'check-prerequisites',
-                '--help',
-            ]);
-            assert.strictEqual(help.status, 0, help.stderr);
-            assert.match(help.stdout, /^check-prerequisites — /);
-            const bad = simExec(dir, [
-                'check-prerequisites',
-                '--no-such-option',
-            ]);
-            assert.strictEqual(bad.status, 1);
-            assert.match(bad.stderr, /Unknown option '--no-such-option'/);
-            assert.doesNotMatch(
-                bad.stderr,
-                /2\.x layout/,
-                'the migration stop comes after the argument check',
-            );
-            const plain = simExec(dir, [
-                'check-prerequisites',
-            ]);
-            assert.match(
-                plain.stderr,
-                /2\.x layout/,
-                'a valid request in that project is still stopped',
-            );
-        } finally {
-            cleanup(dir);
-        }
-    });
-
     test('update-state waits for a lock another writer holds and takes over one that is stale', async () => {
         const dir = makeSimConsumer();
         try {
@@ -1707,18 +1513,15 @@ module.exports = () => {
                 ]).status,
                 0,
             );
-            seedLayout3(dir);
-            assert.strictEqual(
-                simExec(dir, [
-                    'update-state',
-                    '--workspace=main',
-                    '--decision=seed',
-                ]).status,
-                0,
-            );
-            const state = path.join(dir, '.magicspec', 'main', 'STATE.md');
+            fs.writeFileSync(path.join(dir, 'goal.json'), '{"statement": "ship it"}\n');
+            const goal = path.join(dir, '.magicspec', 'main', 'memory', 'goal.md');
             const lock = path.join(dir, '.magicspec', '.cache', 'state-main.lock');
             const executor = path.join(dir, ...SIM_ENGINE_REL.split('/'), 'scripts', 'executor.js');
+            const write = [
+                'update-state',
+                '--workspace=main',
+                '--goal-file=goal.json',
+            ];
 
             // held: nothing is written until the holder lets go
             fs.mkdirSync(path.dirname(lock), {
@@ -1729,9 +1532,7 @@ module.exports = () => {
                 process.execPath,
                 [
                     executor,
-                    'update-state',
-                    '--workspace=main',
-                    '--decision=waited for the lock',
+                    ...write,
                 ],
                 {
                     cwd: dir,
@@ -1741,36 +1542,27 @@ module.exports = () => {
             );
             const exited = new Promise((resolve) => child.on('exit', resolve));
             await new Promise((resolve) => setTimeout(resolve, 900));
-            assert.ok(
-                !fs.readFileSync(state, 'utf8').includes('waited for the lock'),
-                'not written while the lock is held',
-            );
+            assert.ok(!fs.existsSync(goal), 'not written while the lock is held');
             fs.unlinkSync(lock);
             assert.strictEqual(await exited, 0);
-            assert.ok(
-                fs.readFileSync(state, 'utf8').includes('waited for the lock'),
-                'written once it was released',
-            );
+            assert.ok(fs.existsSync(goal), 'written once it was released');
             assert.ok(!fs.existsSync(lock), 'and the lock is gone');
 
             // stale: a lock left by a killed process is taken over
+            fs.rmSync(goal);
             fs.writeFileSync(lock, '1 left behind\n');
             const old = new Date(Date.now() - 60000);
             fs.utimesSync(lock, old, old);
-            const taken = simExec(dir, [
-                'update-state',
-                '--workspace=main',
-                '--decision=took over a stale lock',
-            ]);
+            const taken = simExec(dir, write);
             assert.strictEqual(taken.status, 0, taken.stderr);
-            assert.ok(fs.readFileSync(state, 'utf8').includes('took over a stale lock'));
+            assert.ok(fs.existsSync(goal));
             assert.ok(!fs.existsSync(lock));
         } finally {
             cleanup(dir);
         }
     });
 
-    test('export-wiki and the graph server read a graph larger than the default child-process buffer (reproduced at about 2000 specifications)', () => {
+    test('export-wiki and the graph server read a graph larger than the default child-process buffer (reproduced at about 2000 documents)', () => {
         const dir = makeSimConsumer();
         try {
             assert.strictEqual(
@@ -1779,24 +1571,21 @@ module.exports = () => {
                 ]).status,
                 0,
             );
-            seedLayout3(dir);
-            // One specification that references five thousand files: the graph JSON on stdout passes
-            // the old default limit without a thousand fixtures.
-            const specs = path.join(dir, '.magicspec', 'main', 'specifications');
+            // One component of five thousand requirements: the graph JSON on stdout passes the old
+            // default limit without a thousand fixtures.
+            const specs = path.join(dir, '.magicspec', 'main', 'spec');
             fs.mkdirSync(specs, {
                 recursive: true,
             });
-            const rows = Array.from(
+            const units = Array.from(
                 {
                     length: 5000,
                 },
-                (_, i) => '| `src/generated/file-number-' + i + '.js` | code |',
+                (_, i) => `### bulk.${i + 1} — Unit\n\nIt does.\n`,
             ).join('\n');
             fs.writeFileSync(
-                path.join(specs, 'l2-bulk.md'),
-                '# Bulk\n\n**Version:** 1.0.0\n**Status:** Stable\n**Layer:** implementation\n\n## Overview\n\nBulk.\n\n## Canonical References\n\n| Path | Role |\n| --- | --- |\n' +
-                    rows +
-                    '\n',
+                path.join(specs, 'bulk.md'),
+                `# bulk — Bulk\n\n## Requirements\n\n${units}`,
             );
             const graph = simExec(dir, [
                 'build-spec-graph',
@@ -1823,7 +1612,7 @@ module.exports = () => {
                             id: 1,
                             method: 'tools/call',
                             params: {
-                                name: 'get_coverage',
+                                name: 'god_nodes',
                                 arguments: {},
                             },
                         }) + '\n',
@@ -1848,13 +1637,6 @@ module.exports = () => {
             ]);
             assert.match(init.stdout, /✅ Created \.magicspec\/workspace\.json\n/);
             assert.match(init.stdout, /✅ Created \.magicspec\/main\/memory\/state\.md\n/);
-            seedLayout3(dir);
-            const state = simExec(dir, [
-                'update-state',
-                '--workspace=main',
-                '--decision=x',
-            ]);
-            assert.match(state.stdout, /STATE\.md updated: \.magicspec\/main\/STATE\.md\n/);
             const context = simExec(dir, [
                 'generate-context',
             ]);
@@ -1881,8 +1663,6 @@ module.exports = () => {
                 ]).status,
                 0,
             );
-            const registry = path.join(dir, '.magicspec', 'workspace.json');
-            const original = JSON.parse(fs.readFileSync(registry, 'utf8'));
             const link = path.join(dir, 'escape');
             fs.symlinkSync(outside, link, 'junction');
             // a link whose target does not exist: a write through it would create the target
@@ -1920,9 +1700,8 @@ module.exports = () => {
             ];
             for (const [finalization, key, target] of cases) {
                 fs.writeFileSync(
-                    registry,
+                    path.join(dir, '.magicspec', 'settings.json'),
                     JSON.stringify({
-                        ...original,
                         finalization,
                     }),
                 );
@@ -1936,16 +1715,15 @@ module.exports = () => {
                     new RegExp(
                         'finalization\\.' +
                             key +
-                            ' in .+workspace\\.json must name a file inside the project',
+                            ' in .+settings\\.json must name a file inside the project',
                     ),
                 );
                 assert.ok(!fs.existsSync(target), key + ': nothing was written at ' + target);
             }
             // a path inside the project is accepted as before
             fs.writeFileSync(
-                registry,
+                path.join(dir, '.magicspec', 'settings.json'),
                 JSON.stringify({
-                    ...original,
                     finalization: {
                         changelogPath: 'docs/CHANGELOG.md',
                     },

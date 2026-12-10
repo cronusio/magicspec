@@ -17,7 +17,7 @@ const {
     BUILD_NOISE_DIRS,
     unregisteredWorkspaceMessage,
 } = require('./utils');
-const { isDocSetWorkspace, nothingWritten } = require('./lib/doc-set-state');
+const { doneAddresses } = require('./lib/doc-set-state');
 
 // Every path below is relative to the project root: run from there whatever directory the caller is in.
 process.chdir(resolveProjectRoot());
@@ -27,7 +27,6 @@ process.chdir(resolveProjectRoot());
 // ═══════════════════════════════════════════════════════════════════════════
 
 const designDir = process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME;
-const changelogPath = path.join(designDir, 'CHANGELOG.md');
 const contextPath = path.join(designDir, 'CONTEXT.md');
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -43,12 +42,6 @@ if (unregistered) {
 if (!fs.existsSync(designDir) || !fs.statSync(designDir).isDirectory()) {
     console.error(`Error: ${designDir} directory not found`);
     process.exit(1);
-}
-
-// The documents of a 4.0 workspace are its own map: no context file is written into it.
-if (isDocSetWorkspace(path.resolve(designDir))) {
-    console.log(nothingWritten('generate-context', designDir, 'its documents are the set itself'));
-    process.exit(0);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -77,7 +70,54 @@ if (!techList) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// 2. Project Tree Generation
+// 2. Components and Milestones
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * @param {string} file - A document of the set.
+ * @returns {string} Its text, or empty when it is not there.
+ */
+function textOf(file) {
+    try {
+        return fs.readFileSync(file, 'utf8');
+    } catch {
+        return '';
+    }
+}
+
+/** @returns {string[]} The titles of the component files of `spec/`, in file order. */
+function componentTitles() {
+    const folder = path.join(designDir, 'spec');
+    let files = [];
+    try {
+        files = fs.readdirSync(folder).filter((name) => name.endsWith('.md'));
+    } catch {
+        return [];
+    }
+    return files
+        .sort()
+        .map((name) => /^# (.+)$/m.exec(textOf(path.join(folder, name)))?.[1].trim() ?? name);
+}
+
+/** @returns {string[]} Each milestone of the plan with whether the state records it done. */
+function milestoneLines() {
+    const done = doneAddresses(textOf(path.join(designDir, 'memory', 'state.md')));
+    return [
+        ...textOf(path.join(designDir, 'plan.md')).matchAll(/^## (M\d+) — (.+)$/gm),
+    ].map(
+        ([, address, title]) =>
+            `${address} — ${title.trim()} (${done.has(address) ? 'done' : 'not done'})`,
+    );
+}
+
+const listOf = (/** @type {string[]} */ items, /** @type {string} */ none) =>
+    items.length ? items.map((item) => `- ${item}\n`).join('') : `- ${none}\n`;
+
+contextContent += `\n## Components\n\n${listOf(componentTitles(), 'None written')}`;
+contextContent += `\n## Milestones\n\n${listOf(milestoneLines(), 'None planned')}`;
+
+// ───────────────────────────────────────────────────────────────────────────
+// 3. Project Tree Generation
 // ───────────────────────────────────────────────────────────────────────────
 
 contextContent += '\n## Core Project Structure\n\n```plaintext\n';
@@ -312,61 +352,7 @@ try {
     contextContent += `- Project root\n  - ${designDir}/\n  - ${ENGINE_REL}/\n`;
 }
 
-// ───────────────────────────────────────────────────────────────────────────
-// 3. Changelog Integration
-// ───────────────────────────────────────────────────────────────────────────
-
-contextContent += '```\n\n## Recent Changes\n\n';
-
-/**
- * Nests an embedded Markdown excerpt under the host section.
- *
- * Headings are shifted so the shallowest one lands on `baseLevel` (capped at
- * H6); the excerpt's own `# Title` would otherwise become a second top-level
- * heading in the host document (MD025) and a tail cut can start on any level.
- * Lines inside fenced code blocks are left alone.
- *
- * @param {string[]} lines Excerpt lines.
- * @param {number} baseLevel Heading level the shallowest excerpt heading gets.
- * @returns {string[]} Lines with shifted headings.
- */
-function nestHeadings(lines, baseLevel) {
-    let fence = null;
-    const headingAt = (line) => {
-        const fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})/);
-        if (fenceMatch) {
-            if (!fence) fence = fenceMatch[1][0];
-            else if (fenceMatch[1][0] === fence) fence = null;
-            return null;
-        }
-        return fence ? null : line.match(/^(#{1,6})(?=\s|$)/);
-    };
-
-    const marks = lines.map(headingAt);
-    const levels = marks.filter(Boolean).map((m) => m[1].length);
-    if (levels.length === 0) return lines;
-
-    const shift = baseLevel - Math.min(...levels);
-    return lines.map((line, i) =>
-        marks[i]
-            ? '#'.repeat(Math.min(6, marks[i][1].length + shift)) + line.slice(marks[i][1].length)
-            : line,
-    );
-}
-
-if (fs.existsSync(changelogPath)) {
-    const changelogText = fs.readFileSync(changelogPath, 'utf8');
-    const lines = changelogText.trimEnd().split(/\r?\n/);
-    // The tail cut can begin on a blank line; the section header already ends
-    // with one, so a leading blank would double it (MD012).
-    const tail = lines.slice(-15);
-    while (tail.length > 0 && tail[0].trim() === '') tail.shift();
-    contextContent += nestHeadings(tail, 3).join('\n');
-} else {
-    contextContent += 'No recent changelog found.';
-}
-
-contextContent += '\n';
+contextContent += '```\n';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // PERSISTENCE

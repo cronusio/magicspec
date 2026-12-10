@@ -39,7 +39,6 @@ const {
     parseFlags,
     resolveProjectRoot,
     STATE_DIR_NAME,
-    LEGACY_STATE_DIR_NAME,
     isWorkspaceName,
     workspaceNameProblem,
     executorHint,
@@ -156,29 +155,6 @@ try {
     process.exit(1);
 }
 
-// A project that still has the 2.x state folder has not been migrated. Anything but the migration
-// itself (and the removal of the engine) would create a second, empty state folder beside it, so
-// every other command stops with the one path forward.
-// Scripts that never read the state folder, so they may run before it is renamed.
-const MIGRATION_SAFE = new Set([
-    'migrate',
-    'remove',
-    'install-hooks',
-]);
-const legacyState = path.join(projectRoot, LEGACY_STATE_DIR_NAME);
-const hasLegacyState =
-    fs.existsSync(path.join(legacyState, 'workspace.json')) ||
-    fs.existsSync(path.join(legacyState, 'INDEX.md'));
-if (hasLegacyState && !MIGRATION_SAFE.has(scriptName)) {
-    const both = fs.existsSync(path.join(projectRoot, STATE_DIR_NAME));
-    console.error(
-        both
-            ? `HALT: Both ${LEGACY_STATE_DIR_NAME}/ and ${STATE_DIR_NAME}/ exist: a migration was started and not finished (or ${STATE_DIR_NAME}/ was created by mistake). Run \`/magicspec migrate\` (by script: \`${executorHint()} migrate\`): it names the one action that unblocks the migration, and applying the plan then finishes it.`
-            : `HALT: This project uses the 2.x layout (${LEGACY_STATE_DIR_NAME}/). Run \`/magicspec migrate\` to see the plan and migrate it (by script: \`${executorHint()} migrate\` to see the plan, then \`--apply\`).`,
-    );
-    process.exit(1);
-}
-
 // An explicit flag overrides the ambient MAGIC_WORKSPACE; both reach the same guard.
 let workspaceName = flagValues['--workspace'] || process.env.MAGIC_WORKSPACE || null;
 // How the name was chosen, handed to the child: the child receives only the resulting folder, so
@@ -229,24 +205,19 @@ if (fs.existsSync(workspaceJsonPath)) {
 
             if (registered.includes(workspaceName)) {
                 const targetPath = path.join(projectRoot, STATE_DIR_NAME, workspaceName);
-                // WI-9: a command that writes into the workspace gets the standard subtree
-                // instead of a silent fallback to the state folder root (that fallback made
-                // spec/task artifacts accumulate at the global registry level, breaking
-                // per-workspace isolation). A command that only reads never creates it: a
+                // WI-9: a command that writes into a workspace of the set gets its folder, with the
+                // live state, instead of a silent fallback to the state folder root (that fallback
+                // made artifacts accumulate at the registry level, breaking per-workspace
+                // isolation). A command that only reads never creates it: a
                 // briefing promises zero writes, and what a missing folder means is for the
                 // command to report. The note goes to stderr, so a `--json` stdout stays one document.
-                if (!fs.existsSync(targetPath) && commandEntry.provisions) {
+                if (
+                    !fs.existsSync(targetPath) &&
+                    commandEntry.provisions &&
+                    docSet.isRegisteredWorkspace(targetPath, workspaceName)
+                ) {
                     try {
-                        const subtree = [
-                            path.join(targetPath, 'specifications'),
-                            path.join(targetPath, 'tasks'),
-                            path.join(targetPath, 'archives', 'tasks'),
-                        ];
-                        for (const dir of subtree) {
-                            fs.mkdirSync(dir, {
-                                recursive: true,
-                            });
-                        }
+                        docSet.writeLiveState(targetPath, path.join(ENGINE_FOLDER, 'templates'));
                         console.error(
                             `Note: Provisioned missing workspace directory '${STATE_DIR_NAME}/${workspaceName}/' (WI-9 auto-mkdir).`,
                         );
@@ -271,30 +242,6 @@ if (fs.existsSync(workspaceJsonPath)) {
     // Flag or env var provided but no workspace.json
     console.error(
         `HALT: Workspace '${workspaceName}' provided, but ${STATE_DIR_NAME}/workspace.json does not exist.`,
-    );
-    process.exit(1);
-}
-
-// A workspace whose move to 4.0 was started and not finished holds two layouts at once, so
-// nothing but the move reads it. The router's workspace choice, which the move itself needs,
-// and the scripts that never read a workspace run as always.
-const MOVE_SAFE = new Set([
-    ...MIGRATION_SAFE,
-    'resolve-workspace',
-    // The record lives in the runtime folder, never in the workspace being moved.
-    'checkpoint',
-]);
-if (
-    workspaceData &&
-    workspaceName &&
-    !MOVE_SAFE.has(scriptName) &&
-    docSet.moveInFlight(path.join(projectRoot, STATE_DIR_NAME, workspaceName), workspaceName)
-) {
-    console.error(
-        docSet.moveStopLine(workspaceName, {
-            executor: executorHint(),
-            isDefault: workspaceName === workspaceData.default,
-        }),
     );
     process.exit(1);
 }

@@ -6,16 +6,9 @@
 // CHANGELOG BULLET COMPOSER
 // ═══════════════════════════════════════════════════════════════════════════
 
-const { STATE_DIR_NAME } = require('../utils');
-
 /**
  * Composes the short, machine-generated bullet `finalize.js` appends to the
  * product's root `CHANGELOG.md`, plus the category it belongs under.
- *
- * This module previously also composed a suggested Conventional Commits
- * message; that responsibility was retired 2026-08-27 by explicit user
- * directive (SC-3 retirement) — the engine
- * no longer composes or prints a commit message on any finalize path.
  */
 
 /**
@@ -62,15 +55,15 @@ function buildChangelogBullet(workflow, workspace, files) {
         case 'plan':
             return `Updated implementation plan (${workspace})`;
         case 'task':
-            return taskBullet(workspace, files);
+            return `Updated task files (${workspace})`;
         case 'run':
-            return runBullet(workspace, files);
+            return `Updated task execution state (${workspace})`;
         case 'fix':
             return fixBullet(workspace, files);
         case 'simulate':
             return simulationBullet(workspace, files);
         case 'rule':
-            return ruleBullet(workspace, files);
+            return `Updated workspace rules (${workspace})`;
         case 'review':
             return reviewBullet(workspace, files);
         case 'measure':
@@ -90,52 +83,20 @@ function buildChangelogBullet(workflow, workspace, files) {
  * @returns {string}
  */
 function specBullet(workspace, files) {
-    const specs = files.filter(
-        (f) => f.path.includes('/specifications/') || /\/spec\/[^/]+\.md$/.test(f.path),
-    );
+    const specs = files.filter((f) => /\/spec\/[^/]+\.md$/.test(f.path));
     if (specs.length === 0) {
-        // A rule captured during a spec session changes RULES.md and nothing else.
-        if (files.length > 0 && files.every((f) => /(^|\/)rules\.md$/i.test(f.path))) {
-            return files.some((f) => f.path === `${STATE_DIR_NAME}/RULES.md`)
-                ? `Updated global project rules (${workspace})`
-                : `Updated workspace rules (${workspace})`;
+        // A rule captured during a spec session changes a rules file and nothing else.
+        if (files.length > 0 && files.every((f) => /(^|\/)rules\.md$/.test(f.path))) {
+            return `Updated workspace rules (${workspace})`;
         }
-        // A document set has no registry: what changed is its product, stack or change records.
-        const inSet = files.some((f) => /\/(product|changes)\.md$|\/stack\//.test(f.path));
-        return inSet
-            ? `Updated the specification set (${workspace})`
-            : `Updated spec registry (${workspace})`;
+        // What changed is the product, the stack layer or the change records.
+        return `Updated the specification set (${workspace})`;
     }
     const verb = specs.every((f) => f.status === 'added') ? 'Added' : 'Updated';
     // Changelog text is user-facing; keep specification identifiers out of it.
     return specs.length === 1
         ? `${verb} a specification (${workspace})`
         : `${verb} ${specs.length} specifications (${workspace})`;
-}
-
-/**
- * @param {string} workspace
- * @param {Array<{path: string, status: string}>} files
- * @returns {string}
- */
-function taskBullet(workspace, files) {
-    const hasPlan = files.some((f) => f.path.endsWith('PLAN.md'));
-    const hasTasks = files.some((f) => f.path.endsWith('TASKS.md'));
-    if (hasPlan && hasTasks) return `Updated task plan and task index (${workspace})`;
-    if (hasPlan) return `Updated implementation plan (${workspace})`;
-    return `Updated task index (${workspace})`;
-}
-
-/**
- * @param {string} workspace
- * @param {Array<{path: string, status: string}>} files
- * @returns {string}
- */
-function runBullet(workspace, files) {
-    const tasks = files.filter((f) => f.path.includes('/tasks/'));
-    if (tasks.length === 1) return `Completed task (${workspace})`;
-    if (tasks.length > 1) return `Completed ${tasks.length} tasks (${workspace})`;
-    return `Updated task execution state (${workspace})`;
 }
 
 /**
@@ -160,18 +121,6 @@ function simulationBullet(workspace, files) {
     return areas.length > 1
         ? `Ran the user scenarios of ${areas.length} areas (${workspace})`
         : `Ran the user scenarios (${workspace})`;
-}
-
-/**
- * @param {string} workspace
- * @param {Array<{path: string, status: string}>} files
- * @returns {string}
- */
-function ruleBullet(workspace, files) {
-    const global = files.some((f) => f.path === `${STATE_DIR_NAME}/RULES.md`);
-    return global
-        ? `Updated global project rules (${workspace})`
-        : `Updated workspace rules (${workspace})`;
 }
 
 /**

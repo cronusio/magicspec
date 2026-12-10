@@ -112,3 +112,22 @@ jobs:
             echo "GitHub API rate limit hit; retrying in ${sleep_seconds}s."
             sleep "${sleep_seconds}"
           done
+
+      - name: Publish the plugin distribution
+        # The marketplaces install from the branch `dist`: the engine's files at its root with the
+        # plugin manifests beside them. The branch holds one commit per release and no history.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          VERSION="${{ steps.version.outputs.value }}"
+          DIST="${RUNNER_TEMP}/dist"
+          node scripts/sync-plugin.js --dist "${DIST}"
+          cd "${DIST}"
+          git init -q -b dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "dist: v${VERSION}"
+          gh auth setup-git
+          git push --force "https://github.com/${GH_REPO}.git" dist

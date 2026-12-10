@@ -1,5 +1,5 @@
 ---
-description: "Audits the project against its registry, rules and engine integrity, reverse-engineers specifications from code, and in its graph mode maps the specification knowledge graph; not for judging one change (review)"
+description: "Audits the project against its documents, rules and engine integrity, writes the documents of a project from its code, and in its graph mode maps the knowledge graph; not for judging one change (review)"
 argument-hint: "a mode · a focus directive · graph [visualize]"
 disable-model-invocation: true
 ---

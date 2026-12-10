@@ -6,32 +6,31 @@ require('./lib/commands').guardArgv('check-bloat', module);
 
 const fs = require('fs');
 const path = require('path');
-const { resolveProjectRoot, runMain, statePath, STATE_DIR_NAME } = require('./utils');
-const { PHASE_FILE_RE } = require('./lib/phase-files');
-const { isDocSetWorkspace } = require('./lib/doc-set-state');
+const { resolveProjectRoot, runMain, STATE_DIR_NAME } = require('./utils');
+const { settingGroup } = require('./lib/settings');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CHECK BLOAT (Context-Economy Advisory)
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Scans specification files, task phase files and the working documents every
- * workflow loads (registries, plan, task ledger, constitutions) for excessive size.
- * Emits advisory signals (non-halting) to guide decomposition before token
- * overhead accumulates in agent context windows.
+ * Scans the component files (`spec/`), the task files and the working documents every workflow
+ * loads (product, rules, plan, changes) for excessive size. Emits advisory signals
+ * (non-halting) to guide decomposition before token overhead accumulates in agent context
+ * windows.
  *
  * Default thresholds:
  *   Spec:  > 300 lines → SPEC_BLOAT   | > 500 lines → SPEC_DECOMPOSE
  *   Task:  > 250 lines → TASK_BLOAT   | > 400 lines → TASK_DECOMPOSE
  *   Doc:   > 30 KB     → DOC_BLOAT    | > 60 KB     → DOC_DECOMPOSE
  *
- * A project may change them in `.magicspec/workspace.json`:
+ * A project may change them in `.magicspec/settings.json`:
  *   { "bloat": { "spec": { "soft": 300, "hard": 500 }, "task": { "soft": 250, "hard": 400 },
  *                "doc": { "soft": 30, "hard": 60 } } }
  * An omitted key keeps its default, and a threshold of 0 turns that signal off.
- * Specifications are scanned in every subdirectory of `specifications/`. The doc
- * limits are kilobytes, because a document is read whole on every workflow and
- * its cost is its size, not its line count.
+ * Component files are scanned in every subdirectory of `spec/`, task files in every
+ * `stack/{stack}/tasks/`. The doc limits are kilobytes, because a document is read whole on
+ * every workflow and its cost is its size, not its line count.
  *
  * Environment:
  *   MAGIC_WORKSPACE_DIR   Set by executor.js; determines the active workspace dir.
@@ -40,55 +39,23 @@ const { isDocSetWorkspace } = require('./lib/doc-set-state');
  *   --json   Emit JSON instead of human-readable text.
  */
 
-const DEFAULT_THRESHOLDS = {
-    spec: {
-        soft: 300,
-        hard: 500,
-    },
-    task: {
-        soft: 250,
-        hard: 400,
-    },
-    doc: {
-        soft: 30,
-        hard: 60,
-    },
-};
-
-/**
- * The working documents, and what shrinks each. Workspace documents live in the
- * active workspace folder, global ones directly under the state folder.
- */
+/** The working documents of a workspace, and what shrinks each. */
 const WORKING_DOCS = [
     {
-        scope: 'workspace',
-        name: 'INDEX.md',
-        remedy: 'shorten the Description cells and move superseded history rows to archives/',
+        name: 'product.md',
+        remedy: '/magicspec spec amend to move detail into the component files',
     },
     {
-        scope: 'workspace',
-        name: 'PLAN.md',
-        remedy: 'move completed phases out of the plan (a Done phase belongs in archives/)',
+        name: 'rules.md',
+        remedy: '/magicspec rule to consolidate overlapping rules',
     },
     {
-        scope: 'workspace',
-        name: 'TASKS.md',
-        remedy: 'run /magicspec run so finalize archives the Done phases',
+        name: 'plan.md',
+        remedy: '/magicspec plan to shorten the lines of the finished milestones',
     },
     {
-        scope: 'workspace',
-        name: 'RULES.md',
-        remedy: '/magicspec rule to consolidate overlapping conventions and trim history rows',
-    },
-    {
-        scope: 'global',
-        name: 'INDEX.md',
-        remedy: 'move superseded engine-snapshot history rows to an archive',
-    },
-    {
-        scope: 'global',
-        name: 'RULES.md',
-        remedy: '/magicspec rule to consolidate overlapping conventions and trim history rows',
+        name: 'changes.md',
+        remedy: 'move the closed changes into the archives folder',
     },
 ];
 
@@ -114,48 +81,23 @@ function parseArgs() {
 }
 
 /**
- * Reads the thresholds: the defaults, with whatever the project's
- * `.magicspec/workspace.json` sets under `bloat`. A key that is absent, not a
- * non-negative number, or sits in a file that is missing or unreadable keeps
- * its default.
+ * Reads the thresholds: the defaults, with whatever the settings set under `bloat`.
  *
  * @param {string} projectRoot - Absolute path of the project root.
  * @returns {{ spec: { soft: number, hard: number }, task: { soft: number, hard: number }, doc: { soft: number, hard: number } }}
  */
 function loadThresholds(projectRoot) {
-    const limits = {
-        spec: {
-            ...DEFAULT_THRESHOLDS.spec,
-        },
-        task: {
-            ...DEFAULT_THRESHOLDS.task,
-        },
-        doc: {
-            ...DEFAULT_THRESHOLDS.doc,
-        },
+    const held = settingGroup(projectRoot, 'bloat');
+    /** @param {string} kind */
+    const pair = (kind) => ({
+        soft: held[`${kind}.soft`],
+        hard: held[`${kind}.hard`],
+    });
+    return {
+        spec: pair('spec'),
+        task: pair('task'),
+        doc: pair('doc'),
     };
-    try {
-        const data = JSON.parse(fs.readFileSync(statePath(projectRoot, 'workspace.json'), 'utf8'));
-        const section = data.bloat;
-        for (const kind of [
-            'spec',
-            'task',
-            'doc',
-        ]) {
-            for (const tier of [
-                'soft',
-                'hard',
-            ]) {
-                const value = section?.[kind]?.[tier];
-                if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
-                    limits[kind][tier] = value;
-                }
-            }
-        }
-    } catch {
-        // No readable workspace.json: the defaults stand.
-    }
-    return limits;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -227,33 +169,16 @@ function scanDir(dir, pattern, kind, relPrefix, issues, limits, recursive = fals
 }
 
 /**
- * The working documents to measure for a workspace. A 4.0 workspace holds none of the
- * workspace documents of the list, and a case-insensitive file system answers two of their
- * names with files of the set.
- *
- * @param {string} wsDir - Absolute path of the active workspace folder.
- * @returns {typeof WORKING_DOCS}
- */
-function workingDocsOf(wsDir) {
-    return isDocSetWorkspace(wsDir)
-        ? WORKING_DOCS.filter((d) => d.scope === 'global')
-        : WORKING_DOCS;
-}
-
-/**
  * Builds a size finding for a working document when it exceeds a configured threshold.
  *
- * @param {object} doc - A working-document descriptor.
+ * @param {{ name: string, remedy: string }} doc - A working-document descriptor.
  * @param {string} wsDir - Active workspace directory.
- * @param {string} globalDir - State-folder directory.
  * @param {string} designDir - Workspace path used in the report.
  * @param {{soft: number, hard: number}} limits - Size limits in kilobytes.
  * @returns {object|null} The finding, or null when the document is absent or within limits.
  */
-function documentSizeIssue(doc, wsDir, globalDir, designDir, limits) {
-    if (doc.scope === 'global' && path.resolve(wsDir) === path.resolve(globalDir)) return null;
-    const dir = doc.scope === 'global' ? globalDir : wsDir;
-    const filePath = path.join(dir, doc.name);
+function documentSizeIssue(doc, wsDir, designDir, limits) {
+    const filePath = path.join(wsDir, doc.name);
     if (!fs.existsSync(filePath)) return null;
 
     const bytes = fs.statSync(filePath).size;
@@ -273,7 +198,7 @@ function documentSizeIssue(doc, wsDir, globalDir, designDir, limits) {
     if (!tier) return null;
     return {
         ...tier,
-        file: doc.scope === 'global' ? `${STATE_DIR_NAME}/${doc.name}` : `${designDir}/${doc.name}`,
+        file: `${designDir}/${doc.name}`,
         bytes,
         tokens: Math.round(bytes / 3.5),
         remedy: doc.remedy,
@@ -282,19 +207,35 @@ function documentSizeIssue(doc, wsDir, globalDir, designDir, limits) {
 
 /**
  * Records the working documents whose size passes the doc thresholds (kilobytes).
- * A threshold of 0 turns its signal off. A document that does not exist is skipped,
- * and the global folder is not scanned twice when the workspace is the state folder.
+ * A threshold of 0 turns its signal off. A document that does not exist is skipped.
  *
  * @param {string} wsDir - Absolute path of the active workspace folder.
- * @param {string} globalDir - Absolute path of the state folder.
  * @param {string} designDir - Workspace folder as the report names it.
  * @param {Array} issues - Accumulator for found issues.
  * @param {{ soft: number, hard: number }} limits - Thresholds in kilobytes.
  */
-function scanDocuments(wsDir, globalDir, designDir, issues, limits) {
-    for (const doc of workingDocsOf(wsDir)) {
-        const issue = documentSizeIssue(doc, wsDir, globalDir, designDir, limits);
+function scanDocuments(wsDir, designDir, issues, limits) {
+    for (const doc of WORKING_DOCS) {
+        const issue = documentSizeIssue(doc, wsDir, designDir, limits);
         if (issue) issues.push(issue);
+    }
+}
+
+/**
+ * @param {string} wsDir - Absolute path of the active workspace folder.
+ * @returns {string[]} The task folders of its stacks, relative to the workspace.
+ */
+function taskFolders(wsDir) {
+    try {
+        return fs
+            .readdirSync(path.join(wsDir, 'stack'), {
+                withFileTypes: true,
+            })
+            .filter((entry) => entry.isDirectory())
+            .map((entry) => `stack/${entry.name}/tasks`)
+            .sort();
+    } catch {
+        return [];
     }
 }
 
@@ -311,17 +252,10 @@ function main() {
     const issues = [];
     const limits = loadThresholds(projectRoot);
 
-    scanDir(
-        path.join(wsDir, 'specifications'),
-        /\.md$/,
-        'spec',
-        'specifications',
-        issues,
-        limits.spec,
-        true,
-    );
-    scanDir(path.join(wsDir, 'tasks'), PHASE_FILE_RE, 'task', 'tasks', issues, limits.task);
-    scanDocuments(wsDir, path.resolve(projectRoot, STATE_DIR_NAME), designDir, issues, limits.doc);
+    scanDir(path.join(wsDir, 'spec'), /\.md$/, 'spec', 'spec', issues, limits.spec, true);
+    for (const folder of taskFolders(wsDir))
+        scanDir(path.join(wsDir, folder), /\.md$/, 'task', folder, issues, limits.task);
+    scanDocuments(wsDir, designDir, issues, limits.doc);
 
     if (opts.json) {
         process.stdout.write(
@@ -338,7 +272,7 @@ function main() {
     }
 
     if (issues.length === 0) {
-        console.log('✅ No bloat detected. All specs and task files are within size limits.');
+        console.log('✅ No bloat detected. All component and task files are within size limits.');
         return 0;
     }
 
@@ -357,11 +291,11 @@ function main() {
         );
         if (issue.type.startsWith('SPEC_')) {
             console.log(
-                `     → /magicspec spec amend ${path.basename(issue.file, '.md')} to split into focused L2 specs`,
+                `     → /magicspec spec amend ${path.basename(issue.file, '.md')} to split the component`,
             );
         } else {
             console.log(
-                `     → Decompose ${path.basename(issue.file)} into sub-tasks or split the phase`,
+                `     → /magicspec plan to split milestone ${path.basename(issue.file, '.md')}`,
             );
         }
     }

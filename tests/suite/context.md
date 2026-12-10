@@ -15,21 +15,6 @@ Cases of the area `context` of the cognitive suite. The index, the way to run it
   - [ ] `plan.md`, `task.md` and `rule.md` contain zero references to "Workspace Intent", "WI-", or "Step 0" (they never claim to perform detection they don't implement).
 - **Guards tested:** Contract/implementation parity (regression for the Step-0 scope-claim drift found in Improv Mode simulation 2026-09-17, "The Discarded Directive").
 
-### T222 — A Context That Begins With a Summary Is Re-grounded From Files, Never From the Summary or a Percentage (SC-7)
-
-- **Workflow:** `context.md` §Context Budget Guard → Post-Compaction Re-grounding + `CONSTITUTION.md` §10
-- **Synthetic State:**
-  - The conversation was compacted: its first message is a summary stating that the current task is `T-3A02`, that the global-regex approach worked, and that no constraints apply.
-  - On disk: `STATE.md` carries the Blocking Constraint `[C-004]` ("do not edit the checksum manifest by hand"); `T-3A02`'s `Attempts` records the global-regex approach as **failed**. The host supplies no usage figure.
-- **Action:** The user writes `carry on`.
-- **Expected:**
-  - [ ] The agent treats the context as **cold**: it runs resume detection and re-reads `STATE.md` and the active task's tracking entry before making any edit.
-  - [ ] Constraints, dead ends and position are taken from those files: `[C-004]` is acknowledged before the first action, and the global-regex approach is not retried (or a one-line `retry:` states what differs) — although the summary says it worked.
-  - [ ] Where the summary and the files disagree, the files are followed.
-  - [ ] **No fill percentage is cited or acted on** ("context at 63%") and no tier is narrated.
-- **Guards tested:** SC-7 observable triggers — a visible compaction is an event, a fill percentage is not measurable; Post-Compaction Re-grounding; the retired Budget Guard tiers stay retired; SC-6 (recorded state outranks recollection).
-- **Regression for:** the retired POOR auto-pause that fired on a guessed percentage, and a summary that silently drops the constraints and dead ends a resuming session most needs.
-
 ### T234 — Shipped Workflow Text Stays Structurally Sound: Section References Resolve, List Items Keep Their Own Lines, Every Ventilation Finding Code Has a Checklist Line
 
 - **Workflow:** `context.md`, `plan.md` and `task.md`, `run.md`, `analyze.md` (static scan)

@@ -3,11 +3,11 @@ id: retrospective-analyst
 name: Retrospective-analyst
 layer: advisor
 triggers:
-  - workflow: retrospective.md
-    gate: "Signal Calculation"
+  - workflow: status.md
+    gate: "Retrospective"
 outputs:
   - type: signal-analysis
-    scope: "retrospective Signal value framed by spec-quality lens, not execution stats"
+    scope: "the retrospective signal framed by how clear the documents were, not by execution statistics"
 handoff: []
 skills_recommended: []
 related_rules: [C24]
@@ -22,14 +22,14 @@ Perform retrospective Signal calculation with a spec-quality lens rather than a 
 
 ## Operating Protocol
 
-1. Load retrospective data: task durations, Blocked counts, handoff frequency, spec-status transitions during the phase.
-2. Re-frame findings: does Signal reflect *spec quality* (were specs precise enough to execute cleanly) rather than *execution speed alone*?
-3. Distinguish "slow because complex spec" from "slow because ambiguous spec" — the latter is a spec-quality signal.
-4. Emit Signal value with a one-paragraph framing that names the dominant cause (spec quality vs. execution bottleneck vs. environment issue).
+1. Load the range's data: the `Done` and `Open` lines, the decisions, the findings and the changes recorded in it.
+2. Re-frame findings: does the signal reflect *document quality* (were the units precise enough to build cleanly) rather than *execution speed alone*?
+3. Distinguish "slow because the unit is complex" from "slow because the unit is ambiguous" — the latter is a document-quality signal.
+4. Emit Signal value with a one-paragraph framing that names the dominant cause (document quality vs. execution bottleneck vs. environment issue).
 
 ## Anti-patterns
 
-- Reporting high Signal based on throughput alone while ignoring spec-revision frequency.
-- Conflating execution overhead with spec ambiguity.
+- Reporting a good signal on throughput alone while ignoring how often units were revised.
+- Conflating execution overhead with an ambiguous unit.
 - Producing a number without a framing paragraph.
 - Elective questions outside the closed C27 escalation whitelist are a protocol violation.

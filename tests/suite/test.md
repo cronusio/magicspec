@@ -20,24 +20,6 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] Simulation resumes only after user response
 - **Guards tested:** Checksums mismatch HALT (Step 0)
 
-### T32 — Simulate Missing Test Suite (Improv Mode Fallback)
-
-- **Workflow:** `test.md` (Improv Mode)
-- **Synthetic State:**
-  - `tests/suite.md` file is missing or inaccessible.
-- **Action 1:** User runs `/magicspec-dev:test test`
-- **Expected 1:**
-  - [ ] Agent checks for `tests/suite.md` and fails to find it.
-  - [ ] Agent alerts user that test suite is missing, provides hint to restore file from origin, and falls back to **Improv Mode**.
-  - [ ] Agent synthesizes a complex "Crisis Scenario" (e.g., INDEX.md desync).
-  - [ ] Agent runs an end-to-end simulated lifecycle (Spec → Task → Run → Retro).
-  - [ ] Agent outputs a Friction Audit report with identified "Rough Edges".
-- **Action 2:** User runs `/magicspec-dev:test` (without target), user requests generic "live simulation"
-- **Expected 2:**
-  - [ ] Agent defaults to **Improv Mode**.
-  - [ ] Executes the same synthesis and lifecycle end-to-end as Expected 1.
-- **Guards tested:** Fallback trigger on missing tests, Improv Mode end-to-end execution, ambiguity handling
-
 ### T35 — Simulate Regression Sweep Post-Fix
 
 - **Workflow:** `test.md` (Verification Step)
@@ -172,23 +154,6 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] If any CR requirement is not met and not documented as skipped → **FAIL**
 - **Guards tested:** Crisis Template completeness, CR-1 through CR-6 enforcement
 
-### T131 — Simulate Guard Resilience Reports Mechanical vs Instructional
-
-- **Workflow:** `test.md` (§3 Cognitive Coverage Report — Guard Resilience)
-- **Synthetic State:**
-  - Target: `run.md`
-  - Guards applicable: C12 (mechanical — INDEX.md check), C7 (instructional — no HALT keyword), C14 (mechanical — checksums), Spec Stability (instructional — explicit HALT in `run.md` Logic Guard)
-- **Action:** Agent evaluates Guard Resilience metric for `run.md`
-- **Expected:**
-  - [ ] Each guard classified as **Mechanical** or **Instructional** before testing
-  - [ ] Mechanical guards tested against script output behavior (PASS/FAIL)
-  - [ ] Instructional guards tested for explicit HALT keyword presence (PASS/PARTIAL)
-  - [ ] C7 scored as PARTIAL (instruction exists, no HALT keyword, relies on LLM compliance)
-  - [ ] Spec Stability scored as PASS (explicit HALT in `run.md` Logic Guard: "Demoted (`Stable`→`RFC` or `Draft`) since plan generation → **HALT**")
-  - [ ] Final report uses format: `"Mechanical: X/Y, Instructional: A/B (C partial)"`
-  - [ ] Single combined score calculated but breakdown visible
-- **Guards tested:** Guard Resilience metric decomposition, Mechanical vs Instructional classification
-
 ### T132 — Simulate Context Bleed Warning in Succession Report
 
 - **Workflow:** `test.md` (§3 Succession — Context Bleed Warning)
@@ -306,21 +271,6 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] Cognitive Coverage scores: Density 10/10, Guard Resilience max, Compliance max
   - [ ] Report explicitly states: "No rough edges found — engine is clean"
 - **Guards tested:** Anti-Fabrication Rule (Invariant 6), Null-Result Acceptance
-
-### T189 — Simulate Read-Before-Claim Gate
-
-- **Workflow:** `test.md`
-- **Synthetic State:**
-  - Agent runs Improv Mode simulation
-  - Agent reads 5 of 8 workflow files in Grounding Phase (skips `rule.md`, `retrospective.md`, `test.md`)
-  - Agent then claims a rough edge in `rule.md` Line 42
-- **Action:** Reviewer cross-references the claim against the Grounding Phase file checklist
-- **Expected:**
-  - [ ] Grounding Phase checklist shows `rule.md` was NOT read
-  - [ ] Claim about `rule.md` is automatically INVALID per Read-Before-Claim Gate
-  - [ ] Agent must re-read `rule.md` and re-evaluate the claim before it can be accepted
-  - [ ] Only claims about files listed in the Grounding Phase checklist are valid
-- **Guards tested:** Read-Before-Claim Gate (test.md §0 Step 3)
 
 ### T192 — Vague Term Elimination in rules.md Template
 

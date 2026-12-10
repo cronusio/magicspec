@@ -30,7 +30,7 @@ Everything else is automated. The agent does the engineering. You approve the di
 
 ### Two-Layer Model
 
-Every workspace in the 4.0 layout separates two layers, and the separation is checked:
+Every workspace separates two layers, and the separation is checked:
 
 **The neutral layer** (`product.md`, `rules.md`, `plan.md`, `spec/`)
 Technology-agnostic. Describes *what* the product is and does: its purpose and scope, its components and their behaviour, how work is done on any stack. It is the permanent source of truth, and it names no technology.
@@ -45,8 +45,6 @@ This separation prevents a common failure mode in AI-assisted development: mixin
 **Changes after the first version**
 Nothing is edited in place once a version is built. A request, a defect report or a release note becomes a change in `changes.md`, with a kind (addition, revision, fix, withdrawal, stack or clarification) and a status that only moves forward: `open`, `placed`, `built`, or `satisfied` when the units already say it. A small fix takes the same path as a feature, with less in it.
 
-> **The 3.x layout** keeps its own model: Layer 1 (concept) and Layer 2 (implementation) specifications in `specifications/`, a status lifecycle (`Draft → RFC → Stable`), Micro-specs for changes under 50 lines (C16), and a plan and task ledger. A 3.x workspace keeps working unchanged until `/magicspec migrate --to 4` moves it.
-
 ### Integrity by Design
 
 The engine actively protects the integrity of the documents throughout the project lifecycle:
@@ -56,10 +54,7 @@ The engine actively protects the integrity of the documents throughout the proje
 - **Ordered History**: `check-log` reads the committed history of `changes.md` and reports a change whose status went back.
 - **Engine Integrity**: Core engine files are checksummed. Any untracked modification halts all workflows until the engine state is reconciled.
 
-> **The 3.x layout** adds its own guards: the Quarantine Cascade blocks the tasks of Layer 2 specifications whose Layer 1 parent left `Stable`, Registry Parity requires every specification on disk to be registered in `INDEX.md` and planned, and Rules Parity flags a task plan written under older rules.
-
 ### Self-Improving Feedback Loop
 
 `/magicspec status retro [{range}] [save]` looks back over a stretch of the work (days, weeks, two dates, two git references or a milestone) and says what it delivered, what was decided, what was found and what got in the way, each observation citing the commit, file or record it rests on. It writes nothing unless `save` is given; then it appends the retrospective to `RETROSPECTIVE.md` of the workspace. Its `Change` observations feed back into the rules and the specifications, closing the loop between what was planned and what was actually built.
 
-> **The 3.x layout** also takes a retrospective automatically: a snapshot after every phase and a full retrospective, with DORA metrics, when the plan is complete ([Retrospective](retrospective.md)).

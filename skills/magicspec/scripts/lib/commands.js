@@ -38,7 +38,7 @@ const EXECUTOR_OPTIONS = Object.freeze([
 /** @type {Record<string, {summary: string, options?: Record<string, {kind: string, help: string, required?: boolean}>, positional?: string[], overflowHint?: string, provisions?: boolean, usesSqlite?: boolean}>} */
 const COMMANDS = {
     'analyze-coverage': {
-        summary: 'Classify project files by how well the specifications cover them.',
+        summary: 'Report the requirements nothing observes and the files no map row holds.',
         options: {
             '--json': {
                 kind: 'bool',
@@ -47,20 +47,6 @@ const COMMANDS = {
             '--scope': {
                 kind: 'value',
                 help: 'Comma-separated scope entries (default: the workspace scope)',
-            },
-        },
-    },
-    'archive-phases': {
-        summary: 'Move finished phases (status Done, nothing left unchecked) into archives/tasks/.',
-        provisions: true,
-        options: {
-            '--dry-run': {
-                kind: 'bool',
-                help: 'List what would be archived; change nothing',
-            },
-            '--check': {
-                kind: 'bool',
-                help: 'Report pending archival only; change nothing',
             },
         },
     },
@@ -79,14 +65,10 @@ const COMMANDS = {
                 kind: 'optSpace',
                 help: 'Write the interactive page (default: graph/graph.html)',
             },
-            '--no-cache': {
-                kind: 'bool',
-                help: 'Ignore the extraction cache',
-            },
         },
     },
     'check-bloat': {
-        summary: 'Advisory: flag oversized specifications, phase files and working documents.',
+        summary: 'Advisory: flag oversized component files, task files and working documents.',
         options: {
             '--json': {
                 kind: 'bool',
@@ -95,8 +77,7 @@ const COMMANDS = {
         },
     },
     'check-docs': {
-        summary:
-            'Check the document set of a 4.0 workspace; one finding per line, exit 1 on findings (a workspace not in the 4.0 format prints one line and exits 0).',
+        summary: 'Check the document set of a workspace; one finding per line, exit 1 on findings.',
         options: {
             '--budget': {
                 kind: 'value',
@@ -106,10 +87,11 @@ const COMMANDS = {
     },
     'check-log': {
         summary:
-            'Check that no change of a 4.0 workspace went back in its statuses in the history of changes.md (open, placed, built; satisfied ends it).',
+            'Check that no change of a workspace went back in its statuses in the history of changes.md (open, placed, built; satisfied ends it).',
     },
     'check-prerequisites': {
-        summary: 'Pre-flight: engine integrity, projections, registry and plan consistency.',
+        summary:
+            'Pre-flight: engine integrity, projections, host projections, role registry and the document set.',
         options: {
             '--json': {
                 kind: 'bool',
@@ -117,19 +99,15 @@ const COMMANDS = {
             },
             '--require-plan': {
                 kind: 'bool',
-                help: 'Fail when PLAN.md is missing',
+                help: 'Fail when the workspace has no plan.md',
             },
             '--require-tasks': {
                 kind: 'bool',
-                help: 'Fail when TASKS.md is missing',
+                help: 'Fail when the workspace has no task file',
             },
             '--require-specs': {
                 kind: 'bool',
-                help: 'Fail when no specification exists',
-            },
-            '--verify-headers': {
-                kind: 'bool',
-                help: 'Compare each specification header with the registry',
+                help: 'Fail when the workspace has no component file',
             },
         },
     },
@@ -261,8 +239,7 @@ const COMMANDS = {
         },
     },
     'extract-rationale': {
-        summary:
-            'Find design-rationale markers in source and detect logic no specification covers.',
+        summary: 'Find design-rationale markers in source and the marked files no map row holds.',
         options: {
             '--json': {
                 kind: 'bool',
@@ -341,8 +318,7 @@ const COMMANDS = {
         },
     },
     finalize: {
-        summary:
-            'Post-workflow: version bump, changelog entry, STATE.md update and phase archival.',
+        summary: 'Post-workflow: version bump, changelog entry and checkpoint.',
         provisions: true,
         options: {
             '--workflow': {
@@ -418,7 +394,7 @@ const COMMANDS = {
             },
             '--history': {
                 kind: 'bool',
-                help: 'Include archives, history tables, retrospectives and changelogs',
+                help: 'Include history tables, retrospectives and changelogs',
             },
             '--json': {
                 kind: 'bool',
@@ -426,34 +402,16 @@ const COMMANDS = {
             },
         },
     },
-    migrate: {
-        summary:
-            'Migrate a 2.x project to the current layout, or with --to 4 one 3.x workspace to the 4.0 document set (a dry run unless --apply is given).',
-        options: {
-            '--apply': {
-                kind: 'bool',
-                help: 'Execute the plan',
-            },
-            '--to': {
-                kind: 'value',
-                help: 'The format to move one workspace to: 4',
-            },
-            '--host': {
-                kind: 'value',
-                help: 'Comma-separated hosts to project for (default: the hosts found)',
-            },
-        },
-    },
     'mark-built': {
         summary:
-            'Record a milestone of a 4.0 workspace as built: its Done line, its map rows and revisions, its changes built, Was lines removed.',
+            'Record a milestone of a workspace as built: its Done line, its map rows and revisions, its changes built, Was lines removed.',
         positional: [
             '<milestone>',
         ],
     },
     pack: {
         summary:
-            'Compute the context pack of one task of a 4.0 workspace and write it under .cache/packs/; print its size against the budget.',
+            'Compute the context pack of one task of a workspace and write it under .cache/packs/; print its size against the budget.',
         positional: [
             '<task>',
         ],
@@ -558,12 +516,21 @@ const COMMANDS = {
             },
         },
     },
+    settings: {
+        summary: 'Print every setting in force, its value and where it came from; writes nothing.',
+        options: {
+            '--json': {
+                kind: 'bool',
+                help: 'Print machine-readable JSON',
+            },
+        },
+    },
     'serve-spec-graph': {
         summary: 'Serve the graph to an agent over stdio (MCP, JSON-RPC 2.0).',
     },
     sync: {
         summary:
-            'Bring derived state up to date: the folder layout, registries, projections, graph, live-memory progress, version anchors, registered documentation blocks. Reports every disagreement with its command; deletes nothing.',
+            'Bring derived state up to date: the live memory, projections, graph, version anchors, registered documentation blocks. Reports every disagreement with its command; deletes nothing.',
         positional: [
             '[area|workspace]',
         ],
@@ -590,41 +557,9 @@ const COMMANDS = {
         },
     },
     'update-state': {
-        summary: 'Patch STATE.md (live project memory).',
+        summary: 'Record or clear the goal of a workspace (memory/goal.md).',
         provisions: true,
         options: {
-            '--task': {
-                kind: 'value',
-                help: 'Current task, "{T-ID} {title}"',
-            },
-            '--status': {
-                kind: 'value',
-                help: 'Active | Blocked | Paused',
-            },
-            '--phase': {
-                kind: 'value',
-                help: 'Phase, "{N} — {name}"',
-            },
-            '--next-action': {
-                kind: 'value',
-                help: 'Next action',
-            },
-            '--decision': {
-                kind: 'value',
-                help: 'Append a decision',
-            },
-            '--constraint-title': {
-                kind: 'value',
-                help: 'Add a blocking constraint: title',
-            },
-            '--constraint-desc': {
-                kind: 'value',
-                help: 'Add a blocking constraint: description',
-            },
-            '--bootstrap': {
-                kind: 'value',
-                help: 'true | false',
-            },
             '--goal-file': {
                 kind: 'value',
                 help: 'Record the goal block from a JSON file',
@@ -632,10 +567,6 @@ const COMMANDS = {
             '--goal-clear': {
                 kind: 'bool',
                 help: 'Remove the goal block',
-            },
-            '--auto-progress': {
-                kind: 'bool',
-                help: 'Recompute the progress block',
             },
         },
     },

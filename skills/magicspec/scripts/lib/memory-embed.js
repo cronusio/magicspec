@@ -31,6 +31,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { setting } = require('./settings');
 
 /** Sections per request. */
 const BATCH_SIZE = 32;
@@ -49,18 +50,13 @@ const REQUEST_TIMEOUT_MS = 30000;
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Reads the optional embeddings setting from the workspace configuration.
+ * Reads the optional embeddings setting.
  *
  * @param {string} designAbs - Absolute path of the state folder.
- * @returns {unknown} The raw setting, or undefined when it is absent or unreadable.
+ * @returns {unknown} The raw setting, or undefined when it is absent.
  */
 function readRawSetting(designAbs) {
-    try {
-        return JSON.parse(fs.readFileSync(path.join(designAbs, 'workspace.json'), 'utf8'))?.memory
-            ?.embeddings;
-    } catch {
-        return undefined;
-    }
+    return setting(path.dirname(designAbs), 'memory.embeddings') ?? undefined;
 }
 
 /**

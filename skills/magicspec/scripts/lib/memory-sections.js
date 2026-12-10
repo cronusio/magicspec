@@ -15,19 +15,16 @@
 // What the index reads is closed. A Markdown file of the state folder is indexed when
 // its location gives it one of the kinds below; a derived file (the extraction cache, the
 // graph folder with its wiki, the generated CONTEXT.md) is never indexed, because
-// nothing computed from the artifacts may enter an index built from them. Neither is the
-// tree a move to 4.0 is writing, nor any file of a workspace whose move is unfinished.
+// nothing computed from the artifacts may enter an index built from them.
 
 const fs = require('fs');
 const path = require('path');
-const { moveInFlight } = require('./doc-set-state');
 
 /** A section longer than this many characters is split at paragraph boundaries. */
 const MAX_SECTION_CHARS = 2000;
 
 /** Kinds a query excludes unless it asks for history. */
 const HISTORY_KINDS = Object.freeze([
-    'archive',
     'history',
     'retrospective',
     'changelog',
@@ -40,14 +37,13 @@ const KINDS = Object.freeze([
     'plan',
     'tasks',
     'state',
-    'registry',
     ...HISTORY_KINDS,
 ]);
 
 /** Folders and files of the state folder that are derived or hold no artifact. */
 const SKIPPED_DIRS = Object.freeze([
     '.cache',
-    'graph',
+    '.graph',
     'node_modules',
 ]);
 const SKIPPED_FILES = Object.freeze([
@@ -64,28 +60,19 @@ const PATH_SEPARATOR = ' › ';
 /**
  * The kind of an artifact, from where it lives and what it is called.
  *
- * An archived file is an `archive` whatever it was before it was archived, so the
- * archive test comes first.
- *
  * @param {string} rel - Path relative to the state folder, forward slashes.
  * @returns {string|null} The kind, or null when the location gives the file none.
  */
 function kindOf(rel) {
     const parts = rel.split('/');
     const name = parts[parts.length - 1];
-    if (parts.includes('archives') || parts.includes('.archives')) return 'archive';
-    if (parts.includes('specifications')) return 'spec';
-    if (name === 'RULES.md') return 'rules';
-    if (name === 'PLAN.md') return 'plan';
-    if (name === 'TASKS.md' || parts.includes('tasks')) return 'tasks';
-    if (name === 'STATE.md') return 'state';
+    if (parts.includes('tasks')) return 'tasks';
     if (name === 'RETROSPECTIVE.md') return 'retrospective';
     if (name === 'CHANGELOG.md') return 'changelog';
-    if (name === 'INDEX.md') return 'registry';
     return setKindOf(parts.slice(1));
 }
 
-/** The documents at the root of a workspace in the 4.0 format, with their kinds. */
+/** The documents at the root of a workspace, with their kinds. */
 const SET_DOCUMENTS = Object.freeze(
     new Map([
         [
@@ -108,9 +95,9 @@ const SET_DOCUMENTS = Object.freeze(
 );
 
 /**
- * The kind of a document of a 4.0 set, by its place in the workspace folder. Its units are
- * headed by their addresses, so the sections of the index are the units; no 3.x file lies at
- * these places. The task files of a set are `tasks` files by the rule above.
+ * The kind of a document of a set, by its place in the workspace folder. Its units are
+ * headed by their addresses, so the sections of the index are the units. The task files of a set
+ * are `tasks` files by the rule above.
  *
  * @param {string[]} inside - The parts of the path below the workspace folder.
  * @returns {string|null} The kind, or null for a file that is no document of a set.
@@ -126,7 +113,7 @@ function setKindOf(inside) {
 
 /**
  * The workspace a file belongs to: its first folder when the path has one, the empty
- * string for a file at the root of the state folder (the global registry and rules).
+ * string for a file at the root of the state folder.
  *
  * @param {string} rel - Path relative to the state folder, forward slashes.
  * @returns {string} Workspace name or ''.
@@ -508,19 +495,14 @@ function parseQuery(text) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Whether the walk stays out of a folder: a derived one, the tree a move to 4.0 writes
- * (`next/` directly under a workspace), or a whole workspace whose move is unfinished.
+ * Whether the walk stays out of a folder: a derived one.
  *
- * @param {string} abs - The folder.
  * @param {string} rel - Its path relative to the state folder, forward slashes.
  * @returns {boolean}
  */
-function isLeftOut(abs, rel) {
+function isLeftOut(rel) {
     const parts = rel.split('/');
-    const name = parts[parts.length - 1];
-    if (SKIPPED_DIRS.includes(name)) return true;
-    if (parts.length === 1) return moveInFlight(abs, name);
-    return parts.length === 2 && name === 'next';
+    return SKIPPED_DIRS.includes(parts[parts.length - 1]);
 }
 
 /**
@@ -540,8 +522,7 @@ function listArtifacts(designAbs) {
         })) {
             const rel = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
             if (entry.isDirectory()) {
-                const abs = path.join(dir, entry.name);
-                if (!isLeftOut(abs, rel)) walk(abs, rel);
+                if (!isLeftOut(rel)) walk(path.join(dir, entry.name), rel);
             } else if (entry.name.endsWith('.md') && !SKIPPED_FILES.includes(entry.name)) {
                 (kindOf(rel) === null ? unkinded : files).push(rel);
             }

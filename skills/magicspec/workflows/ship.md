@@ -14,7 +14,6 @@ Carries finished work out of the working tree, one stage per call. `commit` runs
 - Workflow: One Stage
 - The Stages
 - Report
-- On a 4.0 Workspace
 - Finalization Protocol (Mandatory)
 - Ship Completion Checklist
 - Handoffs
@@ -39,12 +38,12 @@ Examples: `/magicspec ship commit`, `/magicspec ship push`, `/magicspec ship pr`
 
 **Scope:**
 
-- **Ownership**: this workflow writes version-control state — commits, branches, tags and what the remote holds — and, in `release`, the version of the product's own manifests and its `CHANGELOG.md`. It writes no product code, no test, no specification, no plan, no task, no rule and nothing under the state folder; the changes it carries are the ones the working tree already holds.
-- **Reads**: the version-control state (`git status`, `git log`, `git diff`, the remote and its branches), the project's own build, test and packaging commands (found as `measure.md` Step 2 finds them), the review records `.magicspec/{workspace}/reviews/` and the measure reports `.magicspec/{workspace}/measures/`, the task state of the workspace (for the warning of `pr`) and the constitution. A missing record of an earlier stage is reported and never guessed.
+- **Ownership**: this workflow writes version-control state — commits, branches, tags and what the remote holds — and, in `release`, the version of the product's own manifests and its `CHANGELOG.md`. It writes no product code, no test, no document of the set, no plan, no task, no rule and nothing under the state folder; the changes it carries are the ones the working tree already holds.
+- **Reads**: the version-control state (`git status`, `git log`, `git diff`, the remote and its branches), the project's own build, test and packaging commands (found as `measure.md` Step 2 finds them), the review records `.magicspec/{workspace}/reviews/` and the measure reports `.magicspec/{workspace}/measures/`, the task files and `memory/state.md` of the workspace (for the warning of `pr`) and the rules. A missing record of an earlier stage is reported and never guessed.
 - **Consent**: asked only before publishing — the step of `release` that sends a version out of the machine — and before deploying — a deploy that `land` or `release` would start. Naming a stage is the request for what the stage does: `commit`, `push`, `pr`, `land` and `revert` ask nothing. A consent is one question with at most three fixed options, the forecast's winner marked as the default (E2).
 - **Asks nothing else**: an absent stage, level or target runs its default and says which (E7); a fork is decided by the Consequence Forecast and narrated as one `[DR]` line (DA-4, DA-10). A `revert` with no target is the one stage that asks for it, through the argument form (E7).
 - **Pipeline**: `ship` sits after the pipeline and beside it: it carries what `run` or `fix` finished, and `watch` feeds `/magicspec fix` and back to `revert`. One stage per invocation: this workflow ends by reporting and naming one next command, and never starts it.
-- **Finalization**: after the stage and the report, run `node scripts/executor.js finalize --workflow=ship --workspace={active-workspace}` and display output verbatim. Never auto-commit: the commits of a stage are the stage's own, and the finalization stages and commits nothing. The finalization is the engine's own act, not a write of this workflow: it updates the session state (`STATE.md`, or `memory/state.md` on a 4.0 workspace), a change of the working tree that the next `commit` carries in its state commit. See `workflows/ship.md §Finalization Protocol`.
+- **Finalization**: after the stage and the report, run `node scripts/executor.js finalize --workflow=ship --workspace={active-workspace}` and display output verbatim. Never auto-commit: the commits of a stage are the stage's own, and the finalization stages and commits nothing. The finalization is the engine's own act, not a write of this workflow: it updates the session state (`memory/state.md`), a change of the working tree that the next `commit` carries in its state commit. See `workflows/ship.md §Finalization Protocol`.
 
 ## Argument Routing
 
@@ -67,7 +66,7 @@ Examples: `/magicspec ship commit`, `/magicspec ship push`, `/magicspec ship pr`
 ## Core Invariants (Mandatory)
 
 1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command ship [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
-2. **Rules First**: read the constitution (`RULES.md`, global and workspace) and `STATE.md` before any stage; a rule the change breaks is named in the report. `Blockers` and `Blocking Constraints` are acknowledged as in `run.md`; a `Blocking Constraint` that forbids a stage's action stops that stage.
+2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and `memory/state.md` before any stage; a rule the change breaks is named in the report. `Blockers` and `Blocking Constraints` are acknowledged as in `run.md`; a `Blocking Constraint` that forbids a stage's action stops that stage.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
 4. **Logic Guards**:
    - **Read before acting**: every stage begins with `git status`, the current branch, its upstream and the remote. A directory that is not a repository is reported in one line and nothing is done: this workflow never runs `git init`. A detached head or an unfinished merge, rebase or revert is reported and nothing is done.
@@ -100,7 +99,7 @@ graph TD
 
 ### Steps
 
-1. **Read the version-control state and the records**. Read the constitution and `STATE.md`, then the state of the repository: the branch and its upstream, the changes of the working tree and the index, the commits past the upstream and past the default branch, the remote and, for `pr`, `land` and `watch`, the pull request and its checks as the hosting reports them (the host's own command-line client when it has one, otherwise the remote's address and a statement that the pull request is opened by hand). The review records and the measure reports are read only by the stages that name them.
+1. **Read the version-control state and the records**. Read the rules and `memory/state.md`, then the state of the repository: the branch and its upstream, the changes of the working tree and the index, the commits past the upstream and past the default branch, the remote and, for `pr`, `land` and `watch`, the pull request and its checks as the hosting reports them (the host's own command-line client when it has one, otherwise the remote's address and a statement that the pull request is opened by hand). The review records and the measure reports are read only by the stages that name them.
 2. **Choose the stage**. The stage the invocation names, or the default of Argument Routing. A stage whose precondition does not hold — nothing to commit, nothing to push, no pull request to land — is reported in one line and nothing is done.
 3. **Run the stage** (The Stages below). Each stage ends in a state the next one reads; none starts the next.
 4. **One consent**, only where a stage reaches publishing or deploying (The Stages: `release` and `land`). The question names what leaves the machine or what starts, has at most three fixed options, and marks the default the Consequence Forecast picks: the option that publishes or deploys nothing, since a published version or a started deploy cannot be taken back by this workflow.
@@ -123,7 +122,7 @@ The current branch to its upstream, or to `origin` with the upstream set when it
 ### pr
 
 1. **No number**: the pull request of the current branch against the default branch of the remote. A branch that is the default branch has nothing to open. The branch is pushed as part of opening when the remote lacks it. The title and the description say what changed and why, from the commits of the branch and the guidance given.
-2. **Warn, never refuse**: before opening, check two things and put each warning in the description and in the report, in one line — *open tasks*: the workspace's tasks that are not done and that the branch's commits name, or, when none is named, the count of the active phase's open tasks; and *a missing review*: no review record of `reviews/` covers the diff of the branch, or the last one's verdict is `fail`. The pull request is opened either way.
+2. **Warn, never refuse**: before opening, check two things and put each warning in the description and in the report, in one line — *open tasks*: the tasks of the set's task files (`stack/{stack}/tasks/`) that `memory/state.md` does not record as done and that the branch's commits name, by address, or, when none is named, the count of the active milestone's open tasks; and *a missing review*: no review record of `reviews/` covers the diff of the branch, or the last one's verdict is `fail`. The pull request is opened either way.
 3. **With a number**: take over another contributor's pull request. Fetch its head into a **new branch** named from the number (`pr-{n}`), merge the pull request's base branch into it, and leave the contributor's branch untouched. A merge that conflicts is stopped, its files are listed and the merge is aborted, leaving the new branch at the pull request's head. A clean merge is built and tested as in `commit`; then the new branch is pushed and a new pull request is opened that cites the original and its author. Nothing is added to the contributor's pull request, and it is neither closed nor edited.
 
 ### land
@@ -144,7 +143,7 @@ The current branch to its upstream, or to `origin` with the upstream set when it
 
 1. **Prepare**: a clean working tree on the branch the project releases from (the default branch, else the one its last tags sit on); anything else is reported and nothing is done. The project's own tests pass and the change holds no secret (`commit`, steps 2 and 3).
 2. **Choose the level**: the level named; otherwise the history since the last tag decides — a breaking change → `major`, a new behaviour → `minor`, otherwise `patch` — narrated as `[DR] Releasing {level} — {criterion}. (Override: /magicspec ship release {level})`. The new version is the last tag's, or the manifest's when no tag exists, raised by the level; a project that holds no version starts at `0.1.0`.
-3. **Write the version and the changelog**: the version in every manifest of the project that carries one; and `CHANGELOG.md` through `node scripts/executor.js release-changelog --version={version}` when it holds an `[Unreleased]` section, otherwise a new section written from the commits since the last tag, grouped by kind and in plain words. The changelog names no task, phase, address or file of the state folder (Core Invariant 4). The two changes are one commit, `release: v{version}`.
+3. **Write the version and the changelog**: the version in every manifest of the project that carries one; and `CHANGELOG.md` through `node scripts/executor.js release-changelog --version={version}` when it holds an `[Unreleased]` section, otherwise a new section written from the commits since the last tag, grouped by kind and in plain words. The changelog names no task, milestone, address or file of the state folder (Core Invariant 4); a commit message and a pull request description may name an address (git metadata). The two changes are one commit, `release: v{version}`.
 4. **Prepare the packages**: the project's own packaging commands, run locally, and the package contents checked against Core Invariant 4 (Containment). Nothing leaves the machine yet.
 5. **Tag locally**: an annotated tag `v{version}` on the release commit. The tag is not pushed.
 6. **Consent, then publish**: the one question of Step 4 — *publish v{version}*, *keep it local*; the default is *keep it local*. After a yes: the branch and the tag are pushed, the packages are published by the project's own commands, and the release is created on the hosting when the project uses one. Where publishing would also deploy, the deploy is covered by the same question and the report says so. After *keep it local* the release commit and the tag stay, and the report names `/magicspec ship release` to publish later.
@@ -179,12 +178,6 @@ The lines of a stage:
 
 A stage that stopped says what stopped it as its first line. The `Next:` line is exactly one command, named and not started: after `commit`, `/magicspec ship push`; after `push`, `/magicspec ship pr`; after `pr`, `/magicspec run` when open tasks were warned of, else `/magicspec review diff` when a review was missing, else `/magicspec ship land {n}`; after `land`, `/magicspec ship watch` when a deploy ran or a measurement exists, else `nothing to hand on`; after `watch`, the command its Step 4 names on a failure, else `nothing to hand on`; after a published `release`, `/magicspec ship watch`; after a `release` kept local, `/magicspec ship release`; after `revert`, `/magicspec ship push`; after a stopped stage, `/magicspec fix "{what stopped it}"` or the one command that clears it. A delivery with nothing to hand on ends `Next: nothing to hand on — {the statement}` and names no command.
 
-## On a 4.0 Workspace
-
-Taken when the resolved workspace's entry in `workspace.json` carries `"format": "4"`; the notes below refine the stages above, and every other section of this body applies unchanged. On any other workspace this section is skipped.
-
-A set has no registry and no `STATE.md`: `memory/state.md` takes the place of `STATE.md`. The open tasks that `pr` warns of are the tasks of the set's task files (`stack/{stack}/tasks/`) that `memory/state.md` does not record as done, named by address; the review records are read from `reviews/` of the workspace folder as above. A commit message and a pull request description may name an address (git metadata); the changelog and the product files may not, and the short forms and the files of the set are forbidden there as `CONSTITUTION.md` §6 states for a project that holds one.
-
 ## Finalization Protocol (Mandatory)
 
 After the report and **before** the Completion Checklist:
@@ -193,7 +186,7 @@ After the report and **before** the Completion Checklist:
 2. **Display the entire script output verbatim** in a fenced block. It ends with the handoff line of the pipeline state — advice for whoever chooses the model, never a warning and never a condition of running. The report's own `Next:` line stays the command this stage names; where the two differ, follow the report's. The finalization commits nothing.
 3. Script exit non-zero → emit WARNING, do NOT block the Completion Checklist.
 
-**Opt-out**: `MAGIC_FINALIZE=0` env var, or `finalization.enabled = false` in `.magicspec/workspace.json`.
+**Opt-out**: `MAGIC_FINALIZE=0` env var, or `finalization.enabled = false` in `.magicspec/settings.json`.
 
 ## Ship Completion Checklist
 
@@ -202,7 +195,7 @@ Ship Workflow Checklist — {stage}
   ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Input Pass: a quoted message, description or reason passed through `@role:prompt-engineer`; stages, numbers, references, levels, URLs and quoted probe commands ran none
   ☐ An absent stage took its default by the state, and the one `[DR]` line said which; nothing was asked for it
-  ☐ The constitution and `STATE.md` read; the repository state read first (branch, upstream, remote, changes); no `git init`, no work on a detached head or in an unfinished merge
+  ☐ The rules and `memory/state.md` read; the repository state read first (branch, upstream, remote, changes); no `git init`, no work on a detached head or in an unfinished merge
   ☐ One stage ran: commit, push, pr, land, watch, release or revert
   ☐ Commit: the tests passed and no secret was found before each commit; the change was split so that each commit builds, checked in a disposable worktree; the files of the state folder in their own commit; a failed check or a secret stopped the stage and named `fix`
   ☐ Pr: opened with a warning, never a refusal, for open tasks or a missing review; a takeover on a new branch with its base merged, the contributor's branch and pull request untouched
@@ -211,14 +204,14 @@ Ship Workflow Checklist — {stage}
   ☐ Release: the version raised by the level, changelog and version in one commit, packages prepared without the state folder or engine folder, tag local, one consent before anything was published
   ☐ Revert: a new commit, a named reason, no reset, no rewrite, no force
   ☐ No history rewritten, no hook skipped, no secret value written anywhere, no deletion of a branch or tag
-  ☐ Containment: the changelog, versions and product files name no task, phase, address or state-folder path; no step of the engine added to the project's build, packaging or continuous integration
+  ☐ Containment: the changelog, versions and product files name no task, milestone, address or state-folder path; no step of the engine added to the project's build, packaging or continuous integration
   ☐ Consent: asked only before publishing and before deploying, one question with at most three fixed options and the default that publishes or deploys nothing; refused consent published and deployed nothing
   ☐ Report printed in the layout above; exactly one next command named and not started
   ☐ Finalization: `finalize --workflow=ship --workspace={active-workspace}` ran after the report and before this checklist, its output displayed verbatim; nothing was committed by it; a non-zero exit was a warning and blocked nothing
   ☐ Engine Meta: C14 bump performed if files of this skill folder were modified
   ☐ One stage: the next command was named and not started
   ☐ Engineer Posture (C25): decisions made and narrated; no "Go" prompts
-  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2, E4), the intake survey (E6) or the command intake at the invocation (E7)
+  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
 ```
 
 ## Handoffs

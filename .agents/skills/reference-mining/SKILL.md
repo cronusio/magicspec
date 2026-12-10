@@ -2,6 +2,8 @@
 name: reference-mining
 description: Use when a reference — a local repository, a vendored codebase, a skill or prompt collection, a library or framework, a product, an engine or runtime, an SDK or protocol client, a CLI tool, or documentation — reachable by local path or remote URL needs to be systematically mined for ideas, mechanics, and invariants relevant to the current project, before anything from it is folded into the project's own specs or docs.
 argument-hint: "<path-or-url> [note] — path/URL to the reference (repo, skill/prompt collection, vendored copy, or a remote repository/documentation URL), plus an optional free-text note steering this pass"
+metadata:
+  internal: true
 ---
 
 # Reference Mining

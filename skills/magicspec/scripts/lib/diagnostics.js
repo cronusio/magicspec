@@ -44,11 +44,11 @@ const SEVERITY_GLYPH = {
     fix: '🔧',
 };
 
-/** Sink retention ceiling (DG-4.5 / §4.5) — independent of the render cap below. */
+/** Sink retention ceiling — independent of the render cap below. */
 const MAX_SINK_ENTRIES = 200;
 const OVERFLOW_CODE = 'DIAGNOSTICS_SINK_OVERFLOW';
 
-/** Render cap (DG-4), matching finalize.js's existing MAX_LISTED_FILES convention. */
+/** Render cap, matching finalize.js's existing MAX_LISTED_FILES convention. */
 const MAX_RENDERED_FINDINGS = 15;
 
 /** DG-10: same path-traversal guard executor.js applies to a user-supplied script name — `recheck.script` reaches a spawn too. */
@@ -57,7 +57,7 @@ const SCRIPT_NAME_RE = /^[a-z][a-z0-9-]*$/;
 /**
  * DG-10: a recheck may name only a read-only checker. A finding is read back from a file in the
  * project, so `recheck.script` is data: a name that merely exists beside this file would let a
- * planted finding run `remove`, `migrate` or `init`. The only script production code records is
+ * planted finding run `remove` or `init`. The only script production code records is
  * `check-prerequisites`; the set is exported so a harness can admit a fixture of its own.
  */
 const RECHECK_SCRIPTS = new Set([
@@ -72,14 +72,6 @@ const RECHECK_SCRIPTS = new Set([
  */
 const RECHECK_ENV_KEYS = new Set([
     'MAGIC_WORKSPACE_DIR',
-]);
-
-/** A finding recorded before 4.0 names the workspace folder by the variable's former name. */
-const RENAMED_RECHECK_KEYS = new Map([
-    [
-        'MAGIC_DESIGN_DIR',
-        'MAGIC_WORKSPACE_DIR',
-    ],
 ]);
 
 /**
@@ -102,8 +94,7 @@ function isSafeRecheckValue(key, value) {
 function safeRecheckEnv(env) {
     const out = {};
     if (!env || typeof env !== 'object') return out;
-    for (const [recorded, value] of Object.entries(env)) {
-        const key = RENAMED_RECHECK_KEYS.get(recorded) || recorded;
+    for (const [key, value] of Object.entries(env)) {
         if (
             RECHECK_ENV_KEYS.has(key) &&
             typeof value === 'string' &&
@@ -308,7 +299,7 @@ function read() {
  * {@link read}s the sink, then clears it — the only consuming entry point.
  * Reserved to the mutating finalization path; a preview (`--dry-run`) must
  * call {@link read} instead, so a rehearsal never consumes what the real
- * invocation was to report (DG-4.1). Never throws.
+ * invocation was to report. Never throws.
  *
  * @returns {Object[]}
  */

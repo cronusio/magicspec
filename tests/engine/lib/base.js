@@ -164,16 +164,6 @@ const antiPatternLines = (count) =>
             `- [C-${String(i + 1).padStart(3, '0')}] **Anti-pattern ${i + 1}**: never do this.`,
     );
 
-// Runs generate-context.js in a temp workspace and returns the CONTEXT.md text.
-const generateContext = (tempDir) => {
-    const scriptPath = path.join(tempDir, 'skills', 'magicspec', 'scripts', 'generate-context.js');
-    execSync(`node "${scriptPath}"`, {
-        cwd: tempDir,
-        stdio: 'pipe',
-    });
-    return fs.readFileSync(path.join(tempDir, '.magicspec', 'CONTEXT.md'), 'utf8');
-};
-
 // Loads the changelog writer from a temp workspace's engine copy.
 const loadChangelogWriter = (tempDir) => requireFromFixture(tempDir, 'lib', 'changelog-writer.js');
 
@@ -281,8 +271,13 @@ const makeWorkspaceWithTasks = (tempDir, workspace = 'engine') => {
     };
 };
 
+// Writes the settings of a fixture project, the one file the engine reads them from.
+const writeSettings = (tempDir, settings) => {
+    fs.writeFileSync(path.join(tempDir, '.magicspec', 'settings.json'), JSON.stringify(settings));
+};
+
 // Builds the git-backed workspace every finalize end-to-end test needs:
-// workspace.json with finalization enabled, a starting version, and the
+// settings with finalization enabled, a starting version, and the
 // paths those tests assert against. Caller supplies the workspace content,
 // then calls commitFixture() to establish a clean baseline.
 const createFinalizeFixture = (
@@ -296,21 +291,48 @@ const createFinalizeFixture = (
         path.join(designDir, 'workspace.json'),
         JSON.stringify({
             default: workspace,
-            finalization: {
-                enabled: true,
-                autoBump: true,
-                autoChangelog,
-                versionPath: '.magicspec/.version',
+            workspaces: {
+                [workspace]: {
+                    format: '4',
+                },
             },
         }),
     );
+    writeSettings(tempDir, {
+        finalization: {
+            enabled: true,
+            autoBump: true,
+            autoChangelog,
+            versionPath: '.magicspec/.version',
+        },
+    });
     fs.writeFileSync(path.join(designDir, '.version'), version);
+    fs.mkdirSync(path.join(wsDir, 'memory'), {
+        recursive: true,
+    });
+    fs.writeFileSync(path.join(wsDir, 'memory', 'state.md'), '# State\n\n- Next: none\n');
     return {
         designDir,
         wsDir,
         versionPath: path.join(designDir, '.version'),
         finalizePath: path.join(tempDir, 'skills', 'magicspec', 'scripts', 'finalize.js'),
     };
+};
+
+// Writes the task file of the first milestone, the document a `task` finalization counts.
+const writeTaskFile = (wsDir, ...tasks) => {
+    const file = path.join(wsDir, 'stack', 'node', 'tasks', 'M1.md');
+    fs.mkdirSync(path.dirname(file), {
+        recursive: true,
+    });
+    fs.writeFileSync(
+        file,
+        [
+            '# M1',
+            ...tasks.map((id) => `\n## ${id} — Work\n\n- Priority: must`),
+            '',
+        ].join('\n'),
+    );
 };
 
 // Commits the fixture so HEAD exists and the working tree starts clean —
@@ -327,83 +349,26 @@ const commitFixture = (tempDir) => {
     });
 };
 
-// require()s phase-archiver.js and creates its workspace fixture in one
-// step — the pairing every phase-archiver test starts with.
-const requirePhaseArchiverWorkspace = (tempDir) => {
-    const archiver = requireFromFixture(tempDir, 'lib', 'phase-archiver.js');
-    return {
-        archiver,
-        ...makeWorkspaceWithTasks(tempDir),
-    };
-};
-
 // Writes a minimal `l1-core.md` spec with a Canonical References entry for
 // `src/`, used by the Invariant 7 gitignore-parity fixtures.
-const writeCanonicalCoreSpec = (tempDir) => {
-    const specsDir = path.join(tempDir, '.magicspec', 'specifications');
-    fs.mkdirSync(specsDir, {
+// The memory map of a document set, one row per [address, path]; the caller registers the workspace.
+const writeMapSet = (dir, workspace, rows = []) => {
+    const memory = path.join(dir, '.magicspec', workspace, 'memory');
+    fs.mkdirSync(memory, {
         recursive: true,
     });
+    const table = rows.map(([address, held]) => `| ${address} | ${held} | — | — |`);
     fs.writeFileSync(
-        path.join(specsDir, 'l1-core.md'),
-        '# Core\n\n## Canonical References\n\n| Path | Description |\n| :--- | :--- |\n| `src/` | Source tree |\n',
+        path.join(memory, 'map.md'),
+        [
+            '# Map',
+            '',
+            '| Address | Where (path) | API | Provides |',
+            '| --- | --- | --- | --- |',
+            ...table,
+            '',
+        ].join('\n'),
     );
-    return specsDir;
-};
-
-// require()s finalize.js and creates its workspace-with-tasks fixture in
-// one step — the pairing every computeNextAction test (§7b) starts with.
-const requireFinalizeWorkspace = (tempDir) => {
-    const finalize = requireFromFixture(tempDir, 'finalize.js');
-    return {
-        finalize,
-        ...makeWorkspaceWithTasks(tempDir),
-    };
-};
-
-// The canonical two-level TASKS.md registry: one Phase-1 "Bootstrap" row,
-// `status` defaulting to `In Progress`. Every computeNextAction test that
-// needs the registry-table format (rather than the legacy inline-checkbox
-// format) builds it from here instead of re-typing the same array.
-const registryTable = (status = 'In Progress') =>
-    [
-        '# Master Task Index',
-        '',
-        '## Active Phases',
-        '',
-        '| Phase | Description | Status |',
-        '| --- | --- | --- |',
-        `| [Phase 1](tasks/phase-1.md) | Bootstrap | \`${status}\` |`,
-        '',
-    ].join('\n');
-
-// A phase workbook: frontmatter, an Atomic Checklist, then `rest` (a Detailed Tracking section,
-// notes) — the file every classifyPlanState / computeNextAction case writes.
-const phaseWorkbook = (items, { status = 'In Progress', rest = [] } = {}) =>
-    [
-        '---',
-        'phase: 1',
-        `status: ${status}`,
-        '---',
-        '',
-        '## Atomic Checklist',
-        '',
-        ...items,
-        '',
-        ...rest,
-    ].join('\n');
-
-// requireFinalizeWorkspace() plus a registry at `registryStatus`, and `writePhase(items, options)`
-// to write the phase workbook: the start of every finalize case that plants one phase.
-const requireFinalizePlan = (tempDir, registryStatus = 'In Progress') => {
-    const plan = requireFinalizeWorkspace(tempDir);
-    fs.writeFileSync(plan.tasksPath, registryTable(registryStatus));
-    const writePhase = (items, options) =>
-        fs.writeFileSync(path.join(plan.tasksDir, 'phase-1.md'), phaseWorkbook(items, options));
-    return {
-        ...plan,
-        writePhase,
-    };
 };
 
 // require()s update-state.js and creates a plain single-workspace fixture
@@ -464,36 +429,6 @@ const writeTreeFile = (tempDir, rel, body) => {
     fs.writeFileSync(abs, body);
 };
 
-// Creates `.magicspec/specifications/` inside a temp workspace and returns
-// both paths — the fixture every check-prerequisites.js registry/header
-// test (§6) starts from.
-const makeSpecWorkspace = (tempDir) => {
-    const designDir = path.join(tempDir, '.magicspec');
-    const specsDir = path.join(designDir, 'specifications');
-    fs.mkdirSync(specsDir, {
-        recursive: true,
-    });
-    return {
-        designDir,
-        specsDir,
-    };
-};
-
-// makeSpecWorkspace() plus a single genuine `l1-real.md` spec with a
-// matching header — the fixture both registry-scan (SH-1/SH-4) tests in
-// §6b start from before diverging on INDEX.md/PLAN.md content.
-const makeRegistryScanWorkspace = (tempDir) => {
-    const { designDir, specsDir } = makeSpecWorkspace(tempDir);
-    fs.writeFileSync(
-        path.join(specsDir, 'l1-real.md'),
-        '# Real\n\n**Version:** 1.0.0\n**Status:** Stable\n',
-    );
-    return {
-        designDir,
-        specsDir,
-    };
-};
-
 // Runs check-prerequisites.js against tempDir with the given flags and
 // returns the parsed --json result.
 const runCheckPrerequisites = (tempDir, ...extraArgs) => {
@@ -511,34 +446,6 @@ const runCheckPrerequisites = (tempDir, ...extraArgs) => {
     return JSON.parse(output);
 };
 
-// Minimal `.magicspec/` bootstrap (empty specifications/, INDEX.md, RULES.md)
-// used by every DESIGN_DEBT_PENDING (SC-2.4) probe in §6b2 — none of them
-// exercise spec content, only PLAN.md/TASKS.md.
-const makeMinimalDesignDir = (tempDir) => {
-    const designDir = path.join(tempDir, '.magicspec');
-    fs.mkdirSync(path.join(designDir, 'specifications'), {
-        recursive: true,
-    });
-    fs.writeFileSync(path.join(designDir, 'INDEX.md'), '# Index\n\n**Version:** 1.0.0\n');
-    fs.writeFileSync(path.join(designDir, 'RULES.md'), '# Rules');
-    return designDir;
-};
-
-// Factory for the repeated DESIGN_DEBT_PENDING probe: writes Backlog (and
-// optionally Active Phases) content, runs check-prerequisites, and
-// returns the warning (or undefined). `tasksBody` is optional — when a
-// test's TASKS.md is fixed for the whole run, omit it and only PLAN.md is
-// rewritten per call.
-const makeDebtWarningFinder = (tempDir, designDir) => (planBody, tasksBody) => {
-    fs.writeFileSync(path.join(designDir, 'PLAN.md'), `# Plan\n\n## Backlog\n\n${planBody}\n`);
-    if (tasksBody !== undefined) {
-        fs.writeFileSync(
-            path.join(designDir, 'TASKS.md'),
-            `# Tasks\n\n## Active Phases\n\n${tasksBody}\n`,
-        );
-    }
-    return runCheckPrerequisites(tempDir).warnings.find((w) => w.type === 'DESIGN_DEBT_PENDING');
-};
 module.exports = {
     ROOT,
     TESTS_DIR,
@@ -553,7 +460,6 @@ module.exports = {
     cleanup,
     removeLink,
     antiPatternLines,
-    generateContext,
     loadChangelogWriter,
     generateChecksums,
     runEngineMetaCheck,
@@ -562,21 +468,13 @@ module.exports = {
     makeWorkspace,
     makeWorkspaceWithTasks,
     createFinalizeFixture,
+    writeTaskFile,
     commitFixture,
-    requirePhaseArchiverWorkspace,
-    writeCanonicalCoreSpec,
-    requireFinalizeWorkspace,
-    registryTable,
-    phaseWorkbook,
-    requireFinalizePlan,
+    writeMapSet,
     requireUpdateState,
     requireUpdateStateWithTasks,
     autoProgressState,
     warnedBy,
     writeTreeFile,
-    makeSpecWorkspace,
-    makeRegistryScanWorkspace,
     runCheckPrerequisites,
-    makeMinimalDesignDir,
-    makeDebtWarningFinder,
 };

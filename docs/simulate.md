@@ -17,7 +17,7 @@ Tests check the code against what the developer understood when the code was wri
 Key Goals:
 
 - **Written from the specifications**: a scenario's expected outcomes come from what a specification says, so it tests intent; the code is never the oracle.
-- **Planned and kept with the work**: scenarios are listed when a phase is planned, written by its validation tasks and updated by every task that changes user-facing behaviour.
+- **Planned and kept with the work**: the tasks of a milestone that change user-facing behaviour write its scenarios, and every later task that changes that behaviour updates them.
 - **Honest about evidence**: every result says `live` or `traced`, and a traced pass is reported as the weaker evidence it is.
 - **Findings, not patches**: a run changes no product code; each failed step is a finding for `/magicspec fix`.
 
@@ -115,13 +115,10 @@ When no step failed, the next step is `/magicspec spec amend` with the largest p
 - `Last run` written for every scenario that ran; nothing else edited
 - Report printed; next command named, not started
 
-## On a 4.0 Workspace
+## 7. What a Scenario Verifies
 
-On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) scenarios are written from the scope items of `product.md` and the `Accept` lines of the units, cite them by address under `Verifies`, and name the milestone that writes them on a `**Milestone:** M{n}` line.
-
-- An expected outcome is judged against what a unit states; an expectation no unit states is a specification gap.
-- Each failed or inconclusive step is handed to `fix`. The coverage report lists, by address, the scope items and the requirements that no scenario verifies.
+Scenarios are written from the scope items of `product.md` and the `Accept` lines of the units, cite them by address under `Verifies`, and name the milestone that writes them on a `**Milestone:** M{n}` line. An expected outcome is judged against what a unit states; an expectation no unit states is a specification gap. Each failed or inconclusive step is handed to `fix`, and the coverage report lists, by address, the scope items and the requirements that no scenario verifies.
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.35).
+Synchronized with engine workflows on 2026-12-10 (v4.1.49).

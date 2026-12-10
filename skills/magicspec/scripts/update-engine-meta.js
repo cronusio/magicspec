@@ -52,8 +52,7 @@ for (let i = 0; i < args.length; i++) {
 
 /**
  * Regenerates the host projections that already exist in the project (the rule copy,
- * the pointer block) from the engine folder they were made from, and removes the command
- * entries an earlier installation left.
+ * the pointer block) from the engine folder they were made from.
  *
  * A projection is only ever refreshed, never created: which hosts a project serves is
  * the decision of `init --host`. Run on every write invocation, so an edit to the rule
@@ -68,11 +67,7 @@ function refreshHostProjections() {
         return;
     }
     for (const row of refreshed) {
-        console.log(
-            row.kind === 'command'
-                ? `🗑️  Removed retired command entry: ${row.path}`
-                : `🔁 Refreshed projection: ${row.path}`,
-        );
+        console.log(`🔁 Refreshed projection: ${row.path}`);
     }
 }
 
@@ -269,8 +264,8 @@ function syncEngineVersionSnapshot() {
 }
 
 /**
- * Regenerates the plugin manifests and the command entries of the engine folder from its
- * router and its new version, when the maintenance script is available. Runs before the
+ * Regenerates the command entries of the engine folder from its router, when the maintenance
+ * script is available. Runs before the
  * manifest of fingerprints is written, so the manifest covers what it wrote.
  *
  * @returns {void}
@@ -283,7 +278,7 @@ function syncPluginChannel() {
         },
         {
             code: 'PLUGIN_SYNC_UNAVAILABLE',
-            skipped: 'the plugin manifests and command entries',
+            skipped: 'the plugin command entries',
         },
     );
 }

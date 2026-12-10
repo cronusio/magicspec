@@ -24,7 +24,7 @@ With no kind it runs `sync` over the whole documentation.
 
 ## 2. What It Writes
 
-Only pages: every fact is checked against the code before it is written, and a page never names the project's own records (its specifications, plan, tasks or state folder). It writes no source code, test, record or `CHANGELOG.md`, and a defect found while documenting goes to `fix`.
+Only pages: every fact is checked against the code before it is written, and a page never names the project's own records (its documents, plan, tasks or state folder). The features are read from the units of the set, and a page never cites a unit by its address. It writes no source code, test, record or `CHANGELOG.md`, and a defect found while documenting goes to `fix`.
 
 ## 3. Relationship to Other Workflows
 
@@ -34,10 +34,6 @@ Only pages: every fact is checked against the code before it is written, and a p
 | **Goal** (`goal.md`) | Hands a named document, or a breaking change with no migration guide, to `docs` |
 | **Ship** (`ship.md`) | Carries the pages out; owns `CHANGELOG.md` |
 
-## On a 4.0 Workspace
-
-On a workspace in the 4.0 layout ([The 4.0 Document Set](document-set.md)) the features are read from the units of the set. A page never cites a unit by its address or a file of the set.
-
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.35).
+Synchronized with engine workflows on 2026-12-10 (v4.1.49).

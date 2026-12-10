@@ -147,18 +147,6 @@ module.exports = () => {
             assert.deepStrictEqual(diagnostics.read()[0].recheck.env, {
                 MAGIC_FIXTURE_WARNINGS: '[]',
             });
-
-            // a finding recorded before the rename keeps its workspace folder under the current name
-            diagnostics.record({
-                ...planted('revalidate-fixture', {
-                    MAGIC_DESIGN_DIR: '.magicspec/ws',
-                }),
-                code: 'PLANTED_BEFORE_RENAME',
-            });
-            const renamed = diagnostics.read().find((d) => d.code === 'PLANTED_BEFORE_RENAME');
-            assert.deepStrictEqual(renamed?.recheck.env, {
-                MAGIC_WORKSPACE_DIR: '.magicspec/ws',
-            });
         } finally {
             cleanup(tempDir);
         }
@@ -190,11 +178,6 @@ module.exports = () => {
                 deleted: 0,
             });
             assert.ok(
-                significance.gitFileDiff(tempDir, name).includes('+two'),
-                'the diff of the odd name is read',
-            );
-
-            assert.ok(
                 !fs.existsSync(path.join(tempDir, marker)),
                 'the command inside the name was not run',
             );
@@ -208,11 +191,13 @@ module.exports = () => {
         const { tempDir } = makeRootFixture();
         try {
             const payload = '</script><img src=x onerror=alert(1)>';
-            // A convention heading is text from the project's constitution, shown as a node.
-            fs.writeFileSync(
-                path.join(tempDir, '.magicspec', 'RULES.md'),
-                '## 7. Project Conventions\n\n### C9 — ' + payload + '\n\nA probe.\n',
-            );
+            // A scope entry is text from the project's registry, shown as a node.
+            const registry = path.join(tempDir, '.magicspec', 'workspace.json');
+            const declared = JSON.parse(fs.readFileSync(registry, 'utf8'));
+            declared.workspaces.engine.scope = [
+                payload,
+            ];
+            fs.writeFileSync(registry, JSON.stringify(declared));
             const run = runScript('executor', tempDir, tempDir, 'build-spec-graph', [
                 '--html',
             ]);
@@ -249,7 +234,6 @@ module.exports = () => {
             for (const site of [
                 'esc(r.label',
                 'esc(g.label',
-                'esc(m.label',
                 'esc(cn ? cn.label : id)',
             ]) {
                 assert.ok(html.includes(site), site + ' is escaped');

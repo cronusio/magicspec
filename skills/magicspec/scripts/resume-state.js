@@ -13,12 +13,10 @@ const {
     STATE_DIR_NAME,
     isWorkspaceName,
 } = require('./utils');
-const { stripQuoted } = require('./lib/scan-hygiene');
-const { collectInFlight } = require('./lib/in-flight');
 const { isGitRepo, headSha, changedPaths } = require('./lib/git-utils');
 const diagnostics = require('./lib/diagnostics');
 const { GOAL_FILE, countCriteria, describeScope, parseGoalSection } = require('./lib/goal-block');
-const { isDocSetWorkspace, moveInFlight } = require('./lib/doc-set-state');
+const { isRegisteredWorkspace } = require('./lib/doc-set-state');
 const { readInvocation, ownerOf } = require('./lib/invocation');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -29,13 +27,13 @@ const { readInvocation, ownerOf } = require('./lib/invocation');
  * Reports, from recorded state alone, which work a session would be resuming.
  *
  * Three records say there is work to resume, in this order: the invocation record of a command
- * that did not finish (written by `checkpoint`), a task whose tracking entry reads
- * `Status: In Progress` in a live phase workbook (or in the legacy flat `TASKS.md`), and a
- * recorded goal. Nothing else counts: each record is written at the event it describes, so no
- * separate notes have to be kept in step with it. Every line names `/magicspec resume`.
+ * that did not finish (written by `checkpoint`), the task the `- Now:` line of `memory/state.md`
+ * names, and a recorded goal. Nothing else counts: each record is written at the event it
+ * describes, so no separate notes have to be kept in step with it. Every line names
+ * `/magicspec resume`.
  *
  * Silent when there is nothing to resume. Read-only — it writes no artifact, and its
- * one non-fatal condition (a `STATE.md` that exists but cannot be read) is
+ * one non-fatal condition (a `memory/state.md` that exists but cannot be read) is
  * recorded through the shared diagnostics collector like every engine finding;
  * a clean run writes nothing at all. It never exits non-zero: every caller
  * treats a missing or failing script as silence, so a fault here must not
@@ -60,9 +58,6 @@ const { readInvocation, ownerOf } = require('./lib/invocation');
 // ───────────────────────────────────────────────────────────────────────────
 
 const projectRoot = resolveProjectRoot();
-
-/** Tasks named in one workspace's line before the rest collapse to `+{n} more`. */
-const MAX_TASKS_PER_WORKSPACE = 3;
 
 /** Workspace lines printed before the rest collapse to `+{n} more`. */
 const MAX_WORKSPACES = 3;
@@ -136,23 +131,12 @@ function listWorkspaces(designAbs, request) {
               ]
             : [];
     }
-    // A workspace half way to 4.0 is not read: the commands on it stop and name the move.
-    if (request.all && registry !== null)
-        return registry.names.map(at).filter((w) => !moveInFlight(w.dir, w.name));
+    if (request.all && registry !== null) return registry.names.map(at);
 
     const resolved = workspaceFromEnv(designAbs) || registry?.defaultName;
-    if (resolved)
-        return [
-            at(resolved),
-        ];
-
-    // No registry: an older single-workspace layout keeps STATE.md at the root.
-    return fs.existsSync(path.join(designAbs, 'STATE.md'))
+    return resolved
         ? [
-              {
-                  name: 'default',
-                  dir: designAbs,
-              },
+              at(resolved),
           ]
         : [];
 }
@@ -184,30 +168,6 @@ function readText(file) {
 }
 
 /**
- * Reads one single-line `STATE.md` field, returning its value as written.
- *
- * The line is located in the SH-1-stripped text — a label quoted inside a
- * code span or a fence is not a field in force — and the value is then read
- * from the raw line at the same index, because stripping deletes code spans
- * and a `Next Action` routinely carries one.
- *
- * @param {string} stripped - `STATE.md` after `stripQuoted()`.
- * @param {string} raw - `STATE.md` as written.
- * @param {RegExp} labelRe - Matches the whole field line; group 1 is the value.
- * @returns {string|null}
- */
-function readStateField(stripped, raw, labelRe) {
-    const strippedLines = stripped.split(/\r?\n/);
-    const rawLines = raw.split(/\r?\n/);
-    for (let i = 0; i < strippedLines.length; i++) {
-        if (!labelRe.test(strippedLines[i])) continue;
-        const rawMatch = (rawLines[i] || '').match(labelRe);
-        return rawMatch ? rawMatch[1].trim() : null;
-    }
-    return null;
-}
-
-/**
  * The interrupted invocation of a workspace, if its record is still there.
  *
  * @param {string} designAbs - Absolute path of the design root (`.magicspec/`).
@@ -230,89 +190,56 @@ function interruptedInvocation(designAbs, name) {
     };
 }
 
+/** A field value that says nothing is recorded there. */
+const EMPTY_VALUE = /^(—|-|none|)$/i;
+
 /**
- * Inspects one workspace.
+ * Inspects one workspace: from `memory/state.md` what is being built now, what is next and how
+ * many questions are open, and from `memory/goal.md` the goal being pursued.
  *
  * @param {{ name: string, dir: string }} workspace
- * @returns {{ workspace: string, source: string, tasks: Object[], attempts: number,
+ * @returns {{ workspace: string, source: 'memory', now: string|null, open: number,
  *             nextAction: string|null, changedFiles: number|null,
  *             goal: ReturnType<typeof parseGoalSection>,
  *             invocation: ReturnType<typeof interruptedInvocation> }|null}
- *          `null` when there is nothing to resume: no interrupted invocation, and either no
- *          task in flight and no goal or no readable `STATE.md`. `changedFiles` is filled
- *          in by the caller.
+ *          `null` when there is nothing to resume: neither `Now` nor `Open` holds something, no
+ *          goal is recorded and no invocation was interrupted. `changedFiles` is filled in by
+ *          the caller.
  */
 function inspectWorkspace(workspace) {
     const invocation = interruptedInvocation(path.dirname(workspace.dir), workspace.name);
-    if (isDocSetWorkspace(workspace.dir, workspace.name))
-        return inspectDocSet(workspace, invocation);
-    const interruptedOnly = () =>
-        invocation === null
+    const nothing = {
+        workspace: workspace.name,
+        now: null,
+        open: 0,
+        nextAction: null,
+        changedFiles: null,
+        goal: null,
+        invocation,
+    };
+    if (!isRegisteredWorkspace(workspace.dir, workspace.name)) {
+        return invocation === null
             ? null
             : {
-                  workspace: workspace.name,
-                  source: 'in-progress',
-                  tasks: [],
-                  attempts: 0,
-                  nextAction: null,
-                  changedFiles: null,
-                  goal: null,
-                  invocation,
+                  ...nothing,
+                  source: 'memory',
               };
-    const state = readText(path.join(workspace.dir, 'STATE.md'));
+    }
+
+    const state = readText(path.join(workspace.dir, 'memory', 'state.md'));
     if (state.error) {
-        // A missing STATE.md is a fresh workspace and not a finding; one that
-        // exists but cannot be read is, and DG-1 wants it recorded, not only printed.
-        const message = `STATE.md of workspace '${workspace.name}' exists but cannot be read: ${state.error.message}`;
+        // A missing file is a fresh workspace and not a finding; one that exists but cannot be
+        // read is, and DG-1 wants it recorded, not only printed.
+        const message = `memory/state.md of workspace '${workspace.name}' exists but cannot be read: ${state.error.message}`;
         console.error(`[resume-state] ${message}`);
         diagnostics.record({
             severity: 'warning',
             source: 'resume-state',
             code: 'RESUME_STATE_UNREADABLE',
             message,
-            locus: 'STATE.md',
+            locus: 'memory/state.md',
         });
-        return interruptedOnly();
     }
-    if (state.text === undefined) return interruptedOnly();
-
-    const stripped = stripQuoted(state.text);
-    const tasks = collectInFlight(workspace.dir);
-    // A goal recorded in the block (GM-3) is work to resume too, task in flight or not.
-    const goal = parseGoalSection(state.text);
-    if (tasks.length === 0 && goal === null && invocation === null) return null;
-
-    return {
-        workspace: workspace.name,
-        source: 'in-progress',
-        tasks,
-        attempts: tasks.reduce((sum, task) => sum + task.attempts, 0),
-        nextAction: readStateField(stripped, state.text, /^- \*\*Next Action:\*\*[ \t]+(.+)$/),
-        changedFiles: null,
-        goal,
-        invocation,
-    };
-}
-
-// ───────────────────────────────────────────────────────────────────────────
-// A 4.0 Workspace (memory/state.md)
-// ───────────────────────────────────────────────────────────────────────────
-
-/** A field value that says nothing is recorded there. */
-const EMPTY_VALUE = /^(—|-|none|)$/i;
-
-/**
- * The resume summary of a 4.0 workspace, from `memory/state.md` — what is being built now, what
- * is next and how many questions are open — and from `memory/goal.md`, the goal being pursued.
- * Nothing to resume when neither `Now` nor `Open` holds something, no goal is recorded and no
- * invocation was interrupted.
- *
- * @param {{ name: string, dir: string }} workspace
- * @param {ReturnType<typeof interruptedInvocation>} invocation
- * @returns {object|null}
- */
-function inspectDocSet(workspace, invocation) {
-    const state = readText(path.join(workspace.dir, 'memory', 'state.md'));
     const record = readText(path.join(workspace.dir, ...GOAL_FILE));
     const recorded = record.text === undefined ? null : parseGoalSection(record.text);
     // A goal every criterion of which is met, with no consent queued, is finished: there is
@@ -333,16 +260,12 @@ function inspectDocSet(workspace, invocation) {
     const open = values('Open').length;
     if (now === null && open === 0 && goal === null && invocation === null) return null;
     return {
-        workspace: workspace.name,
+        ...nothing,
         source: 'memory',
-        tasks: [],
-        attempts: 0,
         now,
         open,
         nextAction: values('Next')[0] ?? null,
-        changedFiles: null,
         goal,
-        invocation,
     };
 }
 
@@ -370,15 +293,15 @@ function countModifiedFiles() {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Renders one workspace's resume line: an interrupted command first, then what is recorded in
- * flight, closed by the command that continues it.
+ * Renders one workspace's resume line: an interrupted command first, then what the workspace
+ * records, closed by the command that continues it.
  *
- * @param {ReturnType<typeof inspectWorkspace>} summary - A non-null summary.
+ * @param {NonNullable<ReturnType<typeof inspectWorkspace>>} summary
  * @returns {string}
  */
 function formatLine(summary) {
     const interrupted = summary.invocation === null ? null : describeInvocation(summary.invocation);
-    const recorded = summary.source === 'memory' ? docSetBody(summary) : ledgerBody(summary);
+    const recorded = recordedBody(summary);
     const parts = [
         interrupted,
         recorded,
@@ -410,42 +333,14 @@ function formatAge(minutes) {
 }
 
 /**
- * The tasks and goal of a 3.x workspace. A task in flight is resumed where it stopped, so its
- * next action is named; a goal alone is continued by its command, unless an interrupted command
- * comes first.
+ * What a workspace records. A task being built is resumed where it stopped, with the goal named
+ * beside it; with none, a recorded goal is continued by its command.
  *
  * @param {NonNullable<ReturnType<typeof inspectWorkspace>>} summary
- * @returns {string|null} `null` when neither is recorded.
+ * @returns {string|null} `null` when nothing is recorded.
  */
-function ledgerBody(summary) {
-    const parts = [];
-    if (summary.tasks.length > 0) {
-        const named = summary.tasks
-            .slice(0, MAX_TASKS_PER_WORKSPACE)
-            .map((task) => `${task.id} ${task.title}`.trim());
-        const extra = summary.tasks.length - named.length;
-        parts.push(
-            `${named.join('; ')}${extra > 0 ? ` +${extra} more` : ''} in flight` +
-                ` — ${summary.attempts} dead end(s) recorded` +
-                `${summary.changedFiles === null ? '' : `, ${summary.changedFiles} file(s) modified`}`,
-        );
-    }
-    if (summary.goal !== null) parts.push(describeGoal(summary.goal));
-    if (parts.length === 0) return null;
-    const goalNext = summary.invocation === null ? '/magicspec goal' : null;
-    const next = summary.tasks.length > 0 ? summary.nextAction : goalNext;
-    return `${parts.join('; ')}.${next ? ` Next: ${next}` : ''}`;
-}
-
-/**
- * What a 4.0 workspace records. A task being built is resumed where it stopped, with the goal
- * named beside it; with none, a recorded goal is continued by its command.
- *
- * @param {NonNullable<ReturnType<typeof inspectWorkspace>>} summary - Of a 4.0 workspace.
- * @returns {string|null} `null` when nothing of the set is recorded.
- */
-function docSetBody(summary) {
-    const goal = summary.goal === null ? null : describeGoal(summary.goal, '4');
+function recordedBody(summary) {
+    const goal = summary.goal === null ? null : describeGoal(summary.goal);
     if (summary.now === null && goal !== null) {
         const open = summary.open > 0 ? `Open ${summary.open}; ` : '';
         const next = summary.invocation === null ? '. Next: /magicspec goal' : '';
@@ -461,25 +356,23 @@ function docSetBody(summary) {
  * with the consents queued when there are any.
  *
  * @param {NonNullable<ReturnType<typeof parseGoalSection>>} goal - The recorded goal.
- * @param {string|null} [format] - The workspace's format, `'4'` for a document set.
  * @returns {string}
  */
-function describeGoal(goal, format = null) {
+function describeGoal(goal) {
     const { met, open, blocked } = countCriteria(goal);
     const queued = goal.consents.length > 0 ? `, ${goal.consents.length} consent(s) queued` : '';
-    return `goal ${describeScope(goal, format)} — ${met} met, ${open} open, ${blocked} blocked${queued}`;
+    return `goal ${describeScope(goal)} — ${met} met, ${open} open, ${blocked} blocked${queued}`;
 }
 
 /**
  * The machine-readable form of a recorded goal: the same facts the line states, unbounded.
  *
  * @param {NonNullable<ReturnType<typeof parseGoalSection>>} goal - The recorded goal.
- * @param {string|null} format - The workspace's format, `'4'` for a document set.
  * @returns {Object}
  */
-function goalJson(goal, format) {
+function goalJson(goal) {
     return {
-        scope: describeScope(goal, format),
+        scope: describeScope(goal),
         statement: goal.statement,
         phase: goal.phase,
         phase_to: goal.phaseTo,
@@ -533,17 +426,12 @@ function main() {
         // Machine-readable and unbounded: the caps below are for a human line.
         console.log(
             JSON.stringify({
-                in_flight: summaries.some((summary) => summary.tasks.length > 0 || summary.now),
+                in_flight: summaries.some((summary) => summary.now !== null),
                 workspaces: summaries.map((summary) => ({
                     workspace: summary.workspace,
                     source: summary.source,
-                    tasks: summary.tasks,
-                    ...(summary.source === 'memory'
-                        ? {
-                              now: summary.now,
-                              open: summary.open,
-                          }
-                        : {}),
+                    now: summary.now,
+                    open: summary.open,
                     changed_files: summary.changedFiles,
                     next_action: summary.nextAction,
                     ...(summary.invocation === null
@@ -554,10 +442,7 @@ function main() {
                     ...(summary.goal === null
                         ? {}
                         : {
-                              goal: goalJson(
-                                  summary.goal,
-                                  summary.source === 'memory' ? '4' : null,
-                              ),
+                              goal: goalJson(summary.goal),
                           }),
                 })),
             }),

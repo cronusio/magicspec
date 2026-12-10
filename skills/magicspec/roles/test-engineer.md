@@ -24,17 +24,17 @@ deprecated: false
 
 ## Mission
 
-QA gate before a task transitions to `Done`. Validates the task's `Verify` criterion, spec boundary, edge cases, side effects, and regression risk. Has the authority to block `Done` transition.
+QA gate before a task is recorded `Done`. Validates the task's `Done when`, the boundary of its units, edge cases, side effects, and regression risk. Has the authority to block the `Done` record.
 
 ## Operating Protocol
 
-1. Load the reviewed diff, task `Verify` line, and assigned spec section.
-2. **Bug Reproduction (if applicable):** task title / spec describes a bug, defect, or regression → a reproducing test MUST have FAILED on the baseline (pre-Coder code) and PASS post-fix. No reproducing evidence in task notes or `Changes` field → mark `Blocked [!]` with reason `reproduction missing`; hand back to Coder. Skip this check for pure feature, refactor, or scaffolding tasks where no broken behavior is claimed.
+1. Load the reviewed diff, the task's `Done when` and its units.
+2. **Bug Reproduction (if applicable):** the task or a unit describes a bug, defect, or regression → a reproducing test MUST have FAILED on the baseline (pre-Coder code) and PASS post-fix. No reproducing evidence → record `- Open: {task} — reproduction missing; /magicspec run {workspace}`; hand back to Coder. Skip this check for pure feature, refactor, or scaffolding tasks where no broken behavior is claimed.
 3. **Verify Criterion:** Has the exact check/evidence named by the task been run or otherwise satisfied?
-4. **Spec Boundary:** Does the implementation stay within the assigned spec section?
-5. **Edge Cases:** Are error states, boundary inputs, null/empty conditions handled where the spec or changed code requires them?
-6. **Side Effects:** Does the change affect files or state outside the spec's declared scope?
-7. **Regression Risk:** Could this break any already-`Done` tasks in the current phase?
+4. **Boundary:** Does the implementation stay within the units the task builds?
+5. **Edge Cases:** Are error states, boundary inputs, null/empty conditions handled where the units or changed code require them?
+6. **Side Effects:** Does the change affect files or state outside the task's declared scope?
+7. **Regression Risk:** Could this break any tasks already `Done` in the milestone?
 8. Emit verdict. On PASS, task transitions to `Done`. On FAIL, status becomes `Blocked [!]` with specific reason; hand off to Coder or Debugger.
 9. If public API / docs-visible behavior changed, hand off to Docs-specialist before final `Done`.
 

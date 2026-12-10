@@ -1,107 +1,66 @@
 # Retrospective & Feedback Workflow
 
-This document explains the system's self-improvement mechanism and metrics collection process.
-
-> **Layout:** the two-level retrospective below runs on a workspace in the 3.x layout, where `/magicspec run` takes it at the end of a phase and of the plan. On a 4.0 workspace the retrospective is `/magicspec status retro [{range}] [save]`: it renders what a range of days, dates, git references or a milestone delivered, decided, found and was held up by, and writes `RETROSPECTIVE.md` only with `save` ([Status](status.md)).
+This document explains how Magic SDD looks back over finished work and how what it finds returns to the project.
 
 ## 1. Overview
 
-The Retrospective Workflow is the "heartbeat" of Magic SDD. It analyzes usage history, task metrics, and registry health to generate actionable recommendations for improving workflows and project rules.
+A retrospective is the `retro` form of the Status workflow:
 
-> **Full implementation:** `skills/magicspec/references/retrospective.md` — the engine reads this file before executing any steps.
+```
+/magicspec status retro [{range}] [save]
+```
 
-Key Goals:
+It says what a stretch of work delivered, what was decided, what was found and what got in the way. It writes nothing unless `save` is given, and nothing is finalized.
 
-- **Continuous Improvement**: Identifying recurring bottlenecks and proposing concrete fixes.
-- **Data-Driven Governance**: Using actual metrics to inform rule and workflow changes.
-- **Transparency**: A clear audit trail of development efficiency and "signal" quality.
+> **Full implementation:** `skills/magicspec/workflows/status.md`, section Retrospective — the engine reads this file before executing any steps.
 
-## 2. Core Invariants
+## 2. The Range
 
-The engine enforces 6 mandatory invariants:
+One of:
 
-| # | Invariant | Summary |
-| ---: | --- | --- |
-| 1 | **Context (Zero-Prompt)** | Automatic workspace resolution chain |
-| 2 | **Read-Only Analysis** | Gather data from `.magicspec/`; write ONLY to `RETROSPECTIVE.md` and the graph snapshot files |
-| 3 | **Auto-Init** | Silently creates `.magicspec/` structure if missing |
-| 4 | **Actionable Output** | Recommendations must be concrete (e.g., "Add guard X", "Remove step Y") |
-| 5 | **Level Separation** | L1 (Snapshot) is silent and fast; L2 (Full) is deep and analytical |
-| 6 | **Engine Integrity (C14)** | The engine version and checksums are updated after any change to the `magicspec` skill folder, which only the engine's own repository makes |
+- `{N}d` or `{N}w` — the last N days or weeks.
+- `{from}..{to}` — two dates `YYYY-MM-DD`, or two git references.
+- `M{n}` — the work of that milestone.
 
-## 3. The Two-Level System
+With none, the last 14 days, said in one line. A range that names nothing the project holds is answered in one line and nothing is rendered.
 
-| Level | Name | Trigger | Action |
-| --- | --- | --- | --- |
-| **Level 1** | Auto-snapshot | Phase Completion | Silently collects metrics and adds one row to the Snapshots table |
-| **Level 2** | Full Retro | Plan Completion (`run.md`) | Deep analysis of trends, recommendations, and actionable advice |
+## 3. Sources
 
-> **Context Economy**: Retrospectives are "read-often, write-once" records. L1 snapshots are strictly metadata updates to minimize context window consumption.
+Read and never altered:
 
-## 4. Metrics Collected
+- the version-control history of the range (commits, tags, the files they touched);
+- the `- Done:` and `- Open:` lines of `memory/state.md`;
+- the decisions of `memory/decisions.md`;
+- the open findings: feedback notes and the last run of each simulation;
+- the records of the workspace dated inside the range: `reviews/`, `measures/`, `sessions/`.
 
-Data is organized into four categories:
+A source that cannot be read costs its own section, which says so. A range in which no source holds anything is one line.
 
-| Category | What It Tracks |
+## 4. Layout
+
+| Section | Content |
 | --- | --- |
-| **Inventory** | INDEX.md status counts (Draft/RFC/Stable) and spec count |
-| **Health** | PLAN.md phase completion and TASKS.md metrics (Done/Blocked/Cancelled) |
-| **Growth** | RULES.md §7 entry count and history scan |
-| **Drift** | Cross-reference INDEX ↔ PLAN ↔ TASKS for orphans/phantoms |
+| **Delivered** | What reached a `Done` line or was committed, grouped by what it did, with counts |
+| **Decided** | The decisions of the range, each with its reason |
+| **Found** | Defects, review findings and simulation findings, opened and closed |
+| **Got in the way** | Open items and the reasons tasks stalled |
+| **Went well** / **Change** | At most three observations each, every one citing the file, commit or record it rests on |
+| **Next** | One command, computed as the status briefing computes it |
 
-**L2 additionally tracks:**
+A section with nothing in it reads `None.` An observation that cites nothing is not written, and nothing is invented to fill a section. The retrospective-analyst role frames the one-paragraph reading of the range.
 
-- **Efficiency**: Spec revisions-to-Stable ratio.
-- **Friction**: Recurrent blocking reasons in phase notes.
-- **Shadow Logic**: Cross-reference specifications with actual codebase — detect implemented logic without a Stable spec.
-- **DORA Metrics**: Deployment Frequency and Change Failure Rate (recorded when a CI hook or the user's notes supply them; otherwise `n/a`).
+## 5. Saving
 
-## 5. Independent Analyst Review (C24)
+With `save`, the retrospective is appended to `RETROSPECTIVE.md` of the workspace folder under `## Range {from} to {to}`; nothing already in the file is changed and no other file is touched.
 
-Before calculating the Signal, the engine adopts an **Independent Analyst** persona and re-examines collected data from a spec-quality lens:
+## 6. The Feedback Loop
 
-- Do Blocked tasks cluster around specific specs? → Spec is likely underspecified.
-- Does Shadow Logic exist? → Implementation outpaced specification; spec debt accumulating.
-- Is Blocked/Total ratio low but Retro L2 sessions increasing? → False green — team compensating, not fixing root cause.
+What a retrospective finds feeds back into the project:
 
-Signal must reflect the **health of the specification system**, not just delivery throughput.
-
-## 6. Signal Calculation
-
-The engine assigns a Signal based on quantified thresholds:
-
-| Signal | Condition |
-| --- | --- |
-| 🟢 **Green** | `Blocked / Total < 0.1` AND 0 orphans/phantoms AND 0 shadow logic |
-| 🟡 **Yellow** | `0.1 ≤ Blocked / Total ≤ 0.2` OR 1–2 non-critical drift items |
-| 🔴 **Red** | `Blocked / Total > 0.2` OR any shadow logic OR critical registry inconsistency |
-
-## 7. Snapshot (L1) Execution
-
-Append row to Snapshots table: `| Date | Phase N | D/R/S | Done/Blk/Can | Rules | Signal |`
-
-### Archival (C8)
-
-Not performed by the retrospective. Moving `tasks/phase-N.md` → `archives/tasks/` and rewriting the `TASKS.md` link row to `Done (Archived)` belongs solely to `finalize --workflow=run` (`archive-phases`) at Phase Completion in `/magicspec run`. The retrospective only appends the Snapshots row, which avoids a double move and a conflicting link format.
-
-### Graph Snapshot
-
-Each run saves `build-spec-graph --json` to `.magicspec/.graph/snapshot.json`. When `.magicspec/.graph/before.json` exists, `diff-spec-graph` reports the structural deltas (new or removed nodes, coverage shifts, god-node evolution), and the snapshot is then renamed to `before.json` as the rolling baseline.
-
-## 8. The Feedback Loop
-
-Retrospective output feeds back into the system:
-
-1. **Evolve the project's rules** (`RULES.md`): formalize patterns that work well into standing rules with `/magicspec rule`.
-2. **Refine the specifications**: a recurring blocker or shadow logic points at the specification to revise with `/magicspec spec`.
-3. **Report engine friction**: a step of the engine that gets in the way is reported to its maintainers as a feedback note or an engine bug report; the skill folder itself is read-only in a project.
-
-## 9. Safety & Scope
-
-- **Read-Only**: Analyzes data but does NOT modify specs, plans, tasks, or code. Writes are limited to `RETROSPECTIVE.md` and the graph snapshot files.
-- **Evidence-Based**: Every observation must reference a specific file, timestamp, or event.
-- **Zero-Prompt Reporting**: Reports are saved silently to `.magicspec/RETROSPECTIVE.md`.
+1. **Evolve the project's rules**: a pattern that works, or a harm that recurs, goes to `/magicspec rule` — or `rule note` until the evidence justifies a rule.
+2. **Refine the units**: a recurring blocker points at the unit to amend with `/magicspec spec`.
+3. **Report engine friction**: a step of the engine that gets in the way is reported to its maintainers as a feedback note or an engine bug report; the engine folder itself is read-only in a project.
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-03 (v4.0.33).
+Synchronized with engine workflows on 2026-12-10 (v4.1.31).

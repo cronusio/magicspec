@@ -1,6 +1,8 @@
 ---
 name: eval-prompts
 description: Use when reviewing, linting, or evaluating markdown files that instruct an AI agent — prompt files, skills (SKILL.md), agent/instruction files, rules, AGENTS.md / CLAUDE.md — to catch contradictions, ambiguity, persona drift, cognitive overload, coverage gaps, prompt-injection, and cross-file composition conflicts before they cause inconsistent model behavior.
+metadata:
+  internal: true
 ---
 
 # Evaluate Prompt Files

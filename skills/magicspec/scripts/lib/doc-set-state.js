@@ -6,20 +6,14 @@ const path = require('node:path');
 const { STATE_DIR_NAME } = require('../utils');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// DOC SET STATE (the recorded state of a 4.0 workspace, memory/state.md)
+// DOC SET STATE (the recorded state of a workspace, memory/state.md)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// A workspace in the 4.0 format keeps its state in `memory/state.md` (`Now`, `Done`, `Next`,
-// `Open`), not in `STATE.md`. The scripts that read or write recorded state — `resume-state`,
-// `finalize` — tell the two formats apart and compute the next ready task from here.
+// A workspace keeps its state in `memory/state.md` (`Now`, `Done`, `Next`, `Open`). The scripts
+// that read or write recorded state — `resume-state`, `finalize` — compute the next ready task
+// from here.
 
-/** The folder of a 3.x workspace that holds the set written for its move to 4.0. */
-const NEXT_TREE = 'next';
-
-/** The folder of a workspace the move to 4.0 puts the 3.x files into. */
-const MOVED_FILES = 'archives/3x';
-
-/** The order of priorities, highest first (concept §5.4). */
+/** The order of priorities, highest first. */
 const PRIORITY = [
     'must',
     'should',
@@ -27,81 +21,36 @@ const PRIORITY = [
 ];
 
 /**
- * Whether a workspace is in the 4.0 format: its entry in `workspace.json` carries `"format": "4"`.
+ * Whether a folder is a workspace of the project: `workspace.json` beside it registers its name.
  *
  * @param {string} dir - The folder of the workspace (`.magicspec/{name}`).
  * @param {string} [name] - Its name; the folder's own name by default.
  * @returns {boolean}
  */
-function isDocSetWorkspace(dir, name = path.basename(dir)) {
+function isRegisteredWorkspace(dir, name = path.basename(dir)) {
     try {
         const registry = JSON.parse(
             fs.readFileSync(path.join(path.dirname(dir), 'workspace.json'), 'utf8'),
         );
-        return String(registry?.workspaces?.[name]?.format) === '4';
+        return Boolean(registry?.workspaces?.[name]);
     } catch {
         return false;
     }
 }
 
 /**
- * @param {string} dir
- * @returns {boolean} True when the folder holds a file at any depth.
- */
-function holdsFile(dir) {
-    try {
-        return fs
-            .readdirSync(dir, {
-                withFileTypes: true,
-            })
-            .some((e) => !e.isDirectory() || holdsFile(path.join(dir, e.name)));
-    } catch {
-        return false;
-    }
-}
-
-/**
- * Whether a move to 4.0 is in flight: the workspace is not in the 4.0 format and files of it
- * already lie where the move puts the 3.x files. Read from the files, never from a log.
+ * The line a command prints when asked to report on a workspace the project does not register.
  *
- * @param {string} dir - The folder of the workspace.
- * @param {string} [name] - Its name; the folder's own name by default.
- * @returns {boolean}
- */
-function moveInFlight(dir, name = path.basename(dir)) {
-    return !isDocSetWorkspace(dir, name) && holdsFile(path.join(dir, MOVED_FILES));
-}
-
-/**
- * The line every command but the move prints on a workspace whose move is in flight. The
- * workspace is named in the commands only when it is not the one they would take by default.
- *
- * @param {string} workspace
- * @param {{ executor: string, isDefault: boolean }} at - How the executor is started, and
- *   whether the workspace is the registry's default.
+ * @param {string} tag - The command's name.
+ * @param {string | null} name - The workspace, when one was resolved.
  * @returns {string}
  */
-function moveStopLine(workspace, { executor, isDefault }) {
-    const argument = isDefault ? '' : ` ${workspace}`;
-    const flag = isDefault ? '' : ` --workspace ${workspace}`;
-    return `HALT: The move of ${workspace} to 4.0 was started and not finished. Run \`/magicspec migrate --to 4${argument}\` (by script: \`${executor} migrate --to 4 --apply${flag}\`) to finish it.`;
+function notSetLine(tag, name) {
+    return `[${tag}] ${name ?? 'the project'} is not a registered workspace of ${STATE_DIR_NAME}/workspace.json.`;
 }
 
 /**
- * Whether a project folder is the tree a move writes the new set into (`next/` directly under
- * a workspace). No 3.x reader reads it; a folder of that name deeper down is ordinary.
- *
- * @param {string} rel - Path relative to the project root, forward slashes.
- * @returns {boolean}
- */
-function isMoveTree(rel) {
-    const parts = rel.split('/');
-    return parts.length === 3 && parts[0] === STATE_DIR_NAME && parts[2] === NEXT_TREE;
-}
-
-/**
- * The line of a script that writes a 3.x file and is called on a 4.0 workspace, which holds no
- * such file.
+ * The line of a script that is asked to write a file a workspace does not keep.
  *
  * @param {string} tag - The script's name in its messages.
  * @param {string} dir - The folder of the workspace.
@@ -109,7 +58,7 @@ function isMoveTree(rel) {
  * @returns {string}
  */
 function nothingWritten(tag, dir, instead) {
-    return `[${tag}] ${path.basename(dir)} is a 4.0 workspace: ${instead}; nothing written.`;
+    return `[${tag}] ${path.basename(dir)}: ${instead}; nothing written.`;
 }
 
 /**
@@ -128,7 +77,7 @@ function doneAddresses(text) {
 
 /**
  * The next ready task: of the tasks not done whose After are all done, the first in file order
- * of the highest priority (concept §5.4).
+ * of the highest priority.
  *
  * @param {{ address: string, priority: string | null, after: string[] }[]} tasks - In file order.
  * @param {Set<string>} done
@@ -332,12 +281,8 @@ function writeLiveState(dir, templatesDir) {
 }
 
 module.exports = {
-    NEXT_TREE,
-    MOVED_FILES,
-    isDocSetWorkspace,
-    moveInFlight,
-    moveStopLine,
-    isMoveTree,
+    isRegisteredWorkspace,
+    notSetLine,
     nothingWritten,
     doneAddresses,
     nextReadyTask,

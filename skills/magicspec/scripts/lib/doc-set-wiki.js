@@ -4,7 +4,7 @@
 const { slugify, joinMarkdown } = require('./wiki-text');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// DOC SET WIKI (the articles of a workspace in the 4.0 format)
+// DOC SET WIKI (the articles of a workspace)
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // A set has no specifications: its wiki holds one article per document of the set, listing the

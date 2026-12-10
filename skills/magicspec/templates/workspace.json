@@ -2,19 +2,7 @@
   "default": "main",
   "workspaces": {
     "main": {
-      "description": "Primary project workspace",
-      "format": "4"
+      "description": "Primary project workspace"
     }
-  },
-  "finalization": {
-    "enabled": true,
-    "autoBump": true,
-    "autoChangelog": true
-  },
-  "archival": {
-    "enabled": true
-  },
-  "feedback": {
-    "channel": "full"
   }
 }

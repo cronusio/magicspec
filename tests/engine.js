@@ -12,11 +12,10 @@ describe('Magic Engine Scripts', () => {
     require('./engine/engine-meta')();
     require('./engine/skill-wrappers')();
     require('./engine/registry-and-settings')();
+    require('./engine/settings')();
     require('./engine/bloat-and-prerequisites')();
     require('./engine/finalize-session')();
     require('./engine/finalize-state')();
-    require('./engine/archiver')();
-    require('./engine/state-progress')();
     require('./engine/state-goal')();
     require('./engine/executor-input-and-hooks')();
     require('./engine/scanners-and-context')();
@@ -33,8 +32,6 @@ describe('Magic Engine Scripts', () => {
     require('./engine/project-root-and-graph-folder')();
     require('./engine/skill-folder')();
     require('./engine/hardening')();
-    require('./engine/migrate')();
-    require('./engine/migrate-to-4')();
     require('./engine/release-archive')();
     require('./engine/command-line-contract')();
     require('./engine/document-set')();
