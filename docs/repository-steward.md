@@ -113,7 +113,7 @@ Two settings of the project can only be made by hand.
 
 The bypass keeps the owner's direct pushes to `master` working. With **For pull requests only** in its place, a direct push is refused. Everyone else, a maintainer with the maintain role included, reaches `master` only through a pull request whose checks passed.
 
-Do not require the `node 18` checks: `test.yml` lets them fail, so a required one could hold a pull request back for no reason. Leave **up to date** off, or every Dependabot pull request has to be rebased before it can merge.
+Do not require the `node 22` checks: `test.yml` lets them fail, so a required one could hold a pull request back for no reason. Leave **up to date** off, or every Dependabot pull request has to be rebased before it can merge.
 
 A check appears in the search of **Add checks** only after it has run in the last days. If a job of `test.yml` is renamed, change the ruleset in the same change. A required check that no longer runs blocks every pull request with "Expected — Waiting for status to be reported".
 

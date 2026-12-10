@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Breaking:** Node.js 18 and 20 are no longer supported; both lines have reached their end of life. The engine needs Node.js 22 or newer and says so before any command runs.
 - **Breaking: nothing of an earlier layout is read.** The `migrate` command, its moves from the 2.x layout and from the 3.x layout, and the migration guide are gone. A project still on either layout installs release v4.0.35, runs its move there, and then takes this engine.
 - **Breaking: settings are read from `.magicspec/settings.json` alone.** A `finalization`, `feedback`, `memory` or `bloat` key left in `.magicspec/workspace.json` is no longer read and nothing warns of it: copy the values into the settings file by hand.
 - **Breaking: no project-wide constitution.** `.magicspec/RULES.md` is no longer read; `rule` writes a convention into the `rules.md` of each workspace it holds for, and the constitutional amendment is no longer a consent of its own.

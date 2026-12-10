@@ -10,7 +10,7 @@ MagicSpec adds a structured pipeline — *Thought → Spec → Plan → Task →
 
 ## 📦 Installation
 
-The engine needs **Node.js 18 or newer** to run its scripts and adds nothing to your project's build. It is one folder, `skills/magicspec/`, installed in one of three ways: as a plugin of your agent, by an AI agent following a prompt, or by hand. The folder is the same in each, so a team whose members use agents of different providers works on the same `.magicspec/` records.
+The engine needs **Node.js 22 or newer** to run its scripts and adds nothing to your project's build. It is one folder, `skills/magicspec/`, installed in one of three ways: as a plugin of your agent, by an AI agent following a prompt, or by hand. The folder is the same in each, so a team whose members use agents of different providers works on the same `.magicspec/` records.
 
 ### 1. As a plugin
 
@@ -40,7 +40,7 @@ Ask me nothing; decide everything yourself, say what you chose in one line, and 
    - Hosts: the agent you are (claude, codex, qwen or antigravity), plus claude, codex or qwen
      when the project already has their folder (.claude, .codex, .qwen).
 
-2. Check the runtime: run `node --version`. If it is older than 18, stop and tell me that Node.js 18 or newer is needed.
+2. Check the runtime: run `node --version`. If it is older than 22, stop and tell me that Node.js 22 or newer is needed.
 
 3. Look for an installed engine before you change anything:
    - A `magicspec` skill folder already in a skills folder (.claude/skills, .agents/skills, .qwen/skills): read its `.version`.
@@ -209,6 +209,6 @@ Questions and bugs: open an [issue](https://github.com/cronusio/magicspec/issues
 
 [MIT](./LICENSE) © Oleg Alexandrov.
 
-**Active Development** (v4.1.49).
+**Active Development** (v4.1.51).
 
 [^1]: Cursor, Gemini CLI, Qwen Code, OpenCode, GitHub Copilot, etc. — any agent that can invoke a skill from a folder or a package, and that can run Node.js scripts in the project.

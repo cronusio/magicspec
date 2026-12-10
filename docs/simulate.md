@@ -121,4 +121,4 @@ Scenarios are written from the scope items of `product.md` and the `Accept` line
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-10 (v4.1.49).
+Synchronized with engine workflows on 2026-12-10 (v4.1.51).

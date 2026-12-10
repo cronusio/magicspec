@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // The artifact index kept in a JSON file and ranked in process, for a runtime that has
-// no SQLite module (the stated floor, Node 18) or whose SQLite cannot make a full-text
+// no SQLite module (Node.js 22 before 22.13) or whose SQLite cannot make a full-text
 // table. It implements the same backend interface as `memory-sqlite.js` and ranks with
 // the same formula, so a caller cannot tell which backend answered except by the first
 // line of a query's output.

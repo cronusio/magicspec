@@ -75,7 +75,7 @@ module.exports = () => {
         assert.match(harness, /os: \[ubuntu-latest, windows-latest\]/);
         assert.match(
             harness,
-            /continue-on-error: \$\{\{ matrix\.node == 18 \}\}/,
+            /continue-on-error: \$\{\{ matrix\.node == 22 \}\}/,
             'the floor entries are advisory until their first run is classified',
         );
         assert.ok(!workflow.includes('npm test'), 'the old single job is gone');

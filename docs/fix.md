@@ -91,4 +91,4 @@ Next: /magicspec plan — standard reasoning
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-10 (v4.1.49).
+Synchronized with engine workflows on 2026-12-10 (v4.1.51).

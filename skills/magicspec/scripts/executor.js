@@ -2,9 +2,9 @@
 // @ts-check
 'use strict';
 
-// The engine's scripts use APIs from Node 16.9 on and are run on current LTS releases; an older
-// runtime would fail somewhere inside them with a TypeError, so it is refused here, first.
-const MIN_NODE_MAJOR = 18;
+// The engine supports the Node.js lines that are still maintained; an older runtime is refused
+// here, first, rather than failing somewhere inside a script.
+const MIN_NODE_MAJOR = 22;
 if (Number(process.versions.node.split('.')[0]) < MIN_NODE_MAJOR) {
     console.error(
         `HALT: Node.js ${MIN_NODE_MAJOR} or newer is required (found ${process.version}).`,

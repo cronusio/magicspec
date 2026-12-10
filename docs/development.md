@@ -12,7 +12,7 @@ This repository is the engine's own source, and it builds itself: its SDD worksp
 
 ## First run
 
-Node.js 18 or newer is required (development and CI use the current LTS). Nothing needs to be installed or linked to run the harness:
+Node.js 22 or newer is required (development and CI use the current LTS). Nothing needs to be installed or linked to run the harness:
 
 ```bash
 git clone https://github.com/cronusio/magicspec.git
@@ -48,7 +48,7 @@ Four tools check the code. They are development dependencies of this repository 
 | `pnpm run audit` | Fallow on the files a change touched: dead code, duplication, complexity. The whole project: `pnpm exec fallow dead-code` |
 | `npm test` | The regression harness, `node --test tests/engine.js` |
 
-Continuous integration runs two jobs, because the tools need a recent Node (Fallow declares Node 22 or later, the root manifest Node 24 or later) while the engine's stated floor is Node 18 and the harness installs nothing: `toolchain` runs the frozen install, `biome ci`, the type check and Fallow on the current LTS line, and `harness` runs `node --test tests/engine.js` on Ubuntu and Windows on the floor and on the LTS line once `toolchain` has passed. A step is advisory (it reports and does not fail the job) until the work that makes it pass is done, and gating afterwards; Only the harness's floor entries are advisory today, the rest gate. The type check covers a set of files that only grows: a script that passes gains `// @ts-check` when you touch it, a new script starts with it, and the pragma is never removed to make a check pass.
+Continuous integration runs two jobs, because the tools need a recent Node (Fallow declares Node 22 or later, the root manifest Node 24 or later) while the engine's stated floor is Node 22 and the harness installs nothing: `toolchain` runs the frozen install, `biome ci`, the type check and Fallow on the current LTS line, and `harness` runs `node --test tests/engine.js` on Ubuntu and Windows on the floor and on the LTS line once `toolchain` has passed. A step is advisory (it reports and does not fail the job) until the work that makes it pass is done, and gating afterwards; Only the harness's floor entries are advisory today, the rest gate. The type check covers a set of files that only grows: a script that passes gains `// @ts-check` when you touch it, a new script starts with it, and the pragma is never removed to make a check pass.
 
 ## Commands
 

@@ -66,13 +66,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     # The floor entry is advisory until its first run is classified.
-    continue-on-error: ${{ matrix.node == 18 }}
+    continue-on-error: ${{ matrix.node == 22 }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
         # The stated runtime floor (executor.js MIN_NODE_MAJOR) and the current LTS line.
-        node: [18, 24]
+        node: [22, 24]
 
     steps:
       - name: Checkout
