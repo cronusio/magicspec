@@ -658,7 +658,7 @@ module.exports = () => {
                 const run = simExec(dir, [
                     'resolve-workspace',
                     '--command',
-                    'run',
+                    'migrate',
                     '--json',
                 ]);
                 assert.strictEqual(run.status, 0, run.stderr);

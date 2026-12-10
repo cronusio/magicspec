@@ -62,3 +62,13 @@ The command table holds an entry, with its usage and options, for every subcomma
 - Realizes: kernel.2, kernel.3, kernel.4, kernel.5
 - Accept: every subcommand given `--help` or `-h` exits 0 and given `--nosuch` exits non-zero
 - Rev: 2 — C19
+
+### kernel.b7 — The settings file
+
+`lib/settings.js` exports `SETTINGS` — per key its kind, its default and the environment variable that outranks it (`finalization.enabled` ← `MAGIC_FINALIZE`, `checks.drift` ← `MAGIC_DRIFT_CHECK`, `checks.resume` ← `MAGIC_RESUME_CHECK`, `checks.decisionAutonomy` ← `MAGIC_DECISION_AUTONOMY`, `checks.replan` ← `MAGIC_POST_TASK_REPLAN`) — and `readSettings(projectRoot)`, which returns each value with its source; every subcommand that read a setting from `workspace.json` or an environment variable reads it here. `settings.js` prints the settings in force (`--json` for the structured form) and writes nothing; `templates/settings.json` carries every key with its default; `check-prerequisites` reports `SETTINGS_UNKNOWN` and `SETTINGS_KIND`; the layout area of `sync` moves `finalization`, `archival`, `feedback`, `memory` and `bloat` from `workspace.json` into the file.
+
+- Defines: SETTINGS, readSettings
+- Visibility: interface
+- Realizes: kernel.11
+- Accept: `biome check` and the type check of the two files report nothing; the settings case passes
+- Rev: 1 — C28

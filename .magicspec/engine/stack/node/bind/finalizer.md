@@ -53,3 +53,14 @@ On a significant run `finalize.js` takes `withFileLock` once for the version and
 - Visibility: interface
 - Realizes: finalizer.6
 - Accept: `biome check` of the two files reports nothing
+- Withdrawn: C27 — replaced by nothing
+
+### finalizer.b6 — The commands beside the next step
+
+`lib/next-commands.js` exports `besideCommands(context)`, which reads the working tree through `lib/git-utils.js`, the live state, the plan, the scenarios' `Last run` lines and the dependency manifests, and returns at most three `{command, reason}` entries in the order finalizer.8 lists, leaving out the handoff's own command; `finalize.js` prints them under the heading `Also useful now:` as `  /magicspec {command} — {reason}` before the handoff line, and prints nothing when the list is empty or `nextSteps.beside` of the settings is false.
+
+- Defines: besideCommands
+- Visibility: interface
+- Realizes: finalizer.8
+- Accept: `biome check` of the file reports nothing; the finalize case with a milestone recorded done and an uncommitted change prints `ship commit` and `measure health` before the handoff line
+- Rev: 1 — C29

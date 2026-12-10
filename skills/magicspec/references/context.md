@@ -104,6 +104,8 @@ The signals of Priority 3 for several registered workspaces, in this order; the 
 
 **Registered folders only (WI-14).** No artifact is written under a state-folder directory that `workspace.json` does not register, and the scripts that write into a workspace folder refuse one it does not hold. Never compose a workspace path from a name taken from an example or from memory; use the name the chain returned.
 
+**The earlier format (3.x).** A workspace whose entry in `workspace.json` carries no `"format": "4"` is not worked on: the script stops with a `HALT:` line naming `/magicspec migrate --to 4`. Relay that line and end the run; nothing of the workspace is read or written. `migrate`, `help` and the analysis of a workspace whose folder holds `next/` pass.
+
 > **Path Notation**: throughout the workflows, `.magicspec/...` references (e.g. `.magicspec/TASKS.md`, `.magicspec/specifications/`) are shorthand for the resolved `.magicspec/{workspace}/...` path after this chain runs — the flat root form is never the literal artifact location (per WI-10).
 
 ## Workspace Disambiguation

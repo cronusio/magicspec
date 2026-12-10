@@ -29,9 +29,11 @@ On a document set `analyze-coverage` reports instead each requirement no task ob
 
 ### audit.4 — Documents too large to read whole
 
-`check-bloat` reports, without stopping anything, a specification over 300 lines (and over 500 for decomposition), a phase workbook over 250 lines (over 400), and a working document over 30 KB (over 60 KB), each with its remedy — a line ends at a line feed, and a KB is 1024 bytes; a project may change every threshold in its registry of workspaces.
+`check-bloat` reports, without stopping anything, a component file over 300 lines (and over 500 for decomposition), a task file over 250 lines (over 400), and a working document over 30 KB (over 60 KB), each with its remedy — a line ends at a line feed, and a KB is 1024 bytes; a project may change every threshold in its registry of workspaces.
 
-- Accept: a 310-line specification yields the soft signal, and a project threshold of 400 removes it
+- Accept: a 310-line component file yields the soft signal, and a project threshold of 400 removes it
+- Rev: 2 — C27
+- Was (rev 1): `check-bloat` reports, without stopping anything, a specification over 300 lines (and over 500 for decomposition), a phase workbook over 250 lines (over 400), and a working document over 30 KB (over 60 KB), each with its remedy — a line ends at a line feed, and a KB is 1024 bytes; a project may change every threshold in its registry of workspaces. Accept: a 310-line specification yields the soft signal, and a project threshold of 400 removes it
 
 ### audit.5 — Scans read what a project tracks
 

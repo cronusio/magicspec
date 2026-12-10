@@ -248,6 +248,49 @@
 - Needs: M2
 - Revises: constitution — a writer of the snapshot (C25); integrity — the stage a warning names (C25)
 
+## M31 — A workspace of the 3.x layout is stopped with the move
+
+- Priority: should
+- Works after it: a command on a 3.x workspace ends with one line naming `migrate --to 4`; the move, the help and the analysis of a workspace being moved run as before
+- Observed by: the case of the resolver passes (bootstrap, workflows)
+- Needs: M1, M6
+- Revises: bootstrap — the choice stops on the 3.x layout (C26); workflows — a body ends there (C26)
+
+## M32 — The engine works on the document set alone
+
+- Priority: should
+- Works after it: the workflow bodies, the subcommands, the forms, the constitution, the references and the user guides describe and read only the document set; a workspace of the 3.x layout is read only by the move and the analysis that writes its set; the cases of the 3.x layout are gone and the move keeps its own
+- Observed by: the whole harness passes, a search of the engine folder for the 3.x files (`INDEX.md`, `PLAN.md`, `TASKS.md`, `STATE.md`, phase workbooks) finds them only in the move and its readers, and a fresh project runs spec, plan, task and run (kernel, templates, constitution, finalizer, session, integrity, audit, sync, workflows, doc_set)
+- Needs: M1, M2, M3, M4, M5, M6
+- Revises: kernel — a workspace without the format is read only by the move, no phase reader (C27); templates — no form of the 3.x layout (C27); constitution — no phase archival (C27); finalizer — the step from the set alone, no phase archival (C27); session — the set's state and goal only (C27); integrity — no registry, ledger or constitution checks (C27); audit — component and task files (C27); sync — no registry count (C27); workflows — each body describes the set alone (C27); doc_set — the not-a-set line names the move (C27)
+
+## M33 — One file of settings
+
+- Priority: should
+- Works after it: `.magicspec/settings.json` holds every setting a person may change with its default, `init` writes it, `settings` shows what is in force and where it came from, the record of the command in flight can be switched off, and `sync` moves the settings an earlier registry held
+- Observed by: the settings case passes and `init` in an empty folder writes the settings file (kernel, templates, bootstrap)
+- Needs: M1
+- Observed after: M32
+- Extends: kernel — the settings file (C28)
+- Revises: templates — the registry of workspaces holds no setting (C28); bootstrap — `init` writes the settings file (C28)
+
+## M34 — The commands beside the next step
+
+- Priority: should
+- Works after it: finalization shows, set apart before the handoff line, up to three optional commands worthwhile at that moment with their reasons, and the settings file can switch the list off
+- Observed by: the finalize case of a milestone recorded done with uncommitted work prints `ship commit` and `measure health` before the handoff line (finalizer)
+- Needs: M3
+- Observed after: M33
+- Extends: finalizer — the commands beside the next step (C29)
+
+## M35 — The plugin manifests leave the engine folder
+
+- Priority: should
+- Works after it: the engine folder holds no host plugin folder; a release publishes a distribution branch with the engine's files and the manifests at its root, and the marketplaces name that branch
+- Observed by: `sync-plugin --dist` writes a tree that `claude plugin validate` and `agy plugin validate` accept, and the engine folder holds no `.claude-plugin/`, `.codex-plugin/` or `.antigravity-plugin/` (maintenance)
+- Needs: M7
+- Revises: maintenance — the manifests in a distribution branch (C30)
+
 ## Backlog
 
-- none
+- Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own

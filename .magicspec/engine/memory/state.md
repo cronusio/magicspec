@@ -106,7 +106,7 @@
 - Done: M24.T4 — the pre-flight of a document set lists the set documents, takes a moved constitution for no drift and reports WORKSPACE_NAME_RESERVED and LAYOUT_EARLIER with remedies; bloat-and-prerequisites (21), document-set and migrate-to-4 pass
 - Done: M24.T5 — every scan skips the engine copy a host keeps in the project (ENGINE_COPY_DIRS), every subcommand answers -h (the runner and a script started by hand), update-state prints the executor form, the whitelist line of a skipped finalization is the one of the workspace format (patternsOfFormat), a community label is cut at whole names; scanners-and-context (17), command-line-contract (31) and finalize-session pass; mutation driver CAUGHT
 - Done: M24 — the writers keep the version, the changelog, the milestone record and the findings whole, and the checks speak in the terms of the layout of the project
-- Next: none
+- Next: M32.T1
 - Done: M25.T1 — init writes the ignore block of the project itself (`writeIgnoreBlock`, `aroundIgnoreBlock`) and prints the guidance; a `- Now:` line is work in flight; command-line-contract passes
 - Done: M25.T2 — check-docs reports an unrealized requirement, a task that extends a unit before its creator and a scope item observed at its priority or above; mark-built lists the units it built; document-set passes; mutation driver CAUGHT
 - Done: M25.T3 — a project without version control lists the files it changed, the bullet of a set names its documents, a simulation with findings names the repair; coverage exempts test files and the changelog; document-set and finalize-session pass
@@ -131,3 +131,6 @@
 - Done: M30.T1 — record-engine-snapshot sets engineVersion, keeps the other keys and writes nothing the second time; analyze runs it; the case passes
 - Done: M30.T2 — a DOC_SET warning names the owning stage; the case passes and fails without the change
 - Done: M30 — `record-engine-snapshot` sets the snapshot the audit records; a `DOC_SET` warning of the pre-flight names the stage that owns its finding
+- Done: M31.T1 — resolve-workspace stops a command on a workspace of the 3.x layout with the line naming migrate --to 4; migrate, help and the analysis of a workspace holding next/ pass; the case passes
+- Done: M31.T2 — context.md relays the stop and ends the run
+- Done: M31 — a command on a 3.x workspace ends with one line naming `migrate --to 4`; the move, the help and the analysis of a workspace being moved run as before

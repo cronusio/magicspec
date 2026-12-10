@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseFlags, resolveDesignRoot, resolveProjectRoot, STATE_DIR_NAME } = require('./utils');
 const { RoutingError, resolveWorkspace } = require('./lib/workspace-routing');
+const { isDocSetWorkspace } = require('./lib/doc-set-state');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // RESOLVE WORKSPACE (The Routing Chain as a Script)
@@ -129,6 +130,36 @@ function renderText(result) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
+// The Earlier Format
+// ───────────────────────────────────────────────────────────────────────────
+
+/** The commands that run on a workspace of the 3.x layout: the move itself and the help. */
+const EARLIER_FORMAT_COMMANDS = new Set([
+    'migrate',
+    'help',
+]);
+
+/**
+ * Why a command may not work on the chosen workspace: it is on the 3.x layout, which only the
+ * move reads. The analysis passes while the folder holds `next/`, the set the move is writing.
+ *
+ * @param {object} at - The choice.
+ * @param {string} at.designAbs - Absolute state folder.
+ * @param {{default?: string}} at.registry - The registry of workspaces.
+ * @param {string|null} at.workspace - The chosen workspace.
+ * @param {string|null} at.command - The command that asks; without one nothing is stopped.
+ * @returns {string|null} The reason with the one command that moves the workspace, or null.
+ */
+function earlierFormatStop({ designAbs, registry, workspace, command }) {
+    if (!command || workspace === null || EARLIER_FORMAT_COMMANDS.has(command)) return null;
+    const dir = path.join(designAbs, workspace);
+    if (isDocSetWorkspace(dir, workspace)) return null;
+    if (command === 'analyze' && fs.existsSync(path.join(dir, 'next'))) return null;
+    const argument = workspace === registry.default ? '' : ` ${workspace}`;
+    return `${workspace} is on the 3.x layout, which this engine no longer works on. Run \`/magicspec migrate --to 4${argument}\` to move it.`;
+}
+
+// ───────────────────────────────────────────────────────────────────────────
 // Main
 // ───────────────────────────────────────────────────────────────────────────
 
@@ -196,6 +227,13 @@ function main() {
         text: values['--text'] || '',
         paths: listed,
     });
+    const stop = earlierFormatStop({
+        designAbs,
+        registry,
+        workspace: result.workspace,
+        command,
+    });
+    if (stop) throw new RoutingError(stop);
     console.log(flags['--json'] ? JSON.stringify(result) : renderText(result));
 }
 

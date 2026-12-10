@@ -274,3 +274,57 @@
 - Built by: M30
 - Evidence: constitution.2 — "recorded by the last audit" with no writer; integrity.4 — `/magicspec spec engine` beside the next-step line `/magicspec plan engine`
 - Why: an agent that edits a registry by hand can damage it, and a remedy that disagrees with the next step is two instructions for one fact
+
+## C26 — The engine works on the document set only
+
+- Source: the request of 2026-12-09 to remove the remaining traces of 3.x; every body carried the 3.x steps as its main path and the document set as an override
+- Kind: revision
+- Status: built
+- Affects: bootstrap.5, bootstrap.b3, workflows.2
+- Changes: bootstrap.5 — the choice of a workspace stops a command on the 3.x layout (revised); workflows.2 — a body ends there (revised)
+- Built by: M31
+- Evidence: workflows.2 — "applies the shared context module and runs the pre-flight" over a 3.x workspace, with no line saying the layout is no longer worked on
+- Why: two layouts in every body and script double what each change must keep right, and the move to the document set exists
+
+## C27 — The engine works on the document set alone
+
+- Source: the request of 2026-12-10 to remove the remaining traces of 3.x as a milestone of its own, after C26 stopped every command on a workspace of the 3.x layout
+- Kind: revision
+- Status: placed
+- Affects: kernel.9, kernel.10, templates.1, constitution.3, finalizer.5, finalizer.6, finalizer.7, session.3, session.5, session.6, integrity.4, audit.4, sync.1, workflows.1, workflows.3, workflows.4, workflows.5, workflows.7, workflows.8, doc_set.1, finalizer.b5, asset:AGENTS.md, asset:docs/
+- Changes: kernel.9 — a workspace without the format is read only by the move (revised); kernel.10 — no reader of phase workbooks (revised); templates.1 — no form of the 3.x layout (revised); constitution.3 — no archival of phases (revised); finalizer.5 — the step is computed from the set alone (revised); finalizer.6 — phase archival (withdrawn); finalizer.7 — no archived phases in the report (revised); session.3, session.5, session.6 — the set's state, goal and milestones only (revised); integrity.4 — no registry, ledger or constitution checks, a workspace without the format names the move (revised); audit.4 — component and task files in place of specifications and workbooks (revised); sync.1 — no registry count (revised); workflows.1, workflows.3, workflows.4, workflows.5, workflows.7, workflows.8 — each body describes the set alone (revised); doc_set.1 — the not-a-set line names the move (revised); finalizer.b5 (withdrawn); AGENTS.md and the user guides lose the 3.x layout, `docs/migration.md` keeping the move
+- Built by: M32
+- Evidence: workflows.1 — "On a document set each pipeline body follows its own section for the set"; finalizer.6 — the archival of phase workbooks, which only the 3.x layout has
+- Why: since C26 no command works on the 3.x layout, so its steps, scripts, forms and cases are dead text every change must still keep right; the move to the document set keeps its own readers
+
+## C28 — One file of settings
+
+- Source: the request of 2026-12-10: a settings file in the state folder where a person switches off what costs tokens (the state snapshots) and fits every other setting of the engine to the project
+- Kind: addition
+- Status: placed
+- Affects: kernel.11, kernel.b7, templates.4, bootstrap.1
+- Changes: kernel.11 — the settings file, its defaults, its environment overrides and `settings` (added); kernel.b7 (added); templates.4 — the registry of workspaces holds no setting (revised); bootstrap.1 — `init` writes the settings file (revised)
+- Built by: M33
+- Why: settings are spread over the registry of workspaces and six environment variables that a person must know to find; one file with every key and its default makes them visible and changeable
+
+## C29 — The commands beside the next step
+
+- Source: the request of 2026-12-10: after a finished task or phase, show beside the step the pipeline requires the other commands that are worthwhile at that moment — those a non-stop run would use — set apart from it
+- Kind: addition
+- Status: placed
+- Affects: finalizer.8, finalizer.b6
+- Changes: finalizer.8 — up to three optional commands with their reasons under their own heading before the handoff line (added); finalizer.b6 (added)
+- Built by: M34
+- Why: a person learns the engine's other commands at the moment they help, without the one required step losing its place
+
+## C30 — The plugin manifests leave the engine folder
+
+- Source: the request of 2026-12-10, with the plugin repositories under `d:/Storage/Repositories/ai/skills/` as the example: there the manifests stand at the root of the tree a host installs, which is the whole repository
+- Kind: revision
+- Status: placed
+- Affects: maintenance.8, maintenance.b7, asset:.claude-plugin/marketplace.json, asset:.agents/plugins/marketplace.json
+- Changes: maintenance.8 — the marketplaces name a distribution branch holding the engine's files at its root with the manifests beside them, and the engine folder holds none (revised); maintenance.b7 — `sync-plugin --dist` writes the manifests into that tree (revised)
+- Built by: M35
+- Evidence: maintenance.8 — "The engine folder carries the plugin manifest each of Claude Code, Codex and Antigravity reads"
+- Why: the host-specific folders are not part of the engine a person reads; the examples keep them at the root of the installed tree, and a distribution branch makes that root the engine alone, so an installation still copies nothing of the repository's tests, records or maintenance skill
+- Assumption: Claude Code, Codex and Antigravity install a plugin from a named branch of a repository — if wrong: the manifests return to the engine folder and the marketplaces to the source `./skills/magicspec`

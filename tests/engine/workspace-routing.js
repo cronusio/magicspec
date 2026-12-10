@@ -10,11 +10,22 @@ const { scriptsDir, createTempWorkspace, requireFromFixture, cleanup } = require
 const {
     trackingEntry,
     treeDigest,
-    routingRegistry,
-    writeRoutingFixture,
+    routingRegistry: registryOfAnyFormat,
+    writeRoutingFixture: writeRegistryFixture,
     routingEnv,
     executorListing,
 } = require('./lib/sim');
+
+// The routing chain works on document sets; a registry here says so for each of its workspaces.
+const routingRegistry = (extra = {}) => {
+    const registry = registryOfAnyFormat(extra);
+    for (const entry of Object.values(registry.workspaces)) {
+        if (entry) entry.format = '4';
+    }
+    return registry;
+};
+const writeRoutingFixture = (dir, registry = routingRegistry()) =>
+    writeRegistryFixture(dir, registry);
 
 module.exports = () => {
     // Records one task as in flight in a workspace, the way a phase workbook does.
@@ -425,6 +436,7 @@ module.exports = () => {
                     default: 'only',
                     workspaces: {
                         only: {
+                            format: '4',
                             scope: [
                                 'src',
                             ],
@@ -464,6 +476,44 @@ module.exports = () => {
             assert.deepStrictEqual(none.registered, []);
         } finally {
             cleanup(bare);
+        }
+    });
+
+    test('resolve-workspace: a command on a workspace of the 3.x layout is stopped naming the move; migrate, help and the analysis of a workspace holding next/ pass', () => {
+        const dir = createTempWorkspace();
+        try {
+            const registry = routingRegistry();
+            delete registry.workspaces.api.format;
+            delete registry.workspaces.docs.format;
+            const designDir = writeRoutingFixture(dir, registry);
+            const choose = (command, name) =>
+                runRouting(dir, [
+                    '--command',
+                    command,
+                    '--workspace',
+                    name,
+                ]);
+            const stopped = choose('run', 'docs');
+            assert.strictEqual(stopped.status, 1);
+            assert.strictEqual(stopped.stdout, '');
+            assert.strictEqual(
+                stopped.stderr.trim(),
+                'HALT: docs is on the 3.x layout, which this engine no longer works on. Run `/magicspec migrate --to 4 docs` to move it.',
+            );
+            assert.match(
+                choose('status', 'api').stderr,
+                /Run `\/magicspec migrate --to 4` to move it\./,
+                'the default workspace is not named in the command',
+            );
+            assert.strictEqual(choose('migrate', 'docs').status, 0);
+            assert.strictEqual(choose('help', 'docs').status, 0);
+            assert.strictEqual(choose('run', 'web').status, 0, 'a document set is worked on');
+            assert.strictEqual(choose('analyze', 'docs').status, 1);
+            fs.mkdirSync(path.join(designDir, 'docs', 'next'));
+            assert.strictEqual(choose('analyze', 'docs').status, 0);
+            assert.strictEqual(choose('run', 'docs').status, 1);
+        } finally {
+            cleanup(dir);
         }
     });
 

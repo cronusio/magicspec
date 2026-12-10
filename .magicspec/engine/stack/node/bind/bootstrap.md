@@ -27,13 +27,13 @@ The subcommands `init.js`, `install-hooks.js`, `resolve-workspace.js`, `create-w
 
 ### bootstrap.b3 — Workspace resolution and creation
 
-`lib/workspace-routing.js` holds `resolveWorkspace`, which applies the signals in order — explicit, environment, paths against scopes, topic, work in flight, default, widest scope — and throws `RoutingError` on a name it cannot accept; `resolve-workspace.js` prints `Workspace:`, `Signal:`, `Work in flight:` and `Narration:` lines, or JSON with `--json`, and writes nothing. `create-workspace.js` requires `--name` and validates it with the rule the executor applies (a name a file system reserves for a device and a name that differs from a registered one only in letter case are refused), writes the registry entry with `"format": "4"` and the workspace folder with `memory/state.md` as `init.js` writes it, and undoes every earlier step when one fails, printing an undo line that names the registry as the project holds it (`git ls-files -- <registry>` decides whether it is tracked). The work-in-flight signal reads `hasWorkInFlight` of `lib/in-flight.js`, which counts a `- Now:` line of `memory/state.md` as well as a task In Progress.
+`lib/workspace-routing.js` holds `resolveWorkspace`, which applies the signals in order — explicit, environment, paths against scopes, topic, work in flight, default, widest scope — and throws `RoutingError` on a name it cannot accept; `resolve-workspace.js` prints `Workspace:`, `Signal:`, `Work in flight:` and `Narration:` lines, or JSON with `--json`, and writes nothing. `create-workspace.js` requires `--name` and validates it with the rule the executor applies (a name a file system reserves for a device and a name that differs from a registered one only in letter case are refused), writes the registry entry with `"format": "4"` and the workspace folder with `memory/state.md` as `init.js` writes it, and undoes every earlier step when one fails, printing an undo line that names the registry as the project holds it (`git ls-files -- <registry>` decides whether it is tracked). The work-in-flight signal reads `hasWorkInFlight` of `lib/in-flight.js`, which counts a `- Now:` line of `memory/state.md` as well as a task In Progress. For a command other than `migrate` and `help` `resolve-workspace.js` throws `RoutingError` on a chosen workspace that `isDocSetWorkspace` refuses, naming `/magicspec migrate --to 4`; `analyze` passes while the workspace folder holds `next/`.
 
 - Defines: resolveWorkspace, RoutingError
 - Visibility: interface
 - Realizes: bootstrap.5, bootstrap.6
 - Accept: `biome check` of the three files reports nothing; the routing harness case with a `- Now:` line resolves the workspace by that signal
-- Rev: 4 — C20
+- Rev: 5 — C26
 
 ### bootstrap.b4 — Removal
 

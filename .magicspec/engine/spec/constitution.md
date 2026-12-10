@@ -23,9 +23,11 @@ Before every command except those it exempts, the agent compares the engine's ve
 
 ### constitution.3 — The rules of the work after a workflow
 
-The rules require the finalization subcommand after each mutating command with its output shown verbatim, archival of finished phases by that subcommand, exactly one visible next step after a run that drifted from its plan, and a refreshed graph after any change of the state folder.
+The rules require the finalization subcommand after each mutating command with its output shown verbatim, exactly one visible next step after a run that drifted from its plan, and a refreshed graph after any change of the state folder.
 
 - Accept: each of those rules is a section with its trigger, its exemptions and, where it has one, the reference module it points to
+- Rev: 2 — C27
+- Was (rev 1): The rules require the finalization subcommand after each mutating command with its output shown verbatim, archival of finished phases by that subcommand, exactly one visible next step after a run that drifted from its plan, and a refreshed graph after any change of the state folder. Accept: each of those rules is a section with its trigger, its exemptions and, where it has one, the reference module it points to
 
 ### constitution.4 — The decision posture between commands
 
