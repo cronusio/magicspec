@@ -25,6 +25,11 @@ const { readCommands } = require(enginePath('scripts', 'lib', 'hosts'));
 // engine's manifest of fingerprints lists, the manifests and a manifest of fingerprints that
 // covers them all. The manifests and the entries are derived from the router's table and the
 // version file, so they can never fall behind either.
+//
+// The vendors' directories ask for more than an installer: the distribution also holds the readme,
+// the license and the icon (`scripts/plugin/`), and each manifest the listing fields of its host.
+// The directory of ChatGPT and Codex takes an uploaded archive with the skill in a folder of its
+// own; `--codex <dir>` writes that tree.
 
 /** The plugin's name: the skill's name, so Claude Code names the entries `/magicspec:<command>`. */
 const PLUGIN_NAME = 'magicspec';
@@ -47,6 +52,30 @@ const COMMANDS_DIR = 'commands';
 
 /** Keeps the line endings of the distribution as its manifest of fingerprints records them. */
 const DIST_ATTRIBUTES = '* text=auto eol=lf\n';
+
+/** The name the listings show. */
+const DISPLAY_NAME = 'MagicSpec';
+
+/** Where the distribution holds the icon. */
+const ICON = 'assets/icon.png';
+
+/** The files of a listing beside the engine's and the manifests, by their path in the tree. */
+const LISTING_SOURCES = Object.freeze({
+    'README.md': path.join(__dirname, 'plugin', 'README.md'),
+    LICENSE: path.join(__dirname, '..', 'LICENSE'),
+    [ICON]: path.join(__dirname, 'plugin', 'icon.png'),
+});
+
+/** Requests a listing offers to start with: at most three, of at most 128 characters each. */
+const STARTER_PROMPTS = Object.freeze([
+    'Use magicspec to write a specification for a new feature',
+    'Use magicspec to plan the work and break it into tasks',
+    'Use magicspec status to say where this project stands',
+]);
+
+/** The longer text of the listing of ChatGPT and Codex. */
+const LONG_DESCRIPTION =
+    'MagicSpec makes the agent settle what to build before it writes code, and keeps the specification, the plan and the code in step. It is one skill of Markdown workflows and Node.js scripts: specify, plan, break down, build, fix, review and ship, in any language or stack. Node.js 22 or newer is required.';
 
 // ───────────────────────────────────────────────────────────────────────────
 // Sources
@@ -104,21 +133,43 @@ function manifests(version, repository) {
         ],
     };
     return {
-        '.claude-plugin/plugin.json': common,
+        '.claude-plugin/plugin.json': {
+            ...common,
+            displayName: DISPLAY_NAME,
+            icon: `./${ICON}`,
+        },
         '.codex-plugin/plugin.json': {
             ...common,
             skills: './',
             interface: {
-                displayName: 'MagicSpec',
-                shortDescription: 'Specification-Driven Development pipeline',
+                displayName: DISPLAY_NAME,
+                shortDescription: 'Spec-driven development',
+                longDescription: LONG_DESCRIPTION,
                 developerName: author.name,
-                category: 'Productivity',
+                category: 'Developer Tools',
+                capabilities: [
+                    'Read',
+                    'Write',
+                ],
+                defaultPrompt: [
+                    ...STARTER_PROMPTS,
+                ],
+                logo: `./${ICON}`,
+                composerIcon: `./${ICON}`,
                 websiteURL: repository,
+                supportURL: `${repository}/issues`,
+                privacyPolicyURL: `${repository}/blob/master/PRIVACY.md`,
+                termsOfServiceURL: `${repository}/blob/master/LICENSE`,
             },
         },
         '.antigravity-plugin/plugin.json': {
             ...common,
             skills: './',
+            displayName: DISPLAY_NAME,
+            logo: ICON,
+            suggestedPrompts: [
+                ...STARTER_PROMPTS,
+            ],
         },
     };
 }
@@ -284,42 +335,53 @@ function earlierDistribution(dir) {
         '.git',
     ]).map((file) => normalizePath(path.relative(dir, file)));
     if (held.length === 0) return held;
-    let name = null;
-    try {
-        name = JSON.parse(
-            fs.readFileSync(path.join(dir, '.claude-plugin', 'plugin.json'), 'utf8'),
-        ).name;
-    } catch {
-        // No manifest: not a distribution.
-    }
-    if (name !== PLUGIN_NAME) {
+    const ours = [
+        '.claude-plugin',
+        '.codex-plugin',
+    ].some((folder) => {
+        try {
+            const file = path.join(dir, folder, 'plugin.json');
+            return JSON.parse(fs.readFileSync(file, 'utf8')).name === PLUGIN_NAME;
+        } catch {
+            return false; // No manifest: not a distribution.
+        }
+    });
+    if (!ours) {
         throw new Error(`'${dir}' holds files that are not an earlier distribution of the plugin`);
     }
     return held;
 }
 
 /**
- * Writes the distribution tree: the engine's files, the plugin manifests, the line-ending
- * attributes and the manifest of fingerprints that covers them. Writes only what differs and
- * removes what an earlier distribution holds and this one does not.
+ * @returns {Map<string, Buffer>} The readme, the license and the icon of a listing.
+ */
+function listingFiles() {
+    return new Map(
+        Object.entries(LISTING_SOURCES).map(([rel, source]) => [
+            rel,
+            fs.readFileSync(source),
+        ]),
+    );
+}
+
+/** @param {Record<string, unknown>} manifest - A manifest. @returns {Buffer} Its file. */
+function manifestFile(manifest) {
+    return Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
+}
+
+/**
+ * Makes a folder hold exactly the files given: writes what differs and removes what an earlier
+ * distribution holds and this one does not.
  *
  * @param {string} dir - The folder to write.
+ * @param {() => Map<string, Buffer>} collect - The files, by their path in the folder.
  * @returns {string[]} Paths relative to the folder that differed, or that would.
- * @throws {Error} When the engine folder is behind its manifest or the folder is not ours.
+ * @throws {Error} When the folder is not ours or the files cannot be collected.
  */
-function buildDist(dir) {
+function writeTree(dir, collect) {
     const target = path.resolve(dir);
     const held = earlierDistribution(target);
-    const files = engineFiles();
-    const manifestsByPath = manifests(
-        files.get('.version').toString('utf8').trim(),
-        readRepository(),
-    );
-    for (const [rel, manifest] of Object.entries(manifestsByPath)) {
-        files.set(rel, Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
-    }
-    files.set('.gitattributes', Buffer.from(DIST_ATTRIBUTES));
-    files.set('.checksums', Buffer.from(fingerprints(files)));
+    const files = collect();
 
     const written = [];
     for (const [rel, bytes] of files) {
@@ -332,6 +394,61 @@ function buildDist(dir) {
     return written;
 }
 
+/** @returns {Record<string, Record<string, unknown>>} The manifests of the engine at hand. */
+function currentManifests() {
+    const version = fs.readFileSync(enginePath('.version'), 'utf8').trim();
+    return manifests(version, readRepository());
+}
+
+/**
+ * Writes the distribution tree: the engine's files, the plugin manifests, the listing files, the
+ * line-ending attributes and the manifest of fingerprints that covers them.
+ *
+ * @param {string} dir - The folder to write.
+ * @returns {string[]} Paths relative to the folder that differed, or that would.
+ * @throws {Error} When the engine folder is behind its manifest or the folder is not ours.
+ */
+function buildDist(dir) {
+    return writeTree(dir, () => {
+        const files = new Map([
+            ...engineFiles(),
+            ...listingFiles(),
+        ]);
+        for (const [rel, manifest] of Object.entries(currentManifests())) {
+            files.set(rel, manifestFile(manifest));
+        }
+        files.set('.gitattributes', Buffer.from(DIST_ATTRIBUTES));
+        files.set('.checksums', Buffer.from(fingerprints(files)));
+        return files;
+    });
+}
+
+/**
+ * Writes the tree that is zipped and uploaded to the directory of ChatGPT and Codex: the engine
+ * folder as it is under `skills/magicspec/`, the Codex manifest and the listing files at the root.
+ *
+ * @param {string} dir - The folder to write.
+ * @returns {string[]} Paths relative to the folder that differed, or that would.
+ * @throws {Error} When the engine folder is behind its manifest or the folder is not ours.
+ */
+function buildCodexUpload(dir) {
+    return writeTree(dir, () => {
+        const files = listingFiles();
+        const engine = engineFiles();
+        engine.set('.checksums', fs.readFileSync(enginePath('.checksums')));
+        for (const [rel, bytes] of engine) files.set(`skills/${PLUGIN_NAME}/${rel}`, bytes);
+        const manifest = currentManifests()['.codex-plugin/plugin.json'];
+        files.set(
+            '.codex-plugin/plugin.json',
+            manifestFile({
+                ...manifest,
+                skills: './skills/',
+            }),
+        );
+        return files;
+    });
+}
+
 // ───────────────────────────────────────────────────────────────────────────
 // Execution
 // ───────────────────────────────────────────────────────────────────────────
@@ -341,11 +458,17 @@ if (require.main === module) {
         const { values, errors } = parseFlags(process.argv.slice(2), {
             valueFlags: [
                 '--dist',
+                '--codex',
             ],
         });
         if (errors.length > 0) throw new Error(errors[0]);
         const dist = values['--dist'];
-        const written = dist ? buildDist(dist) : syncPlugin();
+        const codex = values['--codex'];
+        if (dist && codex) throw new Error('--dist and --codex write different trees: name one');
+        let written;
+        if (dist) written = buildDist(dist);
+        else if (codex) written = buildCodexUpload(codex);
+        else written = syncPlugin();
         if (written.length === 0)
             console.log('= Plugin manifests and command entries are current.');
         const verb = isDryRun() ? '🧪 Would write' : '✅ Plugin';
@@ -357,6 +480,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+    buildCodexUpload,
     buildDist,
     syncPlugin,
 };

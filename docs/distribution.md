@@ -50,6 +50,22 @@ A host that namespaces a plugin's components still resolves the skill's own name
 
 The entries are written by `scripts/sync-plugin.js`, a maintenance tool that the engine version event runs before it writes `.checksums`, and the manifests by the same tool into the distribution tree; neither is edited by hand. The maintenance skill `skills/magicspec-dev/` is marked `metadata.internal`, so `npx skills add cronusio/magicspec` installs the engine alone.
 
+### 1.4. The Vendors' Directories
+
+Each vendor also keeps a directory of its own, which a maintainer submits to by hand after a release. The distribution branch carries what they check: a readme, the license, an icon and the listing fields of each manifest; the privacy statement is [PRIVACY.md](../PRIVACY.md).
+
+| Directory | Where to submit | What is submitted | Needs |
+| --- | --- | --- | --- |
+| Claude (claude.ai, Cowork, Claude Code) | <https://claude.ai/directory/manage>, *Submit new* → *Plugin bundle* | repository `cronusio/magicspec`, branch `dist`, no plugin path | a paid claude.ai plan and a connected GitHub account with push access; the data-handling answers |
+| ChatGPT and Codex | <https://platform.openai.com/plugins> | the asset `magicspec-codex-vX.Y.Z.zip` of the GitHub Release | a verified individual or business identity in the organization settings |
+| Antigravity | <https://forms.gle/2EX5RFYPoJe1UgxR9> (partner intake) | the branch `dist` | Google lists partner integrations; until then the install is by address (§1.3) |
+
+A release publishes the branch `dist` and attaches that archive by itself. To build it by hand, run `node scripts/sync-plugin.js --codex <dir>` and then, in `<dir>`, `python -m zipfile -c ../magicspec-codex.zip .codex-plugin skills assets README.md LICENSE`; Windows PowerShell's `Compress-Archive` can write entry names with backslashes, which the upload refuses.
+
+After a first listing, the Claude directory follows the branch `dist` by itself. Choose the GitHub push webhook and *Auto-publish passing versions* at submission; without the second, an Anthropic reviewer publishes each version.
+
+The Claude directory locks the icon at the first save of a submission and never lets a published plugin's name change.
+
 ## 2. Choosing Your Host
 
 The host table was read from each host's own documentation and is the one place to correct if a host changes:

@@ -76,11 +76,15 @@ const MAINTENANCE_COMMANDS = {
     },
     'sync-plugin': {
         summary:
-            'Write the command entries of the engine folder from its router; with --dist, the distribution tree with the plugin manifests.',
+            'Write the command entries of the engine folder from its router; with --dist, the distribution tree with the plugin manifests; with --codex, the upload tree of the ChatGPT and Codex directory.',
         options: {
             '--dist': {
                 kind: 'space',
                 help: 'Folder to write the distribution tree into (absent, empty or an earlier one)',
+            },
+            '--codex': {
+                kind: 'space',
+                help: 'Folder to write the upload tree of ChatGPT and Codex into (same rules)',
             },
         },
     },

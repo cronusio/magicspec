@@ -1703,6 +1703,90 @@ module.exports = () => {
         }
     });
 
+    test('the vendors directories: the distribution holds the readme, the license and the icon with listing fields within their limits, and the upload tree of ChatGPT and Codex holds the skill under skills/ (maintenance.9)', () => {
+        const repo = path.resolve(skillSrc, '..', '..');
+        const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-listing-'));
+        try {
+            const dist = path.join(parent, 'dist');
+            const upload = path.join(parent, 'upload');
+            for (const args of [
+                [
+                    '--dist',
+                    dist,
+                ],
+                [
+                    '--codex',
+                    upload,
+                ],
+            ]) {
+                const run = syncPluginTool(args);
+                assert.strictEqual(run.status, 0, run.stdout + run.stderr);
+                assert.match(
+                    syncPluginTool(args).stdout,
+                    /current/,
+                    'a second build writes nothing',
+                );
+            }
+
+            const same = (a, b) => fs.readFileSync(a).equals(fs.readFileSync(b));
+            for (const tree of [
+                dist,
+                upload,
+            ]) {
+                assert.ok(same(path.join(tree, 'LICENSE'), path.join(repo, 'LICENSE')));
+                const readme = fs.readFileSync(path.join(tree, 'README.md'), 'utf8');
+                assert.ok(readme.split(/\s+/).length >= 40, 'the readme says what the plugin does');
+                assert.match(readme, /## What it runs and writes[\s\S]*## What it sends/);
+                const icon = fs.readFileSync(path.join(tree, 'assets', 'icon.png'));
+                assert.strictEqual(icon.subarray(1, 4).toString(), 'PNG');
+                const [width, height] = [
+                    icon.readUInt32BE(16),
+                    icon.readUInt32BE(20),
+                ];
+                assert.ok(width === height && width >= 512 && width <= 2048, 'a square icon');
+            }
+
+            const listing = readJson(upload, '.codex-plugin', 'plugin.json').interface;
+            assert.ok(listing.displayName.length <= 30, 'the display name');
+            assert.ok(listing.shortDescription.length <= 30, 'the short description');
+            assert.ok(listing.defaultPrompt.length <= 3, 'the starter prompts');
+            assert.ok(listing.defaultPrompt.every((p) => p.length <= 128));
+            assert.ok(fs.existsSync(path.join(repo, 'PRIVACY.md')), 'the statement it links to');
+            assert.match(listing.privacyPolicyURL, /\/PRIVACY\.md$/);
+            assert.strictEqual(
+                readJson(upload, '.codex-plugin', 'plugin.json').skills,
+                './skills/',
+            );
+            assert.ok(!fs.existsSync(path.join(upload, 'SKILL.md')), 'no skill at the root');
+
+            const check = spawnSync(
+                process.execPath,
+                [
+                    path.join(upload, 'skills', 'magicspec', 'scripts', 'executor.js'),
+                    'update-engine-meta',
+                    '--check',
+                ],
+                {
+                    cwd: parent,
+                    encoding: 'utf8',
+                },
+            );
+            assert.strictEqual(check.status, 0, check.stdout + check.stderr);
+            assert.ok(fs.existsSync(path.join(upload, 'skills', 'magicspec', 'SKILL.md')));
+
+            assert.match(
+                fs.readFileSync(path.join(repo, '.github', 'workflows', 'release.yml'), 'utf8'),
+                /sync-plugin\.js --codex[\s\S]*zip -qr [\s\S]*gh release upload /,
+                'a release attaches the upload archive',
+            );
+        } finally {
+            fs.rmSync(parent, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
     test('init in a plugin installation writes the rule and the pointer and no link to the plugin folder, and antigravity is a host of AGENTS.md (bootstrap.2)', () => {
         const hostsLib = require(path.join(scriptsDir, 'lib', 'hosts.js'));
         assert.ok(

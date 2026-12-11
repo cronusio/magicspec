@@ -88,6 +88,8 @@ jobs:
 
           Then run \`node .agents/skills/magicspec/scripts/executor.js init --host=<claude,codex,qwen>\` from the project root, with the skills folder you chose — see the install section of the README.
 
+          \`magicspec-codex-v${VERSION}.zip\` is the upload package for the plugin directory of ChatGPT and Codex, not an installation.
+
           Full changelog: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/master/CHANGELOG.md)
           EOF
 
@@ -131,3 +133,16 @@ jobs:
           git commit -q -m "dist: v${VERSION}"
           gh auth setup-git
           git push --force "https://github.com/${GH_REPO}.git" dist
+
+      - name: Attach the upload archive of the OpenAI directory
+        # That directory takes an archive with the skill under skills/ and is submitted by hand;
+        # the release holds the archive ready, so a submission is one upload.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          VERSION="${{ steps.version.outputs.value }}"
+          ZIP="magicspec-codex-v${VERSION}.zip"
+          node scripts/sync-plugin.js --codex "${RUNNER_TEMP}/codex"
+          (cd "${RUNNER_TEMP}/codex" && zip -qr "${GITHUB_WORKSPACE}/${ZIP}" .)
+          gh release upload "v${VERSION}" "${ZIP}" --clobber
