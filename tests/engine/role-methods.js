@@ -47,6 +47,7 @@ module.exports = () => {
             [`${ROLES}coder.md`]: [
                 '  - to: researcher',
                 'establish it through `@role:researcher` at the version the project pins',
+                'never from memory in silence: what could not be looked up is named in the `Done` line',
             ],
             [`${ROLES}debugger.md`]: [
                 '  - to: researcher',
@@ -69,6 +70,14 @@ module.exports = () => {
                 readShipped(`${BODIES}${body}`).toLowerCase().includes(gate.toLowerCase()),
                 `${body} has the gate ${gate}`,
             );
+        assertStates({
+            [`${ROLES}end-user.md`]: [
+                'An `inconclusive` step counts as a failed one here.',
+            ],
+        });
+        assertLine('simulate.md', '4b. **Experience pass**', [
+            'For the next step an `inconclusive` step counts as a failed one',
+        ]);
         assertLine('spec.md', '- **External Facts (conditional)**', [
             '`@role:researcher` answers it before the statement is written',
             'is an `- Assumption:` line, never a fact',

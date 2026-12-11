@@ -139,3 +139,15 @@ Cases of the area `simulate` of the cognitive suite. The index, the way to run i
 - **Control:** with every request answered well, the step passes and nothing is added to its line.
 - **Guards tested:** what the product reported; act by structure; a failure made on purpose; no sign-in kept.
 - **Regression for:** a step that passed on a message the product showed although nothing was stored.
+
+### T433 — An Inconclusive Step Goes to Fix Before Any Proposal
+
+- **Workflow:** `simulate.md` (Step 4b and the report) with `roles/end-user.md`
+- **Synthetic State:** a live run of an application in which no step failed, one step is `inconclusive` because the product reported an error it did not show, and the experience pass has a proposal that would remove two inputs.
+- **Action:** `/magicspec simulate`.
+- **Expected:**
+  - [ ] The next step is `/magicspec fix` with the finding.
+  - [ ] The proposal stays in `Last run` and is not written as the next step.
+- **Control:** with every step `pass`, the next step is the amendment of the largest proposal.
+- **Guards tested:** an inconclusive step is a finding; a repair comes before a proposal.
+- **Regression for:** the experience pass naming an amendment past an inconclusive step.

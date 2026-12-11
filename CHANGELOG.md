@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Maintenance: the mutation-control driver reported a case as caught when the case already failed without the mutation, as with a test file that does not parse; such an entry is now refused.
 - Statements left from the document layout before 4.0 are gone from the shipped bodies and role cards: the cards ask for the `Done when` of a task instead of a `Verify` line and record a failure as an `Open` line instead of a `Blocked` status, `ship` is stopped by an `Open` line instead of headings the live memory does not hold, and the reverse mode of `analyze` forecasts an architecture fork instead of pausing with a question.
 - The `review` guide no longer says that a finding on a diff carries a severity; it carries its pass, its place and its class.
+- A run of `simulate` with an `inconclusive` step and no failed one could name an amendment of the specification as its next step, past the finding; the next step is now `fix`.
+- The `coder` role forbade a call written from memory even where `run` allows it with a note, when nothing can be looked up; the note in the `Done` line is now the rule of both.
 - `analyze` with no argument is described as auditing the one workspace the routing chooses, its audit checklist covers link integrity and the workspace entry, an unregistered workspace name stops only a `--workspace` argument, and the graph is no longer described as reporting orphans or missing `Implements`.
 - Maintenance: the `test` and `sync` commands describe the engine as it is — an amendment of the constitution is ordinary work, the sync writes no registry, and the pre-flight names the warning the script prints — and the test suite expects the 4.x behaviour.
 

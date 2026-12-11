@@ -98,7 +98,7 @@ Each verdict comes with the moment that decided it and with proposals that name 
   Experience (app, the agent's judgement): S-1 would put up with — largest proposal: the checkout specification — drop the second address form
 ```
 
-When no step failed, the next step is `/magicspec spec amend` with the largest proposal; when a step failed, the repair comes first and the next step stays `/magicspec fix`.
+When no step failed, the next step is `/magicspec spec amend` with the largest proposal; when a step failed, the repair comes first and the next step stays `/magicspec fix`. An inconclusive step counts as a failed one here.
 
 ## 5. Safety
 

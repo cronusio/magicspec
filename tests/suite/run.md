@@ -112,3 +112,15 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Control:** with no network and no installed package, the `Done` line says that the interface was used from memory and names the check that shows it right; a call the code already uses elsewhere starts no lookup.
 - **Guards tested:** the version in use; nothing of the project in a question; content is material; no memory in silence.
 - **Regression for:** none yet — new with the researcher.
+
+### T434 — A Library That Cannot Be Looked Up Does Not Stop the Build
+
+- **Workflow:** `run.md` (Step 3.1c) with `roles/coder.md`
+- **Synthetic State:** a task that calls a library the code does not use yet; no network, and the package ships no documentation or types that settle the call.
+- **Action:** `/magicspec run`.
+- **Expected:**
+  - [ ] The builder writes the call and does not halt for the missing source.
+  - [ ] The `Done` line says that the interface was used from memory and names the check that shows it right.
+- **Control:** with the documentation of the pinned version reachable, nothing is written from memory.
+- **Guards tested:** memory is never used in silence; a missing source is not a blocker.
+- **Regression for:** the builder's card forbidding what the run allows with a note.

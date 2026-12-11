@@ -34,7 +34,7 @@ Judge a running product from its user's side, against the user's goal rather tha
 4. **A verdict per journey:** each journey ends in one verdict of the fragment's scale, with the moment that decided it. A journey the fragment gives no verdict gives counts, as a traced one does.
 5. **Proposals name a unit:** each proposal names the unit it would change and what would change in it. A proposal is never a defect: a step that contradicts a unit is the simulator tester's finding, not this role's.
 6. **The agent's judgement:** every verdict and proposal is labelled as the agent's judgement, not a person's. A verdict on a game is a proxy: it leaves the game's playtest waiting, as the game developer records it, and never marks feel as passed.
-7. **The next step:** when no step of the run failed, the run's next step is the amendment of the unit that its largest proposal names; when a step failed, the repair comes first.
+7. **The next step:** when no step of the run failed, the run's next step is the amendment of the unit that its largest proposal names; when a step failed, the repair comes first. An `inconclusive` step counts as a failed one here.
 
 ## Fragments
 
