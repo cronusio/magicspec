@@ -59,3 +59,10 @@ The repository is a plugin marketplace for the hosts that install plugins from o
 
 - Accept: each marketplace lists one plugin, `magicspec`, whose source is the distribution branch; the engine folder holds no `.claude-plugin/`, `.codex-plugin/` or `.antigravity-plugin/`; the distribution branch of a release holds the engine's files and every manifest, each carrying the engine version and naming the root as its skill, and `claude plugin validate` and `agy plugin validate` accept it; running the tool twice changes no byte; the header of every skill of the repository but the engine's marks it internal
 - Rev: 3 — C33
+
+### maintenance.9 — The vendors' directories
+
+The plugin passes what the vendors' plugin directories check before a review. The distribution branch holds, beside the engine's files and the manifests, a readme that says what the plugin does and everything it runs, writes and sends, the license text and a square icon; each manifest carries the listing fields its host asks for, within that host's limits, with the addresses of the privacy statement, the license and the issue tracker of the repository. The privacy statement is a file of the repository that names every way a project's text can leave the machine. For the directory of ChatGPT and Codex, which takes an uploaded archive holding the skill in a folder of its own, the same tool writes that tree on request: the engine's files under `skills/magicspec/`, with the Codex manifest, the readme, the license and the icon at its root. A release builds that tree and attaches its archive to the published release, so a submission there is one upload.
+
+- Accept: `claude plugin validate` and `agy plugin validate` accept the distribution tree with no finding about a missing readme or icon; the Codex manifest's display name and short description hold at most 30 characters each, and its starter prompts are at most 3 of at most 128 characters each; the upload tree holds `skills/magicspec/SKILL.md`, the engine's integrity check passes there, and a second build changes no byte; the release job attaches the archive of the upload tree
+- Rev: 1 — C47

@@ -187,3 +187,5 @@
 - Done: M46.T1 — seven cards carry their part of what is written for the next reader
 - Done: M46.T2 — analyze, status, docs and ship carry the same; suite cases T425 to T432; mutation driver 9 of 9 CAUGHT
 - Done: M46 — pages, pull requests, retrospectives and documents read from code state each thing once, with its ground, and keep doubts apart
+- Done: M47.T1 — the distribution holds the readme, the license, the icon and the listing fields, `PRIVACY.md` is written, `sync-plugin --codex` writes the upload tree and the distribution guide says what each directory takes; claude and agy validate the distribution
+- Done: M47 — the distribution carries what the vendors' directories ask for before a review, and the upload tree for ChatGPT and Codex is built on request

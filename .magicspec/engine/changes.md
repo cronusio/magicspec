@@ -498,3 +498,14 @@
 - Status: built
 - Affects: roles.7
 - Changes: roles.7 — an inconclusive step, like a failed one, sends the run to the repair before any proposal (revised)
+
+## C47 — The plugin passes the vendors' directory checks
+
+- Source: a request of 2026-12-11 to publish the plugin to the marketplaces of Claude, Codex and Antigravity
+- Kind: addition
+- Status: built
+- Affects: maintenance.9, maintenance.b7
+- Changes: maintenance.9 — the readme, license, icon and listing fields of the distribution, the privacy statement and the upload tree for ChatGPT and Codex (added); maintenance.b7 — the listing files and fields and the upload tree (revised)
+- Built by: M47
+- Evidence: maintenance.8 — the manifests are checked by the hosts' installers only; the Claude directory refuses a plugin without a readme, the Codex upload takes skills only under `skills/`, and the Antigravity catalog asks for a logo and a display name
+- Why: a plugin that installs from its own marketplace is still refused by every vendor's directory

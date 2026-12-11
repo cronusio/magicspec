@@ -399,3 +399,12 @@
 - Observed after: M45
 - Extends: roles — what is written down (C45)
 - Revises: workflows — analyze, status, docs and the pull request stage (C45)
+
+## M47 — Listed in the vendors' directories
+
+- Priority: should
+- Works after it: the distribution carries what the vendors' directories ask for before a review, and the upload tree for ChatGPT and Codex is built on request
+- Observed by: the harness case of the plugin distribution passes with the readme, the license, the icon, the listing limits and the upload tree (maintenance)
+- Needs: M35
+- Observed after: M46
+- Extends: maintenance — the vendors' directories (C47)
