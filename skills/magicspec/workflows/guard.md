@@ -104,6 +104,8 @@ Before the agent runs a command that destroys or overwrites what cannot be recov
 [Guard] careful — about to run `{command}`: {what it would destroy}; {recoverable from {where} | not recoverable}.
 ```
 
+Without `careful` an act with no way back still waits for a yes: `CONSTITUTION.md` §11 holds in every session. `careful` adds the warning for every command of the classes below, also where another way back exists.
+
 The options are *run it*, *run the safer form: `{form}`* when one exists, and *do not run it*; the default is the safer form, else *do not run it*. The person's own explicit instruction for that one named command is the consent, and the warning is then a single line without the question. The classes, closed:
 
 - **Deleting files or folders** — `rm -r`, `rm -f`, `del /s`, `rmdir /s`, `Remove-Item -Recurse` — and emptying a folder.

@@ -38,7 +38,7 @@ In a plugin installation the folder lies in the host's store of installed plugin
 
 ### 1.3. The Plugin Channel
 
-The repository root holds two marketplace files, each listing one plugin, `magicspec`, whose source is the branch `dist`: the engine folder's files at the root, one plugin manifest per host beside them, and nothing else of the repository. A release writes that tree with `node scripts/sync-plugin.js --dist <dir>` and publishes it as the branch's one commit, so the branch exists from the first release that ran this step.
+The repository root holds two marketplace files, each listing one plugin, `magicspec`, whose source is the branch `dist`: the engine folder's files at the root, one plugin manifest per host beside them, and nothing else of the repository. A release writes that tree with `node scripts/sync-plugin.js --dist <dir>` and adds it to the branch as one commit on top of the last release, so an earlier distribution stays in its history and can be restored. A file published with a version is never replaced: a mistake is corrected by the next version.
 
 | Host | Marketplace | Install | Plugin manifest |
 | --- | --- | --- | --- |

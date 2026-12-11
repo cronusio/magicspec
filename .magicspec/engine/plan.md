@@ -408,3 +408,13 @@
 - Needs: M35
 - Observed after: M46
 - Extends: maintenance — the vendors' directories (C47)
+
+## M48 — No change without a way back
+
+- Priority: should
+- Works after it: in every session and at every stage the agent makes no change that cannot be changed back or deleted without a yes to that very act, and a release of the engine replaces nothing it published
+- Observed by: the shipped-text case of the way back passes over the constitution (constitution), over the spec, plan, task, run, review, ship and guard bodies (workflows) and over the release job (ci)
+- Needs: M18, M19
+- Observed after: M47
+- Extends: constitution — reversibility (C48); workflows — what cannot be undone at each step (C48)
+- Revises: ci — the release job (C48); maintenance — the distribution branch (C48)

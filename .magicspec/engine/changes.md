@@ -509,3 +509,14 @@
 - Built by: M47
 - Evidence: maintenance.8 — the manifests are checked by the hosts' installers only; the Claude directory refuses a plugin without a readme, the Codex upload takes skills only under `skills/`, and the Antigravity catalog asks for a logo and a display name
 - Why: a plugin that installs from its own marketplace is still refused by every vendor's directory
+
+## C48 — No change without a way back
+
+- Source: a request of 2026-12-11 (translated): "a very important rule, wired into the engine and into every use of the agent, for all areas of development, CI/CD included: do not change what you will not be able to change or delete"
+- Kind: addition
+- Status: built
+- Affects: constitution.8, constitution.b1, constitution.b2, workflows.21, workflows.b1, workflows.b2, ci.2, ci.b2, maintenance.b7
+- Changes: constitution.8 — the prohibition, creating beside deleting, the three cases and the choice that can be undone (added); constitution.b1 — the eleventh section and E1 defined by it (revised); constitution.b2 — the module with the look-up, the naming of each act and the report (revised); workflows.21 — the rule at the step of spec, plan, task, run, review, ship and guard (added); workflows.b1, workflows.b2 — the bodies that carry it (revised); ci.2, ci.b2 — nothing published is replaced (revised); maintenance.b7 — the distribution branch grows by a commit (revised)
+- Built by: M48
+- Evidence: constitution.4 — the first kind of consent is "an action that destroys or cannot be undone", and no rule says how that is recognised or that creating something can be permanent; workflows.16 — the warning before a destructive command holds only while `guard careful` is set; ci.2 — the job replaced the distribution branch and the files of a published version; in the field, a session published six security advisories that only the support of the hosting can delete, and the person noticed afterwards
+- Why: what is created and cannot be changed again harms as much as what is deleted, and a rule that has to be switched on does not protect the session that forgot it

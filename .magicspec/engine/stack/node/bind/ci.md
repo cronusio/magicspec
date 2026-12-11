@@ -17,13 +17,13 @@ The GitHub Actions workflows `.github/workflows/test.yml`, `release.yml`, `stewa
 
 ### ci.b2 — The release job
 
-`release.yml` runs on a pushed `v*` tag: it reads `skills/magicspec/.version`, runs `scripts/release-set.js {tag} --tagged` on a checkout with `fetch-depth: 0` and `scripts/check-security-policy.js --version`, builds `magicspec-v{version}.zip` from the list `scripts/archive-composition.js list` prints, smoke-checks the archive with `scripts/archive-composition.js check`, writes its notes from `scripts/release-notes.js {version}` followed by the installation text, and creates the GitHub release with `gh release create --notes-file`, the archive attached.
+`release.yml` runs on a pushed `v*` tag: it reads `skills/magicspec/.version`, runs `scripts/release-set.js {tag} --tagged` on a checkout with `fetch-depth: 0` and `scripts/check-security-policy.js --version`, builds `magicspec-v{version}.zip` from the list `scripts/archive-composition.js list` prints, smoke-checks the archive with `scripts/archive-composition.js check`, writes its notes from `scripts/release-notes.js {version}` followed by the installation text, and creates the GitHub release with `gh release create --notes-file`, the archive attached. When the release exists, `gh release view --json assets` decides: a listed file stays, a missing one is added by `gh release upload`. The distribution step clones the branch `dist` when `git ls-remote` finds it, rebuilds the tree in the clone, commits what differs and pushes without force.
 
 - Defines: —
 - Visibility: interface
 - Realizes: ci.2
 - Accept: the file parses as YAML, its build and smoke steps both call `scripts/archive-composition.js`, and it calls `scripts/release-set.js` and `scripts/release-notes.js`
-- Rev: 2 — C9
+- Rev: 3 — C48
 
 ### ci.b3 — The housekeeping definitions
 

@@ -145,3 +145,10 @@ A statement of a unit or a binding, an interface a task calls and a cause that p
 
 - Accept: the simulate body states the four and its checklist names the reading of what was reported
 - Rev: 1 — C44
+
+### workflows.21 — What cannot be undone is seen from the design to the delivery
+
+The bodies carry constitution.8 at their own step. `spec` writes for a choice others will hold on to how it is changed later, or what becomes permanent; the audit of `plan` puts a milestone that makes something permanent after those that can show the choice wrong; `task` makes a step with no way back a task of its own and builds and runs the way back before it where one can be built; `run` carries out no such step before its way back is made or the person said yes, and goes on with the tasks that do not depend on it; `review` reports a change that cannot be taken back once it ships with the form that can; `ship` says before publishing what stays permanent and never replaces a published version. `guard careful` adds a warning to the rule and is not what makes it hold.
+
+- Accept: each of those bodies states its part, and the checklists of spec, task, run, review and ship name it
+- Rev: 1 — C48

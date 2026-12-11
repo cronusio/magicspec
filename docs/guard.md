@@ -21,6 +21,8 @@ This document explains the Guard workflow: the command that sets advisory limits
 
 The guard is written into the workspace's live memory, `memory/state.md`, as the lines `- Guard: careful` and `- Guard: freeze {path}` after the last `Open` line, and nowhere else; `off` removes them. Every command reads it and obeys it. Where the host has a hook that runs before a tool call and reads the state, the hook enforces it; otherwise the guard is advisory, and the report says which.
 
+An act with no way back waits for your yes in every session, with or without a guard: that is a rule of the constitution. `careful` adds a warning before every command of its classes.
+
 ## 3. Relationship to Other Workflows
 
 | Workflow | Relationship |

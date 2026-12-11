@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **No change without a way back.** The always-on rules gain a section that holds in every session, at every stage and without a setting to turn it off: the agent makes no change that cannot be changed again or deleted. Creating counts like deleting: a published version, a public name or a sent message is permanent too. Where a way back can be made, it is made first and nothing is asked; where there is none, it is not known, or only the support of a service has it, the agent says what becomes permanent and waits for a yes that names the act. Whatever it made outside the project is listed in its report. `spec`, `plan`, `task`, `run`, `review` and `ship` carry the rule at their own step. After the update, run `init --host=<your hosts>` again so your agent's copy of the rules has the section.
+
+### Changed
+
+- Maintenance: a release adds its distribution to the branch `dist` as a commit on top of the last one instead of replacing the branch, and a run repeated for a version no longer replaces the files published with it.
+
 ## [4.1.64] - 2026-12-11
 
 ### Changed

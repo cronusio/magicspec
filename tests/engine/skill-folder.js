@@ -1588,8 +1588,8 @@ module.exports = () => {
 
         assert.match(
             fs.readFileSync(path.join(repo, '.github', 'workflows', 'release.yml'), 'utf8'),
-            /sync-plugin\.js --dist[\s\S]*git push --force [^\n]* dist\n/,
-            'a release publishes the distribution tree as the branch dist',
+            /git clone [^\n]*--branch dist[\s\S]*sync-plugin\.js --dist[\s\S]*git push [^\n]* dist\n/,
+            'a release adds the distribution tree as a commit on the branch dist',
         );
 
         const dev = fs.readFileSync(path.join(repo, 'skills', 'magicspec-dev', 'SKILL.md'), 'utf8');

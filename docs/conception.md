@@ -24,6 +24,7 @@ Once you describe what you want, the engine takes over:
 - **Checked Documents**: The checker (`check-docs`) reads the document set without a model: unresolved and duplicate addresses, neutral units that use a stack's words, packs over their budget, changes without a status. A set with findings is not handed to a builder.
 - **One Task, One Pack**: The builder of a task reads the pack computed for that task and nothing else of the documents, so its context stays small and complete.
 - **Zero-Prompt Orchestration**: Tasks are decomposed, prioritized and planned without interrupting the user. Questions are reserved for consent (destructive or irreversible actions, releases) and for an idea too vague to specify.
+- **No Change Without a Way Back**: The agent makes no change that cannot be changed again or deleted. Where a way back can be made (a backup, a draft, a migration down), it makes it first and asks nothing. Where there is none, it says what becomes permanent and waits for a yes to that very act. What it made outside the project it lists in its report. The rule holds in every session, from the design to the pipeline and the release, and no setting turns it off.
 - **Recorded Progress**: Each stage ends by recording its result in `memory/` and naming the next command; a milestone is recorded as built only when its `Observed by` holds on what was built.
 
 Everything else is automated. The agent does the engineering. You approve the direction.

@@ -189,3 +189,8 @@
 - Done: M46 — pages, pull requests, retrospectives and documents read from code state each thing once, with its ground, and keep doubts apart
 - Done: M47.T1 — the distribution holds the readme, the license, the icon and the listing fields, `PRIVACY.md` is written, `sync-plugin --codex` writes the upload tree and the distribution guide says what each directory takes; claude and agy validate the distribution
 - Done: M47 — the distribution carries what the vendors' directories ask for before a review, and the upload tree for ChatGPT and Codex is built on request
+- Done: M48.T1 — the constitution holds section 11 under its size budget, its module holds the look-up, the naming of each act and the report of every trace; suite case T435; the way-back case passes
+- Done: M48.T2 — spec, plan, task, run, review, ship and guard carry the rule at their step; suite case T436; mutation driver 6 of 6 CAUGHT
+- Done: M48.T3 — the release job holds no forced push and replaces no published file
+- Done: M48.T4 — the distribution branch grows by one commit per release, rehearsed against a disposable bare repository (first release, repeated run, a commit on top); the harness 517 of 517
+- Done: M48 — in every session and at every stage the agent makes no change that cannot be changed back or deleted without a yes to that very act, and a release of the engine replaces nothing it published

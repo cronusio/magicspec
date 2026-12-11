@@ -23,7 +23,72 @@ function assertLine(body, start, needles) {
         assert.ok(line.includes(needle), `${body}, ${start} states: ${needle}`);
 }
 
+/** The release job of this repository. */
+const RELEASE_JOB = '.github/workflows/release.yml';
+
 module.exports = () => {
+    test('no change without a way back: the constitution holds it in every session with creating beside deleting, the bodies carry it from the design to the delivery, and the release job replaces nothing it published (constitution.8, workflows.21, ci.2)', () => {
+        assertStates({
+            'skills/magicspec/CONSTITUTION.md': [
+                '## 11. Reversibility\n',
+                '**Never make a change that cannot be changed again or deleted**',
+                'at any stage, command or not; no\nsetting turns this off',
+                'Creating counts like deleting.',
+                'Where there is none, it is not known or only someone else has it, do not act',
+                'a yes covers only what the question named',
+                'E1 is an act with no way back (§11), E2 an',
+                '- [ ] **§11 Reversibility**',
+            ],
+            'skills/magicspec/references/rules/reversibility.md': [
+                'No setting turns it off.',
+                '**Overwriting what can be restored is no such act.**',
+                '**Creating counts like deleting.**',
+                '**Look it up, never assume.**',
+                'What can only be closed, hidden or edited stays.',
+                '**A way back that only someone else has is none**',
+                '**A draft is a way back only while the draft itself can be deleted.**',
+                '**One can be made** → make it first',
+                '**There is none, or it is not known** → do not act.',
+                'a general request ("deal with the findings", "publish it all") is not',
+                '**Name each one.**',
+                '**Report every trace.**',
+            ],
+            [`${BODIES}spec.md`]: [
+                '- **One-Way Choices (conditional)**',
+                '  ☐ One-Way Choices:',
+            ],
+            [`${BODIES}plan.md`]: [
+                '   - **No Way Back**: which milestone makes something permanent',
+            ],
+            [`${BODIES}task.md`]: [
+                '   - **One-Way Steps (conditional)**',
+                'its `Done when` runs it on a disposable copy',
+                '  ☐ One-Way Steps:',
+            ],
+            [`${BODIES}run.md`]: [
+                '3.1d. **One-Way Step (conditional)**',
+                'Writing the code of such a step needs no consent; carrying it out does.',
+                '  ☐ One-Way Step:',
+            ],
+            [`${BODIES}review.md`]: [
+                '**What cannot be taken back** is looked for in every diff',
+                'a pipeline step that replaces or deletes what was published and cannot be restored',
+            ],
+            [`${BODIES}ship.md`]: [
+                'It also says what stays permanent and what way back there is',
+                'A version already published is never replaced',
+            ],
+            [`${BODIES}guard.md`]: [
+                'Without `careful` an act with no way back still waits for a yes',
+            ],
+        });
+        assert.doesNotMatch(
+            readShipped(RELEASE_JOB),
+            /--force|--clobber|push -f\b/,
+            'the release job forces no branch and replaces no published file',
+        );
+    });
+
     test('the researcher looks up a fact from outside at the version in use, with nothing of the project in the question, a label on every claim and no memory in silence, and spec, run and fix activate it (roles.11, workflows.17)', () => {
         assertStates({
             [`${ROLES}researcher.md`]: [

@@ -16,10 +16,10 @@ On every push and pull request a toolchain job installs the exact versions of th
 
 ### ci.2 — The release job
 
-A pushed version tag starts the release job: it reads the engine version, runs the tag check and the security policy check against it, builds the release archive from the one composition list, smoke-checks the archive against the same list and publishes the release with the archive attached, its notes being the changelog section of the version followed by the installation text.
+A pushed version tag starts the release job: it reads the engine version, runs the tag check and the security policy check against it, builds the release archive from the one composition list, smoke-checks the archive against the same list and publishes the release with the archive attached, its notes being the changelog section of the version followed by the installation text. It replaces nothing that was published: a run repeated for a version adds the files that are missing and leaves the others, and the distribution branch grows by one commit on top of the last release and is never rewritten.
 
-- Accept: the release job definition runs the tag check and the security policy check before building, its smoke check reads the composition list, and its notes come from the notes script
-- Rev: 2 — C9
+- Accept: the release job definition runs the tag check and the security policy check before building, its smoke check reads the composition list, and its notes come from the notes script; it holds no forced push and no replacement of a published file
+- Rev: 3 — C48
 
 ### ci.3 — Housekeeping of the tracker
 

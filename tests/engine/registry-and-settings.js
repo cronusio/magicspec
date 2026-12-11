@@ -558,13 +558,13 @@ module.exports = () => {
             Buffer.byteLength(kernel) <= 16 * 1024,
             `the always-on rule is ${Buffer.byteLength(kernel)} bytes; move a section that has a trigger into references/rules/`,
         );
-        for (let n = 1; n <= 10; n++) {
+        for (let n = 1; n <= 11; n++) {
             assert.match(kernel, new RegExp(`^## ${n}\\. `, 'm'), `section ${n} keeps its heading`);
         }
 
         const moduleDir = path.join(skill, 'references', 'rules');
         const modules = fs.readdirSync(moduleDir).filter((f) => f.endsWith('.md'));
-        assert.ok(modules.length >= 4, 'the sections with a trigger live in rule modules');
+        assert.ok(modules.length >= 5, 'the sections with a trigger live in rule modules');
         for (const file of modules) {
             assert.ok(
                 kernel.includes(`(references/rules/${file})`),
