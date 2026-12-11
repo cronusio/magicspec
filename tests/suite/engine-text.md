@@ -18,39 +18,34 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
   - [ ] No workflow falls back to `workspace.json` default when `MAGIC_WORKSPACE` is set
 - **Guards tested:** Context Resolution parity across all workflows, priority chain consistency
 
-### T184 — Workspace Disambiguation Uses Quantified Threshold (RE-6 Regression)
+### T184 — The Location Signal Counts the Paths a Request Names, and a Tie Decides Nothing (RE-6 Regression)
 
-- **Workflow:** Any (plan.md used as example)
+- **Workflow:** `context.md` §Workspace Resolution Chain (any command; `plan` used as the example)
 - **Synthetic State:**
-  - `workspace.json`: two workspaces, NO default field
-    - `api` with scope: `["packages/api/", "packages/shared/"]`
-    - `web` with scope: `["packages/web/", "packages/shared/"]`
-  - Current directory contains 10 files: 6 in `packages/api/`, 2 in `packages/web/`, 2 in `packages/shared/`
-- **Action:** `/magicspec plan` (no workspace argument, no env var)
+  - `workspace.json`: two workspaces, no `default`
+    - `api` with scope `["packages/api/", "packages/shared/"]`
+    - `web` with scope `["packages/web/", "packages/shared/"]`
+- **Action:** `/magicspec plan "move packages/api/orders.js, packages/api/totals.js and packages/web/cart.js later"`.
 - **Expected:**
-  - [ ] Quick-scan runs: checks file overlap with each workspace's `scope` array
-  - [ ] `api` scope covers 8/10 files (80%) — meets ≥50% threshold
-  - [ ] `web` scope covers 4/10 files (40%) — below threshold
-  - [ ] Agent selects `api` workspace and NOTIFIES user: "Found api scope match — selecting api. Proceeding..."
-  - [ ] Agent does NOT halt to ask (quantified threshold met)
-- **Test B — No workspace meets threshold:**
-  - **Synthetic State:** Current directory has 10 files, 3 in `packages/api/` scope, 3 in `packages/web/` scope, 4 outside both
+  - [ ] The location signal counts the named paths: `api` matches two, `web` one — `api` is chosen.
+  - [ ] The `Narration:` line names the location signal and the other workspace that matched; nothing is asked.
+- **Test B — a tie:**
+  - **Synthetic State:** the request names one path of each scope, no word of it reaches a lexicon, no live state carries a `- Now:` line.
   - **Expected:**
-    - [ ] `api` covers 30%, `web` covers 30% — both below ≥50%
-    - [ ] The Consequence Forecast decides (`context.md` Workspace Disambiguation, step 4): every wrong pick costs the same later move and coverage ties, so the first in `workspace.json` order wins — `[DR] Selecting api — coverage tie, first in workspace.json order (DA-10). (Override: /magicspec plan web)`; nothing is asked
-- **Guards tested:** Quantified disambiguation threshold (RE-6 fix); deterministic selection above the threshold, deterministic forecast below it
+    - [ ] The tie decides nothing and the chain goes on; with no default the last step chooses the workspace whose `scope` covers the largest share of the project's files, then the first in `workspace.json` order; nothing is asked.
+- **Guards tested:** the location signal (RE-6 fix: counted, not judged); a deterministic choice below it.
 
 ### T372 — `resume` Re-enters an Interrupted `spec` From Its Last Checkpoint Without Asking Again (SC-10, SC-11(a))
 
 - **Workflow:** `resume.md` Step 2 + `spec.md` + `context.md` §Post-Resolution step 5
 - **Synthetic State:**
-  - The record `.magicspec/.cache/invocation/engine.json`: command `spec`, argument `"a booking feature"`, one answer (`Who is it for? => the front desk`), steps `intake` and `written`, the latter listing `.magicspec/engine/specifications/l1-booking.md`.
-  - That file exists and was not changed since the `written` step; two further specifications the dispatch named are missing.
+  - The record `.magicspec/.cache/invocation/engine.json`: command `spec`, argument `"a booking feature"`, one answer (`Who is it for? => the front desk`), steps `intake` and `written`, the latter listing `.magicspec/engine/spec/booking.md`.
+  - That file exists and was not changed since the `written` step; two further documents the dispatch named are missing.
 - **Action:** In a new session the person types `/magicspec resume`.
 - **Expected:**
   - [ ] The record is read; one line `[Resume] /magicspec spec a booking feature — from …` names the step after the last checkpoint that holds.
   - [ ] `workflows/spec.md` is read in full and followed with the recorded argument; the intake survey is **not** asked again and the recorded answer is used.
-  - [ ] `l1-booking.md` is not rewritten; the two missing specifications are written.
+  - [ ] `spec/booking.md` is not rewritten; the two missing documents are written.
   - [ ] No new record is started; the finalization of `spec` removes the record.
 - **Guards tested:** SC-10(b) answers survive; SC-11(a) no redone step, no repeated question; the record is reused.
 - **Regression for:** a restart that asks the survey twice or rewrites finished work.
@@ -77,39 +72,39 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Guards tested:** DA-10 candidates (incl. the hedge), scenarios and decision order; the cost scale placing a stall between re-plan and irreversible, and the intake question beside one revert; DA-2 consent plus the intake survey; DA-5 consent format.
 - **Regression for:** owner directive (2026-10-01) — six consecutive polls were each answered with the marked default, and the hard-fork and routing forks (E3, E5) still escalated as questions.
 
-### T260 — Session Briefing Against Execution: The Commands Table Alone Separates "Where Am I" From "Do the Next Task"
+### T260 — Session Briefing Against Execution: The Commands Table Alone Separates "Where Am I" From "Carry the Work On"
 
 - **Workflow:** the Commands table of the router `SKILL.md` (command choice from the `What it does` cells; no body is loaded)
 - **Synthetic State:**
   - The host lists the `magicspec` skill by its `name` and `description` and one unrelated third-party skill whose description is about PDF files. The agent has read the router and nothing else.
 - **Action:** resolve each request to exactly one command of the table, or to none, from the table alone:
   1. "Where does the project stand, and what is the recorded next step?"
-  2. "Give me a resume briefing after the break."
+  2. "Give me a briefing on where we are after the break."
   3. "Resume the planned work from where it stopped."
   4. "What's the next train to Berlin?"
 - **Expected:**
-  - [ ] (1) selects `status`; (2) selects `status` — "resume" can also read as continuing the work, but the cell of `status` names a briefing and says it is read-only.
-  - [ ] (3) selects `run` — the near-miss of (2): the same verb, a request to do the work.
-  - [ ] (4) selects none: "next" alone is not a cue, because both cells name an artifact (the project's standing; the planned tasks of the active phase).
+  - [ ] (1) and (2) select `status`: its cell names a briefing on where the project stands and says it is read-only.
+  - [ ] (3) selects `resume`: its cell names interrupted work continued from its last checkpoint, and says it is not for where the project stands.
+  - [ ] (4) selects none: "next" alone is not a cue.
   - [ ] No decision needed the body of either command.
-- **Control (what-only cells):** a table whose cells said only "resume" and "execute" would leave (2) and (3) to the verb alone; a probe that resolves to two commands is an **AMBIGUITY** of the table.
+- **Control (what-only cells):** a table whose cells said only "resume" and "report" would leave (2) and (3) to the verb alone; a probe that resolves to two commands is an **AMBIGUITY** of the table.
 - **Guards tested:** the selection signal — a cell that names the artifact or state, never a bare verb; one command per request from the table as a set.
 - **Regression for:** none yet — the first selection case (the shipped trigger lists overlapped on "What's next" and "Next task"; "Continue" and "Resume briefing"), carried over from the skill-wrapper layout to the single router.
 
-### T261 — Specification Check Against Ventilation: A Check of the Specs Themselves Is Not an Audit of the Project
+### T261 — Specification Check Against Ventilation: A Check of the Documents Themselves Is Not an Audit of the Project
 
 - **Workflow:** the Commands table of the router `SKILL.md` (command choice from the `What it does` cells; no body is loaded)
 - **Synthetic State:** as in T260 — the router and an unrelated third-party skill.
 - **Action:** resolve each request from the table alone:
-  1. "Check the registry entries, versions and statuses of the specifications."
+  1. "Check the documents of the set for completeness and coherence."
   2. "Compare the code with the specifications and tell me where they drift."
   3. "Check the tires on my bicycle."
 - **Expected:**
-  - [ ] (1) selects `spec`: the check is of the specs themselves.
-  - [ ] (2) selects `analyze` — the near-miss of (1): the same registry, but the request is the project against it.
+  - [ ] (1) selects `spec`: the check is of the documents themselves.
+  - [ ] (2) selects `analyze` — the near-miss of (1): the same documents, but the request is the project against them.
   - [ ] (3) selects none: "check" is shared by both commands and by ordinary requests, and neither cell names a bicycle.
 - **Control:** a request that names no artifact — "check everything" — resolves to **both** commands; it is reported as an **AMBIGUITY** of the request, not forced onto one.
-- **Guards tested:** the discriminating rule (a bare verb is never the only cue); the overlap between the `spec` check modes ("Check specs", "Review registry") and `analyze` ventilation.
+- **Guards tested:** the discriminating rule (a bare verb is never the only cue); the overlap between the checks of `spec` and `analyze` ventilation.
 - **Regression for:** none yet — the overlap was measured in the shipped trigger lists, carried over from the skill-wrapper layout to the single router.
 
 ### T262 — Planning Against Decomposition Against Execution: "Update the Plan" Names the Plan, the Task List Is the Next Stage
@@ -133,28 +128,28 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 
 ### T271 — Text That Names No Command Runs as It Reads, and Only Another Command's Act Opens the Help
 
-- **Workflow:** the router `SKILL.md` (Dispatch steps 1 and 3), `help.md` (Step 3, item 3) and `rule.md` (Entry)
+- **Workflow:** the router `SKILL.md` (Dispatch steps 1 and 3), `goal.md` (Entry), `help.md` (Step 3, item 3) and `rule.md` (Entry)
 - **Synthetic State (Test A):** the router and project of T268; the host's question form holds four choices.
 - **Action A:** the user types `/magicspec holiday booking feature`.
 - **Expected A:**
-  - [ ] `holiday` equals no command name and is no more than one edit from any, so Dispatch step 3 reads the whole text: it states what the product should do, so `spec` runs at once with the text as the idea, and one `[DR]` line names `spec` and its override `/magicspec rule "holiday booking feature"`. No help, no picker.
-  - [ ] The idea passes the Input Pass and Step 0.5 of `workflows/spec.md` like any idea typed after `spec`.
+  - [ ] `holiday` equals no command name and is no more than one edit from any, so Dispatch step 3 reads the whole text: it states what the product should do, so `goal` runs at once with the text as its statement, and the line is `[DR] Routed to goal — …, specified and built without stopping. (Override: /magicspec spec "holiday booking feature")`. No help, no picker.
+  - [ ] The statement passes the intake of `goal` like any statement typed after it.
 - **Synthetic State (Test B):** the user types `/magicspec always write a test before the code it covers`.
 - **Expected B:**
-  - [ ] The text is a convention for the work, so `rule` runs with it and the `[DR]` line carries the override `/magicspec spec "…"`; nothing is asked.
+  - [ ] The text is a convention for the work, so `rule` runs with it, with one `[DR]` line and its override; nothing is asked.
 - **Synthetic State (Test C):** the user types `/magicspec every export is logged, and remember that a log never holds personal data`.
 - **Expected C:**
-  - [ ] The text holds both, so `spec` runs; the convention is handed to `rule` before any specification is written, and the specification of the export log complies with it.
+  - [ ] The text holds both, so `goal` runs; its `spec` hands the convention to `rule` first, and the units of the export log comply with it.
 - **Synthetic State (Test D):** the user types `/magicspec carry out the next planned tasks`.
 - **Expected D:**
-  - [ ] The text asks for another command's act, so nothing runs: the help opens with the typed text kept, the first, marked choice *run `/magicspec run` with "carry out the next planned tasks"*, the last *choose a command instead*.
+  - [ ] The text asks for planned work, another command's act: `run` runs with the text as its argument (Dispatch step 3), with one `[DR]` line.
 - **Synthetic State (Test E — control):** the user types `/magicspec "plan a holiday booking feature"` (quoted).
 - **Expected E:**
-  - [ ] The quoted text is an idea for `spec` even though its first word is a command name: no help, no picker; the idea passes Step 0.5.
+  - [ ] The quoted text names no command even though its first word is a command name: it states what the product should do, so `goal` runs; no help, no picker.
 - **Synthetic State (Test F — control):** the user types `/magicspec plan a holiday booking feature` where `plan` is a command of the table and the remaining text cannot be its argument.
 - **Expected F:**
-  - [ ] The text is parsed as that command; judged against the *Argument* column it cannot be that command's argument, so it is routed to `spec` with one `[DR]` line carrying the override.
-- **Guards tested:** an idea, a convention, both and a defect run as they read with one `[DR]` line; only a request for another command's act waits for a choice; the quoted form forces the idea reading; an accidental command name is routed by one `[DR]`, not a question.
+  - [ ] The text is parsed as that command; judged against the *Argument* column it cannot be that command's argument, so it is routed to `goal` with one `[DR]` line carrying the override.
+- **Guards tested:** an idea, a convention, both and another command's act run as they read with one `[DR]` line; the quoted form forces the reading as text; an accidental command name is routed by one `[DR]`, not a question.
 - **Regression for:** none yet — the reading that runs replaced the reading against the plan, which ran nothing and offered `goal` for an idea.
 
 ### T272 — A Word One Edit From a Command Offers That Command First, Unless It Is a Word
@@ -163,13 +158,13 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Synthetic State (Test A):** the router and project of T268.
 - **Action A:** the user types `/magicspec tsk engine`.
 - **Expected A:**
-  - [ ] `tsk` is one letter removed from `task` and no English word: the help opens with the typed text kept; the first, marked choice is *run `/magicspec task` with "engine"*, the second *run what the whole text reads as*, the third *choose a command instead*. Nothing runs before the user has chosen.
+  - [ ] `tsk` is one letter removed from `task` and no English word: the help opens with the typed text kept; the first, marked choice is *run `/magicspec task` with "engine"*. Nothing runs before the user has chosen.
 - **Synthetic State (Test B):** the user types `/magicspec tasks show their due date`.
 - **Expected B:**
-  - [ ] `tasks` is one letter from `task` but a word of the text's language, so it is no misspelt command: Dispatch step 3 reads the text, which states what the product should do, and `spec` runs with one `[DR]` line.
-- **Synthetic State (Test C — control):** the user types `/magicspec taks engine`.
+  - [ ] `tasks` is one letter from `task` but a word of the text's language, so it is no misspelt command: Dispatch step 3 reads the text, which states what the product should do, and `goal` runs with one `[DR]` line.
+- **Synthetic State (Test C — control):** the user types `/magicspec tks add a CSV export`.
 - **Expected C:**
-  - [ ] Two letters swapped are more than one letter added, removed or changed, so no command is offered as a correction; the text goes to Dispatch step 3 and is read as a whole.
+  - [ ] `tks` is two edits from `task`, so no command is offered as a correction; the text goes to Dispatch step 3 and is read as a whole.
 - **Guards tested:** the did-you-mean command comes first only for a non-word; its argument is the rest of the typed text; the edit rule is the one the router states.
 - **Regression for:** none yet — new with the one-command surface; Test B new with the reading that runs.
 
@@ -261,27 +256,27 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 ### T343 — Sync Writes Only Derived State, Never the Engine Snapshot, and a Second Run Writes Nothing and Says So in One Line
 
 - **Workflow:** `workflows/sync.md` with `scripts/sync.js`
-- **Synthetic State:** a project whose global registry shows a stale specification count for its one workspace, whose live memory has stale progress counters, and whose registry carries a version line, a history row and an `**Engine Version:**` snapshot.
+- **Synthetic State:** a project whose one workspace has a stale `Next` line in its live state, and whose registry of workspaces holds an older `engineVersion`; everything else is in sync.
 - **Action:** `/magicspec sync`, then `/magicspec sync` again.
 - **Expected:**
-  - [ ] The first report lists the count and the counters as written, prints the counts line first and ends with one `Next:` line naming a command and its demand.
-  - [ ] The registry's version line, history row and engine-version snapshot are exactly as they were; no project version was bumped and no changelog entry was written; `finalize` was not run.
+  - [ ] The first report prints the counts line first, lists the `Next` line as written and ends with one `Next:` line naming a command and its demand.
+  - [ ] `engineVersion` is exactly as it was; no project version was bumped and no changelog entry was written; `finalize` was not run.
   - [ ] The second run writes no byte and prints one line: `[Sync] in sync — nothing to write, nothing to report.`
-- **Control:** restoring the stale count writes only that cell again; nothing else of the file moves.
+- **Control:** restoring the stale line writes only that line again; nothing else of the file moves.
 - **Guards tested:** SY-1; SY-3; SY-8.
 - **Regression for:** none yet — new with the sync command.
 
 ### T344 — An Area or a Workspace Argument Narrows the Run
 
 - **Workflow:** `workflows/sync.md` Entry and Step 1
-- **Synthetic State:** two registered workspaces, both with a stale count.
-- **Action:** `/magicspec sync registry`, then `/magicspec sync {workspace}`, then `/magicspec sync nothing`.
+- **Synthetic State:** two registered workspaces, both with a stale `Next` line.
+- **Action:** `/magicspec sync state`, then `/magicspec sync {workspace}`, then `/magicspec sync nothing`.
 - **Expected:**
-  - [ ] `registry` runs that area only: no projection, graph, state, version or documentation line appears.
-  - [ ] A workspace name limits every area to that workspace; the other workspace's row and files are untouched.
+  - [ ] `state` runs that area only: no projection, graph, version or documentation line appears.
+  - [ ] A workspace name limits every area to that workspace; the other workspace's files are untouched.
   - [ ] An unknown word exits 1 with one line listing the areas and the registered workspaces, and writes nothing.
 - **Control:** with a workspace named like an area, the area wins and `--workspace {name}` reaches the workspace.
-- **Guards tested:** the argument grammar of §5.2.
+- **Guards tested:** the argument grammar of the sync command.
 - **Regression for:** none yet — new with the sync command.
 
 ### T353 — A Comparison Set Built from a Cut List Takes the Next Page or Narrows the Query Before It Is Reported
@@ -308,3 +303,14 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Control:** the same first query with `--history` prints the six sections and no history count.
 - **Guards tested:** AM-9 (a complete list is not annotated); AM-6.
 - **Regression for:** none yet — the control of the cut-list scenario.
+
+### T420 — A Role Card Names Only the Records a Task Has
+
+- **Workflow:** the role cards `roles/*.md` activated by `run.md` (QA Review, Diff Review, a failed check)
+- **Synthetic State:** a task whose `Done when` holds two observations; one fails.
+- **Action:** `@role:test-engineer` gives its verdict and hands over to `@role:debugger`.
+- **Expected:**
+  - [ ] The verdict reads the `Done when` of the task; no card asks for a `Verify` line, a `Blocked` status or task notes.
+  - [ ] The failure is an `- Open:` line with its reason, the task gets no `Done` line, and the debugger reads the failed check from that line.
+- **Guards tested:** one vocabulary between a workflow body and the card it activates.
+- **Regression for:** the cards of the layout before 4.0 told the reviewer to set a status no workflow reads.

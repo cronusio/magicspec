@@ -8,19 +8,19 @@ Cases of the area `rule` of the cognitive suite. The index, the way to run it an
 
 - **Workflow:** `rule.md` (Operational Logic → Admission, user-stated branch) via `/magicspec spec` T4 capture
 - **Synthetic State (Test A):**
-  - Active workspace with a Stable spec. No convention about verification exists.
+  - Active workspace with a set. No convention about verification exists.
 - **Action A:** `"Remember that every artifact of kind K is checked on every configuration the platform offers."`
 - **Expected A:**
-  - [ ] Origin is user-stated; the rule is not declined on necessity grounds.
+  - [ ] Origin is user-stated; the rule is not declined on necessity grounds and no admission test is applied.
   - [ ] It is written with scope *artifacts of kind K* and strength *checked*; the body is at most 10 non-empty lines and carries no Decision Record text.
   - [ ] Each unstated strengthening — a promotion block, a repeat for every artifact composing K, a retroactive trigger — is narrated as one "not added" Decision Record and is not written.
   - [ ] The deadlock hazard (the check needs a running platform the agent may not reach) is reported as an advisory beside the write, not as a question.
-  - [ ] The Document History row records the origin `user-stated`.
+  - [ ] The origin `user-stated` is recorded.
 - **Synthetic State (Test B — control):**
   - The user states the blocking form: `"Remember that a kind-K artifact must not be promoted until it passes on every configuration."`
 - **Expected B:**
   - [ ] The blocking form is written as stated; nothing further is added or removed.
-- **Guards tested:** RA-5 fidelity; RA-6 body bound and history origin; advisory instead of question.
+- **Guards tested:** RA-5 fidelity; RA-6 body bound and recorded origin; advisory instead of question.
 - **Regression for:** a one-sentence operator rule inflated into a fail-closed gate with an enumeration, a cascade and a retroactive trigger.
 
 ### T228 — A Hard Form for Reversible Harm Is Admitted Soft (RA-4)

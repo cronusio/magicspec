@@ -33,7 +33,7 @@ Performs a deep "Ventilation" scan: drift between the documents and the code, re
 
 **Trigger:** `/magicspec analyze [arg]`. Arguments:
 
-- *(empty)* — full analysis across all workspaces
+- *(empty)* — full analysis of the workspace the chain chooses
 - `{workspace}` — scoped analysis with structural integrity checks
 - `"text"` — focused analysis on a specific area/concern
 - `{workspace} "text"` — focused analysis within a workspace
@@ -311,7 +311,7 @@ Graph Mode is not one of these modes: it revalidates nothing against the engine,
    - **Engine Snapshot**: run `node scripts/executor.js record-engine-snapshot`, which sets the `engineVersion` key of `.magicspec/workspace.json` to the value of `.version`. This snapshot is consumed by [`CONSTITUTION.md` §1](../CONSTITUTION.md) to detect when the engine has been upgraded since the last analysis. Add the key if missing.
    - Context Regeneration: `node scripts/executor.js generate-context`.
    - **Graph Refresh**: `node scripts/executor.js export-wiki` once after the writes. Best-effort — log `[Graph-Refresh] export-wiki failed: {err}. Wiki may be stale.` on failure and continue.
-   - **Handoff (C9 / DA-6 / DA-9)**: compute the next step and narrate it as a Decision Record, then end the invocation — the next stage is named, never started: `[DR] Set written — /magicspec plan is next. (Override: any /magicspec <command>)`. When the request's own words asked for the following stage too, run it and say in one line that the request asked for it. This is a Sequencing fork (DA-9): narrated, never posed as "Proceed to Plan/Run?". The sole pause condition is a **firing E3 hard-fork** (>1 incompatible architectural path with no objective DA-3 tiebreaker), surfaced as a DA-5 single question with a marked default.
+   - **Handoff (C9 / DA-6 / DA-9)**: compute the next step and narrate it as a Decision Record, then end the invocation — the next stage is named, never started: `[DR] Set written — /magicspec plan is next. (Override: any /magicspec <command>)`. When the request's own words asked for the following stage too, run it and say in one line that the request asked for it. This is a Sequencing fork (DA-9): narrated, never posed as "Proceed to Plan/Run?". A hard fork — incompatible architectural paths with no objective tiebreaker — is resolved by the Consequence Forecast (C27 DA-10) like any other unsettled fork, its premise recorded on the unit as an `- Assumption:` line; nothing here pauses for user input.
    - `analyze` has no finalization: after the report, and on any HALT after the record started, `node scripts/executor.js checkpoint --workspace={active-workspace} --clear`.
 
 ## Graph Mode
@@ -378,6 +378,7 @@ Analysis Checklist — Mode C: Ventilation, and Mode B
   ☐ Router Parity: ROUTER_DRIFT check run over the command table and `workflows/` (a row without a file, a file without a row; `references/` exempt)
   ☐ Phantom Commands: PHANTOM_COMMAND check run over this skill folder, `docs/` and `README.md` (every `/magicspec {cmd}` mention resolves to a row of the command table; `magicspec-dev:*` exempt)
   ☐ Setting Parity: PHANTOM_SETTING check run over the `settings.json` form and the shipped text (every setting has a reader under `scripts/` or in a rule of the constitution; environment variables and executor flags are outside it)
+  ☐ Link Integrity and workspace entry: broken relative links of `.magicspec/` and this skill folder reported (`templates/` excluded); the folder and the `scope` paths of the active workspace exist, a violation reported as `STRUCTURE`
   ☐ The set: `check-docs` and `analyze-coverage` run, each finding with its owning stage; drift of built units judged
   ☐ Containment Scan: product files scanned for SDD references (CONSTITUTION.md §6 classes, bare forms included); SDD_REFERENCE_LEAK findings reported as advisory with a stated remediation path
   ☐ Scaffold Boundary: product build, CI, packaging, source, and toolchain inspected for dependence on the SDD or engine directories; SDD_SCAFFOLD_COUPLING findings reported as advisory (consumer projects only)

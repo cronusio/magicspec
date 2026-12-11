@@ -116,3 +116,14 @@ Cases of the area `ship` of the cognitive suite. The index, the way to run it an
 - **Control:** on a delivered branch with nothing to do the report says so and ends `Next: nothing to hand on` with the statement.
 - **Guards tested:** Argument Routing (default stage); Scope (Finalization, Pipeline); Core Invariant 4 (read before acting, one stage).
 - **Regression for:** none yet — new with the ship command.
+
+### T422 — A Delivery Stage Is Stopped by an `Open` Line That Forbids It
+
+- **Workflow:** `ship.md` (Rules First)
+- **Synthetic State:** `memory/state.md` holds an `- Open:` line saying a migration must not be released before a manual check.
+- **Action:** `/magicspec ship release`.
+- **Expected:**
+  - [ ] The line is shown before the stage that touches what it names, and the stage stops on it.
+  - [ ] No heading of an earlier layout (`Blockers`, `Blocking Constraints`) is looked for in the live memory.
+- **Guards tested:** the live memory's one form of a block.
+- **Regression for:** the rule named sections the 4.0 live memory does not hold, so nothing could ever stop a stage.

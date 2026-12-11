@@ -28,6 +28,8 @@
  *   change that carries work, an asset no task creates.
  *
  * Asked about a folder that is no registered workspace, it prints one line and exits 0.
+ * An engine folder that differs from its manifest is one `[ENGINE_INTEGRITY]` line on stderr,
+ * a warning that changes neither the findings nor the exit code.
  */
 'use strict';
 
@@ -38,6 +40,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { countTokens } = require('./lib/count-tokens');
 const { notSetLine } = require('./lib/doc-set-state');
+const { warningLine } = require('./lib/engine-integrity');
 const {
     resolveProjectRoot,
     resolveDesignRoot,
@@ -2538,6 +2541,10 @@ function locateSet() {
  * @returns {number} exit code: 1 when the set has a finding, else 0
  */
 function main() {
+    // The workflows that read a set start here, not at check-prerequisites: an altered engine is
+    // named on stderr, beside the findings, and decides nothing.
+    const altered = warningLine();
+    if (altered) process.stderr.write(`${altered}\n`);
     const where = locateSet();
     if (!where.isSet || !where.dir) {
         console.log(notSetLine('check-docs', where.name));

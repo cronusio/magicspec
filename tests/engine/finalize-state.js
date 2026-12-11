@@ -342,6 +342,9 @@ module.exports = () => {
                     "test('an unrelated case', () => {",
                     '    assert.ok(true);',
                     '});',
+                    "test('fails without any change', () => {",
+                    '    assert.fail();',
+                    '});',
                     '',
                 ].join('\n'),
             );
@@ -382,6 +385,13 @@ module.exports = () => {
                     needle: "'good'",
                     replacement: "'bad'",
                     test: 'a case that does not exist',
+                },
+                {
+                    name: 'already failing',
+                    file: 'src/target.js',
+                    needle: "'good'",
+                    replacement: "'bad'",
+                    test: 'fails without any change',
                 },
                 {
                     name: 'outside the root',
@@ -430,6 +440,7 @@ module.exports = () => {
                 'needle twice',
                 'needle absent',
                 'no such case',
+                'already failing',
                 'outside the root',
                 'a specification',
                 'malformed',
@@ -438,7 +449,7 @@ module.exports = () => {
             }
             assert.match(
                 cli.stdout,
-                /8 mutation\(s\): 1 CAUGHT, 1 SURVIVED, 6 REFUSED, 0 RESTORE FAILED/,
+                /9 mutation\(s\): 1 CAUGHT, 1 SURVIVED, 7 REFUSED, 0 RESTORE FAILED/,
             );
             assert.strictEqual(
                 digest(source),

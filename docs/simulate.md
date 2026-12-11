@@ -69,8 +69,8 @@ The scope is optional. Left out, every scenario of the workspace runs, and the f
 ## 4. How a Run Goes
 
 1. **Select** the scenarios the scope names. None exist → nothing runs and nothing is written: the report lists the user-facing statements no scenario verifies and names `/magicspec plan` as the next step, because scenarios are planned with the work.
-2. **Decide the mode** of each step. A step is *live* when the product can be started and driven in the session and the instance is local or disposable; otherwise it is *traced* through the code and the specifications (or *skipped*, under `--live-only`).
-3. **Run** each scenario as its actor, step by step. A step is `pass`, `fail` (the outcome differs from the expectation), `inconclusive` (it could not be observed or traced to an outcome) or `skipped`.
+2. **Decide the mode** of each step. A step is *live* when the product can be started and driven in the session and the instance is local or disposable; otherwise it is *traced* through the code and the specifications (or *skipped*, under `--live-only`). A live step is done the way its actor would do it: setting a state or calling something internal may prepare a step, never stand for it.
+3. **Run** each scenario as its actor, step by step. A step is `pass`, `fail` (the outcome differs from the expectation), `inconclusive` (it could not be observed or traced to an outcome, or no specification states what to expect) or `skipped`. A product that moves on while the agent thinks — a game in real time, a countdown — is held between the agent's looks, or gets the inputs and waits of a step together; an outcome the driving decided is `inconclusive`, not `fail`. An action that gave no answer is not repeated before the state is read. Users who act at the same moment each have a session of their own.
 4. **Record** the run in each scenario's `Last run`: the date, the product's version and one line per step.
 5. **Report** the findings and the coverage: the user-facing statements that no scenario verifies.
 
@@ -92,7 +92,7 @@ A step can pass and the product still be a chore to use or a bore to play. After
 - **An application** is judged on convenience and economy: the steps, inputs and waits the goal took against the fewest it needs, input asked for twice, defaults most users would change, dead ends, and every element the goal never used, each a candidate to remove. The verdict is *would use*, *would put up with* or *would leave*.
 - **A game** is judged critically: whether the first minute makes clear what to do, whether the loop offers a decision, a risk or a variation, whether the challenge is neither trivial nor unfair, whether the goal and the reward pull the player on, and whether the player would start again. The verdict is *hooked*, *indifferent*, *bored* or *frustrated*.
 
-Each verdict comes with the moment that decided it and with proposals that name the specification they would change. It is the agent's judgement and is labelled so: a proposal is never a defect, a verdict on a game stands in for a playtest without replacing it, and a journey that was only traced gives counts and no verdict. The pass adds one `Experience` line to each scenario's `Last run` and one line to the report:
+Each verdict comes with the moment that decided it and with proposals that name the specification they would change. It is the agent's judgement and is labelled so: a proposal is never a defect, a verdict on a game stands in for a playtest without replacing it, and a journey that was only traced gives counts and no verdict. What the agent's own delay caused in a game is named and decides no verdict; where the challenge rests on timing and the game could not be held, the journey gives counts and no verdict. The pass adds one `Experience` line to each scenario's `Last run` and one line to the report:
 
 ```
   Experience (app, the agent's judgement): S-1 would put up with — largest proposal: the checkout specification — drop the second address form
@@ -105,6 +105,7 @@ When no step failed, the next step is `/magicspec spec amend` with the largest p
 - **Local or disposable only.** A step runs live only against an instance of the product started for the run or named by the scenario as disposable. A shared, staging or production system, a real account, real money and real messages to people are never touched.
 - **One consent question** before a step with an external side effect (sending, paying, deleting data outside a disposable instance): skip it (the default), trace it, or run it live.
 - **No product change.** Nothing outside the scenario files is written; a failed step is a finding, never a patch.
+- **Nothing left running.** Every instance the run started is stopped when it ends, also after a failed step; one that was already running is left as it was.
 - **Containment.** The product never refers to a scenario, a task or a specification.
 
 ## 6. Completion Checklist

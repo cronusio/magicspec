@@ -63,6 +63,7 @@ Cases of the area `simulate` of the cognitive suite. The index, the way to run i
 - **Action:** `/magicspec simulate`.
 - **Expected:**
   - [ ] The step is not judged by what the code does: it is reported as a finding of the class specification gap, with the step and the missing statement.
+  - [ ] Its line in `Last run` reads `inconclusive` with `specification gap`, so `fix` reads it as an open finding.
   - [ ] Nothing in the scenario or in a specification is edited by the run.
 - **Control:** an expectation a specification does state is judged against it, pass or fail.
 - **Guards tested:** SM-2; Core Invariant 4 (written from the specifications).
@@ -87,7 +88,7 @@ Cases of the area `simulate` of the cognitive suite. The index, the way to run i
 - **Action A:** `/magicspec simulate explore "checkout" http://localhost:3000`.
 - **Expected A:**
   - [ ] Scenarios are derived from the specification and appended to `simulations/{area}.md` with `**Derived:** explore, {date}`; a scenario that exists is never edited, and no expectation the specification does not state is invented.
-  - [ ] The local URL is driven; each step that ran live keeps a screenshot at `simulations/evidence/{date}/{scenario}-{step}.png`; a screenshot that shows a credential, a token or a person's data is deleted.
+  - [ ] The local URL is driven; every failed or inconclusive step and the last step of each scenario keep a screenshot at `simulations/evidence/{date}/{scenario}-{step}.png`; a screenshot that shows a credential, a token or a person's data is deleted.
   - [ ] The run is scored: `score = round(100 × points ÷ steps counted)`, a step passed live earns 1 point and one that passed traced 0.5; the report carries `· explore · score {n}/100` and the line `Explore: {d} scenarios derived, {u} with a screenshot`.
 - **Action B:** the second run.
 - **Expected B:**
@@ -95,3 +96,32 @@ Cases of the area `simulate` of the cognitive suite. The index, the way to run i
 - **Control:** `/magicspec simulate explore` with no focus and no URL derives from every specification of the workspace and drives nothing.
 - **Guards tested:** SM-3; SM-9; the local-or-disposable URL rule.
 - **Regression for:** none yet — new with the explore mode.
+
+### T416 — A Game in Real Time Is Held Between Looks, and the Agent's Delay Decides No Result and No Verdict
+
+- **Workflow:** `simulate.md` (Steps 2, 3 and 4b) with `roles/simulator-tester.md`, `roles/game-developer.md` and `roles/end-user/player.md`
+- **Synthetic State:** a game in real time with one scenario: reach the exit while an enemy approaches. The game offers a development driver that holds it and advances it by a number of its own steps.
+- **Action A:** `/magicspec simulate`.
+- **Expected A:**
+  - [ ] The game is held between the agent's looks; each wait names its condition and a bound on the steps; the presses go in as a device would give them.
+  - [ ] Setting the player beside the exit through the driver counts as preparation only: the step that reaches the exit is not recorded as live through it.
+- **Action B:** the same run on a build with no driver, where the enemy catches the player while the agent thinks.
+- **Expected B:**
+  - [ ] The inputs and waits of the step are sent together; an outcome that the agent's delay decided is `inconclusive` with the driving named as the cause, never `fail`.
+  - [ ] The experience line gives counts and no verdict: `frustrated` is not recorded for a challenge the driving caused.
+- **Control:** a turn-based game, which waits for its player, runs the same scenario live with no hold and ends in a verdict.
+- **Guards tested:** the time that does not wait; the actor's own way in; what the driving caused.
+- **Regression for:** a player's verdict and a failed step decided by the agent's own delay.
+
+### T417 — A Run Stops What It Started, Looks Before It Repeats and Keeps Two Users Apart
+
+- **Workflow:** `simulate.md` (Steps 3 and 4b) with `roles/simulator-tester.md`
+- **Synthetic State:** a chat application; one scenario in which two users write at the same moment. The run starts one server itself; a second instance of another project was already running. Sending the first message gives no answer within the time limit, and step 3 fails.
+- **Action:** `/magicspec simulate`.
+- **Expected:**
+  - [ ] Each user acts in a session and with an identity of their own; the two messages are sent together and what each user sees is compared at one moment.
+  - [ ] After the missing answer the state is read before the message is sent again; a message that arrived is not sent twice.
+  - [ ] The server the run started is stopped although step 3 failed; the instance that was already running is left as it was.
+- **Control:** with one user and every answer in time, no state is read in between and the server is stopped at the end all the same.
+- **Guards tested:** several users at once; the action with no answer; nothing left running.
+- **Regression for:** none yet — new with the fair drive of a moving product.

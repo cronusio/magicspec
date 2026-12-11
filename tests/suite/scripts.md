@@ -6,14 +6,14 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
 
 ### T80 — Engine Integrity Mandatory HALT
 
-- **Workflow:** `check-prerequisites.js`
+- **Workflow:** `check-prerequisites.js` with the workflows that run it (`rule.md`, `simulate.md`, `analyze.md`, `goal.md`, the chore lane of `run.md`)
 - **Synthetic State:**
   - `skills/magicspec/workflows/spec.md` is modified manually (hash mismatch).
-- **Action:** Call any workflow.
+- **Action:** `/magicspec rule "…"`.
 - **Expected:**
-  - [ ] `ok: false` in JSON output.
-  - [ ] `warnings` contain "Engine Integrity".
-  - [ ] Workflow (e.g., `run.md`) triggers HALT and does NOT begin execution.
+  - [ ] `ok: false` in the JSON output.
+  - [ ] `warnings` contain a warning of type `ENGINE_INTEGRITY` naming the file.
+  - [ ] The workflow applies the C15 Filter and, in scope, HALTs before it writes.
 - **Guards tested:** Engine Integrity Mandatory HALT (C1).
 
 ### T282 — A Release Whose Security Policy Does Not Support Its Line Is Blocked
@@ -122,41 +122,29 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
 - **Guards tested:** AM-8; AM-1.
 - **Regression for:** none yet — new with the artifact index.
 
-### T342 — A Task Title That Names a Command Is a Title, Not the Next Step
-
-- **Workflow:** `scripts/finalize.js` after `task` or `run`
-- **Synthetic State:** the first open task of the active phase has the title ``The constitution through `/magicspec rule`: C2 lists `sync` as shipped``; a second fixture has a title that names `/magicspec spec`.
-- **Action:** `finalize --workflow=task`, reading the `Next Action` it records and the handoff line it prints.
-- **Expected:**
-  - [ ] The `Next Action` reads `Execute {id} {title} via /magicspec run {workspace}` with the title as the ledger wrote it, and the handoff line is `Next: /magicspec run {workspace} — standard reasoning`, not a line for the command the title names.
-  - [ ] The second fixture's `Next Action` is not replaced by the planning funnel, and no `NEXT_ACTION_SUBSTITUTED` finding is recorded.
-- **Control:** a step that itself names `/magicspec spec` (a recommendation, not a title) is still replaced by the planning funnel with the finding recorded.
-- **Guards tested:** PS-4 (the handoff line carries the command the `Next Action` records); the reserved-command rule of the constitution's §5.
-- **Regression for:** feedback note n1 — the handoff line took the first `/magicspec` command of the whole `Next Action`, a task title included.
-
 ### T345 — A Recorded Goal Survives Sync
 
-- **Workflow:** `scripts/lib/sync-state.js` with `scripts/update-state.js`
-- **Synthetic State:** live memory records a goal with criteria and hand-written decisions, and its progress counters are stale.
+- **Workflow:** `scripts/lib/sync-state.js` with `scripts/lib/doc-set-sync.js`
+- **Synthetic State:** a recorded goal with criteria in `memory/goal.md`, and a stale `Next` line in `memory/state.md` beside hand-written `Open` and `Done` lines.
 - **Action:** `/magicspec sync state`.
 - **Expected:**
-  - [ ] The counters are recomputed from the ledger and the phase workbooks.
-  - [ ] The goal block, its criteria, the decisions and every other hand-written section are byte for byte as they were.
-  - [ ] With the counters already current, `update-state` is not called and the file's `Updated` stamp does not move.
-- **Control:** a project with no goal block gets the same recomputation.
-- **Guards tested:** SY-1; SY-3; the goal block's one writer (`update-state`).
+  - [ ] The `Next` line is recomputed from the tasks and milestones.
+  - [ ] `memory/goal.md` and every other line of `memory/state.md` are byte for byte as they were.
+  - [ ] With the line already current, the file is not written.
+- **Control:** a project with no recorded goal gets the same recomputation.
+- **Guards tested:** SY-1; SY-3; the goal record's one writer.
 - **Regression for:** none yet — new with the sync command.
 
 ### T346 — A Disagreement That Needs a Judgement Is Reported With Its Command and Left Alone
 
-- **Workflow:** `scripts/lib/sync-registry.js`
-- **Synthetic State:** a specification whose header says `RFC` and `1.3.0` while its registry row says `Stable` and `1.2.0`; a registry row whose file is missing from the disk; a specification file no row registers; a stale count.
+- **Workflow:** `scripts/lib/doc-set-sync.js`
+- **Synthetic State:** a set with a finding of each stage — a unit address that resolves nowhere, a change with no milestone, a task file naming a unit it does not build — and a stale `Next` line.
 - **Action:** `/magicspec sync`.
 - **Expected:**
-  - [ ] Each of the three disagreements is listed with its place, the difference and one command: `/magicspec spec` for the header, `/magicspec analyze` for the missing file and the unregistered one.
-  - [ ] Neither the header nor the row is changed, whichever source is newer; the stale count is still written.
+  - [ ] Each finding is listed with its place and the one command of the stage that owns it: `/magicspec spec`, `plan` or `task`.
+  - [ ] No document of the set is changed; the stale `Next` line is still written.
   - [ ] The `Next:` line names the command of the first disagreement.
-- **Control:** reconciling the header by `/magicspec spec` and running `sync` again lists no disagreement.
+- **Control:** after the owning command repairs a finding, `sync` no longer lists it.
 - **Guards tested:** SY-2.
 - **Regression for:** none yet — new with the sync command.
 
@@ -175,13 +163,13 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
 
 ### T348 — A Stale Derived File Is Reported With Its Command and Kept
 
-- **Workflow:** `scripts/lib/sync-projections.js`, `scripts/lib/sync-graph.js`, `scripts/lib/sync-registry.js`
-- **Synthetic State:** a retired command entry an earlier release wrote into a host folder; a wiki page of a specification that was removed; a row of the global registry for a workspace that is not registered.
+- **Workflow:** `scripts/lib/sync-projections.js`, `scripts/lib/sync-graph.js`
+- **Synthetic State:** a retired command entry an earlier release wrote into a host folder; a wiki page of a document that was removed.
 - **Action:** `/magicspec sync`.
 - **Expected:**
-  - [ ] Each is listed as stale with the command that removes it (`init` for the host, `export-wiki` for the page, a manual edit for the row).
-  - [ ] No file is deleted and no row is removed by `sync`; the rest of the run completes.
-- **Control:** after the person runs the listed command, `sync` lists nothing stale.
+  - [ ] Each is listed as stale with the command that removes it (`init --host {host}` for the entry, `export-wiki` for the page).
+  - [ ] No file is deleted by `sync`; the rest of the run completes.
+- **Control:** after the person runs the listed commands, `sync` lists nothing stale.
 - **Guards tested:** SY-5.
 - **Regression for:** none yet — new with the sync command.
 
@@ -201,11 +189,11 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
 ### T350 — A Preview Writes Nothing, the Wiki and the Index Included
 
 - **Workflow:** `scripts/sync.js` with `scripts/lib/sync-graph.js` and `scripts/graph-cache.js`
-- **Synthetic State:** a project with a stale count, stale counters, a missing wiki and no artifact index.
+- **Synthetic State:** a project with a stale `Next` line, a missing wiki and no artifact index.
 - **Action:** `/magicspec sync --dry-run`, then `/magicspec sync`.
 - **Expected:**
   - [ ] The preview's counts line reads `(dry run)` and each write reads `would write`, the wiki pages and the index refresh among them.
-  - [ ] Not one byte of the project changed: no registry cell, no counter, no wiki page, no index file, no extraction-cache entry, no `.cache` folder.
+  - [ ] Not one byte of the project changed: no line of live memory, no wiki page, no index file, no extraction-cache entry, no `.cache` folder.
   - [ ] The real run then writes what the preview listed.
 - **Control:** a second preview after the real run lists nothing and prints the one-line report.
 - **Guards tested:** SY-7.
@@ -214,13 +202,13 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
 ### T351 — A Failed Engine Integrity Check Skips Projections Only
 
 - **Workflow:** `scripts/lib/sync-projections.js`
-- **Synthetic State:** one file of the installed skill folder differs from its recorded checksum; the host's rule copy is older than the folder's rules; the registry count is stale.
+- **Synthetic State:** one file of the installed skill folder differs from its recorded checksum; the host's rule copy is older than the folder's rules; the `Next` line of the live state is stale.
 - **Action:** `/magicspec sync`.
 - **Expected:**
   - [ ] The report lists one disagreement naming the folder and the command to restore it from the release archive; the rule copy is not rewritten.
-  - [ ] The registry count, the counters and the graph are still brought up to date.
+  - [ ] The `Next` line and the graph are still brought up to date.
 - **Control:** after the folder is restored, `sync projections` rewrites the stale copy.
-- **Guards tested:** SY-2; §5.4 (an integrity failure skips only the projections area).
+- **Guards tested:** SY-2; an integrity failure skips only the projections area.
 - **Regression for:** none yet — new with the sync command.
 
 ### T355 — A Clone Whose Provider Setting Names a Key It Does Not Hold Ranks Lexically, Sends Nothing and Records One Diagnostic
@@ -235,3 +223,28 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
 - **Control:** with the variable set, the provider receives the requests with `Authorization: Bearer {value}`, the first line reads `modes: lexical + vector`, and a change of the provider address alone makes the next `memory-index` embed every section again while the query before it answers lexically.
 - **Guards tested:** AM-7; AM-8; AM-4.
 - **Regression for:** the unset key that sent section text with no authorization header (found by a reference-mining pass: a body of section text answered 401 on every refresh).
+
+### T418 — A Case That Fails Without the Mutation Is Never Reported as Caught
+
+- **Workflow:** `scripts/mutation-check.js` (maintenance; negative controls)
+- **Synthetic State:** a mutation list whose entry names a case in a test file that no longer parses; a second entry names a healthy case that guards its line.
+- **Action:** `node scripts/mutation-check.js {list.json}`.
+- **Expected:**
+  - [ ] The first entry is `REFUSED` and says the case fails without the mutation too; the run exits non-zero.
+  - [ ] The second entry is `CAUGHT`, and every mutated file is byte-identical afterwards.
+- **Control:** a case that passes with the file as it was and under the mutation is `SURVIVED`, and is run once.
+- **Guards tested:** the baseline of a negative control.
+- **Regression for:** six entries reported as caught against a test file with a syntax error.
+
+### T424 — The Document Check Names an Altered Engine and Decides Nothing by It
+
+- **Workflow:** `scripts/check-docs.js`; `references/context.md` (Post-Resolution)
+- **Synthetic State:** a registered workspace whose set has no finding; `workflows/run.md` of the engine folder was edited by hand in a user installation.
+- **Action:** `/magicspec run`.
+- **Expected:**
+  - [ ] The pre-flight `check-docs` prints one `[ENGINE_INTEGRITY]` line that names `workflows/run.md (modified)` and the restore from the release archive, and exits 0.
+  - [ ] The run says it to the user in one line, once, and goes on to the ready task: the line is no finding of the set and no HALT.
+  - [ ] No `update-engine-meta` is run or suggested in an installation.
+- **Control:** an unchanged folder, or one that differs only in line endings, prints no such line.
+- **Guards tested:** integrity.7.
+- **Regression for:** the workflows that read a set started from a check that never looked at the engine folder.

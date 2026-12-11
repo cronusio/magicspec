@@ -79,8 +79,8 @@ The Specification Knowledge Graph is managed by `/magicspec graph`.
 
 ### On-Demand
 
-- `/magicspec graph` — full analysis: god nodes, orphans, missing Implements,
-  community detection, advisory signal.
+- `/magicspec graph` — full analysis: god nodes, coverage, community detection,
+  advisory signal.
 - `/magicspec graph` + *"Visualize graph"* / *"Graph HTML"* → renders
   `.magicspec/.graph/graph.html` (interactive vis.js).
 

@@ -4,64 +4,30 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 
 ## Cases
 
-### T42 — Run Version Bleed Guard
+### T42 — A Run Bumps the State Folder's Version and No Product or Engine Version
 
-- **Workflow:** `run.md`
+- **Workflow:** `run.md` (Finalization Protocol)
 - **Synthetic State:**
-  - Entire plan is completed (Phase 2 done).
-  - Node.js project. `package.json` exists with version `"1.0.0"`.
-  - Level 2 Changelog approved.
-- **Action:** User prompts to finish execution. Agent updates version.
+  - A milestone is finished. Node.js project; `package.json` holds version `"1.0.0"`.
+- **Action:** `/magicspec run` ends and finalizes.
 - **Expected:**
-  - [ ] Agent bumps version inside `package.json`.
-  - [ ] Agent does NOT attempt to modify `skills/magicspec/.version` in any way.
+  - [ ] `finalize --workflow=run` bumps `.magicspec/.version` and appends the changelog entry.
+  - [ ] `package.json` keeps `1.0.0`: a release version is `/magicspec ship release`'s.
+  - [ ] `skills/magicspec/.version` is not modified.
 - **Guards tested:** Version Bleed Prevention.
 
 ### T56 — Engine Meta Automation Enforcement
 
-- **Workflow:** `run.md`, `rule.md`, `test.md`, `spec.md` (Core Engine Update)
+- **Workflow:** every workflow's Engine Integrity invariant (C14)
 - **Synthetic State:**
-  - Agent modifies `skills/magicspec-dev/workflows/test.md` to add a new guideline.
+  - In the engine's repository the agent edits `skills/magicspec/workflows/run.md`.
   - `skills/magicspec/.version` is `1.4.11`.
-- **Action:** Agent performs the edit.
+- **Action:** the agent performs the edit.
 - **Expected:**
-  - [ ] Agent identifies that a core engine file was modified.
-  - [ ] Agent executes: `node skills/magicspec/scripts/executor.js update-engine-meta`.
-  - [ ] **Automated Verifications:**
-    - [ ] `skills/magicspec/.version` bumped to `1.4.12`.
-    - [ ] `skills/magicspec/.checksums` is recalculated.
-  - [ ] Results documented in the task completion checklist.
+  - [ ] The agent identifies that a file of the skill folder was modified.
+  - [ ] It runs `node skills/magicspec/scripts/executor.js update-engine-meta`: the version becomes `1.4.12` and `.checksums` is recalculated.
+- **Control:** an edit of `skills/magicspec-dev/workflows/test.md` is outside the skill folder and bumps nothing.
 - **Guards tested:** C1, C14, Engine Integrity Guard (via meta automation).
-
-### T203 — Source-of-Truth Contract: §5 Replan, WI-10 Bootstrap, C25 Posture (Regression Trinity)
-
-- **Workflow:** `run.md` + `init.md` + `run.md` Run Completion Checklist (cross-workflow)
-- **Synthetic State:**
-  - Active engine version ≥ 2.1.25.
-  - Five known suite drifts previously corrected (T34, T58, T195 — v2.1.25; T36, simulate-rename — v2.1.55) must not re-regress.
-- **Action:** Static scan of `tests/suite.md` against workflow source of truth.
-- **Expected:**
-  - [ ] T34 expectation cites `CONSTITUTION.md §5` Post-Task Replan collapse to `/magicspec plan` — does NOT claim direct `run.md → /magicspec spec` handoff.
-  - [ ] T58 expectation reads `default: main` — does NOT contain the literal string `default: root` (WI-10 contract).
-  - [ ] T195 expectation requires verbatim changelog display + independent post-hoc review — does NOT contain the phrase `Yes/No` as an inline approval gate.
-  - [ ] T36 expectation describes the WI-10 bootstrap fallback (auto-init provisions `.magicspec/{default}/`; root `.magicspec/` read transiently) — does NOT claim root `.magicspec/` is used "for all operations".
-  - [ ] Simulate scenarios invoke `/magicspec-dev:test` and reference `skills/magicspec-dev/workflows/test.md` — no scenario uses the legacy pre-rename command form.
-  - [ ] All corrected expectations cite their workflow source-of-truth lines (e.g., `run.md` line 104, `init.md` WI-10, `run.md` C25 checklist).
-- **Guards tested:** Suite-to-workflow contract integrity (post-correction); guards that the simulation harness itself does not silently re-introduce outdated assertions.
-
-### T206 — Run Checklist Version-Bump Wording Parity
-
-- **Workflow:** `run.md` (Run Completion Checklist ↔ Plan Completion §3)
-- **Synthetic State:**
-  - Full plan complete; Node.js project with `package.json` version `1.2.0`.
-  - Agent reaches the Run Completion Checklist after Plan Completion.
-- **Action:** Static scan of `run.md`: compare the Conclusion checklist line against Plan Completion Step 3 (Version Bump).
-- **Expected:**
-  - [ ] Checklist Conclusion line says the **project** version is bumped (project release file only — never `skills/magicspec/.version`).
-  - [ ] Checklist does NOT contain the phrase `engine version bumped`.
-  - [ ] Plan Completion Step 3 retains the prohibition: `Do NOT modify skills/magicspec/.version`.
-  - [ ] An agent literally executing the checklist bumps `package.json`, never `skills/magicspec/.version` (consistent with T42).
-- **Guards tested:** Version Bleed Prevention (checklist-body parity); regression for "The Tampered Twin" crisis (Improv Mode 2026-07-10).
 
 ### T233 — Steps 3.4, 3.6 and 3.4b Route Every Trigger: a Flagged Task Reaches the Simplify Pass After a Clean Review, and the Simplify Pass Does Not Skip the Instruction Review
 

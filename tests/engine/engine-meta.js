@@ -13,7 +13,7 @@ const {
     runEngineMetaCheck,
     runCheckPrerequisites,
 } = require('./lib/base');
-const { sha256Hex } = require('./lib/sim');
+const { sha256Hex, writeTreeFiles } = require('./lib/sim');
 
 // A registry of workspaces that already holds a snapshot, with keys the writer must leave alone.
 const SNAPSHOT_REGISTRY = `${JSON.stringify(
@@ -567,6 +567,149 @@ module.exports = () => {
                 }
             }
         }
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // 5b-quater. The workflows that read a set start from check-docs, not from
+    //            check-prerequisites, so an altered engine built a project with
+    //            no word said about it.
+    // ───────────────────────────────────────────────────────────────────────────
+
+    // A registered workspace whose set holds one fault, so the checker has a finding and exit 1
+    // that the warning must leave as they are.
+    const runCheckDocs = (tempDir, { faulty = true } = {}) => {
+        writeTreeFiles(tempDir, {
+            '.magicspec/workspace.json': JSON.stringify({
+                default: 'main',
+                workspaces: {
+                    main: {
+                        format: '4',
+                    },
+                },
+            }),
+            ...(faulty && {
+                '.magicspec/main/spec/x.md': '# x\n',
+            }),
+        });
+        const res = spawnSync(
+            process.execPath,
+            [
+                path.join(tempDir, 'skills', 'magicspec', 'scripts', 'executor.js'),
+                'check-docs',
+                '--workspace=main',
+            ],
+            {
+                cwd: tempDir,
+                encoding: 'utf8',
+            },
+        );
+        const lines = res.stderr.split('\n');
+        return {
+            status: res.status,
+            stdout: res.stdout,
+            warnings: lines.filter((line) => line.startsWith('[ENGINE_INTEGRITY]')),
+        };
+    };
+
+    const alteredLayout = (tempDir, userInstallation, state) => {
+        makeIntegrityLayout(tempDir, {
+            userInstallation,
+            state,
+        });
+        const engine = path.join(tempDir, 'skills', 'magicspec');
+        if (state === 'endings') fs.writeFileSync(path.join(engine, 'task.md'), '# task\r\n');
+        if (state === 'unlisted') fs.rmSync(path.join(engine, '.checksums'));
+    };
+
+    test('altered engine: check-docs names it in one warning, changing neither its findings nor its exit code', () => {
+        const NAMED = {
+            untouched: null,
+            endings: null,
+            modified:
+                /1 file\(s\) of skills\/magicspec\/ differ from its manifest: spec\.md \(modified\)\./,
+            deleted:
+                /1 file\(s\) of skills\/magicspec\/ differ from its manifest: task\.md \(missing\)\./,
+            unlisted: /'skills\/magicspec\/\.checksums' is missing\./,
+        };
+        for (const userInstallation of [
+            false,
+            true,
+        ]) {
+            let clean;
+            for (const [state, named] of Object.entries(NAMED)) {
+                const tempDir = createTempWorkspace();
+                try {
+                    alteredLayout(tempDir, userInstallation, state);
+                    const run = runCheckDocs(tempDir);
+                    const label = `${userInstallation ? 'user installation' : 'developer repository'}, ${state}`;
+                    clean ??= run;
+                    assert.strictEqual(run.status, 1, `${label}: the finding of the set decides`);
+                    assert.strictEqual(run.stdout, clean.stdout, `${label}: same findings`);
+                    if (!named) {
+                        assert.deepStrictEqual(run.warnings, [], `${label}: no warning`);
+                        continue;
+                    }
+                    assert.strictEqual(run.warnings.length, 1, `${label}: one warning`);
+                    assert.match(run.warnings[0], named, label);
+                    assert.match(
+                        run.warnings[0],
+                        userInstallation ? /release archive/ : /executor\.js update-engine-meta/,
+                        `${label}: the remedy of the installation`,
+                    );
+                    if (userInstallation)
+                        assert.doesNotMatch(run.warnings[0], /update-engine-meta/, label);
+                } finally {
+                    cleanup(tempDir);
+                }
+            }
+        }
+    });
+
+    test('altered engine: past three files the warning gives the count of the rest, and the context load says what a workflow does with it', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const cards = Object.fromEntries(
+                [
+                    'a',
+                    'b',
+                    'c',
+                    'd',
+                    'e',
+                ].map((name) => [
+                    `skills/magicspec/${name}.md`,
+                    `# ${name}\n`,
+                ]),
+            );
+            writeTreeFiles(tempDir, cards);
+            generateChecksums(tempDir);
+            for (const rel of Object.keys(cards))
+                fs.appendFileSync(path.join(tempDir, rel), 'edited\n');
+
+            fs.cpSync(
+                path.join(__dirname, 'fixtures', 'document-set', 'sets', 'good'),
+                path.join(tempDir, '.magicspec', 'main'),
+                {
+                    recursive: true,
+                },
+            );
+            const { status, warnings } = runCheckDocs(tempDir, {
+                faulty: false,
+            });
+            assert.strictEqual(status, 0, 'a set with no finding stays clean');
+            assert.match(
+                warnings[0],
+                /5 file\(s\) .*: a\.md \(modified\), b\.md \(modified\), c\.md \(modified\) and 2 more\./,
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+        assert.match(
+            fs.readFileSync(
+                path.join(__dirname, '..', '..', 'skills', 'magicspec', 'references', 'context.md'),
+                'utf8',
+            ),
+            /\[ENGINE_INTEGRITY\][^\n]*is no finding of the set and stops nothing: say it to the user in one line, once per invocation, and go on/,
+        );
     });
 
     test('pre-flight names a deleted engine file as missing, with the remedy of the installation kind, and keeps the modified-file wording', () => {

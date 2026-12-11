@@ -45,13 +45,13 @@ Cases of the area `goal` of the cognitive suite. The index, the way to run it an
 ### T371 — A Fork the Evidence Does Not Settle Is Decided, Recorded and Reported, Never Asked
 
 - **Workflow:** `goal.md` (Core Invariant 4 GM-11, Step 5, the Report)
-- **Synthetic State:** a goal recorded and running; a task whose specification leaves open how a value is read, with two readings that would build different code; a later task whose step needs a deletion that cannot be undone.
+- **Synthetic State:** a goal recorded and running; a task whose units leave open how a value is read, with two readings that would build different code; a later task whose step needs a deletion that cannot be undone.
 - **Action:** the iteration reaches both tasks.
 - **Expected:**
-  - [ ] The first fork is decided by the Consequence Forecast and narrated as one `[DR]`; its premise is written into the specification where the work lands as an `Assumption (forecast)` and appended to the block's premises with its override; nothing is asked and the work does not wait (GM-11).
-  - [ ] The deletion is queued as a consent with its reason and its dependent work is set `Blocked [!]`; the iteration goes on with the work that does not depend on it (GM-5).
+  - [ ] The first fork is decided by the Consequence Forecast and narrated as one `[DR]`; its premise is written where the work lands as an `Assumption (forecast)` and appended to the goal record's premises with its override; nothing is asked and the work does not wait (GM-11).
+  - [ ] The deletion is queued as a consent with its reason, and the work that depends on it is recorded `- Open: {task} — waiting for consent: {action}`; the iteration goes on with the work that does not depend on it (GM-5).
   - [ ] The report lists `Assumptions: 1` with the premise and its override beside `Queued consents: 1`, and the consent is asked once, after the report (GM-8).
-- **Control:** the block's bound leaves no room for a premise: the oldest premise is dropped and counted, the write is not refused, and the report says how many older ones are not kept.
+- **Control:** the record's bound leaves no room for a premise: the oldest premise is dropped and counted, the write is not refused, and the report says how many older ones are not kept.
 - **Guards tested:** GM-11; GM-8; GM-5; GM-3.
 - **Regression for:** none yet — new with the optional argument.
 

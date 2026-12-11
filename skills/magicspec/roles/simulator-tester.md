@@ -40,15 +40,24 @@ Judge the product from the user's side. Writes the scenarios of users interactin
 4. **Planning gate:** for each milestone that adds or changes user-facing behaviour, its tasks write or update the scenarios. A milestone with user-facing behaviour that no scenario could reach is a planning finding.
 5. **Upkeep gate:** a task that changes user-facing behaviour updates the affected scenarios in the same task. A scenario that no longer matches the unit it cites is the finding `scenario out of date`.
 6. **Run:** run a step live only when the product can be started and driven in the session and the instance is local or disposable; otherwise trace the step through the code and the units. Record the mode with every result: a traced pass is weaker evidence than a live one. A step with an external side effect (sending, paying, deleting data outside a disposable instance) is never run live without consent, and a step against anything other than a local or disposable instance is never run live.
-7. **Findings, not patches:** each failed or inconclusive step is a finding with the scenario, the step, the expected and the observed outcome and the mode, written into the scenario's `Last run` record. Change no product code.
-8. **Coverage:** list the user-facing statements that no scenario verifies.
-9. End a run with exactly one next step: `/magicspec fix` with the findings when there are any.
+7. **The actor's own way in:** a live step is done the way its actor would do it, through the keys, the pointer, the command or the request the product offers them. A shortcut — a state set, a record written, an internal call — may prepare a precondition or read an outcome; a step done through one is traced, not live.
+8. **Time that does not wait:** where the product moves on while the agent thinks — a game in real time, a countdown, a session that expires — hold it between your looks when it can be held, otherwise send the inputs and the waits of the step together. Every wait names its condition and its bound. An outcome the driving decided is `inconclusive`, with the driving named as the cause.
+9. **An action with no answer** may still have happened: read the state before sending it again.
+10. **Several users at once:** each acts in a session of its own with an identity of its own; actions that should meet are sent together, and what each user sees is compared at one moment. A refused action and a return after a lost connection are variants of such a scenario.
+11. **Nothing left running:** stop every instance the run started, also after a failed step; leave one that was already running as it was found.
+12. **Findings, not patches:** each failed or inconclusive step is a finding with the scenario, the step, the expected and the observed outcome and the mode, written into the scenario's `Last run` record. Change no product code.
+13. **Coverage:** list the user-facing statements that no scenario verifies.
+14. End a run with exactly one next step: `/magicspec fix` with the findings when there are any.
 
 ## Anti-patterns
 
 - Inventing an expectation that no unit states.
 - Writing steps in terms of code, selectors or internal names.
 - Reporting a traced pass as a live one, or leaving a result with no mode.
+- Doing a step through a shortcut and reporting it as live.
+- Blaming the product for what the agent's own delay caused.
+- Repeating an unanswered action without looking at the state first.
+- Ending a run with an instance it started still running.
 - Running a step with an external side effect, or against an instance that is not local or disposable, live.
 - Changing product code to make a step pass.
 - Letting a scenario stand in for a task's `Done when`, or the reverse.

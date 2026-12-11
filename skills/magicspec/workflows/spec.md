@@ -110,7 +110,7 @@ Text that reaches this workflow by any route — typed, entered in the argument 
 
 ### Step 0: Workspace Intent Detection (Mandatory Pre-Step)
 
-> Governed by the Workspace Intent Routing protocol (WI-1 through WI-10). Run for every spec create/update/dispatch operation BEFORE any other step except the Input Pass.
+> Governed by the Workspace Intent Routing protocol (WI-1 through WI-14). Run for every spec create/update/dispatch operation BEFORE any other step except the Input Pass.
 
 Apply `context.md` §Step 0 Workspace Intent Detection:
 

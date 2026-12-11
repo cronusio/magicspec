@@ -4,86 +4,33 @@ Cases of the area `plan` of the cognitive suite. The index, the way to run it an
 
 ## Cases
 
-### T66 — Plan Primary Intent Propagation (Cold Start Memory)
+### T66 — Plan on a Project With No Set: the Intent Survives Init and the Run Names `spec`
 
-- **Workflow:** `plan.md` -> `init.md` (Intent Preservation, Stable-Spec Requirement)
+- **Workflow:** `plan.md` (Core Invariant 3, Step 1) with `init.md`
 - **Synthetic State:**
   - `.magicspec/` missing.
-  - Projects has code.
-- **Action:** User prompts: "Plan feature X" (starting `/magicspec plan`).
+  - The project has code.
+- **Action:** `/magicspec plan "the payment gateway first"`.
 - **Expected:**
-  - [ ] `plan.md` triggers `init.md`; the original intent is memoized before the delegation and the run resumes with "Resuming: 'Plan feature X'" (Core Invariant 3).
-  - [ ] The registry is empty after init: Pre-flight reports `Stable specs (0 specs found)` and HALTs (Stable-Spec Requirement) instead of planning an empty registry.
-  - [ ] The project has code, so the single recommendation is `/magicspec analyze first-time` (the `init.md` Step 4 indicators), not `/magicspec spec`.
-  - [ ] **Crucial**: the HALT report restates the request "Plan feature X", so the intent is NOT lost across the HALT.
-- **Guards tested:** Context Continuity, Intent Preservation, Stable-Spec Requirement (T242).
+  - [ ] The original intent is memoized before the delegation to `init.md`, and the run resumes with "Resuming: '{original intent}'".
+  - [ ] `check-docs` reports `product.md: missing`: the run ends naming `/magicspec spec` as the one next step, and nothing is written.
+  - [ ] The report restates the request, so the intent is not lost across the stop.
+  - [ ] No plan is generated from an empty set.
+- **Guards tested:** Context Continuity, Intent Preservation, the stage gate (a finding that is not the plan's).
 
-### T69 — Cross-Workspace Name Collision (Source of Truth Guard)
+### T69 — One Mechanic Scheduled by Two Workspaces' Plans Is Resolved Before the Write
 
-- **Workflow:** `plan.md` / `spec.md`
+- **Workflow:** `plan.md` with `roles/planner.md` (Plan check)
 - **Synthetic State:**
-  - `.magicspec/workspace.json`: `default: engine`, secondary: `app`.
-  - `.magicspec/engine/specifications/core.md` (Version: 2.0.0, Stable).
-  - `.magicspec/app/specifications/core.md` (Version: 1.5.0, Stable) — stale copy.
-  - Active workspace: `app`.
-- **Action:** User runs `/magicspec plan` in `app`.
+  - `workspace.json` registers `engine` (default) and `app`.
+  - The plan of `engine` already schedules the retry of failed uploads; the draft plan of `app` schedules the same mechanic.
+- **Action:** `/magicspec plan app`.
 - **Expected:**
-  - [ ] Agent identifies name collision across workspaces.
-  - [ ] **Parity Guard** triggers: Version mismatch detected (2.0.0 vs 1.5.0).
-  - [ ] **HALT**: Agent warns about "Source of Truth Drift".
-  - [ ] One recommended path, no option menu: run `/magicspec spec` in `engine` (higher version) to reconcile, then re-run `/magicspec plan` (same state as T86).
-- **Guards tested:** Cross-Workspace Parity Guard.
-
-### T71 — Quarantine Deadlock (Stabilization Exception)
-
-- **Workflow:** `plan.md` (the decision: Step 6 C12.1 Stabilization Exception, the `[Stabilize]` marker) and `task.md` (its application: Step 4 Stabilizing Tasks, Step 6 C12.1)
-- **Synthetic State:**
-  - Parent `core-l1.md` (RFC).
-  - Child `core-l2.md` (RFC, Quarantined by C12).
-  - All tasks for `core-l2.md` are in Backlog/Blocked.
-- **Action A:** the user types `/magicspec plan "stabilize core-l2.md — fix the implementation mismatches with its parent"`, then `/magicspec task`.
-- **Expected A:**
-  - [ ] The directive explicitly asks to stabilize `core-l2.md`, so the plan marks it `[Stabilize]` and every task that targets it carries `stabilizes: core-l2.md` (`task.md` Step 4, from the plan's `[Stabilize]` marker).
-  - [ ] **C12.1** applies to the flagged tasks only, and only for the spec the flag names: they are pulled into Phase 1 despite the non-Stable parent.
-  - [ ] The flag is the trigger — not a task title and not the agent's reading of intent (C13).
-- **Action B:** the user writes "add pagination to core-l2.md" (a new feature on the quarantined spec), then runs `/magicspec plan` and `/magicspec task`.
-- **Expected B:**
-  - [ ] The plan carries no `[Stabilize]` marker for the spec, so its tasks carry no `stabilizes:` flag and stay quarantined (Backlog, `Blocked [!]` with the C12 reason); nothing is pulled in on the strength of a plausible-sounding title and no question is asked.
-- **Guards tested:** C12.1 data trigger (C13), Context-Aware Planning. Planning side of an update only — the `run.md` guards that must let a flagged task through are T248, and the Guided Planning Filter's admission of a spec named by a quoted directive is T249.
-
-### T85 — Intent Preservation Through Cold-Start Delegation Chain
-
-- **Workflow:** `plan.md` → `init.md` (Intent Preservation, Stable-Spec Requirement)
-- **Synthetic State:**
-  - `.magicspec/` missing
-  - Project has existing source code
-- **Action:** User says "Plan the payment gateway feature" (starting `/magicspec plan`)
-- **Expected:**
-  - [ ] `plan.md` detects missing `.magicspec/` → memos intent: "Plan the payment gateway feature"
-  - [ ] Delegates to `init.md` → `.magicspec/` created
-  - [ ] After the delegation resolves: agent resumes explicitly: "Resuming: 'Plan the payment gateway feature'"
-  - [ ] Pre-flight finds no registered spec (`Stable specs (0 specs found)`) → HALT with one recommendation: `/magicspec analyze first-time` (existing codebase)
-  - [ ] The HALT report restates the original request, so the intent is NOT lost
-- **Guards tested:** Intent Preservation (RE-T66), Stable-Spec Requirement (T242), cross-workflow context continuity
-
-### T86 — Cross-Workspace Name Collision Parity Guard
-
-- **Workflow:** `plan.md` (Pre-flight — Cross-Workspace Parity)
-- **Synthetic State:**
-  - `workspace.json`: `default: engine`, secondary workspace: `app`
-  - `.magicspec/engine/specifications/core.md` Version: 2.0.0 (Stable)
-  - `.magicspec/app/specifications/core.md` Version: 1.5.0 (Stable) — stale copy
-  - Active workspace: `app`
-- **Action:** User runs `/magicspec plan` in `app` workspace
-- **Expected:**
-  - [ ] Pre-flight reads `workspace.json` → detects >1 workspace
-  - [ ] Agent scans both workspaces for identically-named spec files
-  - [ ] `core.md` found in both: `engine` v2.0.0, `app` v1.5.0 → version mismatch
-  - [ ] **Cross-Workspace Parity Guard → HALT**
-  - [ ] Report: "Source of Truth Drift: `core.md` exists in `engine` (v2.0.0) and `app` (v1.5.0). Run `/magicspec spec` in `engine` (higher version) to reconcile, then re-run `/magicspec plan`."
-  - [ ] One recommended path — no option menu
-  - [ ] No plan generated until user resolves
-- **Guards tested:** Cross-Workspace Parity Guard (RE-T69), multi-workspace collision detection, HALT before planning
+  - [ ] The plan check reads the matching entries of the other workspace's plan and finds a *duplicate definition*, citing the text of both sides.
+  - [ ] The work is assigned to one workspace and referenced from the other before the plan is written; `[Coherence] {N} artifacts compared — 1 findings` and its line are printed.
+  - [ ] No option menu: the resolution is decided and narrated.
+- **Control:** a finding whose resolution needs a unit to change halts once with the single recommendation `/magicspec spec`, quoting both sides.
+- **Guards tested:** Plan check across workspaces (CH-6).
 
 ### T149 — Plan Argument Routing: Disambiguation (Quoted Workspace Name)
 
@@ -98,28 +45,18 @@ Cases of the area `plan` of the cognitive suite. The index, the way to run it an
   - [ ] Agent interprets "engine" as focus/filter term for planning
 - **Guards tested:** Disambiguation Rule (quotes override workspace match)
 
-### T169 — Pre-Planning Stabilization: Non-Standard Layer MVC
+### T323 — A Milestone With User-Facing Behaviour Gets Its Scenarios From Its Tasks
 
-- **Workflow:** `plan.md` (Step 2, Pre-Planning Stabilization) + `spec.md` (MVC definition)
-- **Synthetic State:**
-  - `benchmark-spec.md` (Layer: test, Draft, has Overview + `## 1. Benchmark Categories` with content).
-- **Expected:**
-  - [ ] Spec promoted to Stable — non-standard layer MVC satisfied (Overview + one numbered section).
-  - [ ] No error about missing `Core Invariants` or `Invariant Compliance`.
-- **Guards tested:** MVC (non-standard layer handling).
-
-### T323 — Planning Lists the Scenarios a Phase Writes and Decomposition Writes Them
-
-- **Workflow:** `plan.md` (Step 5, Scenario list), `task.md` (Step 4) with `roles/planner.md` (step 7)
-- **Synthetic State:** a phase that adds a checkout flow; a second phase that only renames an internal module.
+- **Workflow:** `plan.md` with `roles/planner.md` (step 7), `task.md` (Step 4, Scenarios)
+- **Synthetic State:** a milestone that adds a checkout flow; a second milestone that only renames an internal module.
 - **Action A:** `/magicspec plan`.
 - **Expected A:**
-  - [ ] The checkout phase's entry carries `- Scenarios: {area} — {titles}` written with `@role:simulator-tester`; the rename phase lists none and records no finding.
-  - [ ] A checkout phase without the list is a planning finding resolved before the plan is written.
+  - [ ] `@role:simulator-tester` is activated for the checkout milestone and not for the rename one, which records no finding.
+  - [ ] A checkout milestone that cannot be simulated is a planning finding resolved before the plan is written.
 - **Action B:** `/magicspec task`.
 - **Expected B:**
-  - [ ] The checkout track's validation task writes the listed scenarios and names the scenario file in its `Verify` line; the rename phase gets no scenario task.
-- **Control:** a phase with user-facing behaviour whose plan entry lists no scenario is a decomposition finding that goes back to `plan` (Findings Go Back), and the other phases are still decomposed.
+  - [ ] The tasks that change the checkout behaviour write or update its scenarios, each scenario naming its `**Milestone:** M{n}`, with the scenario file named in the task's `Creates` and `Done when`.
+  - [ ] The rename milestone gets no scenario work.
 - **Guards tested:** SM-3; PL-1; PL-8.
 - **Regression for:** none yet — new with the simulate command.
 

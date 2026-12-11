@@ -19,7 +19,7 @@ Shared workspace resolution logic referenced by all workflows. Every workflow MU
 
 ### Step 0.1: Context Auto-Enrichment (MA-1 Pre-flight)
 
-Before framing raw user input for specification authoring, task breakdown, or complex architectural decisions, perform a fast context pre-flight scan of:
+Before framing raw user input for specification authoring or the architectural decisions it carries, perform a fast context pre-flight scan of:
 
 1. Rules: `.magicspec/{workspace}/rules.md`.
 2. The product: `.magicspec/{workspace}/product.md`.
@@ -86,7 +86,7 @@ adding `--workspace {name}` when the invocation named a registered workspace and
 
 | Priority | Source | Condition | Action |
 | --- | --- | --- | --- |
-| 1 | **Explicit arg** | `/magicspec {cmd} {workspace}` | Use it (signal `argument`). Overrides `MAGIC_WORKSPACE` if both set. Unregistered name → **HALT**: `"Unknown workspace '{x}'. Available: [{list}]."` |
+| 1 | **Explicit arg** | `/magicspec {cmd} {workspace}` or `--workspace {name}` | Use it (signal `argument`). Overrides `MAGIC_WORKSPACE` if both set. A `--workspace` name that is not registered → **HALT**: `"Unknown workspace '{x}'. Available: [{list}]."` A plain word of the argument that names no registered workspace is read by the command's own argument table. |
 | 2 | **`MAGIC_WORKSPACE`** | Env var set | Use it (signal `environment`). Unregistered value → **HALT**: `"Unknown workspace '{x}'. Available: [{list}]."` |
 | 3 | **`workspace.json`** | Single workspace | Use it silently (signal `sole`). |
 | 3 | **`workspace.json`** | Multiple | The first signal of the list below that decides. |
@@ -151,6 +151,8 @@ After resolution, load **in this exact order** — the sequence forms the sessio
    - At each `Checkpoint: {step}` line of the body: `checkpoint --workspace={workspace} --step="{step}" --files={files written since the last checkpoint, relative to the project}`, with `--answer="{question} => {answer}"` for each answer of a survey or an argument form and `--decision="{line}"` for a decision no artifact holds yet. Paths and short text only: never file content, tool output or conversation.
    - Finalization removes the record of the command it finalizes. A run that ends without it — a HALT, a refusal, a cancelled form, or a command with no finalization (`goal`, `analyze`) — ends with `checkpoint --workspace={workspace} --clear`.
    - A checkpoint never blocks: relay a warning in one line and go on.
+
+**An altered engine is told, not settled here**: `check-docs` prints an `[ENGINE_INTEGRITY]` line when the engine folder differs from its manifest. It is no finding of the set and stops nothing: say it to the user in one line, once per invocation, and go on.
 
 ## Context Budget Guard
 

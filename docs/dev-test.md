@@ -53,7 +53,7 @@ Run an unpredictable, end-to-end stress test across all workflows:
 /magicspec-dev:test
 ```
 
-The agent synthesizes a crisis scenario following the **Crisis Template** and performs a Cognitive Walkthrough of the full SDD chain (Spec → Task → Run).
+The agent synthesizes a crisis scenario following the **Crisis Template** and performs a Cognitive Walkthrough of the full SDD chain (Spec → Plan → Task → Run).
 
 #### Crisis Template
 
@@ -62,9 +62,9 @@ Every synthesized crisis must satisfy all structural requirements:
 | # | Requirement | Minimum |
 | --- | --- | --- |
 | CR-1 | **Workflows affected** | >=2 distinct workflows |
-| CR-2 | **Full chain walkthrough** | Trace through Spec → Task → Run in sequence |
+| CR-2 | **Full chain walkthrough** | Trace through Spec → Plan → Task → Run in sequence |
 | CR-3 | **Cross-workspace scope** | If >1 workspace, crisis must span >=2 |
-| CR-4 | **Guard stress** | Attempt to bypass >=3 distinct guards (§7 conventions) |
+| CR-4 | **Guard stress** | Attempt to bypass >=3 distinct guards (rules of the constitution or of a workflow) |
 | CR-5 | **Drift vector** | Include >=1 out-of-band mutation (manual edit, missing file) |
 | CR-6 | **Named scenario** | Assign a short descriptive name for traceability |
 
@@ -96,9 +96,9 @@ Engine integrity verified via `check-prerequisites`. If checksums mismatch in-sc
 
 The engine scans target workflows for:
 
-- **Logical Invariants**: Do §1–6 rules contradict any workflow steps?
+- **Logical Invariants**: Do the rules of the constitution contradict any workflow steps?
 - **Ambiguity (C13)**: Does the workflow rely on agent "judgment" rather than explicit data triggers?
-- **Convergence**: Does every logic path lead to a defined Status or Next Step?
+- **Convergence**: Does every logic path lead to a defined next step?
 - **Context Economy**: Token waste in redundant calls or repeated loading.
 - **Broken Loops**: Checklists that don't cover the work; steps in diagrams but missing from text.
 - **Suite Integrity**: Validated in test/improv modes; skipped in direct mode.

@@ -7,7 +7,7 @@ Cases of the area `measure` of the cognitive suite. The index, the way to run it
 ### T382 — Health Runs the Project's Own Checks in Their Read-Only Form and Keeps a Debt Register, Duplication Included
 
 - **Workflow:** `measure.md` (Step 2; Core Invariant 4; Scores and Reports)
-- **Synthetic State:** a project whose scripts offer a build, a test run, a linter with a `--fix` option and a formatter with a check mode; a 14-line block repeated in two files; a `TODO` older than the last report; no earlier report.
+- **Synthetic State:** a project whose scripts offer a build, a test run, a linter with a `--fix` option and a formatter with a check mode; a 14-line block repeated in two files; an earlier `measures/health.md` and a `TODO` older than it; the register holds neither.
 - **Action:** `/magicspec measure health`.
 - **Expected:**
   - [ ] Each of the project's own checks is found from its manifest and run, each with its command and outcome; the linter runs without its fix option and the formatter in check mode; a failure shows at most three lines of what it said.

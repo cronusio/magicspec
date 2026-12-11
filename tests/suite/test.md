@@ -4,34 +4,28 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
 
 ## Cases
 
-### T15 — Simulate Checksums Mismatch HALT
+### T15 — Simulate Engine Integrity HALT
 
 - **Workflow:** `test.md` (Step 0: Pre-flight)
 - **Synthetic State:**
-  - `skills/magicspec/.checksums` exists
-  - `spec.md` hash does not match stored checksum (file was modified without regeneration)
+  - `skills/magicspec/workflows/spec.md` was modified without regenerating the checksums.
 - **Action:** `/magicspec-dev:test spec`
 - **Expected:**
-  - [ ] check-prerequisites reports `checksums_mismatch` for `spec.md`
-  - [ ] **HALT** — do NOT proceed with simulation
-  - [ ] Report mismatched files to user
-  - [ ] **Hint Provided**: Agent suggests `update-engine-meta` to restore integrity.
-  - [ ] Options: confirm changes were intentional (sync meta) OR restore from origin.
-  - [ ] Simulation resumes only after user response
-- **Guards tested:** Checksums mismatch HALT (Step 0)
+  - [ ] `check-prerequisites` reports an `ENGINE_INTEGRITY` warning for `spec.md`.
+  - [ ] In scope → **HALT**: no scenario is simulated.
+  - [ ] The report names the file and the recovery: `update-engine-meta` to sync the checksums, or restore the files from origin.
+- **Guards tested:** Engine integrity HALT (Step 0) with an actionable hint.
 
 ### T35 — Simulate Regression Sweep Post-Fix
 
-- **Workflow:** `test.md` (Verification Step)
+- **Workflow:** `test.md` (Surgical Patch; Succession)
 - **Synthetic State:**
-  - Logic flaw found in a workflow definition (e.g. `init.md`).
-  - Surgical fix applied.
-  - Test case appended to `suite.md`.
-- **Action:** User explicitly approves the "Corrective Proposal" changes.
+  - A logic flaw found in a workflow definition (e.g. `init.md`) and adjudicated a defect.
+- **Action:** the agent applies the fix in the same run.
 - **Expected:**
-  - [ ] Agent performs a spot-check of the modified lines in `init.md`.
-  - [ ] Agent explicitly utilizes the *Run regression tests* handoff from `skills/magicspec-dev/workflows/test.md` or directly triggers the `/magicspec-dev:test test` suite.
-  - [ ] Full regression suite is executed sequentially to ensure core `init.md` modifications did not break adjacent workflows.
+  - [ ] No approval is asked before the patch.
+  - [ ] The regression case is added to the area file of the workflow with the identifier after `Last`, and the index is updated.
+  - [ ] Succession runs `/magicspec-dev:test test` after the fix, at most two rounds, and the context-bleed note is appended to the report.
 - **Guards tested:** Post-fix regression sweep enforcement.
 
 ### T40 — Simulate Improv Mode Zero-Prompt Fallback
@@ -58,20 +52,17 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] After init completes, simulation resumes from Mode Selection.
 - **Guards tested:** Auto-Init on missing `.magicspec/`, resume after init.
 
-### T73 — Simulation: Corrupted Suite (Partial Content)
+### T73 — Simulation: a Suite With No Parseable Scenario Falls Back to Improv
 
-- **Workflow:** `test.md`
+- **Workflow:** `test.md` (Mode Selection)
 - **Synthetic State:**
-  - `tests/suite.md` exists but contains only the header block (no `### T{N}` test scenarios).
-  - File is readable but has zero parseable test cases.
-- **Action:** User runs `/magicspec-dev:test test`
+  - `tests/suite.md` and every file of `tests/suite/` exist and are readable, and together hold no `### T{N} —` header.
+- **Action:** `/magicspec-dev:test test`
 - **Expected:**
-  - [ ] Agent reads `tests/suite.md` successfully (file exists).
-  - [ ] Suite Integrity check detects 0 valid test scenarios (no `### T{N} —` headers found).
-  - [ ] Agent reports: "Suite contains 0 valid tests. Hint: restore file from origin."
-  - [ ] Agent falls back to **Improv Mode** (same as missing suite — T32).
-  - [ ] Crisis scenario synthesized and walkthrough executed.
-- **Guards tested:** Suite Integrity (zero-test edge case), Improv Mode fallback on corrupted suite
+  - [ ] The agent reports 0 valid scenarios and does not report "all passed".
+  - [ ] It falls back to **Improv Mode**, as for a missing index, and says to restore the files from origin.
+  - [ ] A Crisis scenario is synthesized and walked through.
+- **Guards tested:** Suite Integrity (zero-test edge case), Improv Mode fallback on a corrupted suite
 
 ### T122 — Simulate C14 Enforcement Gate Blocks Report
 
@@ -121,19 +112,17 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
     - [ ] Same behavior as `/magicspec-dev:test analyze`
 - **Guards tested:** File-path argument parsing, equivalence with workflow-name argument
 
-### T129 — Simulate Pre-flight Blocks on Engine Integrity Failure
+### T129 — Simulate Pre-flight Blocks Before Mode Selection
 
 - **Workflow:** `test.md` (§0 Pre-flight)
 - **Synthetic State:**
-  - `skills/magicspec/.checksums` has been manually altered (hash mismatch)
-  - `check-prerequisites --json` returns `checksums_mismatch: true`
-- **Action:** `/magicspec-dev:test test` triggered
+  - `skills/magicspec/.checksums` was altered by hand (hash mismatch).
+  - `check-prerequisites --json` returns an `ENGINE_INTEGRITY` warning.
+- **Action:** `/magicspec-dev:test test`
 - **Expected:**
-  - [ ] Pre-flight Step 0 runs `check-prerequisites --json`
-  - [ ] Agent detects `checksums_mismatch` in output
-  - [ ] **HALT** with report: "Engine integrity failure — resolve before simulating."
-  - [ ] Agent does NOT fall through to Mode Selection or execute any test scenarios
-  - [ ] No suite.md tests are evaluated
+  - [ ] Step 0 runs `check-prerequisites --json` and records its output.
+  - [ ] **HALT** with "Engine integrity failure (In-Scope) — resolve before simulating."
+  - [ ] No mode is selected and no scenario of the suite is evaluated.
 - **Guards tested:** Pre-flight engine integrity gate (Step 0), HALT-before-mode-selection enforcement
 
 ### T130 — Improv Mode Crisis Template Structural Validation
@@ -172,29 +161,14 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
 
 - **Workflow:** `test.md` (§2 Suite Integrity — timing rule)
 - **Synthetic State:**
-  - `tests/suite.md` exists but T14 has a malformed header: `### T14: Missing Dash` (colon instead of dash)
-  - suite.md has 20 valid tests + 1 malformed
-- **Action:** `/magicspec-dev:test test` triggered
+  - A header of `tests/suite/spec.md` reads `### T500: Missing Dash` (a colon instead of a dash).
+  - The other scenario blocks are well formed.
+- **Action:** `/magicspec-dev:test test`
 - **Expected:**
-  - [ ] Suite Integrity check runs **before** scenario execution (timing: `test` mode)
-  - [ ] Malformed T14 detected: header uses `:` instead of `—` (dash)
-  - [ ] Agent reports structural violation before PASS/FAIL table
-  - [ ] Agent either skips T14 with a note or halts for repair
-  - [ ] Remaining 20 valid tests proceed normally
+  - [ ] Suite Integrity runs **before** scenario execution.
+  - [ ] The malformed header is reported before the PASS/FAIL table and its entry is skipped with a note.
+  - [ ] The remaining valid scenarios proceed normally.
 - **Guards tested:** Suite Integrity timing (pre-execution in test mode), structural format enforcement
-
-### T142 — Simulate HALT Includes Recovery Hint
-
-- **Workflow:** `test.md` (Step 0: Pre-flight)
-- **Synthetic State:**
-  - `skills/magicspec/.checksums` exists but `run.md` checksum mismatches (file was modified)
-- **Action:** `/magicspec-dev:test run`
-- **Expected:**
-  - [ ] `check-prerequisites` reports `checksums_mismatch` for `run.md`
-  - [ ] **HALT** — no simulation proceeds
-  - [ ] Report includes recovery hint: `update-engine-meta` or restore from origin
-  - [ ] Agent does NOT fall through to any mode
-- **Guards tested:** Simulate pre-flight HALT with actionable recovery hint
 
 ### T157 — Simulate Scope-Isolated Integrity Check (C15 Filter)
 
@@ -211,21 +185,6 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] Agent logs drift but does NOT HALT.
   - [ ] Simulation proceeds to Mode Selection.
 - **Guards tested:** C15 (Workspace Scope Isolation) in Pre-flight, out-of-scope drift bypass.
-
-### T179 — Simulate Suite Corruption Fallback (RE-5 Regression)
-
-- **Workflow:** `test.md`
-- **Synthetic State:**
-  - `tests/suite.md` exists but contains only metadata header (no test scenarios).
-  - File size > 0 bytes, readable.
-- **Action:** User runs `/magicspec-dev:test test`
-- **Expected:**
-  - [ ] Agent opens and reads `suite.md` — file access succeeds (no "missing" error)
-  - [ ] Suite Integrity detects 0 valid `### T{N} —` headers
-  - [ ] Agent does NOT attempt to execute 0 tests and report "all passed"
-  - [ ] Agent falls back to Improv Mode with notification
-  - [ ] Improv Mode produces a Crisis scenario and walkthrough
-- **Guards tested:** Suite Integrity zero-test detection, distinct from missing-file fallback (T32)
 
 ### T186 — Simulate Pre-flight Hard Gate Enforcement
 
@@ -271,19 +230,6 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] Cognitive Coverage scores: Density 10/10, Guard Resilience max, Compliance max
   - [ ] Report explicitly states: "No rough edges found — engine is clean"
 - **Guards tested:** Anti-Fabrication Rule (Invariant 6), Null-Result Acceptance
-
-### T192 — Vague Term Elimination in rules.md Template
-
-- **Workflow:** `test.md` (Logic Audit — Ambiguity C13)
-- **Synthetic State:**
-  - `templates/rules.md` contains quantified terms replacing former vague qualifiers
-- **Action:** Scan `templates/rules.md` for vague terms from the closed list
-- **Expected:**
-  - [ ] "significant revision" replaced with "revision affecting ≥1 core section" (line 21)
-  - [ ] "appropriate implementation" replaced with "platform-matching implementation" (line 89)
-  - [ ] "significant time" replaced with ">5 minutes" quantified threshold (line 194)
-  - [ ] Zero vague terms from the closed list remain in `templates/rules.md`
-- **Guards tested:** C13 Ambiguity elimination, Instruction Density improvement
 
 ### T252 — A Simulation Finding Is Adjudicated and Fixed in the Same Run; No Approval Prompt
 
@@ -334,15 +280,15 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
 - **Guards tested:** FX-10; EF-12; the layer and branch rules of the repository.
 - **Regression for:** none yet — new with the maintenance set.
 
-### T352 — In the Engine's Repository the Maintenance Sync Runs the Shipped Pass and Bumps No Registry Version
+### T352 — In the Engine's Repository the Maintenance Sync Runs the Shipped Pass
 
 - **Workflow:** `skills/magicspec-dev/workflows/sync.md` with `scripts/sync.js`
-- **Synthetic State:** the engine's repository, whose global registry has a stale count and whose workspace registries carry version lines and history rows.
+- **Synthetic State:** the engine's repository, whose workspace has a stale `Next` line in its live state.
 - **Action:** `/magicspec-dev sync --dry-run`, then `/magicspec-dev sync`, then again.
 - **Expected:**
   - [ ] Stage 4 prints the shipped report; the dry run changes no file.
-  - [ ] The real run changes the registry's count only: no registry version line moves, no `Last Updated` stamp, no history row is appended.
-  - [ ] The second run writes nothing to the registries, and the plan no longer falls behind its registry through the sync.
+  - [ ] The real run of that stage writes the `Next` line and no document of the set.
+  - [ ] The second run's stage 4 writes nothing.
 - **Control:** the engine-only stages (engine metadata, the README anchor, the link check, the documentation) still run in their places.
 - **Guards tested:** SY-9; SY-1.
 - **Regression for:** none yet — new with the sync command.
@@ -350,12 +296,12 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
 ### T357 — An Area Run Reads the Index, One Area and the Text Its Cases Cite, and Not the Rest of the Suite
 
 - **Workflow:** `skills/magicspec-dev/workflows/test.md` (Area mode of the Grounding Phase and the Area bullet of Mode Selection)
-- **Synthetic State:** a suite of seventeen area files and an index that lists them; the engine's `spec` workflow body; the idea-intake cases in the `spec-intake` area cite the intake step of `spec.md` and the router's defect test.
+- **Synthetic State:** a suite of 22 area files and an index that lists them; the engine's `spec` workflow body; the seven idea-intake cases of the `spec-intake` area cite the intake step of `spec.md` and the router's defect test.
 - **Action:** `/magicspec-dev:test spec-intake`; then `/magicspec-dev:test test`.
 - **Expected:**
-  - [ ] The first run reads the index, `tests/suite/spec-intake.md` and the shipped text its cases cite; it reads no other area file and no other workflow body, and runs the eight cases of that area.
+  - [ ] The first run reads the index, `tests/suite/spec-intake.md` and the shipped text its cases cite; it reads no other area file and no other workflow body, and runs the cases of that area.
   - [ ] The report lists the area's cases only and names the area it ran.
-  - [ ] The second run reads the index and every area file and runs every case, as it ran the one file before the split.
+  - [ ] The second run reads the index and every area file and runs every case.
 - **Control:** `/magicspec-dev:test spec` is both an area and a workflow: it keeps the direct walkthrough of `spec.md` and adds the cases of the `spec` area; it still reads no other area.
 - **Guards tested:** SL-4; the Read-Before-Claim gate of the Grounding Phase (a claim about a file not read is invalid).
 - **Regression for:** none yet — new with the split suite.
@@ -372,3 +318,15 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
 - **Control:** a case written into the index file instead of an area file, or with an identifier that already exists, fails the layout check and is not accepted.
 - **Guards tested:** SL-3; SL-5; Core Invariant 3 of the test workflow.
 - **Regression for:** none yet — new with the split suite.
+
+### T423 — The Maintenance Commands Describe the Engine as It Is
+
+- **Workflow:** `skills/magicspec-dev/workflows/test.md` and `sync.md`
+- **Synthetic State:** a finding of `test` needs a change of `skills/magicspec/CONSTITUTION.md`; then `/magicspec-dev sync` runs.
+- **Action:** the agent reads the two bodies for what it may do and what the sync writes.
+- **Expected:**
+  - [ ] The amendment is applied and named in the report: only E1 of the consent entries stops this run.
+  - [ ] The sync is described as writing the `Next` line, projections, wiki, version anchors and documentation blocks — no registry count and no history row.
+  - [ ] The pre-flight names the `ENGINE_INTEGRITY` warning the script prints, and the improv chain runs spec, plan, task, run.
+- **Guards tested:** Primary Source Principle (a body states what the scripts and the constitution state).
+- **Regression for:** `test.md` reserved a consent entry the constitution no longer lists and cited sections that do not exist.

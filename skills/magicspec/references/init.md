@@ -35,7 +35,7 @@ Run `node scripts/executor.js check-prerequisites --json --workspace={active-wor
 - `ok: false` + missing system files (no integrity warnings) → proceed to Step 2 (Init).
 - `ok: false` + unrecognized reason → **HALT**. Report: `"Unexpected pre-flight failure: {raw output}. Investigate manually."`
 
-**C15 Filter** (canonical — referenced as `init.md §1` by every other workflow):
+**C15 Filter** (canonical — a workflow that runs this check cites it as `init.md §1`):
 
 1. Cross-reference each mismatched file against `workspace.json` `scope` for `{active-workspace}`.
 2. **All** mismatches out-of-scope → proceed silently. Log: `"Integrity drift detected in out-of-scope files; ignoring per C15"`.

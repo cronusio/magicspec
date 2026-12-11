@@ -23,11 +23,11 @@ const { enginePath } = require('./engine-path');
  *                                use --strict-links to fail on missing)
  *                                (scripts/)
  *   4. sync (the shipped pass) — brings the derived state of the project
- *                                back in line: registry counts, projections,
- *                                graph and wiki, live-memory progress, the
- *                                declared version anchors and documentation
- *                                blocks; writes only what differs and no
- *                                registry version or history row
+ *                                back in line: the next step of each set,
+ *                                projections, graph and wiki, the declared
+ *                                version anchors and documentation blocks;
+ *                                writes only what differs and no document
+ *                                of a set
  *                                (engine scripts/ — the same command a user
  *                                runs as /magicspec sync)
  *   5. sync-docs              — refills the marked blocks of CONTRIBUTING.md,

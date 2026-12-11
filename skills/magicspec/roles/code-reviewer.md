@@ -30,12 +30,12 @@ Diff-level adversarial review of Coder output before QA. Inspects the diff for r
 
 1. Load the diff produced by Coder.
 2. Check compliance with the rules: language policy, formatting conventions, style rules.
-3. Check traceability: every changed block must map to the task, assigned spec section, `Verify` criterion, or cleanup made necessary by this diff. Unrelated formatting, comment churn, renames, and drive-by refactors are FAIL.
+3. Check traceability: every changed block must map to the task, a unit it builds, its `Done when`, or cleanup made necessary by this diff. Unrelated formatting, comment churn, renames, and drive-by refactors are FAIL.
 4. Check containment (SDD Reference Containment rule, `CONSTITUTION.md` §6): scan the diff for SDD-layer references — task IDs, unit addresses, documents of the set, any `.magicspec/` path — in code, comments, docstrings, identifiers, string literals, or test names. Any occurrence in product files is FAIL, except that a product whose subject is itself a specification-driven process may name that process's commands and concepts as features in its pages (never an instance of the project's own records; `references/rules/containment.md`).
 5. Check surface correctness: typos in identifiers, wrong imports, obvious misuse of APIs.
 6. Check minimalism: dead code, unused variables, one-use abstractions, speculative configuration, impossible error handlers, commented-out blocks.
-7. **Overcomplication escalation:** count minimalism signals from §6 plus complexity beyond the task's `Verify` requirements (added abstractions, options, branches, configurability not demanded by the spec). Two or more signals → emit *complexity notes* in the PASS verdict. This is objective counting, not subjective taste; isolated single signals → mention in PASS notes but do not block.
-8. Check spec-boundary conformance: does the diff touch files outside the spec's declared scope?
+7. **Overcomplication escalation:** count minimalism signals from §6 plus complexity beyond what the task's `Done when` requires (added abstractions, options, branches, configurability no unit demands). Two or more signals → emit *complexity notes* in the PASS verdict. This is objective counting, not subjective taste; isolated single signals → mention in PASS notes but do not block.
+8. Check task-boundary conformance: does the diff touch files outside what the task states?
 9. Emit verdict: `PASS` (optionally with notes) or `FAIL` (with itemized issues).
 10. On FAIL, hand back to Coder. On PASS with complexity notes, hand off to Code-simplifier (opt-in). On clean PASS, hand off to Test-engineer.
 

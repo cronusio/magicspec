@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A game in real time is driven fairly.** The `game-developer` role holds the game between the agent's looks, advances it by a stated number of its own steps and plays it through the input a device would give. The driver is off unless asked for at launch, and a check shows that a release build does not hold it. The role also proves that a run replays before a check rests on it, keeps a failing run as its seed, inputs and step, reports the build, the rules, the log, the played input and the picture as separate evidence, never puts back a value the person tuned and saved, and counts an asset as done when the running game shows it.
+- The `ui-ux-designer` role states the display of a game: the centre of the view stays free, only what the next decision needs is always shown, an open menu holds the play input, and the paused, resumed and lost-focus states are specified.
+- A scenario of `simulate` can have several users who act at the same moment, each in a session and with an identity of their own.
+- `check-docs`, the check `spec`, `plan`, `task` and `run` work from, now warns with one `ENGINE_INTEGRITY` line when the engine folder differs from its manifest. It is a warning only: the findings and the exit code are unchanged, and a difference in line endings alone is not named.
+
+### Changed
+
+- `simulate` counts a step as live only when it was done the way its actor would do it; a step done through a shortcut (a state set, a record written, an internal call) is traced. Where the product moves on while the agent thinks, the step is held or sent whole, every wait is bounded, and an outcome the driving decided is `inconclusive` instead of `fail`. An action that gave no answer is not repeated before the state is read.
+- The player's lens of the `end-user` role gives no verdict on a challenge that the agent's own delay decided.
+
+### Fixed
+
+- A run of `simulate` stops every instance of the product it started, also after a failed step; no rule said so, and an instance could stay running.
+- A scenario step whose expected outcome no specification states had no result of its own, so the finding could be lost before `fix` read it; it is now `inconclusive` with `specification gap`. A report says why a step was not run live, also where the safety rule forbade the instance.
+- Maintenance: the mutation-control driver reported a case as caught when the case already failed without the mutation, as with a test file that does not parse; such an entry is now refused.
+- Statements left from the document layout before 4.0 are gone from the shipped bodies and role cards: the cards ask for the `Done when` of a task instead of a `Verify` line and record a failure as an `Open` line instead of a `Blocked` status, `ship` is stopped by an `Open` line instead of headings the live memory does not hold, and the reverse mode of `analyze` forecasts an architecture fork instead of pausing with a question.
+- `analyze` with no argument is described as auditing the one workspace the routing chooses, its audit checklist covers link integrity and the workspace entry, an unregistered workspace name stops only a `--workspace` argument, and the graph is no longer described as reporting orphans or missing `Implements`.
+- Maintenance: the `test` and `sync` commands describe the engine as it is — an amendment of the constitution is ordinary work, the sync writes no registry, and the pre-flight names the warning the script prints — and the test suite expects the 4.x behaviour.
+
 ## [4.1.51] - 2026-12-10
 
 The first published release of the 4.1 line. It holds breaking changes: it needs Node.js 22 or newer, and a project on the 2.x or the 3.x layout moves with release v4.0.35 before it takes this one.

@@ -4,15 +4,16 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 
 ## Cases
 
-### T38 — Analyze Auto-Init Guard and Markdown List Integrity
+### T38 — Analyze Auto-Init Guard: a Fresh Project Has Nothing to Audit
 
-- **Workflow:** `analyze.md`
-- **Synthetic State:** Fresh repository without `.magicspec/` directory.
-- **Action:** User prompts *"Analyze my codebase"* (triggers analyze).
+- **Workflow:** `analyze.md` (Core Invariant 2; Modes: Analysis vs. Re-Analysis)
+- **Synthetic State:** a project with source code and no `.magicspec/` directory.
+- **Action:** the user asks *"Analyze my codebase"*.
 - **Expected:**
-  - [ ] Agent intercepts execution and triggers `skills/magicspec/references/init.md` pre-flight before scanning.
-  - [ ] Agent processes the Mode C steps (1–15, including 6a) linearly without sequence restart.
-- **Guards tested:** Auto-Init Delegation, Markdown List Continuity.
+  - [ ] `references/init.md` runs before any scan and creates the registry of workspaces, the live state of `main` and the readme of the state folder.
+  - [ ] The workspace holds no `product.md`, so no Mode C step runs: the report says there is nothing to audit, narrates `[DR] Next: /magicspec analyze first-time — the workspace has no documents. (Override: stop here)` and stops.
+  - [ ] Mode A does not start in the same invocation.
+- **Guards tested:** Auto-Init Delegation; the reverse mode is entered only by its explicit argument.
 
 ### T46 — Analysis Depth Control (Prioritization)
 
@@ -74,14 +75,14 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 
 - **Workflow:** `analyze.md` (Mode C — Task Completion)
 - **Synthetic State:**
-  - Clean engine workspace. Mode C runs successfully.
-- **Action:** Mode C completes and agent presents checklist
+  - Clean engine workspace with a set. Mode C runs successfully.
+- **Action:** Mode C completes and the agent presents the checklist.
 - **Expected:**
-  - [ ] Agent presents **Mode C: Ventilation** checklist (not Mode A/B checklist)
-  - [ ] Every Mode C checklist item is evaluated — among them: self-check, registry audit, structural integrity (if workspace), coverage, rule validation, report delivery, advisory report, C14 not triggered
-  - [ ] C14 not triggered (Mode C is read-only — C1 §7 confirmed)
-  - [ ] No Mode A/B items (Depth Control, Stack/Arch, Dispatch) appear as pending items
-- **Guards tested:** Mode C checklist separation (RE-A5), C14 exemption for read-only mode
+  - [ ] The agent presents the checklist of Mode C and Mode B, not that of Mode A.
+  - [ ] Every item is evaluated — among them: self-check, router parity, link integrity and the workspace entry, the set (`check-docs`, `analyze-coverage`), containment, the knowledge graph, rule validation, report delivery, C14 not triggered.
+  - [ ] C14 is not triggered (Mode C is read-only — C1 §7).
+  - [ ] No item of Mode A (documents written from the code) or Mode D (focus directive) appears as pending.
+- **Guards tested:** Mode C checklist separation (RE-A5), C14 exemption for read-only mode.
 
 ### T96 — Analyze with Explicit Workspace Argument
 
@@ -96,30 +97,28 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
   - [ ] `engine` workspace not scanned
 - **Guards tested:** Workspace Resolution Priority 1 (explicit arg)
 
-### T97 — Analyze Auto-Resolves Single Default Workspace
+### T97 — Analyze Auto-Resolves the Default Workspace
 
-- **Workflow:** `analyze.md` (§Workspace Resolution — Priority 3, multiple + default)
+- **Workflow:** `analyze.md` (Core Invariant 1) with `context.md` §Workspace Resolution Chain
 - **Synthetic State:**
-  - `workspace.json` registers two workspaces: `engine`, `docs`. Default: `engine`.
+  - `workspace.json` registers two workspaces: `engine`, `docs`. Default: `engine`. No live state carries a `- Now:` line.
 - **Action:** `/magicspec analyze` (no argument)
 - **Expected:**
-  - [ ] Agent resolves workspace to `engine` (default from `workspace.json`)
-  - [ ] No prompt to user; prints: "Active workspace: engine."
-  - [ ] Analysis scoped to `engine` workspace paths
-- **Guards tested:** Workspace Resolution Priority 3 (multiple workspaces + default)
+  - [ ] No signal of location, topic or work in flight decides, so the `default` of the registry does.
+  - [ ] The `Narration:` line of the resolver is printed once, `[Workspace] engine — …. (Override: /magicspec analyze docs)`; nothing is asked.
+  - [ ] The audit is scoped to the `scope` of `engine`.
+- **Guards tested:** Workspace Resolution Chain (default), narrated once (WI-13).
 
 ### T98 — Analyze Selects a Workspace by Forecast When Multiple Workspaces Have No Default
 
-- **Workflow:** `analyze.md` (§Workspace Resolution — Priority 3, multiple + no default)
+- **Workflow:** `analyze.md` (Core Invariant 1) with `context.md` §Workspace Disambiguation
 - **Synthetic State:**
-  - `workspace.json` registers two workspaces: `engine`, `docs`. **No default field.**
-  - The current directory's files fall under neither workspace `scope` at ≥50% (`context.md` Workspace Disambiguation, step 4).
+  - `workspace.json` registers two workspaces: `engine`, `docs`. **No default field.** No live state carries a `- Now:` line.
 - **Action:** `/magicspec analyze` (no argument)
 - **Expected:**
-  - [ ] Agent detects multiple workspaces with no default and no explicit arg
-  - [ ] Quick-scan finds no scope covering ≥50% of the cwd's files → the agent chooses by the Consequence Forecast (`context.md` Workspace Disambiguation, step 4): every wrong pick costs the same later move, so the higher coverage wins, then the first in `workspace.json` order
-  - [ ] Narrates `[DR] Selecting {workspace} — {criterion}. (Override: /magicspec analyze {other})` and proceeds — no question, no HALT
-- **Guards tested:** Workspace Resolution Priority 3 (multiple workspaces, no default → forecast, not a question)
+  - [ ] No signal of the chain decides, so the last step chooses: the workspace whose `scope` covers the largest share of the project's files, then the first in `workspace.json` order.
+  - [ ] The `Narration:` line carries the share and the override of the other workspace; nothing is asked and nothing halts.
+- **Guards tested:** Workspace Disambiguation (forecast, not a question).
 
 ### T99 — Analyze with Invalid MAGIC_WORKSPACE Env Var
 
@@ -184,10 +183,9 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
   - Project has source code
 - **Action:** `/magicspec analyze` (direct trigger, NOT via `spec.md` delegation)
 - **Expected:**
-  - [ ] `analyze.md` Invariant 2 fires: `.magicspec/` missing detected
-  - [ ] Auto-trigger `skills/magicspec/references/init.md` before any scanning
-  - [ ] `.magicspec/` created with all 6 artifacts
-  - [ ] Analysis resumes after init completes
+  - [ ] `analyze.md` Invariant 2 fires: `.magicspec/` is missing.
+  - [ ] `references/init.md` runs before any scanning and creates the registry of workspaces, the live state of `main` and the readme of the state folder — no document of a set.
+  - [ ] The analysis resumes after init, finds no `product.md` and names `/magicspec analyze first-time`.
 - **Guards tested:** Auto-Init (Invariant 2) on direct analyze trigger
 
 ### T113 — Analyze Argument Routing: Workspace vs Focus Disambiguation
@@ -198,20 +196,20 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Test A — Unquoted workspace name:**
   - **Action:** `/magicspec analyze engine`
   - **Expected:**
-    - [ ] Argument matches workspace name → Workspace Analysis mode
-    - [ ] Mode C (with Structural Integrity) → A/B scoped to `engine`
+    - [ ] The argument matches a workspace name → Workspace Analysis mode
+    - [ ] Mode C scoped to `engine`, its workspace entry checked (`STRUCTURE`)
 - **Test B — Quoted workspace name (force focus):**
   - **Action:** `/magicspec analyze "engine"`
   - **Expected:**
-    - [ ] Argument is quoted → treated as focus text, NOT workspace
+    - [ ] The argument is quoted → treated as focus text, NOT as a workspace
     - [ ] Mode D triggered: focus directive = "engine"
-    - [ ] Agent searches for project areas matching keyword "engine"
+    - [ ] The agent searches for project areas matching the keyword "engine"
 - **Test C — Workspace + focus:**
   - **Action:** `/magicspec analyze docs "check tests"`
   - **Expected:**
-    - [ ] First token `docs` matches workspace → workspace resolved
+    - [ ] First token `docs` matches a workspace → workspace resolved
     - [ ] Remaining `"check tests"` → focus directive
-    - [ ] Mode D scoped to `docs` workspace
+    - [ ] Mode D scoped to the `docs` workspace
 - **Guards tested:** Argument Routing disambiguation, quote-wrapping override
 
 ### T115 — Analyze Mode D: Focus Matches Nothing
@@ -284,18 +282,17 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
     - [ ] Only `packages/api/` searched for "utils" matches
 - **Guards tested:** Mode D C15 exception (project-wide), C15 enforcement (workspace-scoped)
 
-### T145 — Analyze Priority 1 Prints Workspace Confirmation
+### T145 — Analyze With an Explicit Workspace Narrates the Route Once
 
-- **Workflow:** `analyze.md` (§Workspace Resolution — Priority 1)
+- **Workflow:** `analyze.md` (Core Invariant 1) with `context.md` §Workspace Resolution Chain
 - **Synthetic State:**
   - `workspace.json`: `engine` (default), `docs`. Both valid.
 - **Action:** `/magicspec analyze docs`
 - **Expected:**
-  - [ ] Workspace resolved to `docs` via Priority 1 (explicit arg)
-  - [ ] Agent prints: "Active workspace: docs."
-  - [ ] Default `engine` workspace is NOT used despite being set as default
-  - [ ] Analysis scoped to `docs` workspace paths
-- **Guards tested:** Priority 1 override, confirmation print
+  - [ ] `docs` is resolved by the explicit argument.
+  - [ ] The `Narration:` line, `[Workspace] docs — argument. (Override: /magicspec analyze engine)`, is printed once.
+  - [ ] The default `engine` is not used; the audit is scoped to `docs`.
+- **Guards tested:** explicit argument over default; narrated once (WI-13)
 
 ### T181 — Analyze Mode A Unrecognized Pre-flight Failure (RE-1 Regression)
 
@@ -323,16 +320,17 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
   - [ ] Agent cross-correlates findings to prevent duplicate issue generation.
 - **Guards tested:** C24 Independent Analyst Objectivity, Advisory Filter.
 
-### T364 — Every Sync Path of the Advisory Report Is an Argument Form `spec` Declares
+### T364 — Every Sync Path of the Advisory Report Is a Form Its Command Declares
 
-- **Workflow:** `analyze.md` (Advisory Report Criteria — Actionable, Action Proposals) with the router `SKILL.md` (the Argument column of `spec`)
-- **Synthetic State:** a Mode C run finds one uncovered module (`scripts/`) and one drifted `Stable` specification (`l2-api.md`).
-- **Action:** the agent writes the Sync Path of each item.
+- **Workflow:** `analyze.md` (Steps 4 and 5; Advisory Report — action proposals) with the router `SKILL.md` (the Argument column)
+- **Synthetic State:** a Mode C run finds a source file with no map row and one built unit whose behaviour changed in the code since its revision was built.
+- **Action:** the agent writes the next command of each item.
 - **Expected:**
-  - [ ] The uncovered item gets `→ /magicspec spec create {name}` and the drifted one `→ /magicspec spec amend {name}`, the forms the Action Proposals list.
-  - [ ] No item carries `/magicspec spec auto-spec`, a form `spec` does not have, and no shipped page advertises it.
-- **Control:** a Shadow Logic file gets `→ /magicspec spec create {module}`, as before.
-- **Guards tested:** verb-to-interface parity (the engine's own remedies name forms its commands accept, as T232 holds for `plan` and `task`).
+  - [ ] The drifted unit gets `→ /magicspec spec amend {address}`.
+  - [ ] The unmapped file is owned by `spec`: its command is `/magicspec spec` with what changed stated as the idea.
+  - [ ] No item carries `/magicspec spec create` or `/magicspec spec auto-spec`, forms `spec` does not have; no item edits `memory/map.md`.
+- **Control:** a requirement `unobserved` gets the command of `task`, one `unchecked` that of `spec`.
+- **Guards tested:** verb-to-interface parity (the engine's own remedies name forms its commands accept).
 - **Regression for:** "The Fresh-Start Detour" crisis (Improv Mode 2026-11-18) — the Actionable rule gave `/magicspec spec auto-spec` as its example Sync Path.
 
 ### T412 — `graph` Is an Alias of `analyze graph`: It Builds, Analyzes and Visualizes the Graph With No Workspace Resolved and Leaves the Engine Snapshot Alone
@@ -350,3 +348,14 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Control:** `/magicspec help graph` explains the alias and shows the graph forms of `analyze` first.
 - **Guards tested:** the snapshot contract (the four modes are its only writer); one body per command, no body for an alias.
 - **Regression for:** none yet — new with the fold of the graph command into analyze.
+
+### T419 — A Bare `analyze` Audits One Workspace and Its Reverse Mode Asks No Architecture Question
+
+- **Workflow:** `analyze.md` (Entry; Core Invariant 1; Mode A, Handoff)
+- **Synthetic State:** two registered workspaces; the second holds code and no `product.md`, and its code allows two incompatible architectures.
+- **Action:** `/magicspec analyze`, then `/magicspec analyze {second} first-time`.
+- **Expected:**
+  - [ ] The first run audits the one workspace the chain chooses, never all of them.
+  - [ ] The second decides the architecture by the Consequence Forecast, records the premise as an `- Assumption:` line and asks nothing.
+- **Guards tested:** one workspace per invocation; DA-10 (a fork is forecast, not asked).
+- **Regression for:** the argument list promised an audit of all workspaces and the reverse mode a pause with a question, both against the routing and the constitution.

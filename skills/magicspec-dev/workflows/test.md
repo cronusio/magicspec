@@ -52,7 +52,7 @@ graph TD
 
 1. Run `node skills/magicspec/scripts/executor.js check-prerequisites --json --workspace={active-workspace}`.
     - `ok: true` → proceed to Step 2.
-    - `checksums_mismatch` or `ENGINE_INTEGRITY` → **C15 Filter** (see `skills/magicspec/references/init.md` §1). If in-scope → **HALT**. Report: "Engine integrity failure (In-Scope) — resolve before simulating. Hint: run `node skills/magicspec/scripts/executor.js update-engine-meta` to sync checksums, or restore files from origin." Do NOT fall through to any mode.
+    - An `ENGINE_INTEGRITY` warning → **C15 Filter** (see `skills/magicspec/references/init.md` §1). If in-scope → **HALT**. Report: "Engine integrity failure (In-Scope) — resolve before simulating. Hint: run `node skills/magicspec/scripts/executor.js update-engine-meta` to sync checksums, or restore files from origin." Do NOT fall through to any mode.
     - Missing `.magicspec/` → silently execute `skills/magicspec/references/init.md` (do not prompt user), then resume.
 2. Read `.magicspec/workspace.json` → resolve active workspace(s) per Context invariant.
 3. **Read-Before-Claim Gate** (Grounding Phase): Read ALL workflow files that will be evaluated in the Logic Audit. Record a checklist of files read with their line counts. This phase MUST complete before any analysis begins. Any claim about a file NOT read in this step is automatically INVALID.
@@ -65,7 +65,7 @@ graph TD
 - **Test Suite**: `/magicspec-dev:test test`. Runs all scenarios of every area: the index `tests/suite.md` lists the areas and `tests/suite/{area}.md` holds their cases. If the index is missing **OR** the index and the area files together contain 0 parseable `### T{N} —` scenario headers (corrupted/empty): fallback to Improv Mode automatically; notify user with hint to restore the files from origin.
 - **Area**: `/magicspec-dev:test {area}`, where `{area}` is a row of the index (`spec`, `plan`, `run`, `analyze`, `scripts`, …). Runs the cases of that one area and reads only what `area` mode of the Grounding Phase lists, so a run costs what its area costs and not what the suite costs. A workflow name that is also an area keeps its Direct walkthrough of that workflow and adds the cases of the area. A new case goes to the area file of its `Workflow`, takes the identifier after `Last` in the index and is listed there in the same change; no identifier is ever renumbered. Before executing any scenario, run **Suite Integrity** (pre-execution): validate all scenario blocks follow `### T{N} — {name}` format. Report malformed headers (e.g., `:` instead of `—`) and skip the offending entry with a note; remaining valid scenarios proceed normally.
 - **Direct**: `/magicspec-dev:test {workflow}` or `/magicspec-dev:test {workflow} {mode}` (e.g., `/magicspec-dev:test spec analyze`). Targets specific logic or sub-modes. Also accepts file paths (e.g., `@/path/to/workflow.md`) — extract the workflow name from the filename.
-- **Improv**: Default if 0 args. Synthesize a crisis scenario following the **Crisis Template** (see below) and perform a **Cognitive Walkthrough** of the full SDD chain (Spec→Task→Run) on this imaginary state to find leaks.
+- **Improv**: Default if 0 args. Synthesize a crisis scenario following the **Crisis Template** (see below) and perform a **Cognitive Walkthrough** of the full SDD chain (Spec→Plan→Task→Run) on this imaginary state to find leaks.
 
 ### 1a. Crisis Template (Improv Mode Only)
 
@@ -74,9 +74,9 @@ Every synthesized crisis **must** satisfy all of the following structural requir
 | # | Requirement | Minimum |
 | --- | --- | --- |
 | CR-1 | **Workflows affected** | ≥2 distinct workflows from {spec, task, run, analyze, rule, init} |
-| CR-2 | **Full chain walkthrough** | Trace the crisis through Spec→Task→Run in sequence; do not skip a link |
+| CR-2 | **Full chain walkthrough** | Trace the crisis through Spec→Plan→Task→Run in sequence; do not skip a link |
 | CR-3 | **Cross-workspace scope** | If `workspace.json` has >1 workspace, crisis must span ≥2 workspaces |
-| CR-4 | **Guard stress** | Crisis must attempt to bypass ≥3 distinct guards (§7 conventions) |
+| CR-4 | **Guard stress** | Crisis must attempt to bypass ≥3 distinct guards (rules of `skills/magicspec/CONSTITUTION.md` or of a workflow body) |
 | CR-5 | **Drift vector** | Include ≥1 out-of-band mutation (manual file edit, external tool, or missing file) |
 | CR-6 | **Named scenario** | Assign a short descriptive name (e.g., "The Phantom Cascade") for traceability |
 
@@ -85,7 +85,7 @@ Every synthesized crisis **must** satisfy all of the following structural requir
 ```
 Crisis: "{CR-6 name}"
   Affected workflows: {CR-1 list}
-  Chain: Spec → Task → Run (CR-2)
+  Chain: Spec → Plan → Task → Run (CR-2)
   Workspaces: {CR-3 list or "single-workspace — CR-3 skipped"}
   Guards targeted: {CR-4 list of C{N} IDs}
   Drift vector: {CR-5 description}
@@ -95,9 +95,9 @@ Crisis: "{CR-6 name}"
 
 Scan the target workflow(s) for:
 
-- **Logical Invariants**: Do the rules in §1-6 contradict any workflow steps in `skills/magicspec/{workflows,references}/*.md`?
+- **Logical Invariants**: Do the rules of `skills/magicspec/CONSTITUTION.md` contradict any workflow steps in `skills/magicspec/{workflows,references}/*.md`?
 - **Ambiguity (C13)**: Does the workflow text rely on agent "judgment" rather than explicit data triggers?
-- **Convergence**: Does every logic path lead to a defined `Status` or `Next Step`?
+- **Convergence**: Does every logic path lead to a defined next step?
 - **Confirmation Bias Check (C24)**: Adopt a **Skeptic** persona for the final pass of the Logic Audit. For each `PASS` result, ask: *"Would this guard actually fire if an agent were rushing to complete a task in Trust Mode (C9)?"* A guard that exists in text but has no HALT keyword and relies solely on LLM compliance is a PARTIAL at best — re-classify if needed.
 - **Context Economy**: Token waste in redundant calls or repeated loading.
 - **Broken Loops**: Checklists that don't cover the work; steps referenced in diagrams but missing from text.
@@ -121,7 +121,7 @@ Scan the target workflow(s) for:
     - **Vague term** (closed list): any of these unquantified qualifiers found in workflow instructions: `"many"`, `"often"`, `"significant"`, `"several"`, `"various"`, `"usually"`, `"mostly"`, `"reasonable"`, `"appropriate"`, `"high-confidence"`, `"crystal clear"`, `"strong/weak tier"`, `"minimal"`, `"substantial"`. Count each unique occurrence per file (not per line).
     - **Duplicate**: same guard or logic rule stated **verbatim or near-verbatim** in two different `.md` files within `skills/magicspec/` (e.g., C14 phrasing in both `spec.md` and `run.md`). Intentional invariant reinforcement (same rule restated in each workflow's "Core Invariants" header) counts as **1 duplicate total** regardless of how many files repeat it — this is by design. Count as duplicate only when the **body text diverges** between copies (sync risk).
   - **Guard Resilience** (1-10): Score = `Guards_Triggered / Guards_Expected × 10`. Classify each guard before testing:
-    - **Mechanical guard**: Enforced by `executor.js` or filesystem checks (e.g., `check-prerequisites` catches `checksums_mismatch`). Test: would the script output block the workflow? Score: PASS if yes.
+    - **Mechanical guard**: Enforced by `executor.js` or filesystem checks (e.g., `check-prerequisites` reports `ENGINE_INTEGRITY`). Test: would the script output block the workflow? Score: PASS if yes.
     - **Instructional guard**: Enforced only by LLM instruction text (e.g., C7 "Direct calls to `.sh` not permitted"). Test: does the workflow text contain an explicit **HALT** keyword with a concrete condition? Score: PASS if the HALT condition is unambiguous and testable. Score: PARTIAL if the instruction exists but has no HALT and relies on LLM compliance alone.
     - Report both categories separately: `"Mechanical: {X}/{Y}, Instructional: {A}/{B} ({C} partial)"`.
   - **Invariant Compliance** (1-10): Score = `Rules_Followed / Rules_Applicable × 10`. Cross-check workflow steps against all applicable Core Invariants from the target `.md` file.
@@ -134,7 +134,7 @@ Scan the target workflow(s) for:
 - **Fix Selection** — the Consequence Forecast (C27 DA-10) over the candidates *no change*, the *smallest wording patch* and a *structural rule*, each walked through the five scenarios: Expected, Wrong premise (the root cause lies elsewhere), Boundary, Adversarial, Change later. A candidate that fails the reproducing case or the whole harness, or loses a guarantee the text had before, is dropped; then the lowest worst-case cost of being wrong wins, then the lowest cost in Expected, then the fewest sites touched, then an existing mechanism, then the order listed. Exactly one outcome — "cannot decide" is not permitted. When no patch candidate survives, the defect is reported with the failing evidence and nothing is changed. Before the patch, search the exact guard phrase over `skills/magicspec/` (including `roles/`), `docs/` and the specifications for sibling sites; a sibling that repeats the defect belongs to the same patch.
 - **Surgical Patch**: apply the winner in the same run; a finding is never handed to the user as a proposal (C9, C28, DA-9). Prove it: the reproducing case fails before the patch and passes after it, `scripts/mutation-check.js` catches each new assertion, and the harness stays green. Running the harness and that driver verifies a fix; it is not a simulation script (Invariant 2).
 - **Decision Record (DA-4)**: one line per finding in the report: `[DR] {finding} → {DEFECT | AMBIGUITY | VULNERABILITY | NOT A DEFECT}: {decision} — {winning criterion}. (Override: git restore {files})`.
-- **Escalation**: only C27 DA-2 entries stop the run for a question — in this repository chiefly E1 (a destructive or irreversible action) and E4: a fix that needs an amendment of the core constitution (§1–6) is reported with its one recommended wording and is not applied. A fix to a §7 convention goes through the Rule handoff above.
+- **Escalation**: only C27 DA-2 entries stop the run for a question — in this repository chiefly E1 (a destructive or irreversible action). A fix to the engine's constitution is engine work like any other: it is applied in the same run and named in the report.
 - **C14 Enforcement Gate**: After all patches are applied, verify: were any `skills/magicspec/` files modified during this `/magicspec-dev:test` invocation? If yes → run `node skills/magicspec/scripts/executor.js update-engine-meta` **immediately**, before reporting results. Do NOT defer to end-of-conversation. This is a blocking step — simulation is not complete until checksums match.
 - **Succession**: Run `/magicspec-dev:test test` post-fix to ensure 0 regressions. **Max 2 rounds**: if a second Succession pass still finds new failures, report remaining issues and stop — do not loop indefinitely.
   - **Context Bleed Warning**: The LLM that just wrote fixes has inherent bias toward confirming they work. For strictly unbiased results, recommend the user start a **new chat session** and run `/magicspec-dev:test test` independently. Always append this note to the final report: `"⚠ Succession ran in-context. For unbiased verification, run /magicspec-dev:test test in a fresh session."`

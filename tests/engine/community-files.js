@@ -1106,6 +1106,111 @@ module.exports = () => {
         }
     });
 
+    test("a product that moves on its own is driven fairly: the cards, the simulate, task and run bodies, the scenario form and the guides state the hold, the actor's own way in, the evidence and the stop of what was started (roles.6, roles.7, roles.9, roles.10, workflows.6)", () => {
+        const simulate = readShipped('skills/magicspec/workflows/simulate.md');
+        const texts = {
+            'skills/magicspec/roles/game-developer.md': [
+                'it stands still between requests and advances by an asked-for number of its own steps, or until a named condition holds within a stated number of steps',
+                "The game's own pause is not that hold",
+                'A game started for a check is stopped when the check ends, also when it fails.',
+                'a check plays through the input a device would give',
+                'is measured on the game engine, never assumed',
+                'it never stands for what the player does',
+                'use the driver the project or the host already has before building one',
+                'a check on a release build shows that the build does not hold it',
+                'A parameter changed while the scene runs takes effect at once',
+                'They run without the presentation',
+                'the same seed and the same inputs, played twice, end in the same state',
+                'as its seed, its inputs and the step at which it failed',
+                'none stands for another',
+                'is never put back to an earlier number',
+                'It is done when the running game shows it',
+            ],
+            'skills/magicspec/roles/simulator-tester.md': [
+                'a step done through one is traced, not live',
+                'hold it between your looks when it can be held, otherwise send the inputs and the waits of the step together',
+                'Every wait names its condition and its bound.',
+                'read the state before sending it again',
+                'each acts in a session of its own with an identity of its own',
+                'stop every instance the run started, also after a failed step',
+            ],
+            'skills/magicspec/roles/end-user/player.md': [
+                'belong to the driving and not to the game: they are named and decide no verdict',
+                'the journey gives counts and no verdict',
+            ],
+            'skills/magicspec/roles/ui-ux-designer.md': [
+                'the centre of the view and the area of the main action stay free',
+                'only what the next decision needs is always shown',
+                'While a menu or a dialog is open the game takes no play input',
+                'paused, resumed and loses focus',
+                'Readability is judged over the moving game',
+            ],
+            'skills/magicspec/workflows/simulate.md': [
+                "  ☐ Live steps done the actor's own way, none through a shortcut",
+                "it is held between the agent's looks when it can be held",
+                'or no unit states what to expect — its line then says `specification gap`',
+                'Safety forbids the instance, the report says why in one line',
+                'So does a live journey the lens gives no verdict.',
+                '  ☐ Every instance the run started is stopped, also after a failed step',
+            ],
+            'skills/magicspec/roles/end-user.md': [
+                'A journey the fragment gives no verdict gives counts, as a traced one does.',
+            ],
+            'skills/magicspec/templates/simulation.md': [
+                'or one the lens gives no verdict',
+                '{; each other user who acts at the same moment}',
+            ],
+            'docs/simulate.md': [
+                "is held between the agent's looks, or gets the inputs and waits of a step together",
+                '- **Nothing left running.**',
+            ],
+            'docs/spec.md': [
+                'The role therefore drives it held',
+                'a check shows that a release build does not hold it',
+            ],
+        };
+        for (const [file, needles] of Object.entries(texts)) {
+            const text = readShipped(file);
+            for (const needle of needles)
+                assert.ok(text.includes(needle), `${file} states: ${needle}`);
+        }
+        for (const [start, needle] of [
+            [
+                '2. **Decide the mode** of',
+                'a step done through one is traced, not live',
+            ],
+            [
+                '3. **Run** each',
+                'an outcome the driving decided is `inconclusive`',
+            ],
+            [
+                '3. **Run** each',
+                'read the state before sending it again',
+            ],
+            [
+                '4b. **Experience pass**',
+                'stop every instance the run started',
+            ],
+        ])
+            assert.ok(lineWith(simulate, start).includes(needle), `${start} states: ${needle}`);
+        for (const [file, start, needle] of [
+            [
+                'task.md',
+                '   - **Game Tasks (conditional)**',
+                'checks that the release build holds no such driver',
+            ],
+            [
+                'run.md',
+                '3.1b. **Game Implementation (conditional)**',
+                'names each kind of evidence for itself',
+            ],
+        ])
+            assert.ok(
+                lineWith(readShipped(`skills/magicspec/workflows/${file}`), start).includes(needle),
+                `${file} states: ${needle}`,
+            );
+    });
+
     test('spec, task and run activate the game developer once each at their game gates, with a checklist line, and the coder names the stance for game work (roles.5, roles.6)', () => {
         const role = '@role:game-developer';
         const count = (text) => text.split(role).length - 1;

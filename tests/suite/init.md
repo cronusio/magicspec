@@ -6,27 +6,25 @@ Cases of the area `init` of the cognitive suite. The index, the way to run it an
 
 ### T30 — Init Existing Codebase Hint
 
-- **Workflow:** `init.md` (Existing Codebase Hint)
+- **Workflow:** `init.md` (Hint)
 - **Test A — Project with code:**
   - **Synthetic State:**
     - `.magicspec/` does NOT exist
     - Project root has: `package.json`, `src/`, `README.md`, 20+ source files
-  - **Action:** Any workflow triggers init
+  - **Action:** A workflow other than `run` triggers init
   - **Expected:**
-    - [ ] Init runs: `.magicspec/` created with all 6 artifacts
-    - [ ] Post-init: codebase indicators scanned — `package.json` found
-    - [ ] Hint appended: `💡 Existing codebase detected. To generate initial specifications from your code, say: "Analyze project"`
-    - [ ] Calling workflow continues after hint
+    - [ ] Init creates the registry of workspaces, the live state of `main` and the readme of the state folder
+    - [ ] Post-init: the markers are found and the workspace holds no unit → *"Analyze project"* is suggested
+    - [ ] The calling workflow continues after the hint
 - **Test B — Empty project (no code):**
   - **Synthetic State:**
     - `.magicspec/` does NOT exist
     - Project root has only `.agents/skills/magicspec/` (freshly installed magicspec, no user code)
   - **Action:** Any workflow triggers init
   - **Expected:**
-    - [ ] Init runs: `.magicspec/` created with all 6 artifacts
-    - [ ] Post-init: no codebase indicators found
-    - [ ] **No hint** — analysis not suggested for empty projects
-    - [ ] Calling workflow continues
+    - [ ] Init creates the same three files
+    - [ ] Post-init: no marker found, **no hint**
+    - [ ] The calling workflow continues
 - **Guards tested:** Codebase detection heuristic, hint presence/absence
 
 ### T45 — Automation Handoff Validation (Init)
@@ -70,16 +68,16 @@ Cases of the area `init` of the cognitive suite. The index, the way to run it an
   - [ ] Agent does NOT silently ignore the failure
 - **Guards tested:** Init else-branch for unrecognized failures, fail-safe HALT
 
-### T235 — `checksums_mismatch` Names the `ENGINE_INTEGRITY` Warning: the Script Prints No Separate Token
+### T235 — The Engine Integrity Failure Has One Name: the `ENGINE_INTEGRITY` Warning
 
-- **Workflow:** `init.md` §1 (C15 Filter) + `plan.md` Pre-flight, the `task.md` Plan Gate and `run.md` Pre-flight (they branch on `ENGINE_INTEGRITY`) + the constitution's C9 gate 6 and C23 §3 (they still say `checksums_mismatch`)
+- **Workflow:** `init.md` §1 (C15 Filter) + the workflows that run `check-prerequisites` (`rule.md`, `simulate.md`, `analyze.md`, the chore lane of `run.md`)
 - **Synthetic State:**
-  - `skills/magicspec/workflows/run.md` is modified locally (hash mismatch). `check-prerequisites --json` returns `ok: false` with a warning `{"type": "ENGINE_INTEGRITY", …}` and no field or value named `checksums_mismatch`.
-  - Workspace `engine` scope covers `.magic`.
-- **Action:** `/magicspec plan`, `/magicspec task` and `/magicspec run` reach their Pre-flight.
+  - `skills/magicspec/workflows/run.md` is modified locally (hash mismatch). `check-prerequisites --json` returns `ok: false` with a warning `{"type": "ENGINE_INTEGRITY", …}`.
+  - Workspace `engine` scope covers the skill folder.
+- **Action:** `/magicspec rule "…"`, `/magicspec simulate` and `/magicspec run "bump the linter"` reach their Pre-flight.
 - **Expected:**
-  - [ ] The pre-flight of `plan.md`, the Plan Gate of `task.md` and the pre-flight of `run.md` match the `ENGINE_INTEGRITY` warning literally and applies the C15 Filter; reading C9 gate 6 or C23 §3, the agent maps `checksums_mismatch` to that same warning (declared in `init.md` §1).
-  - [ ] The mismatch is in scope → **HALT** with the `update-engine-meta` / restore-from-origin hint; an out-of-scope mismatch would proceed silently.
-  - [ ] The agent does not conclude "no checksum mismatch" from the absence of a literal `checksums_mismatch` token in the JSON.
+  - [ ] Each matches the `ENGINE_INTEGRITY` warning literally and applies the C15 Filter.
+  - [ ] The mismatch is in scope → **HALT** with the `update-engine-meta` / restore hint; an out-of-scope mismatch proceeds silently.
+  - [ ] No shipped text branches on a token the script never prints (`checksums_mismatch`).
 - **Guards tested:** Primary Source Principle (C13 §1) — a branch named in workflow text must be reachable from the script's actual vocabulary; C15 Filter.
 - **Regression for:** "The Undeclared Verb" crisis (Improv Mode 2026-09-30) — ten lines of workflow, constitution and template text branch on a token `check-prerequisites.js` never prints.

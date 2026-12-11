@@ -7,10 +7,7 @@ require('./lib/commands').guardArgv('check-prerequisites', module);
 const fs = require('fs');
 const path = require('path');
 const {
-    hashFile,
     normalizePath,
-    hasEngineWriteTooling,
-    describeManifestDelta,
     resolveProjectRoot,
     engineRoot,
     engineRel,
@@ -20,6 +17,7 @@ const {
     STATE_DIR_NAME,
 } = require('./utils');
 const diagnostics = require('./lib/diagnostics');
+const { compareWithManifest, remedies } = require('./lib/engine-integrity');
 const { isRegisteredWorkspace, notSetLine } = require('./lib/doc-set-state');
 const { readSettings, shownFile } = require('./lib/settings');
 
@@ -110,17 +108,8 @@ function warn(type, message, fix) {
 
 const ENGINE = engineRoot();
 const ENGINE_REL = engineRel();
-const checksumsFile = path.join(ENGINE, '.checksums');
-
-// The remedy an integrity failure names depends on what this installation can
-// do. The developer repo can bless an intentional engine edit through C14
-// (`update-engine-meta`). A user installation cannot regenerate the manifest —
-// and must not, since that would mask the change — so its only remedy is a
-// restore, and there is no automated fix to suggest. Naming C14 there sent
-// operators to a command that bumped the engine version file and fixed nothing.
-const canRunC14 = hasEngineWriteTooling();
-const C14_FIX = `${executorHint()} update-engine-meta`;
-const RESTORE_HINT = ` Restore ${ENGINE_REL}/ from the release archive; do not regenerate .checksums.`;
+const { canRunC14, c14Fix: C14_FIX, restoreHint } = remedies();
+const RESTORE_HINT = ` ${restoreHint}`;
 
 // How a mismatched file differs, in the words of its finding (see
 // utils.describeManifestDelta). `modified locally` on its own was printed alike
@@ -136,73 +125,40 @@ function integrityDetail(delta) {
         : ` (${hashes}).`;
 }
 
-if (fs.existsSync(checksumsFile)) {
-    try {
-        const checksums = JSON.parse(fs.readFileSync(checksumsFile, 'utf8'));
-        const mismatchedFiles = [];
-        const missingFiles = [];
-        // Files whose bytes equal the manifest's once line endings are normalized: a checkout that
-        // converts line endings (autocrlf) does this to every file. Not drift; reported once.
-        const eolOnlyFiles = [];
-        for (const [relPath, storedHash] of Object.entries(checksums)) {
-            if (relPath === '.checksums') continue;
-            const normalizedRelPath = normalizePath(relPath);
-            const fullPath = path.join(ENGINE, relPath);
-            if (fs.existsSync(fullPath)) {
-                const currentHash = hashFile(fullPath);
-                if (currentHash !== storedHash) {
-                    const delta = describeManifestDelta(fullPath, storedHash);
-                    if (delta?.lineEndingsOnly) {
-                        eolOnlyFiles.push({
-                            file: normalizedRelPath,
-                            found: delta.found,
-                        });
-                    } else {
-                        mismatchedFiles.push({
-                            file: normalizedRelPath,
-                            delta,
-                        });
-                    }
-                }
-            } else {
-                // A listed file that is gone is drift of the same kind as an edited
-                // one — the update check already reports it, so the two must agree.
-                missingFiles.push(normalizedRelPath);
-            }
-        }
-        for (const { file, delta } of mismatchedFiles) {
-            warn(
-                'ENGINE_INTEGRITY',
-                `'${ENGINE_REL}/${file}' has been modified locally${integrityDetail(delta)}${canRunC14 ? '' : RESTORE_HINT}`,
-                canRunC14 ? C14_FIX : null,
-            );
-        }
-        for (const file of missingFiles) {
-            warn(
-                'ENGINE_INTEGRITY',
-                `'${ENGINE_REL}/${file}' is missing locally.${canRunC14 ? '' : RESTORE_HINT}`,
-                canRunC14 ? C14_FIX : null,
-            );
-        }
-        if (eolOnlyFiles.length > 0) {
-            const styles = [
-                ...new Set(eolOnlyFiles.map((f) => f.found)),
-            ].join('/');
-            warn(
-                'ENGINE_LINE_ENDINGS',
-                `${eolOnlyFiles.length} file(s) of ${ENGINE_REL}/ differ from the release only in line endings (found ${styles}); they are treated as unchanged.`,
-                `Add \`/${ENGINE_REL}/** -text\` to .gitattributes so a checkout keeps the release bytes.`,
-            );
-        }
-    } catch {
-        // Ignore parse errors
+try {
+    const engine = compareWithManifest();
+    if (engine.manifestMissing)
+        warn(
+            'ENGINE_INTEGRITY',
+            `'${ENGINE_REL}/.checksums' is missing.${canRunC14 ? '' : RESTORE_HINT}`,
+            canRunC14 ? C14_FIX : null,
+        );
+    for (const { file, delta } of engine.modified) {
+        warn(
+            'ENGINE_INTEGRITY',
+            `'${ENGINE_REL}/${file}' has been modified locally${integrityDetail(delta)}${canRunC14 ? '' : RESTORE_HINT}`,
+            canRunC14 ? C14_FIX : null,
+        );
     }
-} else {
-    warn(
-        'ENGINE_INTEGRITY',
-        `'${ENGINE_REL}/.checksums' is missing.${canRunC14 ? '' : RESTORE_HINT}`,
-        canRunC14 ? C14_FIX : null,
-    );
+    for (const file of engine.missing) {
+        warn(
+            'ENGINE_INTEGRITY',
+            `'${ENGINE_REL}/${file}' is missing locally.${canRunC14 ? '' : RESTORE_HINT}`,
+            canRunC14 ? C14_FIX : null,
+        );
+    }
+    if (engine.endingsOnly.length > 0) {
+        const styles = [
+            ...new Set(engine.endingsOnly.map((f) => f.found)),
+        ].join('/');
+        warn(
+            'ENGINE_LINE_ENDINGS',
+            `${engine.endingsOnly.length} file(s) of ${ENGINE_REL}/ differ from the release only in line endings (found ${styles}); they are treated as unchanged.`,
+            `Add \`/${ENGINE_REL}/** -text\` to .gitattributes so a checkout keeps the release bytes.`,
+        );
+    }
+} catch {
+    // Ignore parse errors
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

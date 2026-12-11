@@ -25,8 +25,9 @@ const { spawnSync } = require('child_process');
  *   CAUGHT          the case failed under the mutation (the control worked)
  *   SURVIVED        the case still passed — the case does not guard that line
  *   REFUSED         the entry was not run (bad shape, path outside the root or
- *                   under `.magicspec/`, needle not found exactly once, or the
- *                   pattern matched no case)
+ *                   under `.magicspec/`, needle not found exactly once, the
+ *                   pattern matched no case, or the case fails without the
+ *                   mutation too)
  *   RESTORE FAILED  the file's bytes after the run differ from before it
  *
  * Exit code: 0 only when every entry was CAUGHT; 1 otherwise.
@@ -261,8 +262,20 @@ function checkOne(entry, { root, harness, run }) {
             detail: `no harness case ran for pattern '${entry.test}' (no match, or the mutation broke the harness load)`,
         };
     }
+    if (outcome.status === 0)
+        return {
+            verdict: 'SURVIVED',
+        };
+    // A case that also fails with the file restored was failing already, or its harness does not
+    // load, so its failure under the mutation proves nothing.
+    if (run(harness, entry.test, root).status !== 0) {
+        return {
+            verdict: 'REFUSED',
+            detail: `the case for pattern '${entry.test}' fails without the mutation too`,
+        };
+    }
     return {
-        verdict: outcome.status !== 0 ? 'CAUGHT' : 'SURVIVED',
+        verdict: 'CAUGHT',
     };
 }
 

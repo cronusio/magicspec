@@ -4,7 +4,7 @@
 
 ## S-{n}: {title}
 
-**Actor:** {a role or persona the product has, from anonymous visitor to administrator}
+**Actor:** {a role or persona the product has, from anonymous visitor to administrator}{; each other user who acts at the same moment}
 **Verifies:** {spec.md} §{section}, {spec.md} §{section}
 **Preconditions:** {the state the product and its data are in before step 1}
 
@@ -19,4 +19,4 @@
 
 - Step 1: {pass, fail, inconclusive or skipped} · {live or traced}
 - Step 2: fail · live — observed: {what happened instead of the expected outcome}
-- Experience: {would use, would put up with or would leave | hooked, indifferent, bored or frustrated} · {app or player} · the agent's judgement — decided at: {the moment} — proposals: {specification}: {change}; … (a journey that ran only traced: `counts only — {steps} steps, {inputs} inputs, {elements} elements`)
+- Experience: {would use, would put up with or would leave | hooked, indifferent, bored or frustrated} · {app or player} · the agent's judgement — decided at: {the moment} — proposals: {specification}: {change}; … (a journey that ran only traced, or one the lens gives no verdict: `counts only — {steps} steps, {inputs} inputs, {elements} elements`)

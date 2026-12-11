@@ -31,12 +31,12 @@ Cases of the area `context` of the cognitive suite. The index, the way to run it
 
 - **Workflow:** `context.md` §Ambiguity Gate (WI-4) and §Workspace Fit Validation (WI-7); `spec.md` Step 0
 - **Synthetic State:**
-  - `workspace.json`: `engine` (default) and `docs`; `docs` owns `l1-doc-dashboard.md`, a spec about a dashboard of documentation statistics.
+  - `workspace.json`: `engine` (default) and `docs`; `docs` holds `spec/doc-dashboard.md`, a document about a dashboard of documentation statistics.
 - **Action A (overlap, no explicit creation):** "Spec out a dashboard of documentation page views." — class 3 signal `dashboard`, overlapping the `docs` lexicon (`doc-dashboard`) by ≥30%; no explicit creation token.
 - **Expected A:**
-  - [ ] `ambiguous` → forecast; the probe reads `l1-doc-dashboard.md` and finds the same subject — a real overlap, not a name collision.
-  - [ ] `existing:docs` wins: moving a misrouted spec later is one rename and two registry rows, while undoing a workspace removes a directory — a deletion that needs consent (E1).
-  - [ ] `[DR] Routed 'documentation page views' to 'docs' — lowest worst case (DA-10); worst case if wrong: multi-file revert; runner-up: create:dashboard. (Override: …)`; the routing premise is recorded in the dispatched spec. No menu.
+  - [ ] `ambiguous` → forecast; the probe reads `spec/doc-dashboard.md` and finds the same subject — a real overlap, not a name collision.
+  - [ ] `existing:docs` wins: moving a misrouted document later is a file move and two edits of `product.md`, while undoing a workspace removes a directory — a deletion that needs consent (E1).
+  - [ ] `[DR] Routed 'documentation page views' to 'docs' — lowest worst case (DA-10); worst case if wrong: multi-file revert; runner-up: create:dashboard. (Override: …)`; the routing premise is recorded on the unit written. No menu.
 - **Action B (explicit creation, no name):** "Let's add a separate workspace for this."
 - **Expected B:**
   - [ ] `existing:*` contradicts the explicit request — a Blocker — so `create` wins, under a name inferred from the topic being dispatched, else `workspace-3`; the name is the recorded premise, a rename its override. No question.
@@ -81,12 +81,25 @@ Cases of the area `context` of the cognitive suite. The index, the way to run it
 
 - **Workflow:** `context.md` §Workspace Resolution Chain (WI-14)
 - **Synthetic State (Test A):** the three workspaces of T278.
-- **Action A:** the user types `/magicspec task mobile`.
+- **Action A:** the user types `/magicspec task --workspace mobile`.
 - **Expected A:**
   - [ ] It stops with `Unknown workspace 'mobile'. Available: [api, web, docs].`
   - [ ] No folder `.magicspec/mobile/` is created, and no file is written under a folder `workspace.json` does not register.
-- **Synthetic State (Test B — control):** `/magicspec spec "a new mobile app for the shop"`.
+- **Synthetic State (Test B — control):** `/magicspec task mobile`, then `/magicspec spec "a new mobile app for the shop"`.
 - **Expected B:**
+  - [ ] The plain word of `task` is read by its argument table as a decomposition directive in the workspace the chain chooses; no workspace is created from it.
   - [ ] Only `spec` may create a workspace; it does so by its own detection (WI-1 to WI-4), never by the resolver.
 - **Guards tested:** WI-14 registered folders only; one command creates workspaces.
 - **Regression for:** none yet — new with the routing of every command.
+
+### T421 — The Shared Modules Say Who Runs Each Step They Describe
+
+- **Workflow:** `context.md` (Step 0, Step 0.1), `init.md` §1, `spec.md` Step 0
+- **Synthetic State:** an agent following `task` reads `context.md` and `init.md`.
+- **Action:** decide which steps of the two modules apply to `task`.
+- **Expected:**
+  - [ ] Step 0 and the pre-flight scan under it are `spec`'s: no sentence of them names the task stage.
+  - [ ] The C15 Filter is cited as that of the workflows that run `check-prerequisites`, not of every workflow.
+  - [ ] `context.md` and `spec.md` name the same rules of the workspace routing protocol (WI-1 through WI-14).
+- **Guards tested:** C13 Ambiguity (a module says who must do what it states).
+- **Regression for:** none yet — three statements of scope that disagreed with the bodies.

@@ -28,7 +28,7 @@ Opt-in review gate focused on minimalism without behavior drift. Triggered when 
 ## Operating Protocol
 
 1. Load the reviewed diff.
-2. Ask: "Can this be shorter or flatter without losing correctness, readability, or the `Verify` criterion? Which abstraction, option, or branch is justified by current requirements rather than possible future ones?"
+2. Ask: "Can this be shorter or flatter without losing correctness, readability, or the task's `Done when`? Which abstraction, option, or branch is justified by current requirements rather than possible future ones?"
 3. Remove or propose removal of one-use abstractions, speculative knobs, duplicate flow, and defensive handling for impossible states. Keep defensive checks at external boundaries.
 4. Optionally invoke the `simplify` skill as a helper (advisory only; never auto-invoked).
 5. If simplifications identified, propose a revised diff and hand back to Code-reviewer for re-verification.

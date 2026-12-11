@@ -589,4 +589,97 @@ module.exports = () => {
         );
         assert.ok(!form.includes('\r') && form.endsWith('\n'), 'every line ends with a line feed');
     });
+
+    test('shipped text: no body or role card states a record of an earlier document layout, and each says who runs what it names (T419–T423)', () => {
+        const analyze = readShipped('skills/magicspec/workflows/analyze.md');
+        const context = readShipped('skills/magicspec/references/context.md');
+        const stated = [
+            [
+                analyze,
+                'full analysis of the workspace the chain chooses',
+            ],
+            [
+                analyze,
+                'Link Integrity and workspace entry',
+            ],
+            [
+                context,
+                "read by the command's own argument table",
+            ],
+            [
+                context,
+                'A `--workspace` name that is not registered',
+            ],
+        ];
+        for (const [text, needle] of stated)
+            assert.ok(text.includes(needle), `a body must state: ${needle}`);
+
+        const gone = {
+            'skills/magicspec/workflows/analyze.md': [
+                'full analysis across all workspaces',
+                'E3 hard-fork',
+            ],
+            'skills/magicspec/references/context.md': [
+                'task breakdown',
+            ],
+            'skills/magicspec/references/init.md': [
+                'by every other workflow',
+            ],
+            'skills/magicspec/workflows/spec.md': [
+                'WI-1 through WI-10',
+            ],
+            'skills/magicspec/workflows/ship.md': [
+                'Blocking Constraint',
+                'Blockers',
+            ],
+            'skills/magicspec/CONSTITUTION.md': [
+                'missing Implements',
+                'orphans',
+            ],
+            'docs/README.md': [
+                'orphaned files',
+            ],
+            'skills/magicspec-dev/workflows/sync.md': [
+                'registry counts',
+                'history row',
+            ],
+            'scripts/sync.js': [
+                'registry counts',
+                'history row',
+            ],
+            'skills/magicspec-dev/workflows/test.md': [
+                'checksums_mismatch',
+                'and E4',
+                '§1-6',
+                'Spec→Task→Run',
+            ],
+            'docs/dev-test.md': [
+                'Spec → Task → Run',
+                '§1–6',
+            ],
+        };
+        for (const [rel, needles] of Object.entries(gone)) {
+            const text = readShipped(rel);
+            for (const needle of needles)
+                assert.ok(!text.includes(needle), `${rel} must not state: ${needle}`);
+        }
+
+        // A task has a `Done when`; it has no check field, status or notes of its own.
+        const earlier =
+            /`Verify`|Verify (?:line|Criterion)|`Blocked|Blocked Branch|task notes|spec's declared/;
+        assert.ok(
+            earlier.test('against its Verify line'),
+            'the detector must flag the old wording',
+        );
+        assert.ok(!earlier.test('hand off to Code-reviewer'), 'and spare a card without it');
+        const cards = listShipped('skills/magicspec/roles', [
+            '.md',
+        ]);
+        assert.ok(cards.length > 10, 'the role cards are found');
+        for (const rel of cards)
+            assert.ok(
+                !earlier.test(readShipped(rel)),
+                `${rel} states a record a task does not have`,
+            );
+    });
 };
