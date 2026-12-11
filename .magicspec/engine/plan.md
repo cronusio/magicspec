@@ -331,3 +331,22 @@
 - Needs: M1
 - Observed after: M38
 - Revises: kernel — the runtime floor (C36)
+
+## M40 — A moving product driven fairly
+
+- Priority: should
+- Works after it: a live step of a simulation run is the actor's own act on a product that does not outrun the agent, a run stops what it started, and the roles of a game say how it is driven, what counts as evidence and how its display leaves the play in view
+- Observed by: the shipped-text modules pass with the pins of the game developer's card (the hold, the player's input, the driver kept out of a release, the proven replay, the kept failing run, the kinds of evidence, the person's values, the asset shown by the game), of the player's lens and of the interface designer's card (roles); the simulate body and the simulator tester's card state the actor's own way in, the time that does not wait, the unanswered action, several users at once and the stop of what was started, and the task and run bodies name the held drive (workflows); the user guide's pages on specification and simulation describe them (community)
+- Needs: M18, M19
+- Observed after: M39
+- Extends: roles — the drive and the display of a game (C37); community — the two guide pages name them (C37)
+- Revises: roles — the checks of a game and the player's lens (C37); workflows — the live steps of simulate (C37)
+
+## M41 — An altered engine is named by the document check
+
+- Priority: should
+- Works after it: the check a workflow runs before it builds on the documents also says when the engine folder differs from its manifest
+- Observed by: the harness case of the altered engine passes in an installation and in the developer repository: one line naming the files and the remedy, the findings and the exit code unchanged, nothing on an unchanged folder (integrity)
+- Needs: M2
+- Observed after: M40
+- Extends: integrity — the document check names an altered engine (C38)

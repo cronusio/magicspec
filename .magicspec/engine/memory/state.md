@@ -167,3 +167,8 @@
 - Done: M38 — coverage in the graph and the narrowed documentation suggestion
 - Done: M39.T1 — replayed: the cases of the floor pass (7): the runner, the shipped manifest and the harness job name Node.js 22; biome and typecheck clean
 - Done: M39 — the engine states and checks one floor that is still maintained, in the runner, the shipped manifest, the documentation and the harness job
+- Done: M40.T1 — the cards of the game developer, the simulator tester and the interface designer and the player's lens state how a moving product is driven; the case of the driven product passes; mutation driver 5 of 5 CAUGHT
+- Done: M40.T2 — simulate, task, run, the scenario form and the two guide pages carry the same statements; suite cases T416 and T417; full harness 505/505
+- Done: M40 — a live step of a simulation run is the actor's own act on a product that does not outrun the agent, a run stops what it started, and the roles of a game say how it is driven, what counts as evidence and how its display leaves the play in view
+- Done: M41.T1 — `check-docs` names an altered engine in one `ENGINE_INTEGRITY` line from the comparison `check-prerequisites` also uses; the cases of the altered engine pass in an installation and in the developer repository
+- Done: M41 — the check a workflow runs before it builds on the documents also says when the engine folder differs from its manifest

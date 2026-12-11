@@ -24,3 +24,13 @@ The subcommands `update-engine-meta.js` and `check-prerequisites.js` under `skil
 - Realizes: integrity.4, integrity.5
 - Accept: `biome check skills/magicspec/scripts/check-prerequisites.js` reports nothing
 - Rev: 4 — C32
+
+### integrity.b3 — The comparison and its warning line
+
+`lib/engine-integrity.js` compares the engine folder with `.checksums` once for both `check-prerequisites.js` and `check-docs.js`, and words the remedy of the installation for both. `check-docs.js` writes the `[ENGINE_INTEGRITY]` line on stderr before its own work, so stdout stays one finding per line; a manifest that cannot be read or a file that cannot be hashed yields no line. It records no diagnostic. `references/context.md` says what a workflow does with the line.
+
+- Defines: —
+- Visibility: interface
+- Realizes: integrity.7
+- Accept: `biome check skills/magicspec/scripts/lib/engine-integrity.js` reports nothing and `pnpm run typecheck` exits 0
+- Rev: 1 — C38

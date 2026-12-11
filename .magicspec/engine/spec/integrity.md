@@ -47,3 +47,10 @@ The registry cross-checks of the pre-flight read a specification name in force a
 
 - Accept: a specification name quoted in a code span of the plan does not count as the plan mentioning it
 - Withdrawn: C31 — replaced by nothing
+
+### integrity.7 — The document check names an altered engine
+
+`check-docs`, the pre-flight of the workflows that read a set, says when the engine folder differs from its manifest or has none: one warning line that names the altered files, up to three and the count of the rest, and the one remedy of the installation. The warning is no finding of the set: it changes neither the findings nor the exit code, it writes nothing, and a difference in line endings alone is not named here. The workflow tells the person in one line and goes on.
+
+- Accept: with one engine file changed, `check-docs` prints one `ENGINE_INTEGRITY` line beside its findings and exits as it would without the change; on an unchanged folder it prints none
+- Rev: 1 — C38

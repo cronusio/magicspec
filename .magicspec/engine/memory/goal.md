@@ -2,10 +2,11 @@
 
 <!-- Written by update-state only; this section is absent when no goal is recorded. -->
 
-- **Target phase:** 32..35
+- **Goal:** check-docs warns when the engine folder is altered, as its own task
+- **Target phase:** 41
 - **Without progress:** 0
-- **Tasks done:** 17
-- **Iterations:** 4
-- **Phases done:** 4
-- **Started:** 2026-12-10 08:42
-- [met] M32..M35 are done — memory/state.md holds the Done lines of M32, M33, M34 and M35
+- **Tasks done:** 1
+- **Iterations:** 1
+- **Phases done:** 1
+- **Started:** 2026-12-11 09:00
+- [met] M41 is done — the Done line of M41 in memory/state.md

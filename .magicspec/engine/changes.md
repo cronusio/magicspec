@@ -391,3 +391,25 @@
 - Built by: M39
 - Evidence: kernel.b1 — Node.js 18 reached its end of life in April 2025 and Node.js 20 in April 2026
 - Why: the engine promised to run on lines nobody repairs any more
+
+## C37 — A product that moves on its own is driven fairly, and a game's roles say how
+
+- Source: a request of 2026-12-11 to mine two external references, a studio that builds games with agents and a bridge that drives a running game, for what the engine and above all its roles lack
+- Kind: revision
+- Status: built
+- Affects: roles.6, roles.7, roles.9, roles.10, workflows.6, roles.b1
+- Changes: roles.6 — a parameter takes effect at once, the rules run without the presentation, a replay is proven, a failing run is kept, the kinds of evidence stay apart, the person's saved values hold, an asset is done when the running game shows it (revised); roles.7 — what the driving of a game caused decides no verdict (revised); roles.9 — a game is driven held, through the player's input, by a driver that no release build holds (added); roles.10 — the display of a game leaves the play in view (added); workflows.6 — a live step of `simulate` is the actor's own act, time that does not wait is held or sent whole, an unanswered action is looked at before it is repeated, several users act at once, and what the run started is stopped (revised); roles.b1 — realizes the two added units (revised)
+- Built by: M40
+- Evidence: workflows.6 — "live or traced and labelled as such" is silent about a product that moves on while the agent thinks, about a step done through a shortcut and about the instances a run starts; roles.6 — "so a run replays exactly" is stated and nowhere checked; roles.7 — a verdict `frustrated` may come from the agent's own delay
+- Why: a live result or a player's verdict that the way of driving decided is wrong and looks right
+
+## C38 — The document check says when the engine itself is altered
+
+- Source: a request of 2026-12-11, after a validation run found that the workflows reading a set no longer look at the engine folder before they work
+- Kind: revision
+- Status: built
+- Affects: integrity.7, integrity.b3
+- Changes: integrity.7 — `check-docs` names an altered engine as a warning that changes neither findings nor exit code (added); integrity.b3 — one comparison serves both pre-flights (added)
+- Built by: M41
+- Evidence: integrity.4 — only `check-prerequisites` compares the folder with its manifest, while `spec`, `plan`, `task` and `run` start from `check-docs`
+- Why: a locally altered engine builds a project with no word said about it

@@ -37,9 +37,9 @@ The repository's `sync` runs, in order, the engine version event, the version sy
 
 ### maintenance.5 — Negative controls
 
-`mutation-check` applies, for each entry of a list, one exact replacement to one file, runs only the named regression case, expects it to fail, and restores the original bytes whatever happens; a target inside the state folder is refused.
+`mutation-check` applies, for each entry of a list, one exact replacement to one file, runs only the named regression case, expects it to fail, and restores the original bytes whatever happens; a target inside the state folder is refused. A case that fails with the file as it was proves nothing and is refused, never reported as caught.
 
-- Accept: an entry whose replacement leaves its case passing is reported as survived, and every file is byte-identical afterwards
+- Accept: an entry whose replacement leaves its case passing is reported as survived, one whose case fails without the mutation is refused, and every file is byte-identical afterwards
 
 ### maintenance.6 — Guarded, and reaching the engine one way
 
