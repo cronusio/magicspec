@@ -80,7 +80,7 @@ The run takes every milestone that builds a placed change and has no task file, 
 
 ### 6.3 Decomposition
 
-The planner role reviews the tasks. A milestone that changes user-facing behaviour gets tasks that write or update its scenarios; a task that builds an interface gets a design acceptance that names how the result is looked at; a game task keeps what a machine checks apart from what waits for a playtest. The task text — the instructions `/magicspec run` executes — is then reviewed by the prompt-engineer role.
+The planner role reviews the tasks and cuts work by its shape: a change of structure that prepares another stands alone before it; a change many places need is added beside the old form, moved over in groups and then removed; behaviour that exists is recorded as checks before it is rewritten; a part that could overturn the plan is tried first, by a task that leaves an answer and not its code. A milestone that changes user-facing behaviour gets tasks that write or update its scenarios; a task that builds an interface gets a design acceptance that names how the result is looked at; a game task keeps what a machine checks apart from what waits for a playtest. The task text — the instructions `/magicspec run` executes — is then reviewed by the prompt-engineer role.
 
 ### 6.4 Pack and Check
 

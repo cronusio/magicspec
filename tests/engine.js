@@ -38,6 +38,7 @@ describe('Magic Engine Scripts', () => {
     require('./engine/workspace-routing')();
     require('./engine/registered-folders-and-caches')();
     require('./engine/community-files')();
+    require('./engine/role-methods')();
     require('./engine/artifact-index')();
     require('./engine/artifact-search')();
     require('./engine/sync-command')();

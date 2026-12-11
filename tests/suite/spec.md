@@ -109,3 +109,16 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 - **Control:** the same command run again finds `R1.1` already stated and applies nothing; `apply review R1.2 "{choice}"` replaces the default of the fork it answers.
 - **Guards tested:** Applying a Review (acceptance by naming; stale, superseded and already applied; the record never rewritten; only idea and specification records).
 - **Regression for:** none yet — new with `apply review`.
+
+### T430 — An Interface Unit States Its Purpose, Its Extremes and Nothing Untrue
+
+- **Workflow:** `spec.md` (Interface) with `roles/ui-ux-designer.md` and `templates/design-system.md`
+- **Synthetic State:** an existing product with a list of customers. The request: "make the customer list nicer and add a panel with testimonials".
+- **Action:** `/magicspec spec "make the customer list nicer and add a panel with testimonials"`.
+- **Expected:**
+  - [ ] The list is refined: its structure and what its users have learned stay, and the units say the surface is there to operate.
+  - [ ] The units state the longest name, none and thousands of customers, a lost connection and a second press.
+  - [ ] No testimonial is invented: the panel holds a marked stand-in, and the report lists it for the person to supply.
+- **Control:** "redesign the customer list" is treated as a redesign and says what it gives up.
+- **Guards tested:** purpose; refine or redesign; extremes of content; nothing untrue.
+- **Regression for:** none yet — new with the purposes and the extremes.

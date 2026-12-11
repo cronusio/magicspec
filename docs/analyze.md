@@ -57,7 +57,7 @@ Key Goals:
 
 *Trigger: `/magicspec analyze first-time` — the step an audit names for a workspace with no `product.md`.*
 
-The code is the source: the engine writes `product.md`, `rules.md` and `spec/`, reviews them with a reader of another stack, writes the stack layer, plans it and writes its tasks. Instead of building, it replays every task's `Done when` against the existing code. What holds is recorded as done; what fails or cannot be observed is an `- Open:` line. No product file is changed.
+The code is the source: the engine writes `product.md`, `rules.md` and `spec/`, reviews them with a reader of another stack, writes the stack layer, plans it and writes its tasks. Instead of building, it replays every task's `Done when` against the existing code. What holds is recorded as done; what fails or cannot be observed is an `- Open:` line. A rule of the domain is written with its values; what only a comment claims, and what the code does that looks like a defect, are `- Open:` lines with the question that settles them, never intended behaviour. No product file is changed.
 
 ### Mode B — Re-Analysis (Delta Mode)
 

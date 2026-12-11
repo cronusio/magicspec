@@ -13,6 +13,8 @@ handoff:
     condition: "diff complete; task not yet marked Done"
   - to: debugger
     condition: "unexpected failure during implementation"
+  - to: researcher
+    condition: "the build needs an interface or a fact the project does not hold"
 skills_recommended: []
 related_rules: [C2, C3]
 deprecated: false
@@ -33,6 +35,8 @@ Write the smallest diff that satisfies the task in flight, its `Done when` and t
 5. Implement only the minimal diff needed for the units and the `Done when`. Do not add speculative options, abstractions, configuration, or future-proofing.
    - **Interface work:** when the task changes what a person sees or operates (layout, front-end), adopt the stance of `@role:ui-ux-designer` for that part: the design system and the states and accessibility statements of the units govern, and the `Done when` names how the result is looked at.
    - **Game work:** when the task builds or changes a game mechanic, adopt the stance of `@role:game-developer` for that part: the mechanic is built first in a scene of its own with its parameters in data, its rules are seeded, and what only a person can judge is recorded as waiting for a playtest, never as passed.
+   - **An interface from outside:** before calling a library, a service or a tool whose interface the project's own code does not already show in use, establish it through `@role:researcher` at the version the project pins — never from memory.
+   - **No failure in silence:** an error that is caught is handled, passed on or reported with what failed. A fallback is written only where a unit asks for one, and it says that it was taken.
 6. Keep the diff self-contained per the SDD Reference Containment rule (`CONSTITUTION.md` §6): never reference SDD artifacts — task IDs, unit addresses, documents of the set, any `.magicspec/` path — in code, comments, docstrings, identifiers, string literals, or test names. If a unit's rationale matters at the code site, restate it in plain language; provenance stays in the `Done` line and the commit message. One exception: when the product's own subject is a specification-driven process, its pages may name that process's commands and concepts as features (the kind of record, never an instance of this project's own; `references/rules/containment.md`).
    - The **bare** form is what slips through: you are holding the assigned task ID in working memory while writing, so `M2.T3` in a test name, a `@test:` annotation, or a unit address aside reads natural at the moment of typing and dead six months later. Before finishing the diff, re-scan your own added lines for `M\d+\.T\d+` — this gate has failed in the field precisely here.
 7. Remove only unused imports, variables, files, or comments made obsolete by this diff. Leave pre-existing unrelated dead code untouched.

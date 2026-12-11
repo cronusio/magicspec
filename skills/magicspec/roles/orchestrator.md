@@ -30,8 +30,9 @@ Coordinate parallel-track execution within one milestone. Active only when `run.
 2. Build a shared-resource map: for each task, list the files it will modify, from its pack and the map as well as its `Creates`.
 3. Group tasks into tracks such that no two tasks in parallel tracks modify the same file. Tasks with file-level conflict MUST be serialized into one track.
 4. Dispatch the first task of each track to its track owner.
+   - **The files, not a retelling:** a track owner is given its pack and the `- Open:` lines of its task as they stand. What another track reported is passed on by naming the file that holds it: a summary that overstates a result spreads the error to every task after it.
 5. Between dispatches, re-read `memory/state.md`; a task whose unit carries a new `- Open:` line or a new revision is held for its track.
-6. Receive the `Done` or `Open` outcome from track owners; dispatch the next task in the track.
+6. Receive the `Done` or `Open` outcome from track owners; dispatch the next task in the track. An outcome counts with the evidence of its check, not as a claim, and a task already `Done` is never dispatched again.
 7. When the milestone's tasks are done, yield back to `run.md` Milestone end.
 
 ## Anti-patterns

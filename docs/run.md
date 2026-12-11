@@ -86,7 +86,9 @@ The run then selects the task you name, otherwise the task of a `- Now:` line an
 
 ### 5.2 Build and Review
 
-The builder — a fresh subagent where the host has one — receives the pack of the task and the open items that name it. Depending on the task, the engine adds the interface, game and scenario stances, an opt-in decision review, a diff review, a review of changed AI instructions and a QA review that checks the observations, the boundary, the edge cases, the side effects and the regression risk. A failed check is recorded and goes to the debugger.
+The builder — a fresh subagent where the host has one — receives the pack of the task and the open items that name it. Depending on the task, the engine adds the interface, game and scenario stances, an opt-in decision review, a diff review, a review of changed AI instructions and a QA review that checks the observations, the boundary, the edge cases, the side effects and the regression risk. A failed check is recorded and goes to the debugger, which finds the cause with one command that shows the failure before it changes anything. The QA review also judges the checks a task added: one that was never seen to fail, or that computes its expected value the way the code does, is no evidence.
+
+When the task calls a library or a service whose interface your code does not already show in use, the `researcher` role looks it up first, at the version the project pins: the installed package, then the official documentation. The source is named in the `Done` line, and when nothing could be looked up the line says that the interface was used from memory. Nothing of your project goes into a search.
 
 ### 5.3 Observe and Record
 
@@ -100,7 +102,7 @@ When every `must` and `should` task is done and the milestone's `Observed by` ho
 
 ## 6. Chore Lane and Scope Path
 
-**Chore lane.** A change that alters no specified behaviour — a test for behaviour that exists, tooling, a dependency bump, housekeeping, a cleanup that keeps behaviour — is run as one recorded task with its own check, with no unit, milestone or task file. The change is first tested against the specifications' text; one that alters, adds to or contradicts a specified behaviour, or is in doubt, is handed to `/magicspec goal` with nothing edited.
+**Chore lane.** A change that alters no specified behaviour — a test for behaviour that exists, tooling, a dependency bump, housekeeping, a cleanup that keeps behaviour — is run as one recorded task with its own check, with no unit, milestone or task file. The change is first tested against the specifications' text; one that alters, adds to or contradicts a specified behaviour, or is in doubt, is handed to `/magicspec goal` with nothing edited. An upgrade of a dependency or a runtime is done in order: what changed between the two versions is read and traced to the places it reaches, the present behaviour is held by checks, then one major version and one dependency move at a time.
 
 **Scope path.** `--scope {path}` keeps every edit of one invocation inside the path. An edit outside it is not made and is reported in one line; the path is never widened.
 

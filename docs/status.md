@@ -10,7 +10,7 @@ After a break — a new session, a context reset, a week away — the question i
 
 **Slash command:** `/magicspec status [workspace]`
 
-`/magicspec status retro [{range}] [save]` renders a retrospective over a range (`14d` by default) from the version-control history, the task outcomes and the records; with `save` it is also appended to the workspace's `RETROSPECTIVE.md`.
+`/magicspec status retro [{range}] [save]` renders a retrospective over a range (`14d` by default) from the version-control history, the task outcomes and the records; it names what in the project's surroundings would have prevented a trouble and calls `unknown` what no record holds; with `save` it is also appended to the workspace's `RETROSPECTIVE.md`.
 
 > **Full implementation:** `skills/magicspec/workflows/status.md` — the engine reads this file before executing any steps.
 

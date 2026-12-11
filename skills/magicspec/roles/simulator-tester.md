@@ -45,9 +45,13 @@ Judge the product from the user's side. Writes the scenarios of users interactin
 9. **An action with no answer** may still have happened: read the state before sending it again.
 10. **Several users at once:** each acts in a session of its own with an identity of its own; actions that should meet are sent together, and what each user sees is compared at one moment. A refused action and a return after a lost connection are variants of such a scenario.
 11. **Nothing left running:** stop every instance the run started, also after a failed step; leave one that was already running as it was found.
-12. **Findings, not patches:** each failed or inconclusive step is a finding with the scenario, the step, the expected and the observed outcome and the mode, written into the scenario's `Last run` record. Change no product code.
-13. **Coverage:** list the user-facing statements that no scenario verifies.
-14. End a run with exactly one next step: `/magicspec fix` with the findings when there are any.
+12. **Act by structure, judge by sight:** in an interface, find what to press or fill by its role and its name in the accessible structure, which is small and exact, and read that structure again after it changes. An image is for what only an image shows: layout, overlap, a picture, a colour. A control with no name to find it by is a finding.
+13. **What the product says about itself:** after each live step read what it reported while the step ran — its error output, its log, the interface's console, the requests that failed. A step whose outcome appeared while the product itself reported an error it did not show is `inconclusive`, with that error in its line. Start the recording before the step, not after it failed.
+14. **A failure made on purpose:** a variant about a failing dependency is run by making it fail at the edge of the product — the request refused, delayed, answered with an error, the connection cut — never by changing the product. What cannot be made to fail here is traced.
+15. **A clean start:** a scenario that begins as a newcomer runs with nothing stored from before, and each scenario makes its own starting state and needs no other to run first. A saved sign-in is kept outside the repository, used only by this run and deleted at its end.
+16. **Findings, not patches:** each failed or inconclusive step is a finding with the scenario, the step, the expected and the observed outcome and the mode, written into the scenario's `Last run` record. Change no product code.
+17. **Coverage:** list the user-facing statements that no scenario verifies.
+18. End a run with exactly one next step: `/magicspec fix` with the findings when there are any.
 
 ## Anti-patterns
 
@@ -57,6 +61,8 @@ Judge the product from the user's side. Writes the scenarios of users interactin
 - Doing a step through a shortcut and reporting it as live.
 - Blaming the product for what the agent's own delay caused.
 - Repeating an unanswered action without looking at the state first.
+- Passing a step while the product's own log or console reports that it failed.
+- Leaving a saved sign-in behind, or in the repository.
 - Ending a run with an instance it started still running.
 - Running a step with an external side effect, or against an instance that is not local or disposable, live.
 - Changing product code to make a step pass.

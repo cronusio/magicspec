@@ -4,7 +4,7 @@
 
 <!-- One design-system document per product with an interface. It is the one place tokens, components and the rules for overriding them are defined; screen and flow units reference it and never redefine a token. Applies to any surface a person sees and operates: a web page, a desktop or mobile screen, a terminal interface. -->
 
-What the product looks and feels like in a few sentences, and the surfaces this design system covers.
+What the product looks and feels like in a few sentences, and the surfaces this design system covers, each with what it is for: to persuade, to operate, to read or to be experienced.
 
 ## 1. Motivation
 
@@ -18,6 +18,7 @@ Why the product needs a design system of its own, and what goes wrong without on
 - **Brand material:** {logo, voice, colours already fixed, or "none"}
 - **Current interface:** {what exists today, or "none — new interface"}
 - **Where the choices come from:** {references or decisions, one line each}
+- **Directions considered:** {where no source settled the look: the two or three that differed in structure, the one chosen and why}
 
 ## 3. Tokens
 
@@ -39,6 +40,12 @@ Why the product needs a design system of its own, and what goes wrong without on
 - **Behaviour:** {what the person can do in each state}
 - **Accessible name and keyboard operation:** {how it is named, how it is reached and operated}
 
+### 4.2 Words
+
+- **Actions:** {a button names what it does; the verbs the product uses, one per act}
+- **Errors:** {what happened and how to go on, in one sentence each}
+- **Empty views:** {nothing yet, nothing found, all done — what each says and offers}
+
 ## 5. Overrides
 
 <!-- The rules for departing from the system, in this one place. A screen unit that needs something not here amends this document. -->
@@ -52,6 +59,8 @@ Why the product needs a design system of its own, and what goes wrong without on
 - **Accessible names:** {the rule}
 - **Reduced motion:** {the rule}
 - **Sizes or windows:** {the narrowest and widest the interface must work at}
+- **Ways of input:** {keyboard, pointer, touch; the smallest target; nothing reachable by hovering alone}
+- **Extremes of content:** {the longest name, text a third longer, none and thousands of items, right to left where supported}
 
 ## 7. Patterns Not Used
 

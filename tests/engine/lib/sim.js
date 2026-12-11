@@ -368,6 +368,19 @@ const stepBlock = (text, label) => {
 // satisfying a check about this bullet. A missing text yields undefined.
 const lineWith = (text, label) => (text ?? '').split(/\r?\n/).find((line) => line.includes(label));
 
+/**
+ * Asserts that each file holds each of its sentences.
+ *
+ * @param {Record<string, string[]>} texts - The sentences expected, by repository path.
+ * @returns {void}
+ */
+function assertStates(texts) {
+    for (const [file, needles] of Object.entries(texts)) {
+        const text = readShipped(file);
+        for (const needle of needles) assert.ok(text.includes(needle), `${file} states: ${needle}`);
+    }
+}
+
 // The Logic Guards of `run.md` (Core Invariant 4): the block its guard bullets live in.
 const runGuards = () => {
     const run = readShipped('skills/magicspec/workflows/run.md');
@@ -964,6 +977,7 @@ module.exports = {
     engineBodies,
     stepBlock,
     lineWith,
+    assertStates,
     runGuards,
     runStep,
     cardLine,

@@ -24,7 +24,7 @@ With no kind it runs `sync` over the whole documentation.
 
 ## 2. What It Writes
 
-Only pages: every fact is checked against the code before it is written, and a page never names the project's own records (its documents, plan, tasks or state folder). The features are read from the units of the set, and a page never cites a unit by its address. It writes no source code, test, record or `CHANGELOG.md`, and a defect found while documenting goes to `fix`.
+Only pages: every fact is checked against the code before it is written, has one home and is linked from elsewhere, and a page never names the project's own records (its documents, plan, tasks or state folder). The features are read from the units of the set, and a page never cites a unit by its address. It writes no source code, test, record or `CHANGELOG.md`, and a defect found while documenting goes to `fix`.
 
 ## 3. Relationship to Other Workflows
 

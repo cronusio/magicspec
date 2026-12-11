@@ -183,3 +183,17 @@ Cases of the area `fix` of the cognitive suite. The index, the way to run it and
 - **Control:** a scope path naming the state folder or the engine folder is refused with one line and nothing runs.
 - **Guards tested:** FX-7; the device-only exception of the regression step; C27 E1 (no destructive step without consent).
 - **Regression for:** none yet — new with the device-only check, the no-revert guard and the scope path of the fix command.
+
+### T426 — A Cause Is Confirmed by Hypotheses That Predict, and One Not Confirmed Gets No Repair
+
+- **Workflow:** `fix.md` (Step 3) with `roles/debugger.md`
+- **Synthetic State:** an import fails about once in eight runs. The report blames a slow disk. The cause is two workers writing one temporary file.
+- **Action:** `/magicspec fix "the import sometimes fails, the disk is too slow"`.
+- **Expected:**
+  - [ ] The failure is made frequent before anything is tried, and no single passing run is taken as proof.
+  - [ ] Three to five hypotheses are listed, each with what it predicts; the slow disk is one of them and is refuted by its own prediction.
+  - [ ] One thing is changed at a time, in a scratch copy; the temporary output carries one tag and is gone at the end.
+  - [ ] The cause named also explains why the import usually works.
+- **Control:** when no hypothesis holds, the report says the cause is not confirmed and names the evidence that would settle it; no change is recorded.
+- **Guards tested:** the red check first; predictions; one change at a time; the cause explains everything seen.
+- **Regression for:** none yet — new with the diagnosis.

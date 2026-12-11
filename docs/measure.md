@@ -22,7 +22,7 @@ With no kind it measures all three, one after the other, each with its own repor
 
 ## 2. What It Produces
 
-Each kind is scored from 0 to 100, with its deductions, its change since the last run and its distance from the baseline. The reports are `.magicspec/{workspace}/measures/{kind}.md`, and `measures/debt.md` holds the debt register that `plan` reads. A finding that needs a unit changed is handed to `fix`. It writes nothing else: a check that would rewrite tracked files is never run in that form, and nothing is asked.
+Each kind is scored from 0 to 100, with its deductions, its change since the last run and its distance from the baseline. A security finding answers four questions with a place in the code — is the fault there, does the code ship, who can reach it, what do they gain — and its severity is what is gained, lowered by how hard it is to reach; what the product exposes as installed with no use for it is listed too. A slow path is split into its phases and the largest is named. The reports are `.magicspec/{workspace}/measures/{kind}.md`, and `measures/debt.md` holds the debt register that `plan` reads. A finding that needs a unit changed is handed to `fix`. It writes nothing else: a check that would rewrite tracked files is never run in that form, and nothing is asked.
 
 ## 3. Relationship to Other Workflows
 

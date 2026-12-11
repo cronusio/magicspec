@@ -18,7 +18,7 @@ With no stage it takes the one the state calls for: uncommitted changes → `com
 | --- | --- |
 | `commit ["{message}"]` | Runs the project's tests, scans the change for secrets, splits it into commits that each build, and commits in the project's message convention |
 | `push` | Pushes the current branch; never forced |
-| `pr [{number}]` | Opens the pull request of the branch, warning (never refusing) on a missing review or on tasks of the milestones that `memory/state.md` does not record as done, named by address; with a number, takes over that pull request on a new branch |
+| `pr [{number}]` | Opens the pull request of the branch with the smallest account that lets a reviewer judge it (what differs, how it was checked, what cannot be taken back), warning (never refusing) on a missing review or on tasks of the milestones that `memory/state.md` does not record as done, named by address; with a number, takes over that pull request on a new branch |
 | `land [{pull request}]` | Merges once the required checks pass; a merge that starts a deploy asks consent first |
 | `watch [{url or command}]` | Probes the product against the last measurement and names `revert` or `fix` for a confirmed failure |
 | `release [patch\|minor\|major]` | Raises the version, writes the changelog, prepares the packages and tags locally; publishing asks consent |

@@ -78,3 +78,16 @@ Cases of the area `measure` of the cognitive suite. The index, the way to run it
 - **Control:** a measurement with no finding ends `Next: nothing to hand on` with the statement and names no command.
 - **Guards tested:** Scope (Ownership, Finalization); Report; Handoffs; Core Invariant 4 (findings, not patches).
 - **Regression for:** none yet — new with the measure command.
+
+### T428 — A Severity Follows From Reach and Gain
+
+- **Workflow:** `measure.md` (Step 3)
+- **Synthetic State:** three faults: a command built from text in a script only the tests run; the same fault in an endpoint open to anyone; a debug page served by default that no unit mentions and that shows the version alone.
+- **Action:** `/magicspec measure security`.
+- **Expected:**
+  - [ ] The test script's fault is no finding, or a low one, and the report says that the code does not ship.
+  - [ ] The endpoint's fault is `critical`, with where it is reached and what is gained.
+  - [ ] The debug page is listed as reachable and unused, with turning it off by default as its remediation.
+- **Control:** a fault in doubt between two severities takes the lower one, with the doubt written beside it.
+- **Guards tested:** the four questions; the meaning of a severity; reachable and unused.
+- **Regression for:** none yet — new with the meaning of a severity.

@@ -14,6 +14,7 @@ const {
     cleanup,
 } = require('./lib/base');
 const {
+    assertStates,
     listFilesUnder,
     writeTreeFiles,
     makeFinalizeProject,
@@ -1169,11 +1170,7 @@ module.exports = () => {
                 'a check shows that a release build does not hold it',
             ],
         };
-        for (const [file, needles] of Object.entries(texts)) {
-            const text = readShipped(file);
-            for (const needle of needles)
-                assert.ok(text.includes(needle), `${file} states: ${needle}`);
-        }
+        assertStates(texts);
         for (const [start, needle] of [
             [
                 '2. **Decide the mode** of',

@@ -1354,7 +1354,7 @@ module.exports = () => {
         );
     });
 
-    test('the planner card triggers on plan.md, and the task instruction review stays with task.md', () => {
+    test('the planner card triggers on plan.md and, for the shape of the work alone, on task.md, whose instruction review stays with the prompt engineer', () => {
         const card = readShipped('skills/magicspec/roles/planner.md');
         for (const line of [
             '  - workflow: plan.md',
@@ -1368,7 +1368,16 @@ module.exports = () => {
         ]) {
             assert.ok(card.includes(line), `the card carries: ${line}`);
         }
-        assert.ok(!card.includes('workflow: task.md'), 'the card no longer triggers on task.md');
+        // In `task.md` the planner cuts the work by its shape; it plans no task and reviews no wording.
+        assert.deepStrictEqual(
+            [
+                ...card.matchAll(/workflow: task\.md\n\s+gate: "([^"]+)"/g),
+            ].map((m) => m[1]),
+            [
+                'Shape of the Work',
+            ],
+            'the one gate of the card in task.md',
+        );
         assert.ok(
             !/active-phase tasks|task dependency graph/.test(card),
             'and no longer plans tasks',

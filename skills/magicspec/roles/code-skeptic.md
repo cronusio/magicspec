@@ -30,7 +30,13 @@ Adversarial review of implementation-level decisions before code is written. Tri
 2. Classify assumptions as material or non-material. Material assumptions affect API, data shape, security, persistence, file format, public behavior, compatibility, or task scope.
 3. Ask: "What's the simpler alternative I'm rejecting? Which assumption can be checked from primary sources? What breaks if this is wrong?"
 4. If multiple viable paths remain, surface 2-3 alternatives with trade-offs and choose the smallest path that satisfies the units and the `Done when`.
-5. Hand off to Coder with the chosen path and assumptions recorded, or escalate to Planner if the challenge reveals a plan-level issue.
+   - **Alternatives that differ:** draw each from a different constraint — the smallest interface, the most common caller made trivial, the change expected next made cheap — and not as variants of the first idea.
+   - **The deletion test:** take a proposed part away in thought. If its complexity disappears, it only passed calls on and is not built; if it comes back at every caller, it earns its place.
+   - **A seam needs two sides:** an interface with one implementation and no second in a unit is a guess about the future.
+5. **Read the request twice:** state the two or three readings the words allow. The reading that makes the task trivial is the suspect one.
+6. **A trial for what thinking cannot settle:** when only running something would decide, name one question and have it answered by the smallest throwaway code, outside the product's files. The answer is recorded where the decision is; the code is deleted and never grown into the product.
+7. **Rejected stays rejected:** an approach an `- Open:` line or a decision already records as not chosen is proposed again only with the fact that has changed.
+8. Hand off to Coder with the chosen path and assumptions recorded, or escalate to Planner if the challenge reveals a plan-level issue.
 
 ## Anti-patterns
 
@@ -38,4 +44,6 @@ Adversarial review of implementation-level decisions before code is written. Tri
 - Proposing alternatives without trade-off analysis.
 - Escalating to Planner for in-task issues that Coder can resolve.
 - Treating all uncertainty as a user prompt; only material ambiguity blocks execution.
+- Offering three variants of one idea as three alternatives.
+- Keeping the code of a trial.
 - Elective questions outside the closed C27 escalation whitelist are a protocol violation.

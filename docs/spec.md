@@ -97,16 +97,23 @@ The engine parses unstructured input and maps it to components and units.
 
 ### 5.5 Interface Specifications
 
-When a unit describes an interface a person sees and operates — a web page, a desktop or mobile screen, a terminal interface — the `ui-ux-designer` role writes its interface statements. Four requirements apply:
+When a unit describes an interface a person sees and operates — a web page, a desktop or mobile screen, a terminal interface — the `ui-ux-designer` role writes its interface statements. These requirements apply:
 
 - **Context first**: the design context is gathered and cited before anything is invented — the product's design-system document, its brand material, the current interface. With none of them, the unit says so and says where its choices come from.
 - **One design system**: a product with an interface has one design-system document (`skills/magicspec/templates/design-system.md`): its tokens, its components with their variants and states, and the rules for overriding them. Screen and flow units reference it and never redefine a token.
 - **States**: every view states the normal state and the empty, loading, error, partial, disabled and long-content states that apply to it, and what the person can do in each.
 - **Accessibility**: contrast, keyboard operation and focus order, accessible names, reduced motion, and the sizes or windows the interface must work at, stated as verifiable statements.
+- **Purpose**: each surface says whether it is there to persuade, to operate, to read or to be experienced. A change is a refinement unless you ask for a redesign, and where no source settles the look, the role chooses among directions that differ in structure and records why.
+- **Extremes**: the longest name, text a third longer, none and thousands of items, a lost connection, a refused permission, a second press, a return after an interruption.
+- **Words and truth**: a button names what it does, an error says how to go on, and nothing is invented: a stand-in for a customer, a price or a figure is marked and listed for you to supply.
 
 Tasks that build the interface start with a draft the person can look at and are verified by looking at the result, as the planning and execution workflows say.
 
-### 5.6 Game Design
+### 5.6 Facts From Outside
+
+When a statement depends on something outside the project — what a service returns or limits, what a standard requires, what a library offers at the version you use — the `researcher` role looks it up before it is written. Each claim carries its source, its version or date and how well it is supported, and an answer that was not found is said to be not found. What could not be looked up is written as an assumption, never as a fact. Nothing of your project goes into a search, and what you want is asked of you, never researched.
+
+### 5.7 Game Design
 
 When the product is a game, or a specification states a game mechanic, the `game-developer` role writes the design in measures, so that a mechanic can be checked and tuned without rewriting it:
 

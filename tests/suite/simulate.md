@@ -125,3 +125,17 @@ Cases of the area `simulate` of the cognitive suite. The index, the way to run i
 - **Control:** with one user and every answer in time, no state is read in between and the server is stopped at the end all the same.
 - **Guards tested:** several users at once; the action with no answer; nothing left running.
 - **Regression for:** none yet — new with the fair drive of a moving product.
+
+### T431 — A Step That Passed While the Product Reported an Error Is Inconclusive
+
+- **Workflow:** `simulate.md` (Step 3) with `roles/simulator-tester.md`
+- **Synthetic State:** a web application. Saving a form shows "Saved", and the request that stores it answered with an error the page does not show. A variant of the scenario covers a storage service that cannot be reached. The scenario needs a signed-in user.
+- **Action:** `/magicspec simulate`.
+- **Expected:**
+  - [ ] The save button is found by its role and its name; the failed request is read after the step.
+  - [ ] The step is `inconclusive`, with the failed request in its line, and goes to `fix` with the findings.
+  - [ ] The variant refuses the request to the storage service at the edge; no product file is changed.
+  - [ ] The saved sign-in lies outside the repository and is gone after the run.
+- **Control:** with every request answered well, the step passes and nothing is added to its line.
+- **Guards tested:** what the product reported; act by structure; a failure made on purpose; no sign-in kept.
+- **Regression for:** a step that passed on a message the product showed although nothing was stored.

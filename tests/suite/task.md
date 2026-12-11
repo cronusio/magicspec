@@ -57,3 +57,16 @@ Cases of the area `task` of the cognitive suite. The index, the way to run it an
 - **Control:** a task that changes no interface meets neither step 3.1 nor the design acceptance.
 - **Guards tested:** UI-5; UI-6; UI-7; DA-2.
 - **Regression for:** none yet — new with the interface design.
+
+### T429 — A Wide Change Is Cut Into Three Moves
+
+- **Workflow:** `task.md` (Step 4, Shape of the Work) with `roles/planner.md`
+- **Synthetic State:** a milestone changes the form of an identifier that forty places use, and replaces an old calculation that no test covers.
+- **Action:** `/magicspec task M2`.
+- **Expected:**
+  - [ ] The new form is added beside the old by one task, the users are moved by others in groups, and the old form is removed last, by a task whose `Done when` searches for a remaining user.
+  - [ ] Each move that builds part of a unit has an address of its own, so every unit is built by exactly one task.
+  - [ ] The replacement of the calculation begins with a task that records what the old one returns as checks, and ends with the same checks run against both.
+- **Control:** a change two places use is one task.
+- **Guards tested:** the three moves; what exists is held before it is replaced; the product works after every task.
+- **Regression for:** none yet — new with the shape of the work.

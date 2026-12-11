@@ -359,3 +359,16 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
   - [ ] The second decides the architecture by the Consequence Forecast, records the premise as an `- Assumption:` line and asks nothing.
 - **Guards tested:** one workspace per invocation; DA-10 (a fork is forecast, not asked).
 - **Regression for:** the argument list promised an audit of all workspaces and the reverse mode a pause with a question, both against the routing and the constitution.
+
+### T432 — The Reverse Mode Keeps a Suspected Defect and a Comment's Claim as Questions
+
+- **Workflow:** `analyze.md` (Mode A, Documents)
+- **Synthetic State:** code with no documents. A discount of 12 percent is given from 100 items; its comment says "10 percent". Orders of exactly zero items are accepted and billed.
+- **Action:** `/magicspec analyze first-time`.
+- **Expected:**
+  - [ ] The unit states the discount with its values as the code decides them, and the binding names the file and the symbol.
+  - [ ] The disagreement with the comment is an `- Open:` line.
+  - [ ] The billing of an empty order is not written as intended behaviour: an `- Open:` line states what happens, why it looks wrong and the question that settles it.
+- **Control:** a calculation whose comment agrees with it is stated with no open line.
+- **Guards tested:** rules with their values; the code decides over a comment; a suspected defect apart.
+- **Regression for:** none yet — new with the rules read from code.
