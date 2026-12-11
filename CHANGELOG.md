@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.64] - 2026-12-11
+
+### Changed
+
+- The icon of the plugin shows three steps that rise to a check mark, in place of the draft of 4.1.63. The engine itself is unchanged.
+
 ## [4.1.63] - 2026-12-11
 
 ### Added

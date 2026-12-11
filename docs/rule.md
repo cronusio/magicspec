@@ -108,4 +108,4 @@ Rules are captured via multiple triggers:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-11 (v4.1.63).
+Synchronized with engine workflows on 2026-12-11 (v4.1.64).
