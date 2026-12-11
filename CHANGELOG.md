@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.63] - 2026-12-11
+
 ### Added
 
+- **The plugin carries what the vendors' directories ask for.** The branch `dist` holds a readme, the license, an icon and the listing fields of each host; the repository has a privacy statement, `PRIVACY.md`; and `sync-plugin --codex <dir>` writes the tree for the directory of ChatGPT and Codex; a release attaches its archive, `magicspec-codex-vX.Y.Z.zip`.
 - **A game in real time is driven fairly.** The `game-developer` role holds the game between the agent's looks, advances it by a stated number of its own steps and plays it through the input a device would give. The driver is off unless asked for at launch, and a check shows that a release build does not hold it. The role also proves that a run replays before a check rests on it, keeps a failing run as its seed, inputs and step, reports the build, the rules, the log, the played input and the picture as separate evidence, never puts back a value the person tuned and saved, and counts an asset as done when the running game shows it.
 - The `ui-ux-designer` role states the display of a game: the centre of the view stays free, only what the next decision needs is always shown, an open menu holds the play input, and the paused, resumed and lost-focus states are specified.
 - A scenario of `simulate` can have several users who act at the same moment, each in a session and with an identity of their own.
