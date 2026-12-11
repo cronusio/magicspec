@@ -490,3 +490,11 @@
 - Built by: M46
 - Evidence: workflows.15 — "every fact checked" holds each page true and lets two pages state one fact; workflows.8 — documents are written from the code with no word about a defect found there
 - Why: a record that repeats, guesses or flatters misleads whoever works from it next
+
+## C46 — An inconclusive step counts as a failed one for the next step
+
+- Source: the suite run of 2026-12-11 over the cases T425–T432
+- Kind: clarification
+- Status: built
+- Affects: roles.7
+- Changes: roles.7 — an inconclusive step, like a failed one, sends the run to the repair before any proposal (revised)
