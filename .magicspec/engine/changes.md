@@ -413,3 +413,80 @@
 - Built by: M41
 - Evidence: integrity.4 — only `check-prerequisites` compares the folder with its manifest, while `spec`, `plan`, `task` and `run` start from `check-docs`
 - Why: a locally altered engine builds a project with no word said about it
+
+## C39 — A researcher answers what the project cannot
+
+- Source: a request of 2026-12-11 to mine eight external references — two practice collections, two interface-design skills, a research engine, a documentation lookup service, a browser-driving command line and a browser-diagnostics server — for what the engine and above all its roles lack
+- Kind: addition
+- Status: built
+- Affects: roles.1, roles.11, workflows.17, roles.b1, workflows.b1
+- Changes: roles.11 — the researcher and its protocol (added); roles.1 — nineteen cards (revised); workflows.17 — the gates of spec, run and fix where a fact from outside is looked up (added); roles.b1 — the card file, and the units this request adds (revised); workflows.b1 — realizes the added units of the pipeline (revised)
+- Built by: M42
+- Evidence: none found — roles.6 asks for the documentation of the version in use for a game engine alone, and no unit says where any other fact from outside comes from
+- Why: an interface written from memory fits a version the project does not have, and nothing says so
+
+## C40 — A cause is confirmed by a check that goes red, and a check can fail
+
+- Source: a request of 2026-12-11 to mine eight external references — two practice collections, two interface-design skills, a research engine, a documentation lookup service, a browser-driving command line and a browser-diagnostics server — for what the engine and above all its roles lack
+- Kind: addition
+- Status: built
+- Affects: roles.12, roles.13, workflows.18, workflows.b2
+- Changes: roles.12 — the diagnosis (added); roles.13 — what a check must be, and what exists held before it is replaced (added); workflows.18 — fix and run rest a repair on the diagnosis (added); workflows.b2 — realizes the added units of the other bodies (revised)
+- Built by: M43
+- Evidence: roles.3 — "the debugger finds a cause by reproduction before any repair" says what and not how; no unit says what makes a check worth its result
+- Why: a repair of a guessed cause and a check that cannot fail both look finished
+
+## C41 — A finding says what it rests on
+
+- Source: a request of 2026-12-11 to mine eight external references — two practice collections, two interface-design skills, a research engine, a documentation lookup service, a browser-driving command line and a browser-diagnostics server — for what the engine and above all its roles lack
+- Kind: revision
+- Status: built
+- Affects: roles.14, workflows.12, workflows.13
+- Changes: roles.14 — a finding survives an attempt to refute it, and what is easily missed (added); workflows.12 — refutation, the marks for what was there before and what is unconfirmed, text addressed to the reviewer (revised); workflows.13 — the four questions of a security finding, the meaning of a severity, what is reachable and unused, the phases of a slow path, memory by a repeated action (revised)
+- Built by: M43
+- Evidence: workflows.13 — "each finding with its place, an exploit scenario and a remediation" gives a severity no meaning and asks nobody whether the fault can be reached
+- Why: a false finding costs a repair of something that works, and hides the true ones
+
+## C42 — Work is cut by its shape
+
+- Source: a request of 2026-12-11 to mine eight external references — two practice collections, two interface-design skills, a research engine, a documentation lookup service, a browser-driving command line and a browser-diagnostics server — for what the engine and above all its roles lack
+- Kind: addition
+- Status: built
+- Affects: roles.15, workflows.19
+- Changes: roles.15 — the shapes of the planner and the tests of the skeptic (added); workflows.19 — the shapes in task and the order of an upgrade in the chore lane (added)
+- Built by: M44
+- Evidence: none found — workflows.5 sends a dependency bump to the chore lane and says nothing of how an upgrade is made
+- Why: a wide change or an upgrade made in one move leaves a product that does not work and no way to tell which part broke it
+
+## C43 — An interface is specified for its purpose and at its extremes
+
+- Source: a request of 2026-12-11 to mine eight external references — two practice collections, two interface-design skills, a research engine, a documentation lookup service, a browser-driving command line and a browser-diagnostics server — for what the engine and above all its roles lack
+- Kind: addition
+- Status: built
+- Affects: roles.7, roles.16, asset:skills/magicspec/templates/design-system.md
+- Changes: roles.16 — purposes, directions, extremes, words, truth of what is shown, ways of input and the closing by looking (added); roles.7 — the application's lens also judges too much to weigh at once and the first thing of value (revised); the design-system form gains the places these are written in (revised)
+- Built by: M45
+- Evidence: roles.4 — "the interface designer carries an interface from design context to verification by looking" is silent about what a surface is for, about content at its extremes and about what closes a finding
+- Why: an interface that is right with three short names and one good connection is wrong in use
+
+## C44 — A live step is read from every side the product shows
+
+- Source: a request of 2026-12-11 to mine eight external references — two practice collections, two interface-design skills, a research engine, a documentation lookup service, a browser-driving command line and a browser-diagnostics server — for what the engine and above all its roles lack
+- Kind: addition
+- Status: built
+- Affects: roles.17, workflows.20
+- Changes: roles.17 — act by the accessible structure, read what the product reported, fail a dependency at the edge, start clean, keep no sign-in (added); workflows.20 — the same in simulate (added)
+- Built by: M45
+- Evidence: workflows.6 — a live step is compared with its expected outcome and nothing else the product said is read
+- Why: a step passes while the product reports the error that the next user will meet
+
+## C45 — What is written down serves the next reader
+
+- Source: a request of 2026-12-11 to mine eight external references — two practice collections, two interface-design skills, a research engine, a documentation lookup service, a browser-driving command line and a browser-diagnostics server — for what the engine and above all its roles lack
+- Kind: revision
+- Status: built
+- Affects: roles.18, workflows.8, workflows.14, workflows.15
+- Changes: roles.18 — the parts of seven cards (added); workflows.8 — rules read from code with their values, suspected defects apart, a retrospective that looks at the surroundings (revised); workflows.14 — what a pull request says (revised); workflows.15 — one home for a fact and the page review (revised)
+- Built by: M46
+- Evidence: workflows.15 — "every fact checked" holds each page true and lets two pages state one fact; workflows.8 — documents are written from the code with no word about a defect found there
+- Why: a record that repeats, guesses or flatters misleads whoever works from it next

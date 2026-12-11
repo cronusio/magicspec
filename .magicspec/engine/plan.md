@@ -350,3 +350,52 @@
 - Needs: M2
 - Observed after: M40
 - Extends: integrity — the document check names an altered engine (C38)
+
+## M42 — Facts from outside are looked up
+
+- Priority: should
+- Works after it: a statement, a call or a cause that rests on something outside the project is answered by a role that names its source and version, or says that it is remembered
+- Observed by: the pre-flight's role registry counts nineteen cards and reports none missing, dormant or dangling (roles); the shipped-text case of the researcher passes over the card and the spec, run and fix bodies (workflows); the guides of those commands name the role (community)
+- Needs: M18, M19
+- Observed after: M41
+- Extends: roles — the researcher (C39); workflows — the gates for facts from outside (C39); community — the guide pages name them (C39)
+- Revises: roles — the count of cards (C39)
+
+## M43 — Causes, checks and findings that hold
+
+- Priority: should
+- Works after it: a cause is confirmed by a check that goes red, a check is one that can fail, and a finding is written after an attempt to refute it
+- Observed by: the shipped-text cases of the diagnosis and of the refuted finding pass over the debugger, test engineer and code reviewer cards (roles) and over the fix, run, review and measure bodies (workflows)
+- Needs: M18, M19
+- Observed after: M42
+- Extends: roles — the diagnosis, the checks and the refutation (C40, C41); workflows — a repair rests on a diagnosis (C40)
+- Revises: workflows — the findings of review and measure (C41)
+
+## M44 — Work cut by its shape
+
+- Priority: should
+- Works after it: a preparing change, a wide change, a replacement, an unknown and an upgrade are each cut so that the product works after every step
+- Observed by: the shipped-text case of the shape of the work passes over the planner and code skeptic cards (roles) and over the task and run bodies (workflows)
+- Needs: M18, M19
+- Observed after: M43
+- Extends: roles — the shapes and the tests of a decision (C42); workflows — the shapes in task and the upgrade in the chore lane (C42)
+
+## M45 — Interfaces at their extremes, and runs that listen
+
+- Priority: should
+- Works after it: an interface is specified for what it is for and for what goes wrong with it, and a live step is judged also by what the product reported
+- Observed by: the shipped-text cases of the extremes and of the reported error pass over the interface designer's and simulator tester's cards, the application's lens and the design-system form (roles) and over the simulate body (workflows)
+- Needs: M18, M19
+- Observed after: M44
+- Extends: roles — the interface and the live step (C43, C44); workflows — the reading of a live step (C44)
+- Revises: roles — the application's lens (C43)
+
+## M46 — Records for the next reader
+
+- Priority: should
+- Works after it: pages, pull requests, retrospectives and documents read from code state each thing once, with its ground, and keep doubts apart
+- Observed by: the shipped-text case of the next reader passes over the seven cards (roles) and over the analyze, status, docs and ship bodies (workflows)
+- Needs: M18, M19
+- Observed after: M45
+- Extends: roles — what is written down (C45)
+- Revises: workflows — analyze, status, docs and the pull request stage (C45)

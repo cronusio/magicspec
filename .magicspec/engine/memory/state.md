@@ -172,3 +172,18 @@
 - Done: M40 — a live step of a simulation run is the actor's own act on a product that does not outrun the agent, a run stops what it started, and the roles of a game say how it is driven, what counts as evidence and how its display leaves the play in view
 - Done: M41.T1 — `check-docs` names an altered engine in one `ENGINE_INTEGRITY` line from the comparison `check-prerequisites` also uses; the cases of the altered engine pass in an installation and in the developer repository
 - Done: M41 — the check a workflow runs before it builds on the documents also says when the engine folder differs from its manifest
+- Done: M42.T1 — the card `researcher` states how a fact from outside is found, supported and kept; the registry counts nineteen cards, none missing, dormant or dangling
+- Done: M42.T2 — spec, run and fix activate the researcher where a fact from outside is relied on, and the guides of spec and run say so; the case of the researcher passes
+- Done: M42 — a statement, a call or a cause that rests on something outside the project is answered by a role that names its source and version, or says that it is remembered
+- Done: M43.T1 — the debugger's diagnosis, the test engineer's two sections and the code reviewer's refutation are in their cards
+- Done: M43.T2 — fix, run, review and measure carry them with a meaning for each severity; the cases of the red check and of the refuted finding pass
+- Done: M43 — a cause is confirmed by a check that goes red, a check is one that can fail, and a finding is written after an attempt to refute it
+- Done: M44.T1 — the planner's shapes and the skeptic's tests of a decision are in their cards
+- Done: M44.T2 — task cuts work by its shape and the chore lane orders an upgrade; the case of the shape of the work passes
+- Done: M44 — a preparing change, a wide change, a replacement, an unknown and an upgrade are each cut so that the product works after every step
+- Done: M45.T1 — the interface designer, the simulator tester, the application's lens and the design-system form carry the purposes, the extremes and the reported error
+- Done: M45.T2 — simulate reads what the product reported, fails a dependency at the edge and keeps no sign-in; the cases of the extremes and of the reported error pass
+- Done: M45 — an interface is specified for what it is for and for what goes wrong with it, and a live step is judged also by what the product reported
+- Done: M46.T1 — seven cards carry their part of what is written for the next reader
+- Done: M46.T2 — analyze, status, docs and ship carry the same; suite cases T425 to T432; mutation driver 9 of 9 CAUGHT
+- Done: M46 — pages, pull requests, retrospectives and documents read from code state each thing once, with its ground, and keep doubts apart

@@ -2,19 +2,19 @@
 
 ## Interface
 
-The eighteen cards under `skills/magicspec/roles/`; no code.
+The nineteen cards under `skills/magicspec/roles/`; no code.
 
 ## Units
 
 ### roles.b1 — The cards
 
-`skills/magicspec/roles/` holds `code-reviewer.md`, `code-simplifier.md`, `code-skeptic.md`, `coder.md`, `constitutional-reviewer.md`, `debugger.md`, `docs-specialist.md`, `orchestrator.md`, `planner.md`, `project-auditor.md`, `prompt-engineer.md`, `retrospective-analyst.md`, `simulator-tester.md`, `spec-critic.md`, `test-engineer.md`, `ui-ux-designer.md` and `game-developer.md`, each opening with a YAML header — `id`, `name`, `layer`, `triggers` (workflow and gate), `outputs`, `handoff`, `skills_recommended`, `related_rules`, `deprecated` — then its mission and operating protocol; a workflow body activates one as `@role:{id}`.
+`skills/magicspec/roles/` holds `code-reviewer.md`, `code-simplifier.md`, `code-skeptic.md`, `coder.md`, `constitutional-reviewer.md`, `debugger.md`, `docs-specialist.md`, `orchestrator.md`, `planner.md`, `project-auditor.md`, `prompt-engineer.md`, `retrospective-analyst.md`, `simulator-tester.md`, `spec-critic.md`, `test-engineer.md`, `ui-ux-designer.md`, `game-developer.md` and `researcher.md`, each opening with a YAML header — `id`, `name`, `layer`, `triggers` (workflow and gate), `outputs`, `handoff`, `skills_recommended`, `related_rules`, `deprecated` — then its mission and operating protocol; a workflow body activates one as `@role:{id}`.
 
 - Defines: —
 - Visibility: interface
-- Realizes: roles.1, roles.2, roles.3, roles.4, roles.5, roles.6, roles.9, roles.10
+- Realizes: roles.1, roles.2, roles.3, roles.4, roles.5, roles.6, roles.9, roles.10, roles.11, roles.12, roles.13, roles.14, roles.15, roles.16, roles.17, roles.18
 - Accept: the pre-flight's role registry reports no `ROLE_MISSING`, `ROLE_DORMANT` or `ROLE_HANDOFF_DANGLING`
-- Rev: 3 — C37
+- Rev: 4 — C39
 
 ### roles.b2 — A card in a folder of fragments
 
