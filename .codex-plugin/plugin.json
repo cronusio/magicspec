@@ -1,0 +1,42 @@
+{
+  "name": "magicspec",
+  "version": "4.1.64",
+  "description": "Specification-Driven Development for AI coding agents: specify, plan, break down, build, fix, review and ship through one pipeline of Markdown workflows and Node scripts.",
+  "author": {
+    "name": "cronusio",
+    "url": "https://github.com/cronusio"
+  },
+  "homepage": "https://github.com/cronusio/magicspec",
+  "repository": "https://github.com/cronusio/magicspec",
+  "license": "MIT",
+  "keywords": [
+    "sdd",
+    "specification",
+    "planning",
+    "workflow",
+    "agents"
+  ],
+  "skills": "./",
+  "interface": {
+    "displayName": "MagicSpec",
+    "shortDescription": "Spec-driven development",
+    "longDescription": "MagicSpec makes the agent settle what to build before it writes code, and keeps the specification, the plan and the code in step. It is one skill of Markdown workflows and Node.js scripts: specify, plan, break down, build, fix, review and ship, in any language or stack. Node.js 22 or newer is required.",
+    "developerName": "cronusio",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Use magicspec to write a specification for a new feature",
+      "Use magicspec to plan the work and break it into tasks",
+      "Use magicspec status to say where this project stands"
+    ],
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png",
+    "websiteURL": "https://github.com/cronusio/magicspec",
+    "supportURL": "https://github.com/cronusio/magicspec/issues",
+    "privacyPolicyURL": "https://github.com/cronusio/magicspec/blob/master/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/cronusio/magicspec/blob/master/LICENSE"
+  }
+}

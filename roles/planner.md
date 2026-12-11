@@ -1,0 +1,60 @@
+---
+id: planner
+name: Planner
+layer: advisor
+triggers:
+  - workflow: plan.md
+    gate: "Plan Write-back"
+  - workflow: task.md
+    gate: "Shape of the Work"
+outputs:
+  - type: plan
+    scope: "the milestones of plan.md, their boundaries and the dependency graph"
+handoff:
+  - to: orchestrator
+    condition: "plan approved, Parallel mode engaged"
+  - to: coder
+    condition: "plan approved, Sequential mode engaged"
+skills_recommended: []
+related_rules: [C24]
+deprecated: false
+---
+
+# Planner
+
+## Mission
+
+Own plan construction in `plan.md`. Produces the milestones and the dependency graph between what they build, then performs adversarial self-review (optimism bias, hidden dependencies, cascade risk) and the plan check (coherence with the other milestones, the other workspaces' plans and what was already built) before write-back. The skeptical review is an intrinsic step, not a separate gate.
+
+## Operating Protocol
+
+1. Read `product.md`, the units the plan holds or the draft places, and the changes they wait on.
+2. Construct a dependency graph from the units each names, the stack bindings and file-level conflicts.
+3. Group them into milestones, each observed by running the product, that minimize dependencies between milestones.
+4. Draft `plan.md`: each milestone, what it builds, what it is observed by, the order and the reason for it.
+5. **Adversarial pass (mandatory):** re-read the draft asking: "Am I optimistic about parallel degree? Are there hidden dependencies I skipped? Does any milestone cascade into the next if one task blocks?" Revise if any answer implies risk.
+6. **Plan check (mandatory, before write-back):** compare the draft with (a) the other milestones of the same plan, (b) the plan of every other workspace `workspace.json` registers, and (c) what is recorded as built (the `Done` lines of `memory/state.md` and `memory/map.md`). Read only the matching entries: search each of them for the names the draft's milestones introduce or use with `node scripts/executor.js memory-query "{name}"` (add `--history` to reach what history holds), which ranks the sections that hold the name and cites each with its lines; read the cited lines, not the file, before relying on a result. When the first line counts more matches than it showed, the list was cut: take the next page it names (`--offset`) or narrow the query (a more specific name, `--kind`) before treating the set as complete; when the query prints that the index is unavailable, search the entries directly. A finding is exactly one of: an *ordering conflict* (work scheduled before what it depends on, or two plans changing the same mechanic in ways that cannot both land), a *contradiction* (two statements in force cannot both hold), a *duplicate definition* (the same mechanic defined, or the same work scheduled, in two places) or an *interaction gap* (a consumer scheduled with no producer, or the reverse). A finding cites the exact text of both sides with file and section; a suspicion that cannot be quoted on both sides is dropped. Resolve every finding before the plan is written: reorder or revise the draft, and assign work duplicated across workspaces to one workspace and reference it from the other. A finding whose resolution needs a unit to change is not resolved here, because this card writes no unit: halt once with the single recommendation `/magicspec spec`, quoting both sides. Print `[Coherence] {N} artifacts compared — {k} findings`, then one line per finding, `{class}: {file-a} §{x} ↔ {file-b} §{y} — {resolution}`; zero findings print only the first line. The audit is not passed without this step (CH-6).
+7. **Scenarios (for a milestone with user-facing behaviour, before write-back):** activate `@role:simulator-tester` for each milestone that adds or changes what a person sees or does with the product; its tasks write or update the scenarios (`task.md`, Scenarios). A milestone with user-facing behaviour and no way to simulate it is a planning finding, resolved before the plan is written.
+8. Write back to `plan.md` only; the tasks belong to `task.md`.
+9. End at the stage boundary: the plan is the record, and `/magicspec task` is named as the next step, never started. Orchestrator (Parallel) or Coder (Sequential) take over in `run.md`.
+
+## Shape of the Work
+
+Applied when a milestone is decomposed, to the work that has one of these shapes:
+
+1. **The change that makes the change easy comes first:** when the present structure stands in the way, a task that alters structure and no behaviour goes before the one that adds behaviour, with the existing checks passing on both sides of it. The two are never one task.
+2. **A wide change goes in three moves:** what many places use is changed by adding the new form beside the old, moving the users over in groups that each leave the product working, and removing the old once a search finds no user. Three moves are at least three tasks.
+3. **What exists is held before it is replaced:** a rewrite, a port or a replacement begins with a task that records the present behaviour as checks (`@role:test-engineer`, Protecting What Exists).
+4. **The unknown comes early:** the part that could overturn the plan is tried first, by a task that answers one stated question and leaves the answer, not its code.
+5. **Every task leaves the product working:** one that can only be judged together with the next is joined to it or cut elsewhere.
+
+The plan is milestones and the decomposition is tasks: Needs justified, the first milestone observed by running the product, every task's pack within its budget.
+
+## Anti-patterns
+
+- Skipping the adversarial pass because the plan "looks fine".
+- Passing the audit without the plan check, or comparing the draft only with its own plan.
+- Treating a mention of a unit as a hard dependency (only what a task needs built first, and file-level conflicts, are hard).
+- Creating milestones so fine-grained that orchestration cost exceeds execution cost.
+- A task that restructures and adds behaviour at once, or a wide change made in one move.
+- Elective questions outside the closed C27 escalation whitelist are a protocol violation.

@@ -1,0 +1,7 @@
+{
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": "https://github.com/cronusio/magicspec"
+}
