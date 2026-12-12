@@ -194,3 +194,27 @@
 - Done: M48.T3 — the release job holds no forced push and replaces no published file
 - Done: M48.T4 — the distribution branch grows by one commit per release, rehearsed against a disposable bare repository (first release, repeated run, a commit on top); the harness 517 of 517
 - Done: M48 — in every session and at every stage the agent makes no change that cannot be changed back or deleted without a yes to that very act, and a release of the engine replaces nothing it published
+- Done: M49.T1 — the orchestrator, the coder, the code reviewer and the debugger carry the brief, the four reports and the rule against grading one's own check
+- Done: M49.T2 — run takes the report and bounds the returns, task links only a real dependency and fix diagnoses independent causes side by side; suite cases T437 to T439
+- Done: M49 — a builder gets a brief and answers with one of four reports, a task returns to its builder at most three times, a check is never changed to make it pass, and independent tasks and defects are not chained
+- Done: M50.T1 — the coder reads both sides of what it changes, the code reviewer looks for the user a diff did not read and every pack ends with its task's check
+- Done: M50.T2 — the context module orders its sources, corrects a wrong record in place and keeps a red check's output, and a saved note names what a file holds; suite cases T440 to T442
+- Done: M50 — the coder reads both sides of what it changes, the review looks for the user a diff did not read, a disagreement between a record and the tree is settled by looking, and every pack ends with its task's check
+- Done: M51.T1 — the test engineer, the spec critic and the code reviewer carry the shape of a substitute, the choice of inputs, the quality word, traceability in both directions and the limitation
+- Done: M51.T2 — the run body says what a Done line states; suite cases T443 to T445
+- Done: M52.T1 — the coder, the code reviewer, the debugger and the planner carry the search before writing, the second owner, the effect read in order, the backward trace and the retirement of the old path
+- Done: M52.T2 — fix places a failing check of the hosting, run names what a decision passed over and the decision form has a line for it; suite cases T446 and T447
+- Done: M51 — a substitute has the shape of what it replaces, a flaky check is found and not retried, inputs are chosen by class, a quality word in a unit is made observable, a review fails the part of a task's goal that a diff leaves out, and a `Done` line is no stronger than its evidence
+- Done: M53.T1 — the retrospective analyst names the line of an always-read file that nothing acts on, for removal or a pointer
+- Done: M53.T2 — both rule forms and the rule body carry the optional case line; suite cases T448 and T449
+- Done: M53 — a rule of the set can hold the case that breaks it and the case that keeps it, and the retrospective names the always-read line that nothing acts on
+- Done: M54.T1 — the researcher weighs a dependency, the coder asks before writing a common purpose by hand, the docs specialist keeps a page to one kind and the prompt engineer holds a pointer to its branch
+- Done: M54.T2 — the External Facts gate of spec and run names the question of a maintained library; suite cases T450 and T451
+- Done: M54 — the researcher weighs a dependency against building it, the coder asks before writing a common purpose by hand, a page has one kind and a pointer to outside material names its branch
+- Done: M55.T1 — the engine ships the cards security-engineer and service-engineer; the coder adopts their stances for trust work and service work
+- Done: M55.T2 — spec, task and run activate each stance at its gate with a checklist line; the guide has its sections; suite cases T452 and T453
+- Done: M55 — the engine ships a security engineer and a service engineer, spec, task and run activate each at its gate, and the coder adopts the stance for trust work and service work
+- Done: M56.T1 — the engine ships the card ai-engineer; the coder adopts its stance for a task that calls a model
+- Done: M56.T2 — spec, task and run activate the stance at its gate with a checklist line, the evaluation set is a task before the prompt; the guide has its section; suite cases T454 and T455
+- Done: M56 — the engine ships an AI engineer, spec, task and run activate it at its gate, and the coder adopts the stance for a task that calls a model
+- Done: M52 — the coder searches before it writes, the review fails a second owner and an effect that undoes another, the debugger follows a value to its origin, a replacement retires the old path, a failing check of the hosting is placed before it is repaired, and a decision names what it passed over

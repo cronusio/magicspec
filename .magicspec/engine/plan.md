@@ -418,3 +418,75 @@
 - Observed after: M47
 - Extends: constitution — reversibility (C48); workflows — what cannot be undone at each step (C48)
 - Revises: ci — the release job (C48); maintenance — the distribution branch (C48)
+
+## M49 — A builder's work is bounded and reported
+
+- Priority: should
+- Works after it: a builder gets a brief and answers with one of four reports, a task returns to its builder at most three times, a check is never changed to make it pass, and independent tasks and defects are not chained
+- Observed by: the shipped-text case of the builder's report passes over the four cards (roles) and over the run, task and fix bodies (workflows)
+- Needs: M18, M19
+- Observed after: M48
+- Extends: roles — the dispatch and the report (C49); workflows — the report, the returns and the dependency (C49)
+
+## M50 — A change knows what uses it
+
+- Priority: should
+- Works after it: the coder reads both sides of what it changes, the review looks for the user a diff did not read, a disagreement between a record and the tree is settled by looking, and every pack ends with its task's check
+- Observed by: the shipped-text case of the user of a change passes over the two cards and the context module (roles, workflows), and the pack case of the check at the end passes (doc_set)
+- Needs: M18, M19
+- Observed after: M49
+- Extends: roles — what a change reads (C50); workflows — the order of sources (C50); doc_set — the end of the pack (C50)
+
+## M51 — A check is chosen for what it shows
+
+- Priority: should
+- Works after it: a substitute has the shape of what it replaces, a flaky check is found and not retried, inputs are chosen by class, a quality word in a unit is made observable, a review fails the part of a task's goal that a diff leaves out, and a `Done` line is no stronger than its evidence
+- Observed by: the shipped-text case of the check chosen for what it shows passes over the three cards (roles) and the run body (workflows)
+- Needs: M18, M19
+- Observed after: M50
+- Extends: roles — what a check feeds the code and what a review reads (C51); workflows — the words of a `Done` line (C51)
+
+## M52 — What exists is used
+
+- Priority: should
+- Works after it: the coder searches before it writes, the review fails a second owner and an effect that undoes another, the debugger follows a value to its origin, a replacement retires the old path, a failing check of the hosting is placed before it is repaired, and a decision names what it passed over
+- Observed by: the shipped-text case of the use of what exists passes over the five cards (roles) and the fix, run and decision-form texts (workflows)
+- Needs: M18, M19
+- Observed after: M51
+- Extends: roles — what a change looks for and what a review reads (C52); workflows — the failing check of the hosting and the decision record (C52)
+
+## M53 — A rule carries its case
+
+- Priority: should
+- Works after it: a rule of the set can hold the case that breaks it and the case that keeps it, and the retrospective names the always-read line that nothing acts on
+- Observed by: the shipped-text case of the rule's case passes over the two rule forms, the `rule` body and the retrospective analyst's card
+- Needs: M18, M19
+- Observed after: M52
+- Extends: roles — what a retrospective looks at (C53); workflows — the rule forms and the `rule` body (C53)
+
+## M54 — A dependency is weighed
+
+- Priority: should
+- Works after it: the researcher weighs a dependency against building it, the coder asks before writing a common purpose by hand, a page has one kind and a pointer to outside material names its branch
+- Observed by: the shipped-text case of the weighing of a dependency passes over the four cards (roles) and the spec and run bodies (workflows)
+- Needs: M18, M19
+- Observed after: M53
+- Extends: roles — the researcher's questions, the docs specialist's pages, the prompt engineer's pointers (C54); workflows — the External Facts gate (C54)
+
+## M55 — Two domain stances
+
+- Priority: should
+- Works after it: the engine ships a security engineer and a service engineer, `spec`, `task` and `run` activate each at its gate, and the coder adopts the stance for trust work and service work
+- Observed by: the pre-flight's role registry counts twenty-one cards and reports none missing, dormant or dangling (roles); the shipped-text case of the two stances passes over the cards, the coder and the three bodies (workflows)
+- Needs: M18, M19
+- Observed after: M54
+- Extends: roles — what a product trusts and how a service fails (C55); workflows — the gates of the two stances (C55)
+
+## M56 — The AI feature stance
+
+- Priority: should
+- Works after it: the engine ships an AI engineer, `spec`, `task` and `run` activate it at its gate, and the coder adopts the stance for a task that calls a model
+- Observed by: the pre-flight's role registry counts twenty-two cards and reports none missing, dormant or dangling (roles); the shipped-text case of the stance passes over the card, the coder and the three bodies (workflows)
+- Needs: M18, M19
+- Observed after: M55
+- Extends: roles — what a feature a model performs is judged by (C56); workflows — the gate of the stance (C56)

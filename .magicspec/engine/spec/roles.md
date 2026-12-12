@@ -8,12 +8,12 @@ Declarative cards, one per role, that tell an agent which lens to apply at a nam
 
 ## Requirements
 
-### roles.1 — Nineteen cards in one shape
+### roles.1 — Twenty-two cards in one shape
 
-The engine ships nineteen cards — code reviewer, code simplifier, code skeptic, coder, constitutional reviewer, debugger, docs specialist, orchestrator, planner, project auditor, prompt engineer, retrospective analyst, simulator tester, spec critic, test engineer, interface designer, game developer, end user and researcher — each with a header naming its identifier, name, layer (manager, executor, reviewer or advisor), the workflow gates that trigger it, its outputs, its handoffs and the rules it relates to, followed by its mission and its operating protocol.
+The engine ships twenty-two cards — code reviewer, code simplifier, code skeptic, coder, constitutional reviewer, debugger, docs specialist, orchestrator, planner, project auditor, prompt engineer, retrospective analyst, simulator tester, spec critic, test engineer, interface designer, game developer, end user, researcher, security engineer, service engineer and AI engineer — each with a header naming its identifier, name, layer (manager, executor, reviewer or advisor), the workflow gates that trigger it, its outputs, its handoffs and the rules it relates to, followed by its mission and its operating protocol.
 
 - Accept: every card's header parses with each of those fields, and its identifier equals its file name
-- Rev: 4 — C39
+- Rev: 6 — C56
 
 ### roles.2 — Every card is reachable and every handoff lands
 
@@ -135,3 +135,73 @@ The docs specialist keeps one home for each fact, explains before it uses, runs 
 
 - Accept: each of those cards states its part
 - Rev: 1 — C45
+
+### roles.19 — A builder's work is bounded, reported and never graded by the builder
+
+The orchestrator sends a builder a brief and not the conversation: the pack file and the open items that name the task, the files it may write — those it creates, with the files of tasks in flight beside it named as leave-alone — and its `Done when` unchanged; the builder returns one of four reports, each with evidence: done, done with doubts, needs something named, blocked with the reason. A builder that said it is stuck is never sent back with the same brief, and a task goes back to its builder at most three times. The coder never changes, loosens, skips or switches off a check the task names or one that already exists to make its work pass — a check it believes wrong is an open item — and the code reviewer reads any change to a check first, as a failure when the check was made to pass. The debugger's repair is done when the red check passes unchanged and the original report is gone.
+
+- Accept: the orchestrator's card states the brief and the demand, the coder's the four reports and the rule against grading itself, the code reviewer's the check made to pass, and the debugger's the unchanged check
+- Rev: 1 — C49
+
+### roles.20 — A change is made knowing what uses it
+
+The coder reads what it changes whole before changing it, searches the project by name for what uses it, reads what it relies on, states in one line what a user of it expects and keeps that or changes the user in the same diff; a user that cannot be searched for is named in the `Done` line, and a fact that contradicts an assumption replaces it in the open. The code reviewer searches for each user of a changed signature, result, error, default, order of effects or file format, and fails a diff that leaves a user depending on the old behaviour; a user that cannot be searched for is unconfirmed and fails nothing.
+
+- Accept: the coder's card states the reading of both sides and the code reviewer's card the user the diff did not read
+- Rev: 1 — C50
+
+### roles.21 — A check is chosen for what it shows and a claim is no stronger than its check
+
+The test engineer asks that a substitute has the whole shape of what it replaces, that a check asserts what the product does and not that a substitute was called, that the product holds no method only a check calls, that a check run again until it passes is no repair, and that inputs are chosen by class with the edge of each, a rule stated for every input checked over many generated inputs and options that combine covered pair by pair. The spec critic gives a quality word — fast, secure, robust, intuitive, production-ready — what is observed, how and the limit. The code reviewer reads traceability in both directions, failing a part of the task's goal that the diff leaves out, and names a build or tool that could not run as a limitation and never a finding or a pass.
+
+- Accept: the test engineer's section on a check states the shape of a substitute, the retry and the choice of inputs, the spec critic's completeness step the quality word, and the code reviewer's cards the omission and the limitation
+- Rev: 1 — C51
+
+### roles.22 — What exists is used, an effect is read in order, and the old path goes when the new one stands
+
+The coder searches the project and the map for what already does what it is about to write, by purpose, calls or extends it, adds a new one only when nothing fits and says why when a likeness was not used. The code reviewer fails a second owner of a purpose and an old path or fallback that a change replaces and leaves, unless the task says why or an outside boundary holds it, and reads the calls of a routine in their order for an effect that undoes another. The debugger follows a wrong value backward to where it was first made and repairs it there. The planner ends a replacement with a task that retires the old path, its fallbacks and its checks, keeping it only at a boundary that outside callers hold and with the end of that support written down.
+
+- Accept: the coder's card states the search before writing, the code reviewer's the second owner and the effect that undoes another, the debugger's the backward trace and the planner's shape of a replacement its retirement
+- Rev: 1 — C52
+
+### roles.23 — What always loads is paid for
+
+The retrospective analyst names a line of a file read in every session that no check, review or session has ever acted on, or that a pointer would replace, as a candidate for removal or for a pointer, and a removal goes through `/magicspec rule` and its confirmation.
+
+- Accept: the retrospective analyst's card states the line that nothing acts on and the removal through `rule`
+- Rev: 1 — C53
+
+### roles.24 — A dependency is weighed before it is taken
+
+The researcher weighs a library, a package or a service against building it by the same questions asked of every candidate — fit, maintenance, license, what it brings, advisories — answers `adopt`, `extend`, `compose` or `build` with the reason each other lost, reads a candidate and never installs or runs it to find out, and the coder sends the question to it when nothing in the project fits a common purpose.
+
+- Accept: the researcher's card states the questions, the four answers and the reading without installing, and the coder's card the question sent before a custom one is written
+- Rev: 1 — C54
+
+### roles.25 — A page has one kind and a pointer names its branch
+
+The docs specialist keeps a page to one kind — teaching by doing, the steps to one goal, facts to look up or the reason why — and names the kind a command lacks; the prompt engineer holds a pointer to outside material to its leading word and one trigger for each distinct case, and cuts a long document by moving reference behind a pointer.
+
+- Accept: the docs specialist's card states the one kind to a page and the prompt engineer's the pointer that names its branch
+- Rev: 1 — C54
+
+### roles.26 — What a product trusts is stated and checked by the attempt it refuses
+
+The security engineer writes the trust statements of a unit — what is protected, who acts on it, where input enters and where trust changes — as controls each stated as the attempt it refuses with what shows it refused, decides who may do what to which resource on the server at each use, checks input where it enters and rejects it, gives a secret one home and rotates one that leaked, checks each control by making the attempt and seeing it refused, and makes no attempt against a shared or production system; the coder adopts its stance for a task that touches a boundary.
+
+- Accept: the card states the scope, the authorization at each use, the abuse case with its check, the input at the boundary, the one home of a secret and the check that is the attempt, and the coder names the stance for trust work
+- Rev: 1 — C55
+
+### roles.27 — A service's calls, data and failures are stated and made to happen
+
+The service engineer writes the service statements of a unit — the contract of each call with its errors, the rules of stored data as the store enforces them, a migration with its way back, an effect that can be received twice, the end of each call out and a load as measures — and checks them by making them happen: the same request twice, a dependency cut, a migration run on data of the real shape; the coder adopts its stance for a task that builds or changes a call others make, stored data or a call out.
+
+- Accept: the card states the contract, the stored data, the migration, the effect received twice, the end of each call out, the load and the checks that make them happen, and the coder names the stance for service work
+- Rev: 1 — C55
+
+### roles.28 — A feature a model performs is judged by a set of cases that can fail
+
+The AI engineer states the task given to a model and what is never left to it, writes the evaluation set before the prompt and runs the whole of it at a bar fixed before a score is read, reads a failing case and places its failure before repairing it, changes one thing between two runs and compares them case by case, treats a model's output and the text that enters a prompt as untrusted, keeps the model's version, parameters and prompt in the project, judges retrieval apart from the answer, states the limits and the fallback of each call, and checks a model that grades against a sample the person graded; the coder adopts its stance for a task that calls a model.
+
+- Accept: the card states the set before the prompt, the bar fixed beforehand, the failing case read, the one change between runs, the output as untrusted input, the configuration kept in the project, the retrieval judged apart, the limits and the checked judge, and the coder names the stance for AI feature work
+- Rev: 1 — C56

@@ -520,3 +520,91 @@
 - Built by: M48
 - Evidence: constitution.4 — the first kind of consent is "an action that destroys or cannot be undone", and no rule says how that is recognised or that creating something can be permanent; workflows.16 — the warning before a destructive command holds only while `guard careful` is set; ci.2 — the job replaced the distribution branch and the files of a published version; in the field, a session published six security advisories that only the support of the hosting can delete, and the person noticed afterwards
 - Why: what is created and cannot be changed again harms as much as what is deleted, and a rule that has to be switched on does not protect the session that forgot it
+
+## C49 — A builder's work is bounded, reported and not graded by itself
+
+- Source: a request of 2026-12-11 to improve the engine from the owner's skill library, category by category, starting with orchestration
+- Kind: addition
+- Status: built
+- Built by: M49
+- Affects: roles.19, workflows.22, roles.b1, workflows.b1, workflows.b2
+- Changes: roles.19 — the brief and the demand of a dispatch, the four reports, three returns, no grading of its own checks (added); workflows.22 — the report taken by `run`, the dependency that is real, independent causes diagnosed side by side (added); roles.b1, workflows.b1, workflows.b2 — realize them (revised)
+- Evidence: workflows.5 — the run records a Dead-End Record and a Done line, but nothing says how a builder reports back, how often a task may return, or that a builder may not change a check to pass; workflows.4 — the Parallel mode serializes by file, but nothing says that `After` is for a real dependency only; workflows.6 — `fix` diagnosed one defect at a time
+- Why: a builder that can only say "done" hides doubt, a task that returns without limit never ends, and a check changed by the one it judges proves nothing
+
+## C50 — A change knows what uses it, and a record that disagrees with the tree is settled by looking
+
+- Source: a request of 2026-12-11 to continue mining the owner's skill library, category by category: context and memory
+- Kind: addition
+- Status: built
+- Built by: M50
+- Affects: roles.20, workflows.23, doc_set.6, roles.b1, workflows.b2, workflows.b3, doc_set.b2
+- Changes: roles.20 — the coder reads both sides of what it changes and the reviewer looks for the user the diff did not read (added); workflows.23 — the order of sources, the correction in place, the output of a red check kept and a saved note that names and does not retell (added); doc_set.6 — the pack ends with the task's check (revised); roles.b1, workflows.b2, workflows.b3, doc_set.b2 — realize them (revised)
+- Evidence: roles.5 — the coder reads the pack and the rule units but nothing says to read the callers of what it changes, so a diff can break a user nobody looked at; workflows.2 — the context load fences recorded state against the person's request but not against the tree, and a correction written beside a wrong record leaves the wrong one standing; doc_set.6 — the pack puts the check third and ends with built files, the least-read place
+- Why: most defects of an agent are a changed thing whose user it never read, a record trusted over what is there, and a goal lost in the middle of a long text
+
+## C51 — A check is chosen for what it shows, and a claim is no stronger than its check
+
+- Source: a request of 2026-12-11 to continue mining the owner's skill library, category by category: verification, review and testing
+- Kind: addition
+- Status: built
+- Built by: M51
+- Affects: roles.21, workflows.24, roles.b1, workflows.b1
+- Changes: roles.21 — the shape of a substitute, no retry as a repair, inputs by class and property, the quality word as a gate, traceability in both directions and a limitation that is no finding (added); workflows.24 — a `Done` line that says what was run and what it did not reach (added); roles.b1, workflows.b1 — realize them (revised)
+- Evidence: roles.13 — a check must be able to fail, but nothing says how its substitutes are shaped, what happens to one that fails by chance, or how its inputs are chosen; roles.5 — the code review catches a change nobody asked for and not a part of the task the diff leaves out; workflows.5 — a task is recorded `Done` with an outcome of any strength, so "should work" and "measured" read alike
+- Why: a check that fits a mock, a retry that hides a flaw, an input chosen by luck, a goal half built and a hope written as a result each let a task be recorded done that is not
+
+## C52 — What exists is used, a failing check is placed, and a decision names what it passed over
+
+- Source: a request of 2026-12-11 to continue mining the owner's skill library, category by category: debugging, code quality, architecture and delivery
+- Kind: addition
+- Status: built
+- Built by: M52
+- Affects: roles.22, workflows.25, workflows.26, roles.b1, workflows.b1, workflows.b2
+- Changes: roles.22 — the search before writing, the second owner, the effect that undoes another, the backward trace and the retirement of the old path (added); workflows.25 — the failing checks of the hosting placed before they are a defect (added); workflows.26 — a decision names what it passed over (added); roles.b1, workflows.b1, workflows.b2 — realize them (revised)
+- Evidence: roles.5 — the coder is told to keep the diff small but not to look for what already does the work, so a purpose is built twice; workflows.6 — `fix` takes words, pull request comments and review findings but not the checks of the hosting, which is where a change most often shows a defect first; workflows.5 — the decision record has a reason but not the alternatives, so a settled fork is weighed again
+- Why: an agent reimplements what exists, trusts a red pipeline to be its own fault or reruns it until green, and reopens what was decided
+
+## C53 — A rule carries its case, and what always loads is paid for
+
+- Source: a request of 2026-12-11 to continue mining the owner's skill library, category by category: authoring of rules and prompts, and learning from a session
+- Kind: addition
+- Status: built
+- Built by: M53
+- Affects: roles.23, workflows.27, roles.b1, workflows.b2
+- Changes: roles.23 — the line of an always-read file that nothing acts on is named for removal or a pointer (added); workflows.27 — a rule of the set may carry the case that breaks it and the case that keeps it (added); roles.b1, workflows.b2 — realize them (revised)
+- Evidence: workflows.8 — a rule has its scope, its check and its reason but no case, so where its line falls is read from the words alone; roles.4 — the retrospective analyst proposes rules and checks but never asks what the rules and steering text already read in every session do
+- Why: a rule read without a case is applied too wide or too narrow, and a file read in every session grows by lines that change nothing
+
+## C54 — A dependency is weighed before it is taken, a page has one kind and a pointer names its branch
+
+- Source: a request of 2026-12-11 to continue mining the owner's skill library, category by category: research and documentation
+- Kind: addition
+- Status: built
+- Built by: M54
+- Affects: roles.24, roles.25, workflows.28, roles.b1, workflows.b1
+- Changes: roles.24 — the weighing of a dependency against building it (added); roles.25 — one kind to a page and the pointer that names its branch (added); workflows.28 — the question of a maintained library at the External Facts gate of `spec` and `run` (added); roles.b1, workflows.b1 — realize them (revised)
+- Evidence: roles.11 — the researcher answers the interface of a library at the version in use but is never asked whether to take one, so a common need is built by hand; roles.18 — the docs specialist checks coverage and the one home of a fact but not that a page serves one purpose; roles.4 — the prompt engineer cuts load by words and not by moving reference behind a pointer
+- Why: an agent writes by hand what a maintained library serves, a page that teaches and lists and explains at once serves none of its readers, and a long always-read document is shortened by trimming words that carry meaning
+
+## C55 — Two domain stances: what a product trusts and how a service fails
+
+- Source: a request of 2026-12-11 to continue mining the owner's skill library and to create new roles where a direction has none: the categories of application security, backend and interfaces of services
+- Kind: addition
+- Status: built
+- Built by: M55
+- Affects: roles.1, roles.26, roles.27, workflows.29, roles.b1, workflows.b1, asset:skills/magicspec/roles/coder.md, asset:docs/spec.md
+- Changes: roles.1 — twenty-one cards, the security engineer and the service engineer added (revised); roles.26 — what a product trusts is stated and checked by the attempt it refuses (added); roles.27 — a service's calls, data and failures are stated and made to happen (added); workflows.29 — the two stances activated at the gates of spec, task and run (added); roles.b1, workflows.b1 — realize them (revised)
+- Evidence: roles.4 — the review reads a diff through a Security lens after the code is written, and no card states at the unit what is trusted, who may do what or which attempt must be refused; the engine's cards hold nothing for a service that runs unattended and keeps data — its contract, its migrations, an effect received twice, a call without an end — so each is decided at the keyboard
+- Why: a product with accounts, input from outside or stored data is judged by what it refuses and how it fails, and without a stance for them an agent states these in adjectives, checks only the run that succeeds and finds the failure in use
+
+## C56 — A feature a model performs is judged by a set of cases that can fail
+
+- Source: a request of 2026-12-11 to continue mining the owner's skill library and to create new roles where a direction has none: the category of language-model and machine-learning engineering
+- Kind: addition
+- Status: built
+- Built by: M56
+- Affects: roles.1, roles.28, workflows.30, roles.b1, workflows.b1, asset:skills/magicspec/roles/coder.md, asset:docs/spec.md
+- Changes: roles.1 — twenty-two cards, the AI engineer added (revised); roles.28 — a feature a model performs is judged by a set of cases that can fail (added); workflows.30 — the AI stance activated at the gates of spec, task and run (added); roles.b1, workflows.b1 — realize them (revised)
+- Evidence: roles.13 — the test engineer holds that a check can fail, but no card states what a check of a model's answer is: a set of cases that exists before the prompt, a bar fixed before a score is read, a comparison with the run before; roles.4 — the prompt engineer reviews how reliably a text steers a reader and never whether a product that ships a prompt gives good answers
+- Why: a product that ships a model's answers is judged by handfuls of answers that looked right, its bar is lowered when it fails, several things change between two runs, and the output of the model is trusted where it is untrusted input

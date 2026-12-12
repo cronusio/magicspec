@@ -44,9 +44,10 @@ The checker reports a change without a valid kind or status, a fix, revision or 
 
 ### doc_set.6 — The pack of a task
 
-`pack <task>` writes the task's computed context to a rebuildable cache — a line keeping the documents out of what the task creates, the tools of its stack, the task, the preamble of the component it builds, the units it consumes and lists as context, the units they reference or whose names they use, each verbatim, and the files the tasks it comes after created, as built — and prints its size against the budget; a pack over the budget is written all the same and says so.
+`pack <task>` writes the task's computed context to a rebuildable cache — a line keeping the documents out of what the task creates, the tools of its stack, the task, the preamble of the component it builds, the units it consumes and lists as context, the units they reference or whose names they use, each verbatim, the files the tasks it comes after created, as built, and last the task's check once more, because the end of a long text is read and its middle is not — and prints its size against the budget; a pack over the budget is written all the same and says so.
 
-- Accept: the pack of a fixture task holds its Context units verbatim and the files of the task it is After, and the printed line gives the size and the budget
+- Accept: the pack of a fixture task holds its Context units verbatim and the files of the task it is After, ends with the task's `Done when` line, and the printed line gives the size and the budget
+- Rev: 2 — C50
 
 ### doc_set.7 — A milestone recorded as built
 

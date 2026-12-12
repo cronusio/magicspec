@@ -152,3 +152,66 @@ The bodies carry constitution.8 at their own step. `spec` writes for a choice ot
 
 - Accept: each of those bodies states its part, and the checklists of spec, task, run, review and ship name it
 - Rev: 1 — C48
+
+### workflows.22 — A run takes the builder's report, bounds its returns and cuts the work into independent tasks
+
+`run` receives the builder's answer as one of the four reports, takes a `blocked` report to its ladder and never sends the same brief back, and records the task as an open item naming `/magicspec plan` when it has gone back to its builder three times. `task` links two tasks with `After` only when one needs what the other creates or changes, or must run on its result, and leaves independent ones unlinked so that they can run side by side. `fix` diagnoses defects of different causes that share no file at the same time, each by its own debugger where the host has subagents, and builds the repairs one at a time.
+
+- Accept: the run body states the reports and the three returns and its checklist names both, the task body states what an `After` is, and the fix body states the diagnosis of independent causes
+- Rev: 1 — C49
+
+### workflows.23 — Where a record and the tree disagree, looking decides
+
+When two things the agent holds disagree on a fact the work depends on, the one nearest to the thing itself wins — what a command or a read shows now, the units for what is intended and the code for what exists, the pack and the task, the live memory, last a summary or recollection; a wrong record is corrected where it stands and never annotated beside it, and a disagreement that looking cannot settle is one open item naming both sides and the command that ends it. The output of a check that still fails is kept as it came until its cause is confirmed. A saved session note names what a file already holds by its address or path and does not retell it.
+
+- Accept: the context module states the order of sources, the correction in place and the open item, and its read hygiene keeps a red check's output; the resume body names and does not retell
+- Rev: 1 — C50
+
+### workflows.24 — A Done line says what was run and what it did not reach
+
+The `Done` line of a task says what was run and seen, in words as strong as the evidence — ran and passed, measured only for what was, reasoned or not run for what was not — and names in a clause what its checks did not reach; a hope such as "should work" is no outcome.
+
+- Accept: the run body states the words of a `Done` line and the clause on what its checks did not reach
+- Rev: 1 — C51
+
+### workflows.25 — A failing check of the hosting is placed before it is a defect
+
+`fix` reads the failing checks of the hosting for a branch, a pull request or a run, never reruns, cancels or approves a job, and places each failure as this change's, the base's, flaky or the hosting's own; only a failure that this change causes, reproduced here and passing on the base, is triaged as a defect, and a flaky or a hosting failure is named with its evidence and never answered by a retry or a code change.
+
+- Accept: the fix body states the argument, the four places of a failure, the reading without rerunning and the local reproduction as the red check, and its checklist names them
+- Rev: 1 — C52
+
+### workflows.26 — A decision names what it passed over
+
+A decision taken during the build is recorded with the alternatives it weighed and the reason each lost, so a later session does not weigh them again; the form of the decision record has a line for it.
+
+- Accept: the decision form has a `Rejected` line and the run body names it
+- Rev: 1 — C52
+
+### workflows.27 — A rule carries its case
+
+A rule of the set may carry one line holding the case that breaks it and the case that keeps it, taken from the occurrence that raised the rule, so a reader sees where the line falls; the rule forms have the line and the `rule` body says where it comes from.
+
+- Accept: both rule forms have an optional `Example` line and the `rule` body says it is taken from the occurrence that raised the rule
+- Rev: 1 — C53
+
+### workflows.28 — A need a library may serve is asked before it is built
+
+`spec` and `run` send to the researcher the question whether a maintained library already serves a need that nothing in the project does, before the unit is written or the part is built.
+
+- Accept: the External Facts gate of `spec` and of `run` names the question of a maintained library
+- Rev: 1 — C54
+
+### workflows.29 — Two domain stances are activated at their gates
+
+`spec`, `task` and `run` activate the security engineer for a unit or a task that touches who may do what, input from outside, a secret or the data of persons, and the service engineer for one that has a call others make, stored data or a call to another service, each once at its gate with a checklist line.
+
+- Accept: each of the three bodies names each role once at its gate and in its checklist
+- Rev: 1 — C55
+
+### workflows.30 — The AI stance is activated at its gates
+
+`spec`, `task` and `run` activate the AI engineer for a unit or a task that calls a model or retrieves text for one, once at its gate with a checklist line; the evaluation set is a task before the prompt it judges.
+
+- Accept: each of the three bodies names the role once at its gate and in its checklist, and the task body puts the set before the prompt
+- Rev: 1 — C56
