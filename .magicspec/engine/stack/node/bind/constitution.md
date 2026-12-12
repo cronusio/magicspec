@@ -24,4 +24,4 @@
 - Visibility: interface
 - Realizes: constitution.3, constitution.5, constitution.8
 - Accept: every link of the constitution into the folder resolves to one of the five files, and `containment.md` states the exception
-- Rev: 3 — C48
+- Rev: 4 — C70

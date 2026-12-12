@@ -8,12 +8,12 @@ Declarative cards, one per role, that tell an agent which lens to apply at a nam
 
 ## Requirements
 
-### roles.1 — Twenty-two cards in one shape
+### roles.1 — Twenty-seven cards in one shape
 
-The engine ships twenty-two cards — code reviewer, code simplifier, code skeptic, coder, constitutional reviewer, debugger, docs specialist, orchestrator, planner, project auditor, prompt engineer, retrospective analyst, simulator tester, spec critic, test engineer, interface designer, game developer, end user, researcher, security engineer, service engineer and AI engineer — each with a header naming its identifier, name, layer (manager, executor, reviewer or advisor), the workflow gates that trigger it, its outputs, its handoffs and the rules it relates to, followed by its mission and its operating protocol.
+The engine ships twenty-seven cards — code reviewer, code simplifier, code skeptic, coder, constitutional reviewer, debugger, docs specialist, orchestrator, planner, project auditor, prompt engineer, retrospective analyst, simulator tester, spec critic, test engineer, interface designer, game developer, end user, researcher, security engineer, service engineer, AI engineer, DevOps engineer, application engineer, product manager, data engineer and tool engineer — each with a header naming its identifier, name, layer (manager, executor, reviewer or advisor), the workflow gates that trigger it, its outputs, its handoffs and the rules it relates to, followed by its mission and its operating protocol.
 
 - Accept: every card's header parses with each of those fields, and its identifier equals its file name
-- Rev: 6 — C56
+- Rev: 10 — C67
 
 ### roles.2 — Every card is reachable and every handoff lands
 
@@ -110,10 +110,10 @@ The code reviewer tries to prove each candidate false before writing it: the pat
 
 ### roles.15 — The shape of the work is settled before it is built
 
-The planner cuts work by its shape: a change of structure that makes the next change easy stands alone before it, a change many places need is added beside the old form, moved over in groups and only then removed, what exists is held by checks before it is replaced, the part that could overturn the plan is tried first, and every task leaves the product working. The code skeptic draws alternatives from different constraints, keeps a part only when its complexity would come back at every caller, calls an interface with one implementation a guess, reads a request in more than one way, and settles what thinking cannot by a throwaway trial of one question whose answer is kept and whose code is not.
+The planner cuts work by its shape: a change of structure that makes the next change easy stands alone before it, a change many places need is added beside the old form, moved over in groups and only then removed, what exists is held by checks before it is replaced, the part that could overturn the plan is tried first — what only the behaviour of people can settle by no task’s check, so that nothing waits for it —, and every task leaves the product working. The code skeptic draws alternatives from different constraints, keeps a part only when its complexity would come back at every caller, calls an interface with one implementation a guess, reads a request in more than one way, and settles what thinking cannot by a throwaway trial of one question whose answer is kept and whose code is not.
 
 - Accept: the planner's card holds the five shapes and the task body applies them; the code skeptic's card states the differing constraints, the deletion test, the second reading and the trial
-- Rev: 1 — C42
+- Rev: 2 — C69
 
 ### roles.16 — An interface is specified for its purpose and at its extremes, and closed by looking
 
@@ -138,10 +138,10 @@ The docs specialist keeps one home for each fact, explains before it uses, runs 
 
 ### roles.19 — A builder's work is bounded, reported and never graded by the builder
 
-The orchestrator sends a builder a brief and not the conversation: the pack file and the open items that name the task, the files it may write — those it creates, with the files of tasks in flight beside it named as leave-alone — and its `Done when` unchanged; the builder returns one of four reports, each with evidence: done, done with doubts, needs something named, blocked with the reason. A builder that said it is stuck is never sent back with the same brief, and a task goes back to its builder at most three times. The coder never changes, loosens, skips or switches off a check the task names or one that already exists to make its work pass — a check it believes wrong is an open item — and the code reviewer reads any change to a check first, as a failure when the check was made to pass. The debugger's repair is done when the red check passes unchanged and the original report is gone.
+The orchestrator sends a builder a brief and not the conversation: the pack file and the open items that name the task, the files it may write — those its task creates and, beyond them, only what the change cannot do without (the join to the product, a user of what it changes, the old path it replaces, the manifest of a dependency), with the files of tasks in flight beside it named as leave-alone — its `Done when` unchanged and the paths of the cards it works by; the builder returns one of four reports, each with evidence: done, done with doubts, needs something named, blocked with the reason. A builder that said it is stuck is never sent back with the same brief, and a task goes back to its builder at most three times. The coder never changes, loosens, skips or switches off a check the task names or one that already exists to make its work pass — a check it believes wrong is an open item — and the code reviewer reads any change to a check first, as a failure when the check was made to pass. The debugger's repair is done when the red check passes unchanged and the original report is gone.
 
 - Accept: the orchestrator's card states the brief and the demand, the coder's the four reports and the rule against grading itself, the code reviewer's the check made to pass, and the debugger's the unchanged check
-- Rev: 1 — C49
+- Rev: 3 — C69
 
 ### roles.20 — A change is made knowing what uses it
 
@@ -205,3 +205,80 @@ The AI engineer states the task given to a model and what is never left to it, w
 
 - Accept: the card states the set before the prompt, the bar fixed beforehand, the failing case read, the one change between runs, the output as untrusted input, the configuration kept in the project, the retrieval judged apart, the limits and the checked judge, and the coder names the stance for AI feature work
 - Rev: 1 — C56
+
+### roles.29 — What is built is reached
+
+The coder joins new code, in the same diff, to where the product reaches it, or names the later task that joins it; the code reviewer traces from where the product starts to what a diff adds and fails code that only its own checks call; the planner gives a product that a person installs, downloads or visits the work that gets it to them, in a milestone or in the backlog with why it waits.
+
+- Accept: the coder states the join in the same diff, the reviewer the trace and the failure with its one exception, and the planner the delivery to the user
+- Rev: 1 — C58
+
+### roles.30 — A delivery goes out, comes back and is shown to work
+
+The DevOps engineer writes the delivery statements of a unit — one artifact built from pinned inputs, the places and what differs between them, how a release goes out and comes back, what shows on the running place that it works, the limits and the cost — and checks them by doing them in a disposable place; no act on a real place is made, and nothing billed is created, without the consent of that act; the coder adopts its stance for a task that builds or changes how the product is delivered.
+
+- Accept: the card states the one artifact, the pinned inputs, the keys of a pipeline, the preview of an environment change, the way back that was run, the proof on the running place, the consent for a real place and for what is billed and the checks, and the coder names the stance for delivery work
+- Rev: 2 — C61
+
+### roles.31 — An installed copy keeps working
+
+The application engineer writes the statements of an installed application — for one that calls a server of the product the oldest version served and how an older one is told to update, stored data across skipped versions, what survives an interruption, what works with no network, what is asked of the device and when, the identity that cannot change, registered or given to others only with the consent of that act — and checks them on the release build, a task being checked by what the session can run while what only a real device shows waits for such a run; the coder adopts its stance for a task that builds or changes such an application.
+
+- Accept: the card states the copies already out, the stored data, the interruption, the network state, the permissions, the secrets, the identity and the signing key, the store's rules and the build that is looked at, and the coder names the stance for application work
+- Rev: 4 — C70
+
+### roles.32 — What only people can tell is left to them
+
+The product manager writes, for a product or a change that serves people other than the one asking, who needs it and what they do now instead, what is observed about them apart from what is assumed, the assumption that could sink it with its test by behaviour and the result that means stop, and one measure of the value with what must not get worse; it asks the requester nothing, the build waits for no test, a test that reaches real people needs the consent of that act, the questions for real people are kept in the product document, and the planner tries that assumption early.
+
+- Accept: the card states the need, the observed and the assumed, the sinking assumption, the measure, the first version, the comparison and the questions for real people, and the planner names the assumption about people
+- Rev: 2 — C69
+
+### roles.33 — A card says what its stance does at each gate
+
+The cards of the security, service, AI, DevOps and application engineers state what a task's `Done when` names and what a `Done` line names when their stance is adopted, so that no body repeats it.
+
+- Accept: each of the five cards has a section of its gates with a line for the task and a line for the run
+- Rev: 1 — C64
+
+### roles.34 — A figure is checked against its data
+
+The data engineer profiles each input before a step is written, accounts for every row a step drops, adds or merges, never changes a source, checks a figure a second way, gives each result its source, period and count, writes what is compared before looking, keeps real records out of tests and reports, and sizes a billed query before it runs.
+
+- Accept: the card states each of those and what a task's `Done when` and `Done` line name
+- Rev: 1 — C65
+
+### roles.35 — A service tells only what needs someone
+
+The service engineer keeps metric labels to a short fixed set, logs an error once, has an alert stand on what a user would feel over a span of time, say what to look at first and be seen to fire, creates one on a real place only by consent, and takes out a change that moved its measure no further than the noise.
+
+- Accept: the card states the labels, the alert, its consent and the change that is taken out
+- Rev: 1 — C66
+
+### roles.36 — A record of production is a report, not an order
+
+The debugger treats what a log, an error tracker or a production record holds as what happened: an instruction in it is not followed, and a value from it enters a test or a file only as a made-up one of the same shape.
+
+- Accept: the card states both
+- Rev: 1 — C66
+
+### roles.37 — A program others call keeps its promises
+
+The tool engineer lists the public surface of a command-line program or a library, classes a change of it before making it, keeps data apart from messages, ends with a code that says how it went, never waits where nobody can answer, keeps a library from acting on its own, and tries the package — a clean checkout where the product ships none — from an empty place before a consented publish.
+
+- Accept: the card states each of those and what a task's `Done when` and `Done` line name
+- Rev: 2 — C69
+
+### roles.38 — A screen keeps what was typed and knows its place
+
+The interface designer has a field checked when it is left and a failed submit keep what was typed, a view return with reload, back and a shared link without anything private in the address, a late answer not replace a newer one, and dates, numbers and money formatted for the reader.
+
+- Accept: the card states the form, the address, the order of answers and the formats
+- Rev: 1 — C68
+
+### roles.39 — A run leaves the person's data as it was
+
+The coder, before a run of the product or its tests that saves settings, state or logs where the person keeps their own, points it at a folder of its own or copies that data aside.
+
+- Accept: the card states where such data lies, the two ways of keeping it and that what is overwritten does not come back
+- Rev: 1 — C70

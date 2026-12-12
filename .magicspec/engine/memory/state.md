@@ -217,4 +217,41 @@
 - Done: M56.T1 — the engine ships the card ai-engineer; the coder adopts its stance for a task that calls a model
 - Done: M56.T2 — spec, task and run activate the stance at its gate with a checklist line, the evaluation set is a task before the prompt; the guide has its section; suite cases T454 and T455
 - Done: M56 — the engine ships an AI engineer, spec, task and run activate it at its gate, and the coder adopts the stance for a task that calls a model
+- Done: M57.T1 — the context module gives every address its title in what is written to the person; suite case T458
+- Done: M57.T2 — a round of the intake holds only questions that can be answered now and one for another person is written out to be sent; suite case T457
+- Done: M57 — the person is asked and told in terms they can act on
+- Done: M58.T1 — the coder connects what it builds, the code reviewer traces to it and the planner plans how the product gets to its user; suite case T456
+- Done: M58 — what is built is reached
+- Done: M59.T1 — the cards of the DevOps engineer and the application engineer, adopted by the coder
+- Done: M59.T2 — spec, task and run activate both at their gates; suite cases T459 and T460
+- Done: M59 — the delivery stances
+- Done: M60.T1 — the spec body accounts for every separate ask of an input; suite case T461
+- Done: M60 — nothing said is dropped
+- Done: M61.T1 — the builder may write the joining file and a user of its change; consent for what is billed and for registering an identity; suite cases T462 and T463
+- Done: M61.T2 — `Creates` names the joining file, a delivery act waits as in 3.1d, `spec` checks that no ask was dropped
+- Done: M62.T1 — the card of the product manager, and the planner tries an assumption about people early
+- Done: M62.T2 — spec activates it at Product Design, the guide has its section; suite case T464
+- Done: M63.T1 — the context module keeps HTML out of what reaches the person; suite case T465
+- Done: M64.T1 — five cards state what task and run ask of their stance
+- Done: M64.T2 — spec, task and run list the stances as condition and role; suite case T466
+- Done: M65.T1 — the card of the data engineer; the coder adopts it
+- Done: M65.T2 — spec, task and run activate it where data becomes a result; the guide has its section; suite case T467
+- Done: M66.T1 — the service engineer says who is told and when, the debugger reads a record of production as a report; suite case T468
+- Done: M67.T1 — the card of the tool engineer; the coder adopts it
+- Done: M67.T2 — spec, task and run activate it for a command or a library; the guide has its section; suite case T469
+- Done: M68.T1 — the interface card states forms, addresses, the order of answers and formats; suite case T470
+- Done: M69.T1 — the planner, application, tool and product cards name apart what nobody in the session can observe; suite case T472 and T473
+- Done: M69.T2 — the run body and the orchestrator card tell a dispatched builder its cards; suite case T471
+- Done: M70.T1 — the coder card keeps a run off the person’s data and the application card asks for an update gate only where a server is called; suite case T474
+- Done: M70.T2 — the reversibility module names what a run writes into the person’s folders
 - Done: M52 — the coder searches before it writes, the review fails a second owner and an effect that undoes another, the debugger follows a value to its origin, a replacement retires the old path, a failing check of the hosting is placed before it is repaired, and a decision names what it passed over
+- Done: M61 — a builder writes the file that connects its work, nothing billed or registered is made without its consent, and `spec` checks that no ask was dropped
+- Done: M62 — the engine ships a product manager, `spec` activates it for a product that serves others, and the planner tries the assumption that could sink it early
+- Done: M63 — what every command writes to the person holds no HTML tag
+- Done: M64 — the bodies list each conditional stance as a condition and a role, and its card states what each gate asks
+- Done: M65 — the engine ships a data engineer, and spec, task and run activate it where data is turned into a result or a load
+- Done: M66 — the service engineer says who is told and when, bounds its labels and takes out a change that did not help, and the debugger reads a record of production as a report
+- Done: M67 — the engine ships a tool engineer, and spec, task and run activate it where a command-line program or a library is built
+- Done: M68 — the interface card states forms, addresses, the order of answers and the formats of its reader
+- Done: M69 — a dispatched builder is told the cards it works by, no check waits for people or a missing device, and the questions for real people are kept
+- Done: M70 — a run of the product is pointed away from the person’s data, and an offline application is asked for no update gate

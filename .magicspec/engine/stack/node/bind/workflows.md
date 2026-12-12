@@ -12,9 +12,9 @@ One Markdown body per command under `skills/magicspec/workflows/` and the shared
 
 - Defines: —
 - Visibility: interface
-- Realizes: workflows.1, workflows.3, workflows.4, workflows.5, workflows.10, workflows.11, workflows.17, workflows.19, workflows.21, workflows.22, workflows.24, workflows.26, workflows.28, workflows.29, workflows.30
+- Realizes: workflows.1, workflows.3, workflows.4, workflows.5, workflows.10, workflows.11, workflows.17, workflows.19, workflows.21, workflows.22, workflows.24, workflows.26, workflows.28, workflows.29, workflows.30, workflows.32, workflows.33, workflows.34, workflows.35, workflows.36, workflows.37, workflows.38
 - Accept: every `executor.js {name}` the bodies name is a subcommand of the command table; the shipped-text cases that pin those sentences pass
-- Rev: 10 — C56
+- Rev: 19 — C69
 
 ### workflows.b2 — The other bodies
 
@@ -32,6 +32,6 @@ One Markdown body per command under `skills/magicspec/workflows/` and the shared
 
 - Defines: —
 - Visibility: interface
-- Realizes: workflows.2, workflows.23
+- Realizes: workflows.2, workflows.23, workflows.31
 - Accept: each module is named by at least one body
-- Rev: 3 — C50
+- Rev: 4 — C57

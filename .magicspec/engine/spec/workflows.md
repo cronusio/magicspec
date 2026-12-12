@@ -155,10 +155,10 @@ The bodies carry constitution.8 at their own step. `spec` writes for a choice ot
 
 ### workflows.22 — A run takes the builder's report, bounds its returns and cuts the work into independent tasks
 
-`run` receives the builder's answer as one of the four reports, takes a `blocked` report to its ladder and never sends the same brief back, and records the task as an open item naming `/magicspec plan` when it has gone back to its builder three times. `task` links two tasks with `After` only when one needs what the other creates or changes, or must run on its result, and leaves independent ones unlinked so that they can run side by side. `fix` diagnoses defects of different causes that share no file at the same time, each by its own debugger where the host has subagents, and builds the repairs one at a time.
+`run` tells a dispatched builder the role cards it works by, receives its answer as one of the four reports, with what the `Done` line is to name by those cards, takes a `blocked` report to its ladder and never sends the same brief back, and records the task as an open item naming `/magicspec plan` when it has gone back to its builder three times. `task` names in a task's `Creates` the files it writes, the one that joins its work to the product among them, and links two tasks with `After` only when one needs what the other creates or changes, or must run on its result, and leaves independent ones unlinked so that they can run side by side. `fix` diagnoses defects of different causes that share no file at the same time, each by its own debugger where the host has subagents, and builds the repairs one at a time.
 
-- Accept: the run body states the reports and the three returns and its checklist names both, the task body states what an `After` is, and the fix body states the diagnosis of independent causes
-- Rev: 1 — C49
+- Accept: the run body states the reports and the three returns and its checklist names both, the task body states what an `After` is and what `Creates` names, and the fix body states the diagnosis of independent causes
+- Rev: 3 — C69
 
 ### workflows.23 — Where a record and the tree disagree, looking decides
 
@@ -213,5 +213,61 @@ A rule of the set may carry one line holding the case that breaks it and the cas
 
 `spec`, `task` and `run` activate the AI engineer for a unit or a task that calls a model or retrieves text for one, once at its gate with a checklist line; the evaluation set is a task before the prompt it judges.
 
-- Accept: each of the three bodies names the role once at its gate and in its checklist, and the task body puts the set before the prompt
-- Rev: 1 — C56
+- Accept: each of the three bodies names the role once at its gate and in its checklist, and the AI engineer's card puts the set before the prompt
+- Rev: 2 — C64
+
+### workflows.31 — What reaches the person names the thing
+
+In what the agent writes to the person — a narration, a report, a question — a task, a milestone, a unit or a change is given with its title and never as its address alone, and a question carries what is needed to answer it without opening a file. A line a script prints is relayed as printed, and no setting turns this off. What the agent writes there holds no HTML tag. The context module states it, where every body reads it.
+
+- Accept: the context module states the title beside the address, the question answerable without a file, the script line kept as printed, plain Markdown without HTML tags and that no setting turns it off
+- Rev: 2 — C63
+
+### workflows.32 — A round holds what can be answered now
+
+The questions of one round of the idea intake do not depend on one another; where the host has no choice form they are numbered and their options lettered, so that a short reply answers them and one word takes every recommended option. A question only another person can answer is delegated for this run and written out ready to send — whom it is for, why it matters, the options in plain words and that not knowing is an answer — and nothing waits for the reply.
+
+- Accept: the spec body states that a dependent question waits, the numbered and lettered form of a reply, and the question written out for another person
+- Rev: 1 — C57
+
+### workflows.33 — The delivery stances are activated at their gates
+
+`spec`, `task` and `run` activate the DevOps engineer for a unit or a task that builds or changes how the product is delivered, and the application engineer for one of an installed application, each once at its gate with a checklist line.
+
+- Accept: each of the three bodies names each role once at its gate and in its checklist
+- Rev: 1 — C59
+
+### workflows.34 — Every ask of an input is accounted for
+
+`spec` leaves no separate ask of an input unaccounted: each ends in a unit, an open line, what the product leaves out or a rule, and one that ended in none of them is named to the person with why.
+
+- Accept: the spec body states where an ask may end and that one that ended nowhere is named in the Dispatch Notice
+- Rev: 1 — C60
+
+### workflows.35 — A product for others is specified with its people
+
+`spec` activates the product manager at its Product Design gate when the product or a change serves people other than the one asking, and checks on its list that the need, the observed and the assumed, the sinking assumption and the measure are stated.
+
+- Accept: the spec body states the gate with its condition and its checklist names it, and the card states what it writes, that nothing more is asked and that no test is waited for
+- Rev: 2 — C64
+
+### workflows.36 — A stance is stated once
+
+A body names each conditional stance as a condition and a role in one list, and what the stance does is stated in its card; a guard on an act that cannot be taken back stays in the body as well.
+
+- Accept: the spec, task and run bodies each list the stances and name each role once, and the run body states that no attempt reaches a shared system and no real place or billed thing is touched without consent
+- Rev: 1 — C64
+
+### workflows.37 — Data work is given its stance
+
+The spec, task and run bodies activate the data engineer, each once, where data is read, transformed or aggregated into a result someone decides from or a load another system takes.
+
+- Accept: each of the three bodies names the role once at its gate and in its checklist, and the coder card adopts it for such a task
+- Rev: 1 — C65
+
+### workflows.38 — A command or a library is given its stance
+
+The spec, task and run bodies activate the tool engineer, each once, where a command-line program or a library that others call is built or changed, and the run body publishes no version without consent.
+
+- Accept: each of the three bodies names the role once at its gate and in its checklist, and the coder card adopts it for such a task
+- Rev: 1 — C67

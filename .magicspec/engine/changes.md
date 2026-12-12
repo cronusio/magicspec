@@ -608,3 +608,157 @@
 - Changes: roles.1 — twenty-two cards, the AI engineer added (revised); roles.28 — a feature a model performs is judged by a set of cases that can fail (added); workflows.30 — the AI stance activated at the gates of spec, task and run (added); roles.b1, workflows.b1 — realize them (revised)
 - Evidence: roles.13 — the test engineer holds that a check can fail, but no card states what a check of a model's answer is: a set of cases that exists before the prompt, a bar fixed before a score is read, a comparison with the run before; roles.4 — the prompt engineer reviews how reliably a text steers a reader and never whether a product that ships a prompt gives good answers
 - Why: a product that ships a model's answers is judged by handfuls of answers that looked right, its bar is lowered when it fails, several things change between two runs, and the output of the model is trusted where it is untrusted input
+
+## C57 — The person is asked and told in terms they can act on
+
+- Source: a request of 2026-12-12 to continue mining the owner's skill library: the categories of idea intake and specification and of planning
+- Kind: addition
+- Status: built
+- Built by: M57
+- Affects: workflows.31, workflows.32, workflows.b1, workflows.b3
+- Changes: workflows.31 — a task, a milestone, a unit or a change is never its address alone in what is written to the person (added); workflows.32 — a round of the intake holds only questions that can be answered now, and a question only another person can answer is written out to be sent (added); workflows.b1, workflows.b3 — realize them (revised)
+- Evidence: constitution.4 — a next step, an override and a consent are narrated, and nothing says how the work they name is called, so a report reads as a row of addresses the person has to look up; workflows.1 — the intake bounds a round to three questions and does not say that one hanging on another's answer waits, and an answer the person does not hold is delegated and the question is lost
+- Why: the person answers for work they cannot identify by number, answers a question whose options the next answer changes, and has nothing to send to the one who knows
+
+## C58 — What is built is reached
+
+- Source: a request of 2026-12-12 to continue mining the owner's skill library: the category of planning
+- Kind: addition
+- Status: built
+- Built by: M58
+- Affects: roles.29, roles.b1
+- Changes: roles.29 — the coder joins new code to where the product reaches it, the review traces to it, and the plan holds how the product gets to its user (added); roles.b1 — realizes it (revised)
+- Evidence: roles.2 — the review checks the users of what a diff changes and not whether what a diff adds has one, so a screen or a handler that nothing registers passes with its own tests green; roles.15 — the first milestone is run as the product and no card asks how the product reaches the person who installs or visits it
+- Why: an agent builds a part, proves it alone and reports it done while the product cannot reach it, and a finished product has no way to its user
+
+## C59 — How a product gets out and what an installed copy relies on
+
+- Source: a request of 2026-12-12 to continue mining the owner's skill library: the categories of delivery and of mobile and desktop development
+- Kind: addition
+- Status: built
+- Built by: M59
+- Affects: roles.1, roles.30, roles.31, workflows.33, roles.b1, workflows.b1, asset:skills/magicspec/roles/coder.md, asset:docs/spec.md
+- Changes: roles.1 — twenty-four cards, the DevOps engineer and the application engineer added (revised); roles.30 — a delivery goes out, comes back and is shown to work (added); roles.31 — an installed copy keeps working (added); workflows.33 — the two stances activated at the gates of spec, task and run (added); roles.b1, workflows.b1 — realize them (revised)
+- Evidence: roles.29 — the planner gives a product the work that gets it to its user, but no card states what that work must hold: nothing names the way back of a release, the preview of a change of an environment or what a green pipeline does not show; roles.27 — the service engineer states the server's contract, and nothing states what a copy already installed goes on relying on, what an update skipping versions does to its data or that a signing key cannot be replaced
+- Why: an agent writes a deploy that has no way back, calls a release working from a green run, and changes a contract or a stored format as if every installed copy had updated; the harm of each is found by the person's users
+
+## C60 — Nothing said is dropped
+
+- Source: a request of 2026-12-12 to continue mining the owner's skill library: the skills not placed in a category
+- Kind: addition
+- Status: built
+- Built by: M60
+- Affects: workflows.34, workflows.b1
+- Changes: workflows.34 — every separate ask of an input is accounted for (added); workflows.b1 — realizes it (revised)
+- Evidence: the dispatch of raw input maps topics to units and names no end for an ask that maps to none, so an ask made in passing inside a long message can leave no trace
+- Why: a person who says four things and gets three back learns of the fourth only when the product lacks it
+
+## C61 — A builder may connect its work, and nothing billed or registered is made unasked
+
+- Source: the cognitive simulation of 2026-12-12 over the changes C57 to C60
+- Kind: fix
+- Status: built
+- Affects: roles.19, roles.30, roles.31, workflows.22, roles.b1, workflows.b1
+- Changes: roles.19 — the builder also writes what its change cannot do without (the join, a user, the replaced path, the manifest of a dependency); roles.30 — nothing billed is created without consent; roles.31 — the identity is registered or given to others only with consent; workflows.22 — `Creates` names the joining file; roles.b1, workflows.b1 — realize them (revised)
+- Built by: M61
+- Evidence: roles.19 — the brief let a builder write only the files its task creates, while roles.29 requires new code to be joined in the same diff and fails a diff that leaves it unreached, so a task whose join is in an existing file could not finish; roles.30 — a disposable place that is billed could be created and only then named; roles.31 — writing an identifier into a local file read as an act that needs consent
+- Why: a builder that may not write the join returns until the task is given up, and money spent cannot be taken back
+
+## C62 — A product for others is specified with its people
+
+- Source: a request of 2026-12-12 to mine the owner's skill library on product management and user research
+- Kind: addition
+- Status: built
+- Affects: roles.1, roles.32, workflows.35, roles.b1, workflows.b1
+- Changes: roles.1 — twenty-five cards (revised); roles.32 — the product manager (added); workflows.35 — the Product Design gate (added); roles.b1, workflows.b1 — realize them (revised)
+- Built by: M62
+- Evidence: the product document states who the product is for in at most five lines and what it leaves out; no unit, card or gate asks what people do now, which statement about them is only assumed, which assumption could sink the work or how anyone will know it worked, and only a game states a hypothesis that can fail
+- Why: a product built exactly to its specification can still be one nobody needs, and nothing says so before its users do
+
+## C63 — What reaches the person holds no HTML
+
+- Source: a report of 2026-12-12: HTML tags of a collapsed section showed as text in the agent's replies
+- Kind: fix
+- Status: built
+- Affects: workflows.31, workflows.b1
+- Changes: workflows.31 — what the agent writes to the person holds no HTML tag; workflows.b1 — realizes it (revised)
+- Built by: M63
+- Evidence: workflows.31 — it states what a report carries and nothing about the markup a chat or a terminal can show
+- Why: a tag the host does not render is noise around the very text the person has to read
+
+## C64 — A stance is stated once
+
+- Source: a measurement of 2026-12-12: the stance blocks were 16 to 22 percent of the spec, task and run bodies, and five of them and the product gate repeated their cards
+- Kind: revision
+- Status: built
+- Affects: roles.33, workflows.30, workflows.35, workflows.36, roles.b1, workflows.b1
+- Changes: workflows.36 — the bodies list condition and role (added); roles.33 — the cards state what each gate asks (added); workflows.30, workflows.35 — the text they asked of a body is in the card (revised); roles.b1, workflows.b1 — realize them (revised)
+- Built by: M64
+- Evidence: workflows.30 — it asks the task body to put the set before the prompt, which the card already states; workflows.35 — it asks the spec body to state what the card states
+- Why: every run read the instructions of five stances it did not use, and a sentence stated twice drifts apart
+
+## C65 — Data work has a stance
+
+- Source: the second pass over the owner's skill library, 2026-12-12: data, databases and pipelines
+- Kind: addition
+- Status: built
+- Affects: roles.1, roles.34, workflows.37, roles.b1, workflows.b1
+- Changes: roles.1 — twenty-six cards (revised); roles.34 — the data engineer (added); workflows.37 — the Data gates (added); roles.b1, workflows.b1 — realize them (revised)
+- Built by: M65
+- Evidence: the service card covers the store and its calls; no unit, card or gate says that an input is looked at before a step is written, that rows lost or doubled are counted, or that a figure is checked a second way
+- Why: a wrong figure looks as plausible as a right one and raises no error, so a person decides by it
+
+## C66 — A running service is heard, and its records are not obeyed
+
+- Source: the second pass over the owner's skill library, 2026-12-12: observability and performance
+- Kind: addition
+- Status: built
+- Affects: roles.35, roles.36, roles.b1
+- Changes: roles.35 — alerts, labels and a change that did not help (added); roles.36 — what a log or a tracker holds (added); roles.b1 — realizes them (revised)
+- Built by: M66
+- Evidence: the service card asks for logs and counts and says nothing of who is told or when; a pasted report is treated as material, while a log or a tracker read by a tool is not named; an optimization that moved nothing may stay
+- Why: an alert on everything is ignored on the night it matters, and a record of production is written partly by outsiders
+
+## C67 — A program others call has a stance
+
+- Source: the second pass over the owner's skill library, 2026-12-12: languages and command-line tooling
+- Kind: addition
+- Status: built
+- Affects: roles.1, roles.37, workflows.38, roles.b1, workflows.b1
+- Changes: roles.1 — twenty-seven cards (revised); roles.37 — the tool engineer (added); workflows.38 — the Tool gates (added); roles.b1, workflows.b1 — realize them (revised)
+- Built by: M67
+- Evidence: the cards cover a server, an installed application and a screen; none says what a command's output, exit code or a library's exported name promises to those who call it, or that a package is tried as installed
+- Why: a script or a program that relies on them breaks without a word to their author
+
+## C68 — A screen keeps what was typed and knows its place
+
+- Source: the second pass over the owner's skill library, 2026-12-12: interfaces and front-end work
+- Kind: addition
+- Status: built
+- Affects: roles.38, roles.b1
+- Changes: roles.38 — forms, addresses, order of answers and formats (added); roles.b1 — realizes it (revised)
+- Built by: M68
+- Evidence: the interface card states views, accessibility, slow connections and long text; nothing says when a field is checked, what reload and back show, what a late answer does or how a date and an amount are formatted
+- Why: these are the faults people meet first and a picture of the screen never shows
+
+## C69 — A dispatched builder has its cards, and no task waits for what nobody present can see
+
+- Source: the cognitive simulation of 2026-12-12 over the five cards of C62 and C65 to C67
+- Kind: fix
+- Status: built
+- Affects: roles.15, roles.19, roles.31, roles.32, roles.37, workflows.22, roles.b1, workflows.b1
+- Changes: roles.19, workflows.22 — the builder is told the cards it works by and reports what their gates name; roles.15 — a test with people is no task's check; roles.31 — a task is checked by what the session can run; roles.32 — the questions for real people are kept in the product document; roles.37 — a program that ships no package is run from a clean checkout; roles.b1, workflows.b1 — realize them (revised)
+- Built by: M69
+- Evidence: roles.19 — the brief was a closed list without the role cards, so a dispatched builder had no stance to adopt; roles.15 — an assumption about people was to be tried first by a task, which no agent can finish, while the product manager's card says the build waits for no test; roles.31 — a task could name a real device as its observation, which a session without one can never meet; roles.32 — the interview had no place, and was lost with the conversation; roles.37 — the gate asked for a built package of a program that has none
+- Why: a stance that does not reach the builder changes nothing, and a check nobody can run holds its milestone open for good
+
+## C70 — A run leaves the person's data alone, and an offline application needs no update gate
+
+- Source: a run of the cards on a live game project of the owner, 2026-12-12
+- Kind: fix
+- Status: built
+- Affects: roles.31, roles.39, constitution.8, roles.b1, constitution.b2
+- Changes: roles.39 — a run keeps off the person's data (added); constitution.8 — the module names it as an act without a way back (revised); roles.31 — the way to require an update is asked of an application that calls a server of the product; roles.b1, constitution.b2 — realize them (revised)
+- Built by: M70
+- Evidence: the game's test suite and its builds write logs and settings into the user data folder where the owner's own settings lie, and nothing in the engine told an executor to run them elsewhere; the application card demanded a way to require an update, built before the first release, of an offline game that calls no server
+- Why: a setting or a save overwritten by a test cannot be brought back, and a gate that does not fit makes work nobody needs

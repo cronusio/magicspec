@@ -291,6 +291,133 @@
 - Needs: M7
 - Revises: maintenance — the manifests in a distribution branch (C30)
 
+## M57 — Asked and told in terms to act on
+
+- Priority: should
+- Works after it: every address reaches the person with its title, and the intake holds a dependent question and writes one for another person to be sent
+- Observed by: the shipped-text case of what the person can act on passes over the context module and the spec body (workflows)
+- Needs: M18, M19
+- Observed after: M56
+- Extends: workflows — the names in what reaches the person and the rounds of the intake (C57)
+
+## M58 — What is built is reached
+
+- Priority: should
+- Works after it: the coder connects what it builds, the code reviewer traces to it and the planner plans how the product gets to its user
+- Observed by: the shipped-text case of the reach of what is built passes over the coder, the code reviewer and the planner (roles)
+- Needs: M18, M19
+- Observed after: M57
+- Extends: roles — the reach of what is built (C58)
+
+## M59 — The delivery stances
+
+- Priority: should
+- Works after it: the engine ships a DevOps engineer and an application engineer, `spec`, `task` and `run` activate each at its gate, and the coder adopts the stance for delivery work and application work
+- Observed by: the pre-flight's role registry counts twenty-four cards and reports none missing, dormant or dangling (roles); the shipped-text case of the two stances passes over the cards, the coder and the three bodies (workflows)
+- Needs: M18, M19
+- Observed after: M58
+- Extends: roles — how a product is delivered and what an installed copy relies on (C59); workflows — the gates of the two stances (C59)
+
+## M60 — Nothing said is dropped
+
+- Priority: should
+- Works after it: `spec` accounts for every separate ask of an input and names the one that went nowhere
+- Observed by: the shipped-text case of the accounting passes over the spec body
+- Needs: M18, M19
+- Observed after: M59
+- Extends: workflows — every ask of an input is accounted for (C60)
+
+## M61 — Fixes of the simulation
+
+- Priority: should
+- Works after it: a builder writes the file that connects its work, nothing billed or registered is made without its consent, and `spec` checks that no ask was dropped
+- Observed by: the shipped-text cases of the builder's bound, of the two delivery stances and of the accounting pass over the cards (roles) and the bodies (workflows)
+- Needs: M18, M19
+- Observed after: M60
+- Revises: roles — the builder's bound, the delivery consent and the application identity (C61); workflows — what `Creates` names, the delivery wait and the accounting check (C61)
+
+## M62 — The product stance
+
+- Priority: should
+- Works after it: the engine ships a product manager, `spec` activates it for a product that serves others, and the planner tries the assumption that could sink it early
+- Observed by: the pre-flight's role registry counts twenty-five cards and reports none missing, dormant or dangling (roles); the shipped-text case of the product stance passes over the card, the planner and the spec body (workflows)
+- Needs: M18, M19
+- Observed after: M61
+- Extends: roles — the product manager (C62); workflows — the Product Design gate (C62)
+
+## M63 — Plain Markdown to the person
+
+- Priority: should
+- Works after it: what every command writes to the person holds no HTML tag
+- Observed by: the shipped-text case of plain Markdown passes over the context module
+- Needs: M18, M19
+- Observed after: M62
+- Revises: workflows — what reaches the person (C63)
+
+## M64 — A stance is stated once
+
+- Priority: should
+- Works after it: the bodies list each conditional stance as a condition and a role, and its card states what each gate asks
+- Observed by: the shipped-text case of the stance lists passes over the cards (roles) and the three bodies (workflows)
+- Needs: M18, M19
+- Observed after: M63
+- Extends: roles — what a card states for each gate (C64)
+- Revises: workflows — the stance blocks of the bodies (C64)
+
+## M65 — Data work has a stance
+
+- Priority: should
+- Works after it: the engine ships a data engineer, and spec, task and run activate it where data is turned into a result or a load
+- Observed by: the pre-flight's role registry counts twenty-six cards and reports none missing, dormant or dangling (roles); the shipped-text case of the data stance passes over the card, the coder card and the three bodies (workflows)
+- Needs: M18, M19
+- Observed after: M64
+- Extends: roles — the data engineer (C65); workflows — the Data gates (C65)
+
+## M66 — A running service is heard
+
+- Priority: should
+- Works after it: the service engineer says who is told and when, bounds its labels and takes out a change that did not help, and the debugger reads a record of production as a report
+- Observed by: the shipped-text case of a running service passes over the two cards (roles)
+- Needs: M18, M19
+- Observed after: M65
+- Extends: roles — alerts and what records hold (C66)
+
+## M67 — A program others call has a stance
+
+- Priority: should
+- Works after it: the engine ships a tool engineer, and spec, task and run activate it where a command-line program or a library is built
+- Observed by: the pre-flight's role registry counts twenty-seven cards and reports none missing, dormant or dangling (roles); the shipped-text case of the tool stance passes over the card, the coder card and the run body (workflows)
+- Needs: M18, M19
+- Observed after: M66
+- Extends: roles — the tool engineer (C67); workflows — the Tool gates (C67)
+
+## M68 — A screen keeps what was typed
+
+- Priority: should
+- Works after it: the interface card states forms, addresses, the order of answers and the formats of its reader
+- Observed by: the shipped-text case of a screen passes over the card (roles)
+- Needs: M18, M19
+- Observed after: M67
+- Extends: roles — forms, addresses, answers and formats (C68)
+
+## M69 — A stance reaches its builder
+
+- Priority: should
+- Works after it: a dispatched builder is told the cards it works by, no task's check waits for people or for a device the session lacks, and the questions for real people are kept
+- Observed by: the shipped-text case of the simulation of C69 passes over the planner, orchestrator, product, application and tool cards (roles) and over the run body (workflows)
+- Needs: M18, M19
+- Observed after: M68
+- Extends: roles — cards in a brief, checks the session can run, kept questions (C69); workflows — the builder's brief (C69)
+
+## M70 — A run leaves the person's data alone
+
+- Priority: should
+- Works after it: a run of the product is pointed away from the person's data, and an application that calls no server is asked for no way to require an update
+- Observed by: the shipped-text case of the live run passes over the coder and application cards (roles) and over the reversibility module (constitution)
+- Needs: M18, M19
+- Observed after: M69
+- Extends: roles — a run keeps off the person's data, the update gate (C70); constitution — the module's table (C70)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own
