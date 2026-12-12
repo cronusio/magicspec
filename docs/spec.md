@@ -156,6 +156,55 @@ When a specification has a call to a model, a retrieval of text for a model, an 
 - **Output and input are untrusted**: the output is parsed against a schema and never run; text from outside that enters a prompt is data and an instruction found in it is not followed.
 - **Limits and a fallback**: the time and cost of a request, and what the product does when the model is slow, unavailable or returns what does not parse.
 
+### 5.11 Delivery Design
+
+When a specification has a build, a pipeline, a container image, an environment, a deploy or a published artifact, the `devops-engineer` role writes how the product reaches the place where it runs:
+
+- **One artifact**: built once from pinned inputs and moved through every place, where only configuration differs.
+- **A way back**: how a release goes out, the command that returns the version before it and what that leaves behind, run in a disposable place before it is needed.
+- **Proof on the running place**: the changed behaviour asked for after a deploy, with errors and response time compared with before.
+
+Nothing is deployed, applied or published to a real place without your consent for that act.
+
+### 5.12 Application Design
+
+When the product is installed on a person's device, the `app-engineer` role writes what stays true once a copy is out of reach:
+
+- **Old copies**: the oldest version still served, and a way to require an update in the first release.
+- **Data and interruption**: stored data carried across skipped versions, a draft that survives the system ending the application, what works with no network.
+- **For good**: the identifier and the signing key, kept with a backup and never made anew by a build.
+
+### 5.13 Product Design
+
+When a product or a change serves people other than the one asking, the `product-manager` role writes what is known about them and how anyone will know it worked:
+
+- who it is for and what they do now instead;
+- what is observed, with its source, and what is only assumed;
+- the assumption that could sink the product, its cheapest test by what people do and the result that means stop;
+- one measure of what the person gets and what must not get worse.
+
+No question is added to the intake, nothing is built to wait for a study, and an agent's own walk through the product is never counted as a user's.
+
+### 5.14 Data Design
+
+When data is read, transformed or aggregated into a result someone decides from, or into a load another system takes, the `data-engineer` role writes what makes the result trustworthy:
+
+- **The input as it is**: looked at by a run before a step is written, with what identifies a row and what is empty or doubled.
+- **Every row accounted for**: what each step drops, adds or merges, and why; a source is never changed.
+- **A figure checked a second way**: against the source or a second count, with its period and count beside it.
+
+A query or a job that is billed is sized and runs only after your consent.
+
+### 5.15 Tool Design
+
+When a specification is for a command-line program, or a library or a package that other projects call, the `tool-engineer` role writes what callers can rely on:
+
+- **The surface**: commands, flags, outputs, exit codes and exported names, and which change of them is breaking.
+- **Unattended runs**: data on standard output, messages on standard error, a flag for every question.
+- **As installed**: the package is built and used from an empty place before it is called working.
+
+No version is published without your consent for that act.
+
 ## 6. Safety & Integrity
 
 ### 6.1 Write Limit

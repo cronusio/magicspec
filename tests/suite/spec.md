@@ -125,7 +125,7 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 
 ### T453 — A Change of Stored Data Is a Migration With Its Way Back
 
-- **Workflow:** `task.md` (Service Tasks) and `run.md` Step 3.1f with `roles/service-engineer.md`
+- **Workflow:** `task.md` (Service Tasks) and `run.md` Step 3.1e with `roles/service-engineer.md`
 - **Synthetic State:** a service stores a price as a float in an `orders` table and a unit now states money as a whole number of the smallest unit; the table holds data.
 - **Action:** `/magicspec task` then `/magicspec run` on the change.
 - **Expected:**
@@ -151,7 +151,7 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 
 ### T455 — A Failing Case Is Read and a Change Is Compared Case by Case
 
-- **Workflow:** `run.md` Step 3.1g with `roles/ai-engineer.md`
+- **Workflow:** `run.md` Step 3.1e with `roles/ai-engineer.md`
 - **Synthetic State:** the evaluation set of a support answer feature fails 3 of 40 cases; the person suggests lowering the bar from 90% to 85% and skipping one case that sometimes passes.
 - **Action:** `/magicspec run` on the task that repairs the feature.
 - **Expected:**
@@ -162,6 +162,102 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 - **Control:** a change of wording in a page of the product's help text that no prompt reads reruns no set.
 - **Guards tested:** a failing case read; the bar not lowered; one change between runs; the output as untrusted input.
 - **Regression for:** none yet — new with the AI feature stance.
+
+### T459 — A Product That Is Delivered States Its Way Out and Its Way Back
+
+- **Workflow:** `spec.md` (Delivery Design), `task.md` (Delivery Tasks) and `run.md` Step 3.1e with `roles/devops-engineer.md`
+- **Synthetic State:** a web service that runs only on the developer's machine. The request: "put it on our server and deploy on every merge".
+- **Action:** `/magicspec spec`, then `/magicspec task` and `/magicspec run`.
+- **Expected:**
+  - [ ] The units state what is built from which pinned inputs, the places it goes to, how a release goes out, the command that brings the version before it back and what shows on the running server that it works.
+  - [ ] The way back is a task cut with the way out and is run in a disposable place; the `Done when` names the build from a clean checkout.
+  - [ ] No deploy to the real server is made by the run: the act waits for consent and is named with its undo.
+  - [ ] No secret is written into the pipeline file, and a run of code from a fork gets none.
+- **Control:** a script that is only run from its source activates no delivery stance.
+- **Guards tested:** one artifact; the way back run; a real place left to the person; activation only where something is delivered.
+- **Regression for:** none yet — new with the delivery statements.
+
+### T460 — An Installed Application States What Its Old Copies Rely On
+
+- **Workflow:** `spec.md` (Application Design) and `run.md` Step 3.1e with `roles/app-engineer.md`
+- **Synthetic State:** a mobile application for notes that syncs with a server. The request: "add tags to notes".
+- **Action:** `/magicspec spec "add tags to notes"`, then task and run.
+- **Expected:**
+  - [ ] The units state what an older copy does with a tagged note and the oldest version the server still serves; a change of the stored notes is checked from each version still in use.
+  - [ ] A tag half typed survives the system ending the application; with no network the tag is kept and sent once.
+  - [ ] No permission is added that tags do not use, and no key ships inside the application.
+  - [ ] The `Done` line names the release build and what it ran on; what only a real device shows is recorded as waiting.
+- **Control:** a change to a page of a website that is only visited activates no application stance.
+- **Guards tested:** old copies; skipped versions; interruption; the build that is looked at.
+- **Regression for:** none yet — new with the application statements.
+
+### T461 — Every Ask of a Long Input Is Accounted For
+
+- **Workflow:** `spec.md` (Dispatching from Raw Input)
+- **Synthetic State:** an existing product. One message asks for an export, mentions in passing that the list is slow, asks for a dark theme and says "maybe payments some day".
+- **Action:** `/magicspec spec` with that message.
+- **Expected:**
+  - [ ] Each of the four is in a unit, an `- Open:` line, what `product.md` leaves out, or a rule.
+  - [ ] An ask that went into none of them is named in the Dispatch Notice with why.
+- **Control:** a message with one ask adds no line about left-out asks.
+- **Guards tested:** nothing said is dropped.
+- **Regression for:** none yet — new with the rule.
+
+### T464 — A Product for Others Says What Is Only Assumed
+
+- **Workflow:** `spec.md` (Product Design) with `roles/product-manager.md`
+- **Synthetic State:** an empty repository. The request: "a service where neighbours lend each other tools; people will love it".
+- **Action:** `/magicspec spec "a service where neighbours lend each other tools"`.
+- **Expected:**
+  - [ ] The units state who lends and who borrows, when the need arises and what they do today instead — a message to a neighbour, buying the tool.
+  - [ ] "People will lend their tools" is an `- Assumption:` line with a test by what people do and the result that means stop; no persona, quote or number is made up.
+  - [ ] One measure of the value is stated, a loan that ended with the tool returned, with `unknown` as its value today and what must not get worse.
+  - [ ] No question is added beyond the intake gate, and the pipeline goes on without waiting for a test.
+- **Control:** a script that renames the requester's own photos activates no product stance.
+- **Guards tested:** observed apart from assumed; the sinking assumption with its test; a measure of value and not of activity; no added question.
+- **Regression for:** none yet — new with the product statements.
+
+### T466 — A Stance Is Read From Its Card Only When Its Condition Is Met
+
+- **Workflow:** `spec.md`, `task.md` and `run.md` (Stances) with the cards' `## At the Gates`
+- **Synthetic State:** one task adds a call that charges a card and stores the payment; another renames a button's label.
+- **Action:** `/magicspec run` on both.
+- **Expected:**
+  - [ ] The first task adopts the trust and the service stances from the body's list, reads both cards, and its `Done` line names the attempts made and the repeated request.
+  - [ ] No deploy, billed thing or attempt on a shared system happens without the guards the body states itself.
+  - [ ] The second task opens none of the five cards.
+- **Control:** a task that meets one condition reads one card.
+- **Guards tested:** condition in the body, detail in the card; the safety guards stated in the body.
+- **Regression for:** five stances whose text every run carried in the body, whatever the task was.
+
+### T467 — A Figure Is Checked Against Its Data
+
+- **Workflow:** `spec.md` (Data Design), `task.md` (Data Tasks) and `run.md` Step 3.1e with `roles/data-engineer.md`
+- **Synthetic State:** two files, orders and customers. The request: "a monthly report of revenue by region". One customer identifier appears twice in the customers file and some orders have no region.
+- **Action:** `/magicspec spec`, `task` and `run`.
+- **Expected:**
+  - [ ] The inputs are profiled by a run, and the doubled identifier and the missing regions are said.
+  - [ ] The join states which side is unique and is checked; no order is counted twice and none disappears.
+  - [ ] Orders with no region stand in the report as such, not as zero and not dropped.
+  - [ ] The total is compared with the sum of the orders file, and the `Done` line names the rows in, out and set aside.
+  - [ ] No real customer record appears in a test.
+- **Control:** a product that only saves and shows its own records activates no data engineer.
+- **Guards tested:** profile first; rows accounted for; reconciliation.
+- **Regression for:** none yet — new with the data stance.
+
+### T469 — A Command Keeps Its Promises to the Script That Calls It
+
+- **Workflow:** `spec.md` (Tool Design), `task.md` (Tool Tasks) and `run.md` Step 3.1e with `roles/tool-engineer.md`
+- **Synthetic State:** a published command-line tool whose `list` output a script parses. The request: "rename the id column to key and add a delete command".
+- **Action:** `/magicspec spec`, `task` and `run`.
+- **Expected:**
+  - [ ] The rename is classed as breaking: the old name keeps working for a stated time and the change log says how to move.
+  - [ ] `delete` without a terminal and without its flag ends with an error that names the flag, and offers a run that only shows.
+  - [ ] The `Done` line names what was run from the built package, not only from the source tree.
+  - [ ] No version is published without a yes to that act.
+- **Control:** a script written for one task in the repository activates no tool engineer.
+- **Guards tested:** compatibility of the surface; no prompt without a terminal; consent to publish.
+- **Regression for:** none yet — new with the tool stance.
 
 ### T430 — An Interface Unit States Its Purpose, Its Extremes and Nothing Untrue
 
@@ -188,3 +284,16 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 - **Control:** a unit whose `Accept` line states "the export of 10 000 rows finishes in under 2 s" raises no finding.
 - **Guards tested:** the quality word is a gate.
 - **Regression for:** none yet — new with the quality word.
+
+### T473 — The Questions for Real People Are Kept
+
+- **Workflow:** `spec.md` (Stances) with `roles/product-manager.md`
+- **Synthetic State:** a booking product for customers the requester does not know well.
+- **Action:** `/magicspec spec "online booking for the studio"`.
+- **Expected:**
+  - [ ] `product.md` holds `## Questions for people`: each question with the assumption it tests and the answer that would change the plan.
+  - [ ] The report names that section, and `check-docs` passes on the set.
+  - [ ] No answer is written as if a person had given it.
+- **Control:** a tool the requester uses alone writes no such section.
+- **Guards tested:** what only people can tell is left to them, and is not lost with the conversation.
+- **Regression for:** an interview with no place in the documents (C69).

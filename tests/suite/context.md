@@ -116,3 +116,15 @@ Cases of the area `context` of the cognitive suite. The index, the way to run it
 - **Control:** a `Done` line whose file and check are there is trusted and the run goes on to `Next`.
 - **Guards tested:** the order of sources; correction in place; one open item for an unsettled disagreement.
 - **Regression for:** none yet — new with the order of sources.
+
+### T465 — A Long Report Uses No HTML
+
+- **Workflow:** `context.md` (What Reaches the Person), during `/magicspec goal`
+- **Synthetic State:** a goal run ends with a long report that holds the output of a script and a checklist.
+- **Action:** the report is written to the chat of an editor that does not render HTML.
+- **Expected:**
+  - [ ] The report holds no HTML tag, a collapsed section included.
+  - [ ] What is long stands under a heading or stays in its file, and the script's lines are relayed as printed.
+- **Control:** a product's own web page is written in HTML as its task asks.
+- **Guards tested:** plain Markdown to the person.
+- **Regression for:** collapsed sections that reached the person as raw tags.

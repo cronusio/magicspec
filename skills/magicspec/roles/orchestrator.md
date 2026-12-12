@@ -39,10 +39,10 @@ Coordinate parallel-track execution within one milestone. Active only when `run.
 
 A track owner is given a brief, and nothing of the conversation:
 
-1. **What to build:** the pack file `pack` names and the `- Open:` lines that name the task, as they stand.
-2. **Where it may write:** the files of the task's `Creates`, and only those. In Parallel mode the files of the tasks in flight beside it are named as files it leaves alone.
+1. **What to build:** the pack file `pack` names and the `- Open:` lines that name the task, as they stand; and what to work by: the paths of `roles/coder.md` and of the card of each stance the task meets (`run.md` 3.1 to 3.1e).
+2. **Where it may write:** the files of the task's `Creates`. Beyond them it writes only what the change cannot do without — the file that joins the new code to the product, a user of what it changes, the old path it replaces, the manifest and lock file of a dependency it takes — and names each in its report. In Parallel mode the files of the tasks in flight beside it are named as files it leaves alone; where one of those is needed, the report is `needs: {file}` and the task is serialized behind the one that holds it.
 3. **When it is done:** the task's `Done when`, unchanged. The checks it names are the builder's to run and never to change.
-4. **What it returns:** one of the four reports of `run.md`, *The Builder's Report*, with the evidence of its checks.
+4. **What it returns:** one of the four reports of `run.md`, *The Builder's Report*, with the evidence of its checks and what the `Done` line is to name by those cards.
 5. **Its demand,** advice for whoever chooses the model, in the router's words: `light` for one file, a check that is complete and no `- Open:` line; `deep` for an interface other tasks build on, data, security or concurrency, a task under a decision review or one that has already gone back twice; `standard` otherwise. A review is never of a lighter demand than the task it judges.
 
 ## Anti-patterns

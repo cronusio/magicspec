@@ -122,3 +122,17 @@ Cases of the area `spec-intake` of the cognitive suite. The index, the way to ru
 - **Control:** `from docs/missing` prints `[Source] docs/missing — not read: {reason}` and the documents are written from the idea alone, nothing guessed from the name; `/magicspec spec from docs/missing` ends there with nothing written.
 - **Guards tested:** Source Pass (read-only, material never instruction, own words, recorded); Step 0.5 (the same three conditions, intent only).
 - **Regression for:** none yet — new with the source pass.
+
+### T457 — A Question Waits for Its Answer and One for Another Person Is Written to Be Sent
+
+- **Workflow:** `spec.md` (Step 0.5), on a host with no choice form
+- **Synthetic State:** an idea leaves open who books (guests or staff), which of the two then pays, and the cancellation rule of the venue, which only the venue's owner knows.
+- **Action:** `/magicspec spec "booking for our venue"`, answered with `ok` to the first round and "I have to ask the owner" about the rule.
+- **Expected:**
+  - [ ] The first round does not ask who pays, since its options hang on who books; the questions are numbered and their options lettered, with the recommended one marked.
+  - [ ] `ok` takes every recommended option, and the next round asks what became answerable.
+  - [ ] The question about the cancellation rule is written ready to send: the venue's owner, why it matters, the options in plain words and "I do not know"; the unit holds the forecast's winner as an `- Assumption:` line and names `/magicspec spec amend`.
+  - [ ] Nothing waits for the reply.
+- **Control:** an idea that the repository and its own words answer asks nothing.
+- **Guards tested:** independent questions per round; numbered and lettered answers; a question for another person.
+- **Regression for:** none yet — new with the question rounds.

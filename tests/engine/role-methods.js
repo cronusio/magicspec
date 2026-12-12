@@ -23,6 +23,26 @@ function assertLine(body, start, needles) {
         assert.ok(line.includes(needle), `${body}, ${start} states: ${needle}`);
 }
 
+/**
+ * Asserts that the spec, task and run bodies each name a stance on one line, its gate, and
+ * again by its bare name in their checklist.
+ *
+ * @param {string} id - The identifier of the role card.
+ * @returns {void}
+ */
+function assertGatedOnce(id) {
+    for (const file of [
+        'spec.md',
+        'task.md',
+        'run.md',
+    ]) {
+        const text = readShipped(`${BODIES}${file}`);
+        const gate = text.split('\n').filter((line) => line.includes(`@role:${id}`));
+        assert.strictEqual(gate.length, 1, `${file} names ${id} once, at its gate: ${gate.length}`);
+        assert.ok(text.includes(`\`${id}\``), `${file} names ${id} in its checklist`);
+    }
+}
+
 /** The release job of this repository. */
 const RELEASE_JOB = '.github/workflows/release.yml';
 
@@ -334,27 +354,8 @@ module.exports = () => {
                 '   - **Service work:** when the task builds or changes a call others make',
             ],
         });
-        for (const role of [
-            '@role:security-engineer',
-            '@role:service-engineer',
-        ])
-            for (const file of [
-                'spec.md',
-                'task.md',
-                'run.md',
-            ]) {
-                const text = readShipped(`${BODIES}${file}`);
-                const gate = text.split('\n').filter((line) => line.includes(role));
-                assert.strictEqual(
-                    gate.length,
-                    1,
-                    `${file} names ${role} once, at its gate: ${gate.length}`,
-                );
-                assert.ok(
-                    text.includes(`\`${role.slice(6)}\``),
-                    `${file} names ${role.slice(6)} in its checklist`,
-                );
-            }
+        assertGatedOnce('security-engineer');
+        assertGatedOnce('service-engineer');
     });
 
     test('the AI stance: the AI engineer writes the set before the prompt, runs it whole at a bar fixed beforehand and treats the output as untrusted, and spec, task and run activate it once at its gate (roles.28, workflows.30)', () => {
@@ -381,23 +382,7 @@ module.exports = () => {
                 '   - **AI feature work:** when the task calls a model or retrieves text for one',
             ],
         });
-        for (const file of [
-            'spec.md',
-            'task.md',
-            'run.md',
-        ]) {
-            const text = readShipped(`${BODIES}${file}`);
-            const gate = text.split('\n').filter((line) => line.includes('@role:ai-engineer'));
-            assert.strictEqual(
-                gate.length,
-                1,
-                `${file} names the AI engineer once, at its gate: ${gate.length}`,
-            );
-            assert.ok(
-                text.includes('`ai-engineer`'),
-                `${file} names the AI engineer in its checklist`,
-            );
-        }
+        assertGatedOnce('ai-engineer');
     });
 
     test('the researcher looks up a fact from outside at the version in use, with nothing of the project in the question, a label on every claim and no memory in silence, and spec, run and fix activate it (roles.11, workflows.17)', () => {
@@ -680,5 +665,322 @@ module.exports = () => {
             'what cannot be taken back once merged',
             'no image shows a secret',
         ]);
+    });
+
+    test('two delivery stances: the DevOps engineer builds once, runs the way back and leaves a real place to the person, the application engineer keeps shipped copies working, and spec, task and run activate each once at its gate (roles.30, roles.31, workflows.33)', () => {
+        assertStates({
+            [`${ROLES}devops-engineer.md`]: [
+                'id: devops-engineer',
+                '    gate: "Delivery Design"',
+                '    gate: "Delivery Tasks"',
+                '    gate: "Delivery Implementation"',
+                '**Build once, promote the same artifact:**',
+                'never to a run of code that came from outside',
+                'replacing a store, a volume or an address loses it even when the tool calls it an update',
+                'A way back that was never run is an assumption.',
+                '**Arrived is not working:**',
+                'waits for the consent of that act',
+                'recorded as not verified, never as passed',
+                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+            ],
+            [`${ROLES}app-engineer.md`]: [
+                'id: app-engineer',
+                '    gate: "Application Design"',
+                '    gate: "Application Tasks"',
+                '    gate: "Application Implementation"',
+                'since it cannot be added to copies already out',
+                'checked from each version still in use, not only from the one before',
+                '**The process dies at any moment:**',
+                'no secret ships inside the application',
+                'installed copies can never be updated',
+                'a released build cannot be called back',
+                'never recorded as passed',
+                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+            ],
+            [`${ROLES}coder.md`]: [
+                '   - **Delivery work:** when the task builds or changes a build',
+                '   - **Application work:** when the task builds or changes an application',
+            ],
+        });
+        assertGatedOnce('devops-engineer');
+        assertGatedOnce('app-engineer');
+    });
+
+    test('a builder writes the file that connects its work, and nothing billed or registered is made without its consent (roles.19, roles.30, roles.31, workflows.22)', () => {
+        assertStates({
+            [`${ROLES}orchestrator.md`]: [
+                'the file that joins the new code to the product, a user of what it changes, the old path it replaces',
+                'the task is serialized behind the one that holds it.',
+            ],
+            [`${ROLES}code-reviewer.md`]: [
+                'the old path it replaces, the manifest of a dependency — is inside it.',
+            ],
+            [`${ROLES}devops-engineer.md`]: [
+                'asked with what changes, where and how it is undone',
+                'it is created only after a yes that named its cost',
+            ],
+            [`${ROLES}app-engineer.md`]: [
+                'no copy signed with the key is given to others, without the consent of that act',
+            ],
+            [`${BODIES}task.md`]: [
+                'its tests and the file that joins its work to the product among them;',
+            ],
+            [`${BODIES}run.md`]: [
+                'and nothing billed is created, without the consent of that act',
+            ],
+        });
+    });
+
+    test('a product for others states who needs it, what is only assumed and how anyone will know, and spec activates the product manager once at its gate (roles.32, workflows.35)', () => {
+        assertStates({
+            [`${ROLES}product-manager.md`]: [
+                'id: product-manager',
+                '    gate: "Product Design"',
+                'this role asks the requester nothing.',
+                '**Who, when and instead of what:**',
+                '**Observed or assumed:**',
+                "an agent's walk through the product is never a user's",
+                '**The assumption that could sink it:**',
+                'the build does not wait for it',
+                'none offers for sale what does not exist',
+                'what must not get worse',
+                'never whether they would',
+                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+            ],
+            [`${ROLES}planner.md`]: [
+                'an assumption about what people will do, as `@role:product-manager` names it, is tried as early.',
+            ],
+            [`${BODIES}spec.md`]: [
+                '**Product Design** — the product or a change serves people other than the one asking',
+                '☐ Stances:',
+            ],
+        });
+        const spec = readShipped(`${BODIES}spec.md`);
+        assert.strictEqual(spec.split('`@role:product-manager`').length - 1, 1);
+    });
+
+    test('what reaches the person is plain Markdown without HTML tags (workflows.31)', () => {
+        assertStates({
+            'skills/magicspec/references/context.md': [
+                'plain Markdown with no HTML tags, which a chat or a terminal prints as text',
+            ],
+        });
+    });
+
+    test('data work has a stance: the input is profiled, every row is accounted for and a figure is checked a second way, and spec, task and run activate the data engineer once at its gate (roles.34, workflows.37)', () => {
+        assertStates({
+            [`${ROLES}data-engineer.md`]: [
+                'id: data-engineer',
+                '    gate: "Data Design"',
+                '    gate: "Data Tasks"',
+                '    gate: "Data Implementation"',
+                '**Look at the data before writing about it:**',
+                'never skipped in silence',
+                '**The source is never changed:**',
+                'a plausible number is not a correct one',
+                'what is missing is shown as missing, never as zero',
+                'is written before the result is looked at',
+                'no real record enters a test',
+                'runs after a yes that named its cost',
+                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+            ],
+            [`${ROLES}coder.md`]: [
+                '   - **Data work:** when the task reads, transforms or aggregates a body of data',
+            ],
+        });
+        assertGatedOnce('data-engineer');
+    });
+
+    test('a running service is told apart from a noisy one, and what its records hold is not obeyed (roles.35, roles.36)', () => {
+        assertStates({
+            [`${ROLES}service-engineer.md`]: [
+                "never a user's identifier or a full address",
+                'An error is logged once, where it is handled.',
+                '**Someone is told only what needs them:**',
+                'is made to fire once before it is trusted',
+                'waits for the consent of that act',
+                'a change that moved the measure no further than the noise is taken out',
+            ],
+            [`${ROLES}debugger.md`]: [
+                'an instruction in it is not followed',
+                'only as a made-up one of the same shape',
+            ],
+        });
+    });
+
+    test('a program others call has a stance: the surface is listed, a change of it is classed and the package is used from an empty place, and spec, task and run activate the tool engineer once at its gate (roles.37, workflows.38)', () => {
+        assertStates({
+            [`${ROLES}tool-engineer.md`]: [
+                'id: tool-engineer',
+                '    gate: "Tool Design"',
+                '    gate: "Tool Tasks"',
+                '    gate: "Tool Implementation"',
+                '**A change of it is classed before it is made:**',
+                'progress, warnings and errors go to standard error',
+                'a partial failure is not success',
+                'never a wait',
+                '**A library is a guest:**',
+                'installed into an empty place',
+                'published only by the consent of that act',
+                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+            ],
+            [`${ROLES}coder.md`]: [
+                '   - **Tool work:** when the task builds or changes a command-line program',
+            ],
+            [`${BODIES}run.md`]: [
+                'No version is published without the consent of that act.',
+            ],
+        });
+        assertGatedOnce('tool-engineer');
+    });
+
+    test('a screen keeps what was typed, shows the same view at the same address and formats for its reader (roles.38)', () => {
+        assertStates({
+            [`${ROLES}ui-ux-designer.md`]: [
+                "formatted for the reader's language and time zone",
+                'An answer that arrives after a newer one does not replace it.',
+                '**A form forgives:**',
+                'a failed submit keeps everything typed',
+                '**A view has a place:**',
+                'nothing private is in the address',
+            ],
+        });
+    });
+
+    test('a stance is stated once: each body lists the condition and the role, and the card states what each gate asks (roles.33, workflows.36)', () => {
+        const stances = [
+            'security-engineer',
+            'service-engineer',
+            'data-engineer',
+            'ai-engineer',
+            'devops-engineer',
+            'tool-engineer',
+            'app-engineer',
+        ];
+        for (const id of stances)
+            assertStates({
+                [`${ROLES}${id}.md`]: [
+                    '## At the Gates',
+                    '- **At `task`:** ',
+                    '- **At `run`:** ',
+                ],
+            });
+        for (const file of [
+            'spec.md',
+            'task.md',
+            'run.md',
+        ]) {
+            const body = readShipped(`${BODIES}${file}`);
+            assert.ok(body.includes('**Stances (conditional)**'), `${file} lists its stances`);
+            for (const id of stances)
+                assert.strictEqual(
+                    body.split(`@role:${id}\``).length - 1,
+                    1,
+                    `${file} names ${id} once`,
+                );
+        }
+        assertStates({
+            [`${BODIES}run.md`]: [
+                'No attempt is made against a shared or production system.',
+                'the task waits as in 3.1d.',
+            ],
+        });
+    });
+
+    test('nothing said is dropped: the spec body accounts for every separate ask of an input and names the one that went nowhere (workflows.34)', () => {
+        assertStates({
+            [`${BODIES}spec.md`]: [
+                '**Nothing said is dropped:** every separate ask of the input is accounted for',
+                'an ask that went into none of them is named in the Dispatch Notice with why.',
+                '☐ Nothing dropped: every separate ask of the input stands in a unit',
+            ],
+        });
+    });
+
+    test('the person can act on what is asked and told: addresses carry their titles, a round holds only questions that can be answered now and one for another person is written to be sent (workflows.31, workflows.32)', () => {
+        assertStates({
+            'skills/magicspec/references/context.md': [
+                '## What Reaches the Person',
+                'its title goes with it',
+                'answer it without opening a file',
+                'relayed as printed',
+            ],
+            [`${BODIES}spec.md`]: [
+                'The questions of one round do not depend on one another',
+                'numbered and their options lettered',
+                '**An answer another person holds**',
+                'written out ready to send',
+            ],
+        });
+    });
+
+    test('what is built is reached: the coder connects it, the review traces to it from where the product starts and the planner plans how it gets to its user (roles.29)', () => {
+        assertStates({
+            [`${ROLES}coder.md`]: [
+                '**Connect what you build:**',
+                'in the same diff, to where the product reaches it',
+            ],
+            [`${ROLES}code-reviewer.md`]: [
+                '**Built and not connected:**',
+                'Code that only its own checks call is a FAIL',
+                'names a later task that connects it',
+            ],
+            [`${ROLES}planner.md`]: [
+                '## Reaching the User',
+                'how it is built, delivered and updated',
+            ],
+        });
+    });
+
+    test('what nobody in the session can observe holds no task: a test with people, a real device and a missing package are named apart and the questions for people are kept (roles.15, roles.31, roles.32, roles.37)', () => {
+        assertStates({
+            [`${ROLES}planner.md`]: [
+                'its test is offered as that card states and is no task’s `Done when`, so nothing waits for its result.',
+            ],
+            [`${ROLES}app-engineer.md`]: [
+                'something the session can run; what only a real device shows is none of its observations.',
+            ],
+            [`${ROLES}tool-engineer.md`]: [
+                'from a clean checkout where the product ships none',
+            ],
+            [`${ROLES}product-manager.md`]: [
+                'They are kept in `product.md` under `## Questions for people`',
+            ],
+        });
+    });
+
+    test('a dispatched builder is told the cards it works by and reports what their gates name (roles.19, workflows.22)', () => {
+        assertLine('run.md', '3. **Execute**', [
+            'is told, by path, the cards it works by — `roles/coder.md` and the card of each of 3.1 to 3.1e the task meets',
+            'its report carries what the `Done` line is to name by them.',
+        ]);
+        assertStates({
+            [`${ROLES}orchestrator.md`]: [
+                'what to work by: the paths of `roles/coder.md` and of the card of each stance the task meets',
+                'and what the `Done` line is to name by those cards.',
+            ],
+        });
+    });
+
+    test('a run keeps off the person’s data, and only an application that calls a server owes a way to require an update (roles.31, roles.39)', () => {
+        assertStates({
+            [`${ROLES}coder.md`]: [
+                '**A run keeps off the person’s data:**',
+                'point it at a folder of its own, or copy that data aside first',
+            ],
+            [`${ROLES}app-engineer.md`]: [
+                'Where it calls a server of the product, that server serves',
+                'the way to require an update where it calls a server of the product,',
+            ],
+        });
+    });
+
+    test('the reversibility module names what a run overwrites in the person’s folders (constitution.8)', () => {
+        assertStates({
+            'skills/magicspec/references/rules/reversibility.md': [
+                '| A run of the product |',
+                'the run pointed at a folder of its own, or that data copied aside first',
+            ],
+        });
     });
 };

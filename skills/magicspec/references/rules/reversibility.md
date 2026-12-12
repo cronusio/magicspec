@@ -49,6 +49,7 @@ answer: *how is this changed back or deleted, and by which command or control?*
 | Publishing | the version and the name of a package, a field of a listing locked at its first save | a dry run, a package built and inspected locally, a private or test registry |
 | Version control | rewritten published history, a moved tag, a secret in a pushed commit | a new commit, `git revert`, a scan before the push |
 | Data | a dropped column, merged or deleted records | a backup restored once on a copy; the new column beside the old, the drop as a later step |
+| A run of the product | saves, settings, state and logs in the person’s own folders that a run or a test overwrites or rotates away | the run pointed at a folder of its own, or that data copied aside first |
 | Interfaces and formats | a public name, a stored or exchanged format, an identifier | a version of its own, an alias, a time in which both forms work |
 | Pipelines and infrastructure | a step that replaces or deletes what was published and cannot be restored; a deploy with no rollback | a commit on top, a new version, a staged rollout, a rollback that was tried |
 | Messages | a mail, a post, a comment that notified people | the text shown to the person first |

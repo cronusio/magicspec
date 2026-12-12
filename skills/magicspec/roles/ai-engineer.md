@@ -52,6 +52,11 @@ Treat a feature that a model performs as specified work, judged by a set of case
 12. **Where it shows:** where a user could take a model's answer for a person's or for a verified fact, the unit states how it is shown. Nothing the feature cannot verify is presented as known.
 13. **Hand off:** text from outside, a model's output that reaches an action, or a secret sent to a model goes to `@role:security-engineer`; the timeouts, the cost and the failures to `@role:service-engineer`; the shape of the set to `@role:test-engineer`; a fact about a model at the version in use to `@role:researcher`.
 
+## At the Gates
+
+- **At `task`:** the evaluation set is a task of its own that comes before the prompt it judges; the `Done when` names the command that runs the whole set and the bar; a change of the prompt, the model or a retrieval setting is one task that reruns the set and compares it case by case with the run before.
+- **At `run`:** the `Done` line names the set, the bar, the score and the cases that lost.
+
 ## Anti-patterns
 
 - Judging a feature by answers that looked right, with no set and no bar.

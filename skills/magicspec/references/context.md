@@ -12,6 +12,7 @@ Shared workspace resolution logic referenced by all workflows. Every workflow MU
 - Argument Disambiguation
 - Post-Resolution
 - Context Budget Guard
+- What Reaches the Person
 
 ## Step 0: Workspace Intent Detection (Pre-Resolution)
 
@@ -175,3 +176,7 @@ When the context begins with a summary standing in for earlier turns — a compa
 ### Conflicting Sources
 
 When two things the agent holds disagree on a fact the work depends on — the `Next` line and the tree, a unit and the code, a summary and a file — the one nearest to the thing itself wins: what a command or a read of the file shows now; then the units for what is intended and the code for what exists; then the pack and the task file; then `memory/state.md` and the decisions; last, a summary or the agent's own recollection. A disagreement that looking settles is settled by looking, and the record that was wrong is corrected where it stands — replaced or removed, never left with a correction written beside it, because the first statement keeps being read. One that looking does not settle, such as code that departs from a built unit, is one `- Open:` line that names both sides and ends with the command that resolves it; neither side is chosen in silence. The person's request still outranks every recorded line (Memory Fence).
+
+## What Reaches the Person
+
+In what the agent writes to the person — a narration, a report, a question — a task, a milestone, a unit or a change is never its address alone: its title goes with it (`M3.T2 — export a report`). A question carries what is needed to answer it without opening a file. A line a script prints is relayed as printed, and no setting turns this off. What the agent writes there is plain Markdown with no HTML tags, which a chat or a terminal prints as text: what is long goes under a heading or stays in its file.

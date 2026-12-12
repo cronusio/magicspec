@@ -41,9 +41,9 @@ The cases are kept in one file per area, by the workflow or module each case tar
 | Area | File | Cases | Identifiers | Size |
 | --- | --- | --- | --- | --- |
 | analyze | [suite/analyze.md](suite/analyze.md) | 26 | T38, T46, T59, T65, T90–T91, T96–T102, T110, T113, T115, T118–T119, T121, T145, T181, T196, T364, T412, T419, T432 | 21 KB |
-| context | [suite/context.md](suite/context.md) | 8 | T215, T234, T254, T278–T280, T421, T440 | 10 KB |
+| context | [suite/context.md](suite/context.md) | 9 | T215, T234, T254, T278–T280, T421, T440, T465 | 11 KB |
 | docs | [suite/docs.md](suite/docs.md) | 4 | T397–T399, T451 | 8 KB |
-| engine-text | [suite/engine-text.md](suite/engine-text.md) | 21 | T134, T184, T253, T260–T262, T271–T272, T281, T288, T310–T311, T313, T336, T343–T344, T353, T356, T372, T420, T435 | 30 KB |
+| engine-text | [suite/engine-text.md](suite/engine-text.md) | 22 | T134, T184, T253, T260–T262, T271–T272, T281, T288, T310–T311, T313, T336, T343–T344, T353, T356, T372, T420, T435, T458 | 30 KB |
 | fix | [suite/fix.md](suite/fix.md) | 16 | T300–T308, T354, T366, T407–T408, T426, T439, T446 | 18 KB |
 | goal | [suite/goal.md](suite/goal.md) | 6 | T331, T365, T370–T371, T375, T410 | 9 KB |
 | guard | [suite/guard.md](suite/guard.md) | 2 | T394–T395 | 3 KB |
@@ -54,15 +54,15 @@ The cases are kept in one file per area, by the workflow or module each case tar
 | resume | [suite/resume.md](suite/resume.md) | 2 | T411, T442 | 3 KB |
 | review | [suite/review.md](suite/review.md) | 8 | T376–T381, T427, T445 | 10 KB |
 | rule | [suite/rule.md](suite/rule.md) | 4 | T227–T228, T448–T449 | 5 KB |
-| run | [suite/run.md](suite/run.md) | 14 | T42, T56, T233, T299, T324, T327, T406, T425, T434, T437, T441, T443, T447, T450 | 15 KB |
+| run | [suite/run.md](suite/run.md) | 21 | T42, T56, T233, T299, T324, T327, T406, T425, T434, T437, T441, T443, T447, T450, T456, T462–T463, T468, T470–T471, T474 | 23 KB |
 | scripts | [suite/scripts.md](suite/scripts.md) | 19 | T80, T282, T290, T312, T314, T338–T341, T345–T351, T355, T418, T424 | 18 KB |
 | ship | [suite/ship.md](suite/ship.md) | 8 | T387–T393, T422 | 11 KB |
 | simulate | [suite/simulate.md](suite/simulate.md) | 11 | T317–T322, T409, T416–T417, T431, T433 | 12 KB |
-| spec-intake | [suite/spec-intake.md](suite/spec-intake.md) | 7 | T211–T212, T255, T273, T298, T337, T401 | 12 KB |
-| spec | [suite/spec.md](suite/spec.md) | 14 | T04, T111, T237, T293–T294, T325, T402–T403, T430, T444, T452–T455 | 16 KB |
-| task | [suite/task.md](suite/task.md) | 7 | T152, T296–T297, T326, T429, T436, T438 | 7 KB |
+| spec-intake | [suite/spec-intake.md](suite/spec-intake.md) | 8 | T211–T212, T255, T273, T298, T337, T401, T457 | 12 KB |
+| spec | [suite/spec.md](suite/spec.md) | 22 | T04, T111, T237, T293–T294, T325, T402–T403, T430, T444, T452–T455, T459–T461, T464, T466, T467, T469, T473 | 24 KB |
+| task | [suite/task.md](suite/task.md) | 8 | T152, T296–T297, T326, T429, T436, T438, T472 | 8 KB |
 | test | [suite/test.md](suite/test.md) | 23 | T15, T35, T40, T63, T73, T122–T124, T129–T130, T132–T133, T157, T186–T188, T252, T263, T315, T352, T357–T358, T423 | 22 KB |
 
 `spec-intake` holds the cases of the idea-intake gate (Step 0.5) of the `spec` workflow; `scripts` the cases whose target is a script; `engine-text` the cases whose target is the constitution, a role card, a template, a reference, or the status and sync workflows.
 
-**Test Suite Finalized** - v1.9.126 (Last: T455)
+**Test Suite Finalized** - v1.9.126 (Last: T474)

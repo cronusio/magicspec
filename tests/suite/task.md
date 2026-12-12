@@ -97,3 +97,16 @@ Cases of the area `task` of the cognitive suite. The index, the way to run it an
 - **Control:** a migration of the disposable development database is carried out with no question.
 - **Guards tested:** the way back built and run first; the code of a one-way step needs no consent, carrying it out does.
 - **Regression for:** none yet — new with the reversibility rule.
+
+### T472 — No Task Waits for People or for a Device the Session Lacks
+
+- **Workflow:** `task.md` (Stances, Shape of the Work) with `roles/planner.md`
+- **Synthetic State:** a first milestone of a phone application for customers; the product statements name the assumption that they will book from a phone; the session has an emulator and no phone; an admin import script ships no package.
+- **Action:** `/magicspec task M1`.
+- **Expected:**
+  - [ ] No task's `Done when` asks for an answer or an act of real customers, and no task is `After` their test.
+  - [ ] The application task's `Done when` names the build and the emulator; what only a phone shows is not one of its observations.
+  - [ ] The script task's `Done when` runs it from a clean checkout in an empty place; no packaging is added for the check.
+- **Control:** on a host with a phone attached, the `Done when` may name the run on it.
+- **Guards tested:** a check names only what the session can run.
+- **Regression for:** a trial of people's behaviour as a task, and a real device as an observation (C69).
