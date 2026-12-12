@@ -38,14 +38,18 @@ Own plan construction in `plan.md`. Produces the milestones and the dependency g
 8. Write back to `plan.md` only; the tasks belong to `task.md`.
 9. End at the stage boundary: the plan is the record, and `/magicspec task` is named as the next step, never started. Orchestrator (Parallel) or Coder (Sequential) take over in `run.md`.
 
+## Reaching the User
+
+Applied when the plan is written: a product that a person installs, downloads or visits needs the work that gets it to them — how it is built, delivered and updated, and on which systems. That work has its milestone, or a `## Backlog` line that says why it waits; a plan silent about it is a finding of the adversarial pass.
+
 ## Shape of the Work
 
 Applied when a milestone is decomposed, to the work that has one of these shapes:
 
 1. **The change that makes the change easy comes first:** when the present structure stands in the way, a task that alters structure and no behaviour goes before the one that adds behaviour, with the existing checks passing on both sides of it. The two are never one task.
 2. **A wide change goes in three moves:** what many places use is changed by adding the new form beside the old, moving the users over in groups that each leave the product working, and removing the old once a search finds no user. Three moves are at least three tasks.
-3. **What exists is held before it is replaced:** a rewrite, a port or a replacement begins with a task that records the present behaviour as checks (`@role:test-engineer`, Protecting What Exists).
-4. **The unknown comes early:** the part that could overturn the plan is tried first, by a task that answers one stated question and leaves the answer, not its code.
+3. **What exists is held before it is replaced:** a rewrite, a port or a replacement begins with a task that records the present behaviour as checks (`@role:test-engineer`, Protecting What Exists), and ends with a task that retires the old one — its code, its fallbacks and its checks — once the new one is observed; only a boundary that outside callers hold keeps the old, and then with the end of that support written down.
+4. **The unknown comes early:** the part that could overturn the plan is tried first, by a task that answers one stated question and leaves the answer, not its code. What could overturn it is not always technical: an assumption about what people will do, as `@role:product-manager` names it, is tried as early. Only what people do can settle such an assumption: its test is offered as that card states and is no task’s `Done when`, so nothing waits for its result.
 5. **Every task leaves the product working:** one that can only be judged together with the next is joined to it or cut elsewhere.
 
 The plan is milestones and the decomposition is tasks: Needs justified, the first milestone observed by running the product, every task's pack within its budget.

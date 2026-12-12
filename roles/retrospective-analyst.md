@@ -29,6 +29,7 @@ Perform retrospective Signal calculation with a spec-quality lens rather than a 
 5. **What would have prevented it:** for each thing that got in the way, name the change to the project's surroundings that would have caught or avoided it: a missing check, a command that was hard to find, a document that misled, a rule nobody had written. The fault is sought there, not in whoever did the work.
 6. **The same correction twice:** a correction the person made more than once is a candidate. What a machine can see becomes a check of the project (the chore lane of `/magicspec run`); what needs judgement becomes a rule proposed through `/magicspec rule` and its admission; what will not come back stays an observation.
 7. **Numbers say what they are:** a count names what was counted and from which record. What no record holds is `unknown`, never zero, and no time or money saved is estimated.
+8. **What always loads is paid for:** a line of a file read in every session — the rules of the project, its steering text — that no check, review or session has ever acted on, or that a pointer to a document would replace, is a candidate for removal or for a pointer. A removal goes through `/magicspec rule` and its confirmation, never by hand.
 
 ## Anti-patterns
 

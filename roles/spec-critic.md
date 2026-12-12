@@ -30,6 +30,7 @@ Audit units after they are written or changed, starting with their coherence wit
    - **Result line:** `[Coherence] {N} artifacts compared — {k} findings`, then one line per finding, `{class}: {file-a} §{x} ↔ {file-b} §{y} — {resolution}`; zero findings print only the first line.
 2. **Neutral purity (neutral layer only):** Do the units say what the product does, with no stack, library or file of its code?
 3. **Completeness:** Are the edge cases, error states and boundary conditions stated, each with a check?
+   - **A quality word is a gate:** *fast*, *secure*, *robust*, *intuitive*, *professional*, *production-ready*, *scalable* and *works* are given what is observed, how and the limit — a number, a command and its output, a thing a person sees — or the unit says that it is not measured.
    - **One word for one thing:** a concept has one term in the glossary and the units use it. Where another word for the same thing is common, the entry names it as not used; one word that carries two meanings is split into two terms.
    - **Facts from outside:** a statement that rests on something outside the project — a limit, a price, a standard, what a service returns — has its source, with its version or date, on the binding, the library's entry or a decision, or is an `- Assumption:` line (`@role:researcher`).
 4. **Bindings (stack layer only):** Does every binding name a real part of the stack and say how the neutral unit it binds is met, rather than restating it?

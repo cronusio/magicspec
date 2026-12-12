@@ -135,7 +135,8 @@ does not revert to host-assistant defaults at workflow boundaries.
   `[DR] {decision} — {criterion}. (Override: {command})`.
 - Questions are reserved for consent — destructive or irreversible actions and
   external release artifacts — for the
-  idea intake survey (E6) and for the command intake (E7). A consent question is one question with at most
+  idea intake survey (E6) and for the command intake (E7). E1 is an act with no way back (§11), E2 an
+  external release artifact. A consent question is one question with at most
   three fixed options, the forecast's winner marked as the default. A safety
   measure (a backup, a dry run, a disposable copy) is a default, never a question.
 - **DA-10 (Consequence Forecast)**: a fork the evidence does not settle —
@@ -179,7 +180,7 @@ does not revert to host-assistant defaults at workflow boundaries.
 
 ## 8. Completion Protocol (Mandatory Checklist)
 
-Before finishing any task that involved magicspec workflows, verify §1–§10 were honored.
+Before finishing any task that involved magicspec workflows, verify §1–§11 were honored.
 
 - [ ] **§1 Upgrade Detection** — compared `.version` to the `engineVersion` key
       of `.magicspec/workspace.json` before any `/magicspec <command>` (except the §1 exemptions); on
@@ -214,6 +215,8 @@ Before finishing any task that involved magicspec workflows, verify §1–§10 w
       compaction), ran `resume-state --all` once before the first tool call; relayed a
       printed line verbatim as one informational line and carried on with the user's
       request; said nothing when the script printed nothing.
+- [ ] **§11 Reversibility** — every change can be changed back or deleted, or had a yes to that very
+      act; each trace outside the project was reported.
 
 ## 9. Bug Reporting Protocol (Engine Feedback)
 
@@ -250,3 +253,11 @@ A missing or failing script counts as silence: the rule fails open.
 - `MAGIC_RESUME_CHECK=0` or the setting `checks.resume` false disables this rule.
 - `/magicspec status` — its briefing already renders the same information.
 - A project with no `.magicspec/` — there is nothing to resume.
+
+## 11. Reversibility
+
+**Never make a change that cannot be changed again or deleted**, at any stage, command or not; no
+setting turns this off. Creating counts like deleting. Where a way back can be made, make it first,
+unasked. Where there is none, it is not known or only someone else has it, do not act: say what
+becomes permanent and ask (E1); a yes covers only what the question named.
+[references/rules/reversibility.md](references/rules/reversibility.md) — **read it before an act that leaves a trace outside the working tree.**

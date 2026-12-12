@@ -10,3 +10,4 @@
 - Checked by: {the tool and its configuration | review}
 - Realizes: {R addresses, or — for a convention only this stack has}
 - Why: {one line}
+- Example: {optional, one line: the case that breaks the rule → the case that keeps it}

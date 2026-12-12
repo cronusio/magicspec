@@ -38,6 +38,7 @@ Active role triggered after Test-engineer passes a task whose diff changed publi
    - **Explained before used:** a page uses no term, command or concept that neither it nor a page it names first has introduced. The reader is told what they can do, then how.
    - **Examples are run:** every example is executed as it is printed, and the output shown is the output it gave.
    - **Both ways:** every public command, option and setting has its place in the pages, and everything the pages name still exists.
+   - **One kind to a page:** a page teaches by doing, gives the steps to one goal, lists facts to look up, or explains why — one of them. A page that mixes two is split, or its parts are linked, and the coverage check names the kind a command lacks.
 5. When the trigger is a community health file, change only the file the work concerns: `CONTRIBUTING.md` for a change of the command set, the setup or the checks; `SECURITY.md` and the issue forms for a change of a reporting channel. Write short sections with descriptive headings, numbered steps for procedures and exact commands in code blocks. Hand the changed text to `@role:prompt-engineer` before the task is `Done`.
 6. Hand back to Test-engineer to finalize `Done` transition.
 

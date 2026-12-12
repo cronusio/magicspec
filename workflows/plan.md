@@ -103,6 +103,7 @@ graph TD
    - **Optimism Bias**: have the milestones been sized too small for the work their components hold?
    - **Hidden Dependencies**: are the milestones truly independent where the plan says so, or is there a shared resource or configuration bottleneck?
    - **Cascade Risk**: if a critical component fails in the first milestone, which milestones are instantly blocked?
+   - **No Way Back**: which milestone makes something permanent — a release, a migration of live data, a public name (`CONSTITUTION.md` §11)? It comes after every milestone that can show the choice wrong.
    - **Plan check (CH-5)**: compare the draft with the plan of every other registered workspace for an ordering conflict, a contradiction, a duplicate definition or an interaction gap (card step 6). An ordering conflict or a contradiction is resolved before the plan is written; work duplicated across workspaces is assigned to one of them and referenced from the other. A finding whose resolution needs a unit to change is not resolved here, because this workflow writes no unit → **HALT** once with the single recommendation. Report: *"Plan check: `{address-a}` ↔ `{address-b}` — {class}; resolving it changes a unit. Run `/magicspec spec`, then re-run `/magicspec plan`."* The check prints `[Coherence] {N} artifacts compared — {k} findings` and one line per finding.
    - `Checkpoint: audited` — with each finding the audit resolved as a decision.
 5. **Check**: run `check-docs` again; only the findings the task stage closes may remain. `Checkpoint: written`, with the plan file. Then `node scripts/executor.js export-wiki`; on failure log `[Graph-Refresh] export-wiki failed: {err}. Wiki may be stale.` and continue.
@@ -145,7 +146,7 @@ Plan Workflow Checklist — {operation}
   ☐ Pre-flight: a finding of a unit ended the run with `/magicspec spec` named and nothing written
   ☐ Every component, scope item, rule and placed change is planned or waits in the backlog with its reason
   ☐ Done milestones untouched; a revised milestone whose tasks are written carries its Open line
-  ☐ Planning Audit: the draft reviewed by `@role:planner` (Optimism, Dependencies, Risk)
+  ☐ Planning Audit: the draft reviewed by `@role:planner` (Optimism, Dependencies, Risk, No Way Back)
   ☐ Plan check (CH-5): draft compared with the other workspaces' plans; findings resolved before write-back or halted once with `/magicspec spec`; result line printed
   ☐ Apply Review: the record of the plan read and not rewritten; each recommendation tested against the plan now (`stale`, `superseded`, `already applied`) and judged by the Planning Audit before it was written; one that needs a unit change halted once with `/magicspec spec`; the report line printed
   ☐ Complete for the next stage: each milestone states what it closes, needs and how it is observed; each backlog item why it waits (PL-9)

@@ -21,7 +21,8 @@ const { resolveProjectRoot, resolveDesignRoot, runMain } = require('./utils');
 // as its profile states them, then the task, then the preamble of the component it builds, the
 // units of its Consumes and Context, the units they reference or whose names they use, each
 // verbatim; then **Done before this task**, the files the tasks it is After created, as built,
-// read from the project.
+// read from the project; and last the task's **Done when** line again, because the end of a long
+// text is read with the beginning and the middle is not, and the check is what the builder works toward.
 //
 // The pack is written to `.magicspec/.cache/packs/{workspace}/{task}.md`, a rebuildable cache
 // that `clean-cache` removes, and the line printed gives its size against the budget. The budget
@@ -179,7 +180,8 @@ function builtFiles(set, task, included) {
 }
 
 /**
- * The pack file: the stack's tools, the task, the units of its context, and Done before this task.
+ * The pack file: the stack's tools, the task, the units of its context, Done before this task and the
+ * task's Done when line once more at the end.
  *
  * @param {string} address - The task.
  * @param {string} tools - The body of the Tools section of the task's stack, or empty.
@@ -189,6 +191,7 @@ function builtFiles(set, task, included) {
  * @returns {string}
  */
 function packFile(address, tools, taskText, parts, done) {
+    const check = /^- Done when:.*$/m.exec(taskText)?.[0];
     return [
         CONTAINMENT_LINE,
         '',
@@ -217,6 +220,14 @@ function packFile(address, tools, taskText, parts, done) {
                   '# Done before this task',
                   '',
                   done,
+                  '',
+              ]
+            : []),
+        ...(check
+            ? [
+                  '# The check to pass',
+                  '',
+                  check,
                   '',
               ]
             : []),

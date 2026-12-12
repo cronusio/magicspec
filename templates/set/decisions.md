@@ -6,5 +6,6 @@
 
 - Layer: {neutral | stack}
 - Why: {one line}
+- Rejected: {each alternative that was weighed, with the reason it lost in one line — or "none weighed"}
 - Affects: {addresses}
 - Moves to: {requirement, binding or rule address, or "stays"}

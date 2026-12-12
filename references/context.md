@@ -12,6 +12,7 @@ Shared workspace resolution logic referenced by all workflows. Every workflow MU
 - Argument Disambiguation
 - Post-Resolution
 - Context Budget Guard
+- What Reaches the Person
 
 ## Step 0: Workspace Intent Detection (Pre-Resolution)
 
@@ -165,8 +166,17 @@ Applies to every workflow. Read economy is guidance, not a measurement: the agen
 
 - **Stale tool output** — results from workflow steps older than N-2 of the active workflow: refer by step number or one-line summary; do **not** re-cite verbatim.
 - **Evidence Capsule** — when persisting a tool result into `memory/state.md`, store only: `command`, `exit_code`, `key_findings` (≤3 lines), `errors`, `next_action`. Never full stdout.
+- **A red check's output** — the output of a check that still fails is kept as it came, never summarized, until its cause is confirmed (`@role:debugger`); the rule on stale output applies to it afterwards.
 - **Cache-Prefix Invariant** — the Post-Resolution load order (workspace `rules.md` → `memory/state.md`) is fixed; it forms the session prompt-cache prefix. Reordering or interleaving wide reads ahead of it invalidates cache hits — preserve the order.
 
 ### Post-Compaction Re-grounding
 
 When the context begins with a summary standing in for earlier turns — a compaction the agent can see — treat it as a **cold context**: run Resume Detection (Post-Resolution step 3) and re-read `memory/state.md` and the task in flight before continuing. Take the recorded dead ends (`Open` lines) and position from those files, not from the summary: a summary drops exactly the detail that rots.
+
+### Conflicting Sources
+
+When two things the agent holds disagree on a fact the work depends on — the `Next` line and the tree, a unit and the code, a summary and a file — the one nearest to the thing itself wins: what a command or a read of the file shows now; then the units for what is intended and the code for what exists; then the pack and the task file; then `memory/state.md` and the decisions; last, a summary or the agent's own recollection. A disagreement that looking settles is settled by looking, and the record that was wrong is corrected where it stands — replaced or removed, never left with a correction written beside it, because the first statement keeps being read. One that looking does not settle, such as code that departs from a built unit, is one `- Open:` line that names both sides and ends with the command that resolves it; neither side is chosen in silence. The person's request still outranks every recorded line (Memory Fence).
+
+## What Reaches the Person
+
+In what the agent writes to the person — a narration, a report, a question — a task, a milestone, a unit or a change is never its address alone: its title goes with it (`M3.T2 — export a report`). A question carries what is needed to answer it without opening a file. A line a script prints is relayed as printed, and no setting turns this off. What the agent writes there is plain Markdown with no HTML tags, which a chat or a terminal prints as text: what is long goes under a heading or stays in its file.
