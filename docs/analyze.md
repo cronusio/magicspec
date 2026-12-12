@@ -111,4 +111,4 @@ Pass a workspace name to scope the analysis; otherwise it resolves through the s
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-11 (v4.1.64).
+Synchronized with engine workflows on 2026-12-12 (v4.1.88).

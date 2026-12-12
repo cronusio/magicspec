@@ -1,6 +1,6 @@
 # Contributing to magicspec
 
-Thank you for contributing to **magicspec** (engine <!-- generated:version -->v4.1.64<!-- /generated:version -->).
+Thank you for contributing to **magicspec** (engine <!-- generated:version -->v4.1.88<!-- /generated:version -->).
 This guide tells you, in order, how to report a bug, how to propose a change, how to run the repository's checks, what a pull request must contain, and which conventions a change follows.
 
 ## 1. Report a bug or propose a change

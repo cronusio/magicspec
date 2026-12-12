@@ -230,4 +230,4 @@ When the input carries a standing rule ("remember that...", "project rule:"), th
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-11 (v4.1.64).
+Synchronized with engine workflows on 2026-12-12 (v4.1.88).
