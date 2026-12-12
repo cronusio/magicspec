@@ -153,6 +153,8 @@ The file starts with the rule that keeps the documents out of the product, follo
 No address or path of these documents is written into anything this task creates; a component key is written only where the bindings use it as a name.
 ```
 
+The pack ends with the task's `Done when` line once more under `# The check to pass`: a long text is read well at its beginning and its end, and the check is what the builder works toward.
+
 The budget is for the units the pack computes. A task over it is split. The pack is a cache: `clean-cache` removes it and the next run writes it again.
 
 ## Recording a milestone as built

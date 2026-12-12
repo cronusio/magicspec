@@ -86,7 +86,7 @@ The run then selects the task you name, otherwise the task of a `- Now:` line an
 
 ### 5.2 Build and Review
 
-The builder — a fresh subagent where the host has one — receives the pack of the task and the open items that name it. Depending on the task, the engine adds the interface, game and scenario stances, an opt-in decision review, a diff review, a review of changed AI instructions and a QA review that checks the observations, the boundary, the edge cases, the side effects and the regression risk. A failed check is recorded and goes to the debugger, which finds the cause with one command that shows the failure before it changes anything. The QA review also judges the checks a task added: one that was never seen to fail, or that computes its expected value the way the code does, is no evidence.
+The builder — a fresh subagent where the host has one — receives the pack of the task and the open items that name it, with the files it may write and the files it leaves alone, and answers with one of four reports: `done`, `done, with doubts`, `needs: {what}` or `blocked: {why}`. A builder that said it is stuck is never sent back with the same brief, and a task goes back to its builder at most three times; the fourth return is an open item that ends with `/magicspec plan`. The builder never changes, loosens or skips a check to make its work pass: a check it believes wrong is an open item, and the QA review reads every change to a check first. The `Done` line says what was run and seen, in words as strong as the evidence, and what its checks did not reach. Before it changes code that exists, the builder reads it whole and searches for what uses it, and the code review looks for a user of a changed behaviour that the diff did not read. Depending on the task, the engine adds the interface, game and scenario stances, an opt-in decision review, a diff review, a review of changed AI instructions and a QA review that checks the observations, the boundary, the edge cases, the side effects and the regression risk. A failed check is recorded and goes to the debugger, which finds the cause with one command that shows the failure before it changes anything. The QA review also judges the checks a task added: one that was never seen to fail, or that computes its expected value the way the code does, is no evidence.
 
 When the task calls a library or a service whose interface your code does not already show in use, the `researcher` role looks it up first, at the version the project pins: the installed package, then the official documentation. The source is named in the `Done` line, and when nothing could be looked up the line says that the interface was used from memory. Nothing of your project goes into a search.
 
@@ -120,6 +120,7 @@ After every execution cycle, the engine verifies:
 - A set with findings was not built from.
 - Each task had its `Now` line and its pack before any file was edited.
 - Every abandoned approach was recorded when it was abandoned.
+- Each builder answered with one of the four reports, and no task went back to its builder a fourth time.
 - Every `Observe` held before the `Done` line.
 - A finished milestone was recorded with `mark-built`.
 - Parallel tracks shared no file unserialized.

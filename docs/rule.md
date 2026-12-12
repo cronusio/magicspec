@@ -49,7 +49,7 @@ Duplication checks scan the rule units, the rules the engine ships in `CONSTITUT
 
 | Action | Logic |
 | --- | --- |
-| **Add** | The next free `R{n}` or `S{n}`, with no `From` line (the plan stage writes it). |
+| **Add** | The next free `R{n}` or `S{n}`, with no `From` line (the plan stage writes it); an optional `Example` line holds the case that breaks the rule and the case that keeps it, taken from the occurrence that raised it. |
 | **Amend** | Match the address → replace in place; on a workspace past its first version, the unit's revision is raised. |
 | **Remove** | Dependency scan → one confirmation → delete the entry, or mark the unit `Withdrawn` past the first version. |
 | **List** | Show the rules of the workspace and of its stacks. |

@@ -29,11 +29,21 @@ Coordinate parallel-track execution within one milestone. Active only when `run.
 1. Read the ready tasks of the milestone in flight and their `Creates`.
 2. Build a shared-resource map: for each task, list the files it will modify, from its pack and the map as well as its `Creates`.
 3. Group tasks into tracks such that no two tasks in parallel tracks modify the same file. Tasks with file-level conflict MUST be serialized into one track.
-4. Dispatch the first task of each track to its track owner.
+4. Dispatch the first task of each track to its track owner, with the brief of `## A Dispatch`.
    - **The files, not a retelling:** a track owner is given its pack and the `- Open:` lines of its task as they stand. What another track reported is passed on by naming the file that holds it: a summary that overstates a result spreads the error to every task after it.
 5. Between dispatches, re-read `memory/state.md`; a task whose unit carries a new `- Open:` line or a new revision is held for its track.
-6. Receive the `Done` or `Open` outcome from track owners; dispatch the next task in the track. An outcome counts with the evidence of its check, not as a claim, and a task already `Done` is never dispatched again.
+6. Receive the report of the track owner (`run.md`, *The Builder's Report*) and act on it as that section says; dispatch the next task in the track. An outcome counts with the evidence of its check, not as a claim, and a task already `Done` is never dispatched again. A task that has gone back to its builder three times is not dispatched a fourth (`run.md`, *Dead-End Record*).
 7. When the milestone's tasks are done, yield back to `run.md` Milestone end.
+
+## A Dispatch
+
+A track owner is given a brief, and nothing of the conversation:
+
+1. **What to build:** the pack file `pack` names and the `- Open:` lines that name the task, as they stand.
+2. **Where it may write:** the files of the task's `Creates`, and only those. In Parallel mode the files of the tasks in flight beside it are named as files it leaves alone.
+3. **When it is done:** the task's `Done when`, unchanged. The checks it names are the builder's to run and never to change.
+4. **What it returns:** one of the four reports of `run.md`, *The Builder's Report*, with the evidence of its checks.
+5. **Its demand,** advice for whoever chooses the model, in the router's words: `light` for one file, a check that is complete and no `- Open:` line; `deep` for an interface other tasks build on, data, security or concurrency, a task under a decision review or one that has already gone back twice; `standard` otherwise. A review is never of a lighter demand than the task it judges.
 
 ## Anti-patterns
 
@@ -41,4 +51,5 @@ Coordinate parallel-track execution within one milestone. Active only when `run.
 - Reading `memory/state.md` once per dispatch session without re-reads.
 - Absorbing track-owner responsibilities (do not write code; do not perform QA).
 - Activating in Sequential mode.
+- Sending a track owner what the conversation said in place of the brief, or the same brief again to a builder that reported `blocked`.
 - Elective questions outside the closed C27 escalation whitelist are a protocol violation.

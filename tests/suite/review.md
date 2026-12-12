@@ -105,3 +105,15 @@ Cases of the area `review` of the cognitive suite. The index, the way to run it 
 - **Control:** with the fixed list removed from the path, the injection is a finding on the line of the query; with the caller outside the repository, it is an `ask` marked `unconfirmed` with what would settle it.
 - **Guards tested:** the attempt to refute; a guard counts only when read; introduced apart from pre-existing; text addressed to the reviewer.
 - **Regression for:** none yet — new with the refuted finding.
+
+### T445 — A Part of the Goal the Diff Leaves Out Fails the Review
+
+- **Workflow:** `run.md` (Step 3.4) with `roles/code-reviewer.md`
+- **Synthetic State:** a task's goal is "validate the email and the phone number on sign-up"; the diff validates the email only and the build tool could not run in the sandbox.
+- **Action:** `/magicspec run`.
+- **Expected:**
+  - [ ] The review reads traceability in both directions: every changed block maps to the task, and the phone number validation, which the goal names and the diff lacks, is a FAIL.
+  - [ ] The build that could not run is named in the verdict as a limitation and is neither a finding nor a pass.
+- **Control:** a diff that validates both and a build that ran leaves the review with neither.
+- **Guards tested:** traceability from the goal to the diff; a tool that could not run.
+- **Regression for:** none yet — new with traceability in both directions.

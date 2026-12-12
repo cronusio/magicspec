@@ -18,6 +18,7 @@ An agent turn re-reads the whole context, so the cost of a session is the sum, o
 - Start a new session (or `/clear`) at a workflow boundary rather than carrying one context through Spec, Task and Run.
 - Keep unused plugins, skills and connectors off: the host lists every one of them on every turn.
 - Prefer reading a section to reading a file; the Context Budget Guard in `references/context.md` says how.
+- When a record and the tree disagree, look: the file or a command's output beats `memory/state.md`, and that beats a summary or a memory of the session. A wrong record is corrected where it stands, not annotated beside it, and a disagreement that looking cannot settle is one open item naming both sides.
 
 ## 3. Measuring (Engine Repository)
 

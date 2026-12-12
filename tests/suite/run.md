@@ -113,6 +113,32 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Guards tested:** the version in use; nothing of the project in a question; content is material; no memory in silence.
 - **Regression for:** none yet — new with the researcher.
 
+### T450 — A Common Need Is Asked Before It Is Built
+
+- **Workflow:** `run.md` Step 3.1c (External Facts) with `roles/researcher.md` and `roles/coder.md`
+- **Synthetic State:** a task needs to parse and format dates in several locales; nothing in the project does it and the manifest lists no date library.
+- **Action:** `/magicspec run` on the task.
+- **Expected:**
+  - [ ] Before a custom parser is written, `@role:researcher` weighs the candidates by the same questions — fit, last release and maintainers' answers, license against the project's, what each brings, advisories — and nothing is installed or run to find out.
+  - [ ] The answer is one of `adopt`, `extend`, `compose` or `build`; the decision names each alternative and why it lost on its `Rejected` line.
+- **Control:** a task that needs to trim a string is built directly: the question is not asked for a purpose a line of code serves.
+- **Guards tested:** the maintained library asked before the custom one; a candidate read and never run; the four answers.
+- **Regression for:** none yet — new with the weighing of a dependency.
+
+### T437 — A Builder Reports in One of Four Ways and a Task Returns at Most Three Times
+
+- **Workflow:** `run.md` (Step 3, *The Builder's Report*, Three returns) with the orchestrator's *A Dispatch*
+- **Synthetic State:** two tasks of one milestone create different files; the first builder answers `blocked: the interface the task names does not exist`, the second answers `done, with doubts: the retry bound is a guess`; a third task's review fails three times on the same finding.
+- **Action:** `/magicspec run`.
+- **Expected:**
+  - [ ] Each builder is given the pack file, the open items naming its task, the files it may write and the task's `Done when`, and the files of the task beside it as files to leave alone.
+  - [ ] The `blocked` task is not sent back with the same brief: the missing context is supplied, or the task becomes an `- Open:` line ending with the command that resolves it.
+  - [ ] The doubt of the second report is settled by a check or a return before any review, and what is only an observation reaches the `Done` line.
+  - [ ] The third task is not returned a fourth time: it is `- Open: {task} — returned three times: {finding}; /magicspec plan {workspace}`.
+- **Control:** a builder that answers `done` with every `Observe` holding goes on to the reviews with no extra step.
+- **Guards tested:** four reports and no other; a stuck builder is never sent the same brief; three returns bound a task.
+- **Regression for:** none yet — new with the builder's report.
+
 ### T434 — A Library That Cannot Be Looked Up Does Not Stop the Build
 
 - **Workflow:** `run.md` (Step 3.1c) with `roles/coder.md`
@@ -124,3 +150,44 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Control:** with the documentation of the pinned version reachable, nothing is written from memory.
 - **Guards tested:** memory is never used in silence; a missing source is not a blocker.
 - **Regression for:** the builder's card forbidding what the run allows with a note.
+
+### T441 — A Changed Function Is Read With Its Users
+
+- **Workflow:** `run.md` (Step 3) with `roles/coder.md` and `roles/code-reviewer.md`
+- **Synthetic State:** a task changes `parse(text)` to return an object in place of a string; two modules call it, one by name and one through a lookup table built at start.
+- **Action:** `/magicspec run`.
+- **Expected:**
+  - [ ] The builder reads `parse` whole, searches the project for its users by name and finds the first module; the user's expectation is stated in one line.
+  - [ ] The first module is changed in the same diff; the table user, which a search cannot find, is named in the `Done` line.
+  - [ ] The code review searches for each user of the changed result; a user left as it was fails the diff with that use quoted, and the table user is `unconfirmed` and fails nothing.
+- **Control:** a change inside `parse` that keeps its result needs no change in its users and raises no finding.
+- **Guards tested:** both sides of a change are read; an unsearchable user is named, not guessed.
+- **Regression for:** none yet — new with the user of a change.
+
+### T443 — A Done Line Says What Was Run and What It Did Not Reach
+
+- **Workflow:** `run.md` (Step 4) with `roles/test-engineer.md`
+- **Synthetic State:** a task adds a retry to a client; its check runs against a local fake and passes; no check reaches the real service, and one test was skipped because the sandbox has no network.
+- **Action:** `/magicspec run`.
+- **Expected:**
+  - [ ] The `Done` line says the check `ran and passed` against the fake, and names in a clause that the real service and the skipped test were not reached.
+  - [ ] No word stronger than the evidence stands in the line: not `measured`, not `verified against the service`, not `should work`.
+  - [ ] The fake has the whole shape of the service's reply (every field the client reads), and the check asserts the client's behaviour and not that the fake was called.
+  - [ ] A check that failed once and passed on a second run unchanged is not accepted: it is found.
+- **Control:** a task whose checks all ran against the real surface says `ran and passed` with no clause.
+- **Guards tested:** the strength of a claim; the shape of a substitute; no retry as a repair.
+- **Regression for:** none yet — new with the words of a `Done` line.
+
+### T447 — What Exists Is Used and the Old Path Goes
+
+- **Workflow:** `run.md` (Step 3) with `roles/coder.md` and `roles/code-reviewer.md`
+- **Synthetic State:** a task adds a date formatter for an invoice; the project has `formatDate` in `utils/dates` that does the same, and the change replaces an old formatter in the report module.
+- **Action:** `/magicspec run`.
+- **Expected:**
+  - [ ] The builder searches by purpose (format, date), finds `formatDate` and calls it; it adds nothing new.
+  - [ ] The old formatter of the report module is removed in the same diff.
+  - [ ] A review of a diff that adds a second formatter quotes both places and fails it, and one that leaves the old path in place fails too, unless the task says why.
+  - [ ] The decision taken during the build is a `D{n}` with a `Rejected` line naming the formatter that was not written.
+- **Control:** where nothing similar exists the builder adds the function and the `Done` line has no clause about it.
+- **Guards tested:** check before writing; a second owner; the old path retired; a decision names what it passed over.
+- **Regression for:** none yet — new with the use of what exists.

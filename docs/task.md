@@ -61,7 +61,7 @@ Read economy is guidance, not a measurement: the agent has no reliable reading o
 One file per milestone holds its tasks, written from the template of the engine folder. Task addresses are `M{n}.T{k}`. Each task states:
 
 - **Builds** — the units (and so the bindings) it realizes.
-- **After** — the tasks it needs first.
+- **After** — the tasks it needs first: one whose files, interface or result it builds on. An order in the words of the request is not a dependency, and tasks that need nothing of each other are left unlinked so that they can run side by side.
 - **Context** — what else its builder reads, including a change it builds.
 - **Creates** — the files it adds, its tests among them.
 - **Done when** — each observation with the way to make it and the result expected.

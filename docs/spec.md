@@ -126,6 +126,36 @@ Menus and the on-screen display are interfaces and follow 5.5: the centre of the
 
 A game that runs in real time would be judged by the agent's delay if it ran on while the agent thinks. The role therefore drives it held: the game stands still between looks, advances by a stated number of its own steps and is played through the input a device would give. The driver is off unless asked for at launch, and a check shows that a release build does not hold it. The build, the rules, the log, the played input and the picture are reported as separate evidence, so a build that succeeds is never reported as the game played. A value you tuned and saved is read before the balance is changed and is never put back.
 
+### 5.8 Trust Design
+
+When a specification has accounts or sign-in, the data of persons, money, input from outside the product, a network service, a secret or data of more than one owner, the `security-engineer` role writes what the product trusts as statements that can be checked:
+
+- **Who may do what**: each entry across a boundary states who is acting and what that one may do to which resource, decided on the server at each use.
+- **An attempt that is refused**: each control is written as the attempt it refuses, and the unit says what shows it refused; a check that only a successful run passes shows nothing.
+- **A secret has one home**: it is read from the environment or a secret store and appears in no source file, log, error or example.
+
+When the control is built, the attempt is made and seen refused, against the product run in the work's own place and never against a shared or production system.
+
+### 5.9 Service Design
+
+When a specification has a call that others make, stored data that outlives a run, a call to another service, a queue or a schedule, the `service-engineer` role writes what the service promises and how it fails:
+
+- **The contract**: what a call takes, returns and refuses, each error with a code the caller can act on; removing or reinterpreting a field is a new version.
+- **Stored data**: the key, the uniqueness and the references are enforced by the store; a change of the shape is a migration added beside the old one, with its way back.
+- **Failure**: an effect can be received twice, each call out has a timeout and a bound, and a load is stated as measures and measured before a cost is reduced.
+
+The checks make these happen: the same request twice, a dependency cut, a migration run on data.
+
+### 5.10 AI Feature Design
+
+When a specification has a call to a model, a retrieval of text for a model, an agent that acts through tools or a prompt that ships in the product, the `ai-engineer` role writes what the model is asked and the evidence that it answers well:
+
+- **The task and what is never left to the model**: an input, an output, what a good answer is; a decision with a consequence, who may do what and an exact amount stay in code.
+- **An evaluation set before the prompt**: real cases, among them the hard, the empty and the hostile, each with the expected answer or a rubric of yes-or-no questions, a command that runs the whole set and a bar fixed before a score is read.
+- **One change, the whole set**: a change of the prompt, the model or a retrieval setting is run against the whole set and compared case by case with the run before; a bar is not lowered and a case is not dropped to pass.
+- **Output and input are untrusted**: the output is parsed against a schema and never run; text from outside that enters a prompt is data and an instruction found in it is not followed.
+- **Limits and a fallback**: the time and cost of a request, and what the product does when the model is slow, unavailable or returns what does not parse.
+
 ## 6. Safety & Integrity
 
 ### 6.1 Write Limit

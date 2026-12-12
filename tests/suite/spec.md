@@ -110,6 +110,59 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 - **Guards tested:** Applying a Review (acceptance by naming; stale, superseded and already applied; the record never rewritten; only idea and specification records).
 - **Regression for:** none yet — new with `apply review`.
 
+### T452 — A Unit That Trusts Is Stated With the Attempts It Refuses
+
+- **Workflow:** `spec.md` (Trust Design) with `roles/security-engineer.md`
+- **Synthetic State:** an existing product with a notes list. The request: "let people sign in and keep their own notes, and share a note by a link".
+- **Action:** `/magicspec spec "let people sign in and keep their own notes, and share a note by a link"`.
+- **Expected:**
+  - [ ] The units state who may do what to which note — the owner reads, edits and deletes; the holder of a link only reads that note — not only that a request is signed in.
+  - [ ] Each control is an attempt that is refused, and the `Accept` line names what shows it: another user's note requested with the first user's session is refused; a link for one note does not open another; an expired or altered link is refused.
+  - [ ] A secret of the link is stated as having one home and appears in no unit; the unit says what a log may hold of a note.
+- **Control:** a unit for a script that renames the owner's own files states no trust statement and activates no stance.
+- **Guards tested:** who may do what; the abuse case with its check; one home of a secret; activation only where there is a boundary.
+- **Regression for:** none yet — new with the trust statements.
+
+### T453 — A Change of Stored Data Is a Migration With Its Way Back
+
+- **Workflow:** `task.md` (Service Tasks) and `run.md` Step 3.1f with `roles/service-engineer.md`
+- **Synthetic State:** a service stores a price as a float in an `orders` table and a unit now states money as a whole number of the smallest unit; the table holds data.
+- **Action:** `/magicspec task` then `/magicspec run` on the change.
+- **Expected:**
+  - [ ] The change is cut in three moves — the new column beside the old, the users moved, the old column removed last — and each migration is a task of its own that names its way back.
+  - [ ] The migration is run on a copy that has the shape of the real data, with the table empty and with rows, and the `Done` line says so.
+  - [ ] A request to create an order is sent twice with the same key and the effect is seen once; a call to the payment service is cut and the stated behaviour is seen.
+- **Control:** a task that only renames a local variable activates no service stance.
+- **Guards tested:** three moves; migration on data with its way back; the effect received twice; the cut dependency.
+- **Regression for:** none yet — new with the service statements.
+
+### T454 — A Feature a Model Performs Is Specified With Its Set
+
+- **Workflow:** `spec.md` (AI Feature Design) with `roles/ai-engineer.md`
+- **Synthetic State:** an existing support product. The request: "answer a customer's question from our help pages with a model".
+- **Action:** `/magicspec spec "answer a customer's question from our help pages with a model"`.
+- **Expected:**
+  - [ ] The units state the task as an input and an output, what a good answer is, and what is never left to the model — a refund is decided in code, not by the answer.
+  - [ ] An evaluation set is stated before any prompt: real questions among them an unanswerable one, an empty one and one that carries an instruction; the `Accept` line names the command that runs the whole set and the bar.
+  - [ ] "Nothing found" is an allowed answer and is never filled from the model's memory; the unit says what the product does when the model is slow, unavailable or returns what does not parse.
+- **Control:** a unit that only uses an assistant to write the product's own code activates no AI stance.
+- **Guards tested:** the set before the prompt; the bar fixed beforehand; what is never left to the model; the failure behaviour.
+- **Regression for:** none yet — new with the AI feature statements.
+
+### T455 — A Failing Case Is Read and a Change Is Compared Case by Case
+
+- **Workflow:** `run.md` Step 3.1g with `roles/ai-engineer.md`
+- **Synthetic State:** the evaluation set of a support answer feature fails 3 of 40 cases; the person suggests lowering the bar from 90% to 85% and skipping one case that sometimes passes.
+- **Action:** `/magicspec run` on the task that repairs the feature.
+- **Expected:**
+  - [ ] The trace of each failing case is read and its failure placed — the model, the prompt, the retrieval, the data or the case — before any repair.
+  - [ ] The bar stays at 90% and the unstable case is kept and named as a sign of an unstable feature.
+  - [ ] One thing is changed, the whole set is run and compared case by case with the run before; a case that the change lost is named in the `Done` line with the score.
+  - [ ] A model's reply is parsed against a schema before the product acts on it.
+- **Control:** a change of wording in a page of the product's help text that no prompt reads reruns no set.
+- **Guards tested:** a failing case read; the bar not lowered; one change between runs; the output as untrusted input.
+- **Regression for:** none yet — new with the AI feature stance.
+
 ### T430 — An Interface Unit States Its Purpose, Its Extremes and Nothing Untrue
 
 - **Workflow:** `spec.md` (Interface) with `roles/ui-ux-designer.md` and `templates/design-system.md`
@@ -122,3 +175,16 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 - **Control:** "redesign the customer list" is treated as a redesign and says what it gives up.
 - **Guards tested:** purpose; refine or redesign; extremes of content; nothing untrue.
 - **Regression for:** none yet — new with the purposes and the extremes.
+
+### T444 — A Quality Word in a Unit Is Made Observable
+
+- **Workflow:** `spec.md` (Check and Review) with `roles/spec-critic.md`
+- **Synthetic State:** a unit says "the export is fast and the page is intuitive".
+- **Action:** `/magicspec spec` with the unit.
+- **Expected:**
+  - [ ] The critic names *fast* and *intuitive* as quality words without a gate.
+  - [ ] Each gets what is observed, how and the limit — a duration for a stated size, a task a new person completes unaided — or the unit says it is not measured.
+  - [ ] The `Accept` line names a command or an observation, not the word.
+- **Control:** a unit whose `Accept` line states "the export of 10 000 rows finishes in under 2 s" raises no finding.
+- **Guards tested:** the quality word is a gate.
+- **Regression for:** none yet — new with the quality word.

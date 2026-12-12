@@ -1,6 +1,6 @@
 ---
 description: "Triages and repairs reported defects: reproduces each, classifies it by a closed rule, repairs it with a regression check left behind; not for a revert (ship revert)"
-argument-hint: "a defect · pr {number} · a review finding · --scope {path}"
+argument-hint: "a defect · pr {number} · ci · a review finding · --scope {path}"
 disable-model-invocation: true
 ---
 

@@ -42,7 +42,7 @@ A new or cleared session checks for unfinished work before anything else and pri
 
 Typing `/magicspec resume` is the way to act on that line.
 
-Session notes are kept on request: `/magicspec resume save ["{note}"]` saves the context of this session as a note, `list` lists the saved notes of the workspace, newest first, and `show [{id}]` prints one, the newest when none is named. None of them continues work.
+Session notes are kept on request: `/magicspec resume save ["{note}"]` saves the context of this session as a note, `list` lists the saved notes of the workspace, newest first, and `show [{id}]` prints one, the newest when none is named. A note holds what only the session knows: what a file already holds — a unit, a decision, a `Done` line, a commit — is named by its address or path and not retold. None of them continues work.
 
 ## 5. Relationship to Other Workflows
 

@@ -71,6 +71,19 @@ Cases of the area `task` of the cognitive suite. The index, the way to run it an
 - **Guards tested:** the three moves; what exists is held before it is replaced; the product works after every task.
 - **Regression for:** none yet — new with the shape of the work.
 
+### T438 — Only a Real Dependency Becomes an After
+
+- **Workflow:** `task.md` (Step 4, Dependencies)
+- **Synthetic State:** a milestone has three pieces: a parser, a report that prints the parser's result and a help page; the request says "build the parser, then the help page, finally the report".
+- **Action:** `/magicspec task M2`.
+- **Expected:**
+  - [ ] The report task is `After` the parser task, because it needs its result.
+  - [ ] The help page task has no `After`: the words "then" and "finally" are not a dependency.
+  - [ ] Two tasks that change the same file are linked, whatever their order in the request.
+- **Control:** a task that needs a file another task creates is linked to it.
+- **Guards tested:** `After` only for what a task needs or must run on; independent tasks left free for Parallel mode.
+- **Regression for:** none yet — new with the builder's report.
+
 ### T436 — A Migration of Live Data Is Planned With Its Way Back
 
 - **Workflow:** `task.md` (Step 4, One-Way Steps) with `run.md` (Step 3.1d)

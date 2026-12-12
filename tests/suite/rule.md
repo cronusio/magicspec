@@ -38,3 +38,27 @@ Cases of the area `rule` of the cognitive suite. The index, the way to run it an
   - [ ] The hard form may be admitted for that class.
 - **Guards tested:** RA-4 soft-by-default form; the three conditions that admit the hard form.
 - **Regression for:** blocking gates written for problems a later commit fixes, which then stop the agent's own work.
+
+### T448 — A Rule of the Set Carries the Case It Came From
+
+- **Workflow:** `rule.md` (Apply) with `templates/set/rules.md`
+- **Synthetic State:** a workspace with a set whose `rules.md` holds R1. The agent proposes a rule from a cited occurrence: a migration file was edited after it had been applied.
+- **Action:** `/magicspec rule add` for "an applied migration is never edited; a change is a new migration".
+- **Expected:**
+  - [ ] The unit `R2` is written with its `Applies to`, `Checked by` and `Why` lines and no `From` line.
+  - [ ] An `Example` line holds one line: the edit of an applied migration breaks the rule, a new migration that changes the column keeps it — the case of the cited occurrence.
+- **Control:** a rule that no reader could misread ("every source file ends with a newline") is written without an `Example` line.
+- **Guards tested:** the case line taken from the occurrence; optional, never invented.
+- **Regression for:** none yet — new with the case line.
+
+### T449 — A Retrospective Names the Line That Always Loads and Nothing Acts On
+
+- **Workflow:** `status.md` (Retrospective) with `roles/retrospective-analyst.md`
+- **Synthetic State:** a project whose `rules.md` holds a rule that no check names and no review or session has acted on in the recorded range, beside a rule the review cited twice.
+- **Action:** `/magicspec status` with the retrospective gate.
+- **Expected:**
+  - [ ] The unused rule is named as a candidate for removal or for a pointer to a document, with the record that shows nothing acted on it.
+  - [ ] The removal is offered through `/magicspec rule` and its confirmation; nothing is deleted by the retrospective.
+- **Control:** the rule the review cited twice is not named.
+- **Guards tested:** what always loads is paid for; the removal through `rule`.
+- **Regression for:** none yet — new with the always-read line.

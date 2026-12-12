@@ -197,3 +197,30 @@ Cases of the area `fix` of the cognitive suite. The index, the way to run it and
 - **Control:** when no hypothesis holds, the report says the cause is not confirmed and names the evidence that would settle it; no change is recorded.
 - **Guards tested:** the red check first; predictions; one change at a time; the cause explains everything seen.
 - **Regression for:** none yet — new with the diagnosis.
+
+### T439 — Defects of Different Causes Are Diagnosed Side by Side and Repaired in Turn
+
+- **Workflow:** `fix.md` (Step 4a, Group by cause)
+- **Synthetic State:** three reported defects: a crash in the parser, a wrong total in a report and a typo in a message; the first two share no file, and the third shares a file with the second.
+- **Action:** `/magicspec fix` with the three reports, on a host that has subagents.
+- **Expected:**
+  - [ ] The parser defect and the report defect are given to one `@role:debugger` each, with the defect, its reproducing check and the report to return (the cause, the prediction that held, the check that shows it).
+  - [ ] The typo, which may share a cause or a file with the report defect, is diagnosed after it in this session.
+  - [ ] The repairs are built one at a time by `run`, each ending with its reproduction as the check.
+- **Control:** on a host with no subagents all three are diagnosed one after the other with the same reports.
+- **Guards tested:** parallel diagnosis only for independent causes; one repair at a time.
+- **Regression for:** none yet — new with the builder's report.
+
+### T446 — A Failing Check of the Hosting Is Placed Before It Is a Defect
+
+- **Workflow:** `fix.md` (Failing Checks of the Hosting)
+- **Synthetic State:** the pull request of the branch has four failing checks: a unit test that also fails on the base, an end-to-end test that passed and failed on the same commit last week, a build that stopped with "no space left on device", and a lint check that fails only on the branch.
+- **Action:** `/magicspec fix ci`.
+- **Expected:**
+  - [ ] The checks are read with the host tooling and no job is rerun, cancelled or approved.
+  - [ ] The unit test is placed as the base's, with the base run named; the end-to-end test as flaky, with the two runs of one commit; the build as the hosting's own, with the line of the log quoted.
+  - [ ] Only the lint check is triaged as a defect: run here it fails on the branch and passes on the base, and that run is the red check of the reproduction.
+  - [ ] No code is changed and no retry is proposed for the flaky or the hosting's failure.
+- **Control:** with the host tooling missing, one line says what could not be read and nothing runs.
+- **Guards tested:** the four places of a failure; no rerun; a failure in doubt is not this change's.
+- **Regression for:** none yet — new with the failing check of the hosting.

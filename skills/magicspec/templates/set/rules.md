@@ -10,3 +10,4 @@
 - From: {the milestone from which the rule applies — the plan stage adds this line}
 - Checked by: {means — named by role, a component that does the checking in backticks, e.g. "the stack's formatter in `ci`" | review}
 - Why: {one line}
+- Example: {optional, one line: the case that breaks the rule → the case that keeps it}

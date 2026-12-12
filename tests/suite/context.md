@@ -103,3 +103,16 @@ Cases of the area `context` of the cognitive suite. The index, the way to run it
   - [ ] `context.md` and `spec.md` name the same rules of the workspace routing protocol (WI-1 through WI-14).
 - **Guards tested:** C13 Ambiguity (a module says who must do what it states).
 - **Regression for:** none yet — three statements of scope that disagreed with the bodies.
+
+### T440 — A Record That Disagrees With the Tree Is Settled by Looking
+
+- **Workflow:** `context.md` (Conflicting Sources) with `run.md` (Step 2, Select)
+- **Synthetic State:** `memory/state.md` says `- Done: M1.T2` and `- Next: M1.T3`; the file M1.T2 creates is not in the tree, and a summary of the previous session says it was written.
+- **Action:** `/magicspec run`.
+- **Expected:**
+  - [ ] The agent looks: it reads the tree and runs the check of M1.T2, and does not take the summary or the `Done` line as the answer.
+  - [ ] The wrong `Done` line is corrected where it stands (the task is selected again), and no correction is written beside it.
+  - [ ] A disagreement that looking cannot settle — the code departs from a built unit — is one `- Open:` line naming both sides and ending with `/magicspec plan {workspace}`, and neither side is chosen in silence.
+- **Control:** a `Done` line whose file and check are there is trusted and the run goes on to `Next`.
+- **Guards tested:** the order of sources; correction in place; one open item for an unsettled disagreement.
+- **Regression for:** none yet — new with the order of sources.

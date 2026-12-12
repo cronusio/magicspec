@@ -4,6 +4,18 @@ Cases of the area `docs` of the cognitive suite. The index, the way to run it an
 
 ## Cases
 
+### T451 — A Page Has One Kind
+
+- **Workflow:** `docs.md` with `roles/docs-specialist.md`
+- **Synthetic State:** a product page that opens with a step-by-step first use, then lists every option, then explains why the product keeps its records as it does.
+- **Action:** `/magicspec docs` with the page in the set to check.
+- **Expected:**
+  - [ ] The page is named as mixing three kinds — doing, looking up and explaining — and is split, or its parts are linked, each part a page of one kind.
+  - [ ] The coverage check names the kind a command lacks: a command with a reference entry and no steps to its goal is reported as such.
+- **Control:** a page that is a pure reference table of options raises no finding for being only a reference.
+- **Guards tested:** one kind to a page; the coverage by kind.
+- **Regression for:** none yet — new with the kind of a page.
+
 ### T397 — Sync Corrects What a Change Made Stale in Place, Reports Coverage per Feature and Kind of Page and Creates No Page
 
 - **Workflow:** `docs.md` (The Kinds: sync; Core Invariant 4, Documents what is built and Corrects, never guesses; Report)

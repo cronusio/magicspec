@@ -89,6 +89,317 @@ module.exports = () => {
         );
     });
 
+    test('a builder report is one of four, a task goes back to its builder at most three times, no builder grades itself, and independent tasks are not chained (roles.19, workflows.22)', () => {
+        assertStates({
+            [`${ROLES}orchestrator.md`]: [
+                'with the brief of `## A Dispatch`.',
+                'A task that has gone back to its builder three times is not dispatched a fourth',
+                '## A Dispatch',
+                'A track owner is given a brief, and nothing of the conversation:',
+                'the files of the tasks in flight beside it are named as files it leaves alone',
+                "The checks it names are the builder's to run and never to change.",
+                'A review is never of a lighter demand than the task it judges.',
+                'the same brief again to a builder that reported `blocked`',
+            ],
+            [`${ROLES}coder.md`]: [
+                '**Never grade yourself:**',
+                'are not changed, loosened, skipped or switched off to make the work pass',
+                'the check {which} is wrong: {why}; /magicspec task {workspace}',
+                '`done`, `done, with doubts`, `needs: {what}` or `blocked: {why}`',
+                'a task you could not finish is never reported `done`',
+                'Making a check pass by changing the check',
+            ],
+            [`${ROLES}code-reviewer.md`]: [
+                '**A check made to pass:**',
+                'Read these lines first.',
+                'is a FAIL with the lines quoted',
+            ],
+            [`${ROLES}debugger.md`]: [
+                'the red check passes unchanged, and so does the original report',
+            ],
+            [`${BODIES}run.md`]: [
+                "it returns one of the four reports of *The Builder's Report* below",
+                '**Three returns.** A task goes back to its builder at most three times',
+                '`- Open: {task} — returned three times: {the finding that kept coming back}; /magicspec plan {workspace}`',
+                "### The Builder's Report",
+                '`done, with doubts`',
+                '`needs: {what}`',
+                '`blocked: {why}`',
+                'A builder that said it is stuck is never sent back with the same brief.',
+                "The report is the builder's claim.",
+            ],
+            [`${BODIES}task.md`]: [
+                '**Dependencies (`After`)**',
+                'An order in the words of the request ("then", "also", "finally") is not one.',
+                'are left unlinked, so Parallel mode takes them at once',
+            ],
+            [`${BODIES}fix.md`]: [
+                'may be diagnosed at the same time where the host has subagents, one `@role:debugger` for each',
+                'are diagnosed one after the other in this session',
+            ],
+        });
+        assertLine('run.md', "  ☐ Builder's Report:", [
+            '`needs` answered once from the documents',
+            'never retried with the same brief',
+        ]);
+        assertLine('run.md', '  ☐ Three returns:', [
+            'a fourth time',
+            '/magicspec plan',
+        ]);
+    });
+
+    test('the user of a change is read with it, a record that disagrees with the tree is settled by looking, and a saved note names what a file holds (roles.20, workflows.23)', () => {
+        assertStates({
+            [`${ROLES}coder.md`]: [
+                '**Read both sides of what you change:**',
+                'search the project for what uses it, by name, and read what it relies on',
+                'keep it, or change that user in the same diff',
+                'A user that cannot be searched for (a dynamic call, a published interface) is named in the `Done` line.',
+                '*earlier I took X; the code shows Y.*',
+            ],
+            [`${ROLES}code-reviewer.md`]: [
+                '**A user the diff did not read:**',
+                'Search the project for each user of it, by name.',
+                'depended on the old behaviour is a FAIL with that use quoted',
+                'a user that cannot be searched for is `unconfirmed`',
+            ],
+            'skills/magicspec/references/context.md': [
+                '### Conflicting Sources',
+                'the one nearest to the thing itself wins',
+                "last, a summary or the agent's own recollection",
+                'corrected where it stands — replaced or removed, never left with a correction written beside it',
+                'neither side is chosen in silence',
+                "**A red check's output**",
+                'kept as it came, never summarized, until its cause is confirmed',
+            ],
+            [`${BODIES}resume.md`]: [
+                'is named by its address or path and not retold: the note holds what only the session knows',
+            ],
+        });
+    });
+
+    test('a check is chosen for what it shows and a claim is no stronger than its check: the test engineer, the spec critic, the code reviewer and run (roles.21, workflows.24)', () => {
+        assertStates({
+            [`${ROLES}test-engineer.md`]: [
+                'A substitute has the whole shape of what it replaces, every field and effect the code under check reads',
+                'a check asserts what the product does and not that a substitute was called',
+                'the product holds no method that only a check calls',
+                'Running a check again until it passes is no repair',
+                '7. **What it feeds the code:**',
+                'the ordinary case and the edge of each class: empty, one, many, the limit and one beyond it, malformed',
+                'is checked over many generated inputs and not only the ones written by hand',
+                'covered pair by pair before every combination is tried',
+            ],
+            [`${ROLES}spec-critic.md`]: [
+                '**A quality word is a gate:**',
+                '*production-ready*',
+                'or the unit says that it is not measured',
+            ],
+            [`${ROLES}code-reviewer.md`]: [
+                'Check traceability, in both directions',
+                'a part left out is FAIL',
+                'is a limitation named in the verdict, never a finding and never a pass',
+            ],
+        });
+        assertLine('run.md', '   - Replace the `Now` line with', [
+            '`ran and passed`, `measured` only for what was, `reasoned` or `not run` for what was not',
+            'what its checks did not reach',
+            '*should work* and *probably* are not an outcome',
+        ]);
+    });
+
+    test('the use of what exists: the coder searches before it writes, the review fails a second owner and an effect that undoes another, the debugger follows a value to its origin, a replacement retires the old path, fix places a failing check of the hosting and a decision names what it passed over (roles.22, workflows.25, workflows.26)', () => {
+        assertStates({
+            [`${ROLES}coder.md`]: [
+                '**Check before you write:**',
+                'for what already does it, by what it is for',
+                'Call or extend what exists; add a new one only when nothing fits',
+                'A change that replaces a path removes the old one in the same diff',
+            ],
+            [`${ROLES}code-reviewer.md`]: [
+                '**An effect that undoes another:**',
+                'Each call working alone is no evidence.',
+                '**A second owner:**',
+                'Both places are quoted.',
+            ],
+            [`${ROLES}debugger.md`]: [
+                'is followed backward — what called this, with which value — to where it was first made, and the repair is made there',
+            ],
+            [`${ROLES}planner.md`]: [
+                'ends with a task that retires the old one — its code, its fallbacks and its checks — once the new one is observed',
+                'with the end of that support written down',
+            ],
+            [`${BODIES}fix.md`]: [
+                '- `ci [{number}]` — the failing checks of the hosting',
+                '### Failing Checks of the Hosting (`ci`)',
+                'No job is rerun, cancelled or approved here',
+                '*this change* — the same check fails when run here on the branch and passes on the base',
+                "*the base's*",
+                '*flaky*',
+                "*the hosting's own*",
+                "A failure in doubt is not this change's.",
+                "  ☐ The hosting's failing checks read and never rerun",
+            ],
+            [`${BODIES}run.md`]: [
+                'names what it passed over and why (`Rejected`)',
+            ],
+            'skills/magicspec/templates/set/decisions.md': [
+                '- Rejected: {each alternative that was weighed',
+            ],
+        });
+    });
+
+    test('a rule carries its case, and the retrospective names the line that always loads and nothing acts on (roles.23, workflows.27)', () => {
+        assertStates({
+            'skills/magicspec/templates/set/rules.md': [
+                '- Example: {optional, one line: the case that breaks the rule → the case that keeps it}',
+            ],
+            'skills/magicspec/templates/set/stack-rules.md': [
+                '- Example: {optional, one line: the case that breaks the rule → the case that keeps it}',
+            ],
+            [`${BODIES}rule.md`]: [
+                'It may carry an `Example` line — the case that breaks the rule and the case that keeps it, in one line, taken from the occurrence that raised the rule',
+            ],
+            [`${ROLES}retrospective-analyst.md`]: [
+                '**What always loads is paid for:**',
+                'that no check, review or session has ever acted on',
+                'A removal goes through `/magicspec rule` and its confirmation, never by hand.',
+            ],
+        });
+    });
+
+    test('a dependency is weighed before it is taken, a page has one kind and a pointer names its branch (roles.24, roles.25, workflows.28)', () => {
+        assertStates({
+            [`${ROLES}researcher.md`]: [
+                '**A dependency is weighed before it is taken:**',
+                "`adopt`, `extend` (a thin wrapper of the project's own), `compose` or `build`",
+                'A candidate is read, never installed or run to find out',
+                '- Installing or running a candidate package to find out whether to take it.',
+            ],
+            [`${ROLES}coder.md`]: [
+                'the question of taking one goes to `@role:researcher` before a custom one is written',
+            ],
+            [`${ROLES}docs-specialist.md`]: [
+                '**One kind to a page:**',
+                'the coverage check names the kind a command lacks',
+            ],
+            [`${ROLES}prompt-engineer.md`]: [
+                '**A pointer names its branch:**',
+                'synonyms of one case are one trigger',
+                'by moving its reference behind such a pointer, not by trimming words',
+            ],
+        });
+        assertLine('spec.md', '- **External Facts (conditional)**', [
+            'whether a maintained library already serves a need the unit would otherwise build',
+        ]);
+        assertLine('run.md', '3.1c. **External Facts (conditional)**', [
+            'a common need that nothing in the project serves and a maintained library might',
+        ]);
+    });
+
+    test('two domain stances: the security engineer states what a product trusts and checks it by the attempt it refuses, the service engineer states calls, data and failures and makes them happen, and spec, task and run activate each once at its gate (roles.26, roles.27, workflows.29)', () => {
+        assertStates({
+            [`${ROLES}security-engineer.md`]: [
+                'id: security-engineer',
+                '    gate: "Trust Design"',
+                '    gate: "Trust Tasks"',
+                '    gate: "Trust Implementation"',
+                '**Who, and may they:**',
+                'never only at the door and never by what the client says',
+                '**An abuse case is a statement with a check:**',
+                'rejected, not repaired',
+                '**A secret has one home:**',
+                'removing it from the file does not remove it from the history',
+                '**The check is the attempt:**',
+                'A suite whose every case succeeds proves nothing about a control.',
+                'never against a shared or production system',
+                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+            ],
+            [`${ROLES}service-engineer.md`]: [
+                'id: service-engineer',
+                '    gate: "Service Design"',
+                '    gate: "Service Tasks"',
+                '    gate: "Service Implementation"',
+                '**The contract first:**',
+                'money is a whole number of the smallest unit or a decimal, never a float',
+                'An applied migration is never edited: a change is a new one.',
+                '**An effect can be received twice:**',
+                'A call without a timeout is a defect.',
+                'an optimization with no measure before it is not made',
+                'not on a stand-in that agrees with the code',
+                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+            ],
+            [`${ROLES}coder.md`]: [
+                '   - **Trust work:** when the task touches who may do what',
+                '   - **Service work:** when the task builds or changes a call others make',
+            ],
+        });
+        for (const role of [
+            '@role:security-engineer',
+            '@role:service-engineer',
+        ])
+            for (const file of [
+                'spec.md',
+                'task.md',
+                'run.md',
+            ]) {
+                const text = readShipped(`${BODIES}${file}`);
+                const gate = text.split('\n').filter((line) => line.includes(role));
+                assert.strictEqual(
+                    gate.length,
+                    1,
+                    `${file} names ${role} once, at its gate: ${gate.length}`,
+                );
+                assert.ok(
+                    text.includes(`\`${role.slice(6)}\``),
+                    `${file} names ${role.slice(6)} in its checklist`,
+                );
+            }
+    });
+
+    test('the AI stance: the AI engineer writes the set before the prompt, runs it whole at a bar fixed beforehand and treats the output as untrusted, and spec, task and run activate it once at its gate (roles.28, workflows.30)', () => {
+        assertStates({
+            [`${ROLES}ai-engineer.md`]: [
+                'id: ai-engineer',
+                '    gate: "AI Feature Design"',
+                '    gate: "AI Feature Tasks"',
+                '    gate: "AI Feature Implementation"',
+                '**The set comes before the prompt:**',
+                "The prompt's own examples are never cases of the set.",
+                'the bar is fixed before a score is read',
+                '**A failing case is read:**',
+                'a case is not dropped for being flaky',
+                '**One change, the whole set:**',
+                '**The output is untrusted input:**',
+                'an instruction found in it is not followed, and an action it asks for is authorized in code',
+                '**What the model reads is configuration:**',
+                '**A model that grades is checked:**',
+                '"nothing found" is an answer the feature may give',
+                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+            ],
+            [`${ROLES}coder.md`]: [
+                '   - **AI feature work:** when the task calls a model or retrieves text for one',
+            ],
+        });
+        for (const file of [
+            'spec.md',
+            'task.md',
+            'run.md',
+        ]) {
+            const text = readShipped(`${BODIES}${file}`);
+            const gate = text.split('\n').filter((line) => line.includes('@role:ai-engineer'));
+            assert.strictEqual(
+                gate.length,
+                1,
+                `${file} names the AI engineer once, at its gate: ${gate.length}`,
+            );
+            assert.ok(
+                text.includes('`ai-engineer`'),
+                `${file} names the AI engineer in its checklist`,
+            );
+        }
+    });
+
     test('the researcher looks up a fact from outside at the version in use, with nothing of the project in the question, a label on every claim and no memory in silence, and spec, run and fix activate it (roles.11, workflows.17)', () => {
         assertStates({
             [`${ROLES}researcher.md`]: [

@@ -695,6 +695,26 @@ module.exports = () => {
         fs.renameSync(path.join(ws, 'tasks', 'M2.md'), path.join(tasks, 'M2.md'));
     };
 
+    test('document set: a pack ends with the check of its task, once more, outside its computed units', () => {
+        const dir = makeSetProject('good');
+        try {
+            const { body } = packTask(dir);
+            const check = /^- Done when:.*$/m.exec(body)?.[0];
+            assert.ok(check, 'the task states its check');
+            assert.ok(
+                body.endsWith(`# The check to pass\n\n${check}\n`),
+                'the pack ends with the check',
+            );
+            assert.strictEqual(
+                body.split(check).length,
+                3,
+                'the line stands in the task and at the end',
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('document set: a pack carries the tools of its stack after the first line, outside its computed units', () => {
         const dir = makeSetProject('good');
         try {
@@ -2014,6 +2034,7 @@ module.exports = () => {
             [
                 'Layer',
                 'Why',
+                'Rejected',
                 'Affects',
                 'Moves to',
             ],
