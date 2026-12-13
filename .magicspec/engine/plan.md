@@ -418,6 +418,15 @@
 - Observed after: M69
 - Extends: roles — a run keeps off the person's data, the update gate (C70); constitution — the module's table (C70)
 
+## M71 — An unknown word stops the command
+
+- Priority: should
+- Works after it: a single unquoted word where a command takes a workspace name, naming no registered workspace and nothing else the command's argument table names, stops the command with the list of the workspaces and writes nothing; the same word in quotes runs as before
+- Observed by: the shipped-text case of the bare unknown word passes over the context module and the argument tables of the bodies that read unmatched text (workflows); the router's reading keeps every case it passed and the two routers measure at most 16200 characters (router); in a disposable project with the workspaces `api` and `web`, `/magicspec task mobile` stops with the list and changes no file
+- Needs: M6
+- Observed after: M70
+- Revises: router — a single unknown word where a workspace name goes is never routed to `goal` (C74); workflows — the context module and the argument tables stop on it (C74)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own

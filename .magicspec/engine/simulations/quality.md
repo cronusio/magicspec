@@ -18,12 +18,13 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a repair that leaves the step failing → the second run replaces the lines with the new observed outcome and names `/magicspec fix {workspace}` again as the one next step (printed).
 
-**Last run:** 2026-12-09 · v4.1.0
+**Last run:** 2026-12-13 · v4.1.88
 
-- Step 1: pass · live
-- Step 2: pass · live
-- Step 3: pass · live
-- Step 4: pass · live
+- Step 1: pass · traced
+- Step 2: pass · traced
+- Step 3: pass · traced
+- Step 4: pass · traced
+- Experience: counts only — 4 steps, 7 inputs, 3 elements
 
 ## S-12: A goal runs through the stages without pausing and reports once
 
@@ -43,14 +44,15 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a step needs consent, such as deleting a file the goal does not own → it is not performed and not skipped in silence: it is queued with its reason, the work that does not depend on it goes on, the report counts it under the queued consents, and the question is asked once, in queue order, only after the mode has stopped (composed).
 
-**Last run:** 2026-12-09 · v4.1.0
+**Last run:** 2026-12-13 · v4.1.88
 
-- Step 1: pass · live
-- Step 2: pass · live
-- Step 3: pass · live
-- Step 4: pass · live
-- Step 5: pass · live
-- Step 6: pass · live
+- Step 1: pass · traced
+- Step 2: pass · traced
+- Step 3: pass · traced
+- Step 4: pass · traced
+- Step 5: pass · traced
+- Step 6: pass · traced
+- Experience: counts only — 6 steps, 1 input, 1 element
 
 ## S-14: A bare goal takes the next milestone, and on a finished set follows the remaining chain or asks where to end
 
@@ -69,13 +71,14 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a goal recorded with a criterion not yet met → a bare `goal` continues it with one `Continuing:` line and takes no milestone (composed). A host that cannot ask takes the whole chain as one `[DR]` line with its override and an `Assumption (forecast)` (composed).
 
-**Last run:** 2026-12-09 · v4.1.0
+**Last run:** 2026-12-13 · v4.1.88
 
-- Step 1: pass · live
-- Step 2: pass · live
-- Step 3: pass · live
-- Step 4: pass · live
-- Step 5: pass · live
+- Step 1: pass · traced
+- Step 2: pass · traced
+- Step 3: pass · traced
+- Step 4: pass · traced
+- Step 5: pass · traced
+- Experience: counts only — 5 steps, 5 inputs, 4 elements
 
 ## S-17: A defect on a 4.0 workspace becomes a change of kind `fix`, placed and built by its milestone
 
@@ -86,19 +89,20 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Steps:**
 
-1. `/magicspec fix "the greet command prints nothing"` → expect: the defect is reproduced, and `changes.md` gains one change of kind `fix` with its `Source`, an `Evidence` naming the contradicted unit and the reproduction, the component under `Affects` and the status `placed` (composed; `fix.md` §On a 4.0 Workspace, steps 2 and 3); no product file differs (printed); `check-docs` reports only that the change names no milestone and that none builds its component yet, and the finalization ends with `Next: /magicspec plan {workspace} — deep reasoning` (printed).
-2. `/magicspec plan` → expect: one milestone is appended that `Revises` the component and is named under the change's `Built by`, the done milestones unchanged (composed; `plan.md` §On a 4.0 Workspace, step 3); `check-docs` reports 0 findings and the finalization names `/magicspec task {workspace}` (printed).
-3. `/magicspec task` → expect: the task file of that milestone lists the change in `Context`, builds the component and observes the reproduction in its `Done when` (composed; `task.md` §On a 4.0 Workspace, step 4, `fix.md` §On a 4.0 Workspace, step 4); `check-docs` reports 0 findings and the finalization names `/magicspec run {workspace}` (printed).
-4. `/magicspec run` → expect: the repair is built from the pack and the reproduction now shows the stated outcome (composed; `run.md` §On a 4.0 Workspace, steps 4 and 5); `mark-built` reports one change built, the change reads `built` and `check-docs` reports 0 findings (printed; doc_set.7).
+1. `/magicspec fix "the greet command prints nothing"` → expect: the defect is reproduced, and `changes.md` gains one change of kind `fix` with its `Source`, an `Evidence` naming the contradicted unit and the reproduction, the component under `Affects` and the status `placed` (composed; `fix.md` §Steps, 2 and 6); no product file differs (printed); `check-docs` reports only that the change names no milestone and that none builds its component yet, and the finalization ends with `Next: /magicspec plan {workspace} — deep reasoning` (printed).
+2. `/magicspec plan` → expect: one milestone is appended that `Revises` the component and is named under the change's `Built by`, the done milestones unchanged (composed; `plan.md` §Steps, 3); `check-docs` reports 0 findings and the finalization names `/magicspec task {workspace}` (printed).
+3. `/magicspec task` → expect: the task file of that milestone lists the change in `Context`, builds the component and observes the reproduction in its `Done when` (composed; `task.md` §Steps, 4, `fix.md` §Steps, 8); `check-docs` reports 0 findings and the finalization names `/magicspec run {workspace}` (printed).
+4. `/magicspec run` → expect: the repair is built from the pack and the reproduction now shows the stated outcome (composed; `run.md` §Steps, 3 and 4); `mark-built` reports one change built, the change reads `built` and `check-docs` reports 0 findings (printed; doc_set.7).
 
-**Variants:** the report describes what the units state and the product does → the change is recorded `satisfied` with the stating units as its `Evidence`, no product file differs and nothing is planned for it (composed; `fix.md` §On a 4.0 Workspace, step 3); `check-docs` accepts it (printed).
+**Variants:** the report describes what the units state and the product does → the change is recorded `satisfied` with the stating units as its `Evidence`, no product file differs and nothing is planned for it (composed; `fix.md` §Steps, 6); `check-docs` accepts it (printed).
 
-**Last run:** 2026-12-09 · v4.1.0
+**Last run:** 2026-12-13 · v4.1.88
 
-- Step 1: pass · live
-- Step 2: pass · live
-- Step 3: pass · live
-- Step 4: pass · live
+- Step 1: pass · traced — the cited `fix.md`, `plan.md`, `task.md` and `run.md` §On a 4.0 Workspace are gone; traced against `fix.md` §Steps 2 to 8 and the §Steps of the others
+- Step 2: pass · traced
+- Step 3: pass · traced
+- Step 4: pass · traced
+- Experience: counts only — 4 steps, 4 inputs, 4 elements
 
 ## S-19: An audit of a 4.0 workspace reports where the map, the code and the product disagree, and writes no document
 
@@ -109,16 +113,17 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Steps:**
 
-1. Take a digest of every document of the set and every product file, then `/magicspec analyze` → expect: the report holds the checker's result with the stage that owns each finding (composed; `analyze.md` §On a 4.0 Workspace, The Audit, step 2).
-2. Read the map comparison → expect: `analyze-coverage` prints `map:{key}: {path} is missing` for the removed file and `{file}: no map row` for the new one, and its summary counts both; each is a finding that names `/magicspec spec {workspace}` (printed; step 3).
-3. Read the containment findings → expect: the comment naming the task is reported as `SDD_REFERENCE_LEAK` with its file and line and the remediation path, and the product file is not edited (composed; step 4, `references/rules/containment.md` §On a 4.0 Workspace).
-4. Take the digest again → expect: no document of the set and no product file differs from the first digest; only the engine snapshot of the global registry and the graph folder may (printed; the audit, step 6).
+1. Take a digest of every document of the set and every product file, then `/magicspec analyze` → expect: the report holds the checker's result with the stage that owns each finding (composed; `analyze.md` §[Mode C], step 3).
+2. Read the map comparison → expect: `analyze-coverage` prints `map:{key}: {path} is missing` for the removed file and `{file}: no map row` for the new one, and its summary counts both; each is a finding that names `/magicspec spec {workspace}` (printed; step 4).
+3. Read the containment findings → expect: the comment naming the task is reported as `SDD_REFERENCE_LEAK` with its file and line and the remediation path, and the product file is not edited (composed; step 6, `references/rules/containment.md`).
+4. Take the digest again → expect: no document of the set and no product file differs from the first digest; only the `engineVersion` key of `workspace.json` and `.magicspec/.graph/` may (printed; `analyze.md` §Engine Snapshot Update).
 
 **Variants:** a component key written where the bindings use it as a name is no finding (composed; `references/rules/containment.md`).
 
-**Last run:** 2026-12-09 · v4.1.0
+**Last run:** 2026-12-13 · v4.1.88
 
-- Step 1: pass · live
-- Step 2: pass · live
-- Step 3: pass · live
-- Step 4: pass · live
+- Step 1: pass · traced — the cited `analyze.md` §On a 4.0 Workspace, The Audit is gone; traced against §Modes and the audit of Mode C
+- Step 2: pass · traced
+- Step 3: pass · traced
+- Step 4: pass · traced — the expectation is out of date: the snapshot the audit writes is the `engineVersion` key of the registry of workspaces, and the graph folder is `.magicspec/.graph/`; no global registry exists
+- Experience: counts only — 4 steps, 1 input, 3 elements

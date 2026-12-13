@@ -28,10 +28,10 @@ One Markdown body per command under `skills/magicspec/workflows/` and the shared
 
 ### workflows.b3 — The shared modules
 
-`skills/magicspec/references/context.md` (workspace resolution, the context load, the memory fence) and `init.md` (silent initialization), which the bodies read where they say so.
+`skills/magicspec/references/context.md` (workspace resolution, the context load, the memory fence) and `init.md` (silent initialization), which the bodies read where they say so. `context.md` §Workspace Resolution Chain states when a bare word stops a command, with the line `HALT: Unknown workspace '{x}'. Available: [{list}].` and the line that says to quote the word, and each argument table of a body that reads unmatched text says that it means quoted text or text of several words.
 
 - Defines: —
 - Visibility: interface
-- Realizes: workflows.2, workflows.23, workflows.31
-- Accept: each module is named by at least one body
-- Rev: 4 — C57
+- Realizes: workflows.2, workflows.23, workflows.31, workflows.39
+- Accept: each module is named by at least one body; the shipped-text case of the bare unknown word passes
+- Rev: 5 — C74

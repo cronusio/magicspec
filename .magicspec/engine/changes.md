@@ -762,3 +762,47 @@
 - Built by: M70
 - Evidence: the game's test suite and its builds write logs and settings into the user data folder where the owner's own settings lie, and nothing in the engine told an executor to run them elsewhere; the application card demanded a way to require an update, built before the first release, of an offline game that calls no server
 - Why: a setting or a save overwritten by a test cannot be brought back, and a gate that does not fit makes work nobody needs
+
+## C71 — A bare unknown word after a command is not an unknown workspace
+
+- Source: the finding S-10 step 1 of the simulation run of 2026-12-13
+- Kind: fix
+- Status: satisfied
+- Affects: kernel
+- Changes: none — no unit differs; the scenario names the workspace as `--workspace`, the form whose refusal a unit states
+- Built by: —
+- Evidence: kernel.4 — an unregistered name given as `--workspace` is refused before the subcommand runs; no unit states that a bare word stops a command, and the context module and the task body read such a word as the command's own argument
+- Why: a step may expect only what a unit states; whether a mistyped workspace name should stop a command is the owner's to decide
+
+## C72 — Every resume line names the resume command
+
+- Source: the finding S-16 step 2 of the simulation run of 2026-12-13
+- Kind: fix
+- Status: satisfied
+- Affects: session
+- Changes: none — the scenario's expected line gains its ending
+- Built by: —
+- Evidence: session.3 — each line names `/magicspec resume`; the printed goal line ends with it
+- Why: the expected line was shorter than the line the product prints
+
+## C73 — The scenario of the withdrawn move is removed
+
+- Source: the finding S-20 step 2 of the simulation run of 2026-12-13
+- Kind: fix
+- Status: satisfied
+- Affects: migration
+- Changes: none — the scenario S-20 is removed and the other numbers stay
+- Built by: —
+- Evidence: P12 is Out and C32 withdrew the move and its units; the router lists no command for it
+- Why: a scenario of a withdrawn behaviour can never be judged again
+
+## C74 — An unknown unquoted word after a command stops it
+
+- Source: the owner's request of 2026-12-13, translated: "stop on an unknown word without quotes after a command"; the finding S-10 step 1 of the simulation run of 2026-12-13 (C71)
+- Kind: revision
+- Status: built
+- Affects: workflows.39, router.4, router.b1, workflows.b3
+- Changes: workflows.39 — a bare unknown word stops the command (added); router.4 — such a word is never routed to `goal`; router.b1, workflows.b3 — realize them (revised)
+- Built by: M71
+- Evidence: router.4 — text after a named command that cannot be that command's argument is routed to `goal` as an idea; no unit states what a bare unknown word does, and the task, plan and analyze bodies read it as a directive for the default workspace
+- Why: a mistyped workspace name is read as text and acted on in another workspace

@@ -271,3 +271,11 @@ The spec, task and run bodies activate the tool engineer, each once, where a com
 
 - Accept: each of the three bodies names the role once at its gate and in its checklist, and the coder card adopts it for such a task
 - Rev: 1 — C67
+
+### workflows.39 — An unknown word is not read as text
+
+A word that stands unquoted where a command takes a workspace name — the whole argument of the command, or its first word followed only by quoted text, reserved words or flags with their values — and that is neither a registered workspace nor anything else the command's argument table names by that word (a reserved word, an address, a name it reads from the project, a reference, a path) stops the command before anything is written. The stop names the word as an unknown workspace, lists the registered ones and says that the word in quotes is read as text. The rule holds with one workspace as with several. It does not reach quoted text, unquoted text of several words that is not of that form, or text entered into an argument form, which is the person's own words.
+
+- Accept: in a project with the workspaces `api` and `web`, `/magicspec task mobil`, `/magicspec run mobil "M1"` and `/magicspec goal mobil` each stop with the list of the workspaces and change no file; `/magicspec task "mobil"` and `/magicspec task only the tests` run their directive; `/magicspec task update` runs its reserved form; `/magicspec spec calculator` stops and `/magicspec spec "calculator"` specifies it; in a project with one workspace `/magicspec task mobil` stops
+- Assumption: a single word written bare is meant as a name, so a one-word idea, defect or directive may cost a pair of quotes, while a mistyped name read as text acts on another workspace — if wrong: the rule holds only for the commands that act on written documents, not for `spec`, `fix` and `rule`
+- Rev: 1 — C74

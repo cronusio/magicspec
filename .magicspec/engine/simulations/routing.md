@@ -17,52 +17,55 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a task is in flight in both `api` and `web` when the new session starts → the work in flight is not one workspace's, so it decides nothing and the default, `api`, is used, the line naming `api` with the default as its signal (printed).
 
-**Last run:** 2026-12-09 · v4.1.0
+**Last run:** 2026-12-13 · v4.1.88
 
-- Step 1: pass · live
-- Step 2: pass · live
-- Step 3: pass · live
+- Step 1: pass · traced
+- Step 2: pass · traced
+- Step 3: pass · traced
+- Experience: counts only — 3 steps, 3 inputs, 3 elements
 
 ## S-10: An unknown workspace stops the command, writes nothing, and the listed names work
 
 **Actor:** a developer working in a project where the engine is installed
-**Verifies:** P3, bootstrap.5, bootstrap.6, kernel.4
-**Milestone:** M1
+**Verifies:** P3, bootstrap.5, bootstrap.6, kernel.4, router.4, workflows.39
+**Milestone:** M71
 **Preconditions:** a disposable project as in S-9.
 
 **Steps:**
 
-1. Take a digest of every file of the project, names and contents, then `/magicspec task mobile` → expect: the command stops, says that the workspace `mobile` is unknown and lists the registered workspaces, `api` and `web` (printed); no folder for `mobile` exists in the state folder (printed).
+1. Take a digest of every file of the project, names and contents, then `/magicspec task mobile` → expect: the command stops, says that the workspace `mobile` is unknown, lists the registered workspaces, `api` and `web`, and says that the word in quotes is read as text (composed; `context.md` §Workspace Resolution Chain); no folder for `mobile` exists in the state folder (printed).
 2. Take the digest again → expect: it equals the first: nothing was written (printed).
 3. `/magicspec task web`, one of the names the stop listed → expect: the command runs as asked and prints one routing line naming `web` (printed).
 
-**Variants:** the same name given through the environment instead of the argument stops the same way and writes nothing (printed); the one command that may create a workspace is `/magicspec spec` — asked to open a new workspace `mobile` it creates it whole or not at all, and afterwards `/magicspec task mobile` is accepted (composed).
+**Variants:** the same name given through `--workspace` or through the environment stops on the line the engine's script prints and writes nothing (printed); `/magicspec task "mobile"` does not stop: the quoted word is a decomposition directive in the default workspace `api` (composed; `task.md` §Argument Routing); the one command that may create a workspace is `/magicspec spec` — asked to open a new workspace `mobile` it creates it whole or not at all, and afterwards `/magicspec task mobile` is accepted (composed).
 
-**Last run:** 2026-12-09 · v4.1.0
+**Last run:** 2026-12-13 · v4.1.91
 
-- Step 1: pass · live
-- Step 2: pass · live
-- Step 3: pass · live
+- Step 1: pass · traced
+- Step 2: pass · traced
+- Step 3: pass · traced
+- Experience: counts only — 3 steps, 2 inputs, 2 elements
 
 ## S-16: `goal M3..M5` on a 4.0 workspace records its goal in `memory/goal.md` and stops when the milestones are built
 
 **Actor:** a developer working in a project where the engine is installed
 **Verifies:** P6, workflows.7, session.5
 **Milestone:** M8
-**Preconditions:** a disposable project with the engine installed, one registered workspace whose entry in `workspace.json` carries `"format": "4"`, holding a document set with its stack layer and a plan of five milestones, of which `M1` and `M2` are built and recorded done in `memory/state.md`, with no goal recorded.
+**Preconditions:** a disposable project with the engine installed, one registered workspace holding a document set with its stack layer and a plan of five milestones, of which `M1` and `M2` are built and recorded done in `memory/state.md`, with no goal recorded.
 
 **Steps:**
 
-1. `/magicspec goal M3..M5` → expect: nothing is asked; the goal is recorded with the one criterion `M3..M5 are done` (composed; `goal.md` §On a 4.0 Workspace, steps 1 and 3), `update-state` prints `[update-state] memory/goal.md written` and `memory/goal.md` holds the target `3..5`; no `STATE.md` exists in the workspace (printed; session.5).
-2. End the session at a stage boundary and ask a new one where the project stands → expect: one line `▶ Resume [{workspace}]: goal M3..M5 — 0 met, 1 open, 0 blocked. Next: /magicspec goal` (printed; session.3); the briefing names `/magicspec goal` (composed; `status.md` §On a 4.0 Workspace, step 3).
-3. `/magicspec goal` → expect: one `Continuing:` line with the scope `M3..M5`; the tasks of `M3` are written and built through the sections of `task` and `run`, each stage finalizing as itself and none waiting for input (composed; `goal.md` §On a 4.0 Workspace, steps 4 and 5); while a milestone has no task file the finalization names `/magicspec task {workspace}` (printed; finalizer.5).
-4. Wait for the mode to stop → expect: `memory/state.md` holds a `- Done:` line for `M3`, `M4` and `M5`, and the finalization states that nothing is pending (printed; finalizer.5); one report is printed once, stopped on done, with one `Work:` line per milestone (composed; `goal.md` §On a 4.0 Workspace, step 6).
+1. `/magicspec goal M3..M5` → expect: nothing is asked; the goal is recorded with the one criterion `M3..M5 are done` (composed; `goal.md` §Steps, 1 and 3), `update-state` prints `[update-state] memory/goal.md written` and `memory/goal.md` holds the target `3..5`; no `STATE.md` exists in the workspace (printed; session.5).
+2. End the session at a stage boundary and ask a new one where the project stands → expect: one line `▶ Resume [{workspace}]: goal M3..M5 — 0 met, 1 open, 0 blocked. Next: /magicspec goal — /magicspec resume` (printed; session.3); the briefing names `/magicspec goal` (composed; `status.md` §Steps, 2 item 7).
+3. `/magicspec goal` → expect: one `Continuing:` line with the scope `M3..M5`; the tasks of `M3` are written and built through the sections of `task` and `run`, each stage finalizing as itself and none waiting for input (composed; `goal.md` §Steps, 4 and 5); while a milestone has no task file the finalization names `/magicspec task {workspace}` (printed; finalizer.5).
+4. Wait for the mode to stop → expect: `memory/state.md` holds a `- Done:` line for `M3`, `M4` and `M5`, and the finalization states that nothing is pending (printed; finalizer.5); one report is printed once, stopped on done, with one `Work:` line per milestone (composed; `goal.md` §Steps, 6).
 
-**Variants:** `/magicspec goal M9` names a milestone the plan lacks → one line lists the milestones, nothing runs and no `memory/goal.md` is written (composed; `goal.md` §On a 4.0 Workspace, step 1).
+**Variants:** `/magicspec goal M9` names a milestone the plan lacks → one line lists the milestones, nothing runs and no `memory/goal.md` is written (composed; `goal.md` §Steps, 1).
 
-**Last run:** 2026-12-02 · v4.0.2
+**Last run:** 2026-12-13 · v4.1.88
 
-- Step 1: pass · traced
-- Step 2: pass · live
+- Step 1: pass · traced — the cited `goal.md` §On a 4.0 Workspace is gone; traced against its §Steps 1 and 3; the precondition's `"format": "4"` key is no longer written or read
+- Step 2: fail · traced — observed: scenario out of date: the line reads `▶ Resume [main]: goal M3..M5 — 0 met, 1 open, 0 blocked. Next: /magicspec goal — /magicspec resume`; session.3 makes every resume line name `/magicspec resume`, which the expected line lacks
 - Step 3: pass · traced
 - Step 4: pass · traced
+- Experience: counts only — 4 steps, 2 inputs, 3 elements
