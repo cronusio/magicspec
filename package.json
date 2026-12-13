@@ -2,7 +2,7 @@
   "private": true,
   "type": "commonjs",
   "description": "Development repository of MagicSpec, a Specification-Driven Development engine for AI coding agents: the engine skill, its maintenance scripts and the regression harness.",
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=24"
   },
@@ -19,9 +19,9 @@
     "test": "node --test tests/engine.js"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@types/node": "^26.6.12",
-    "fallow": "^3.56.0",
+    "fallow": "^3.57.0",
     "typescript": "^7.0.2"
   }
 }
