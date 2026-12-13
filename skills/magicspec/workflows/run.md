@@ -47,9 +47,9 @@ Parse `[arg]` to determine execution mode:
 | --- | --- | --- |
 | *(empty)* | No argument | **Full Execution**: resolve workspace via `context.md` §Workspace Resolution Chain, then execute the ready tasks (Step 2) |
 | `{workspace}` | Matches a workspace name in `workspace.json` | **Scoped Execution**: execute tasks only of that workspace |
-| `"M3.T1"` | Quoted text or non-workspace token that is a task address | **Targeted Task**: execute that task |
-| `"M3"` | Quoted text or non-workspace token that is a milestone address | **Targeted Milestone**: execute the ready tasks of the milestone |
-| `"only tests"` | Quoted text or non-workspace token (general directive) | **Directed Execution**: interpret text as execution filter or focus |
+| `"M3.T1"` | Quoted text, or an unquoted token, that is a task address | **Targeted Task**: execute that task |
+| `"M3"` | Quoted text, or an unquoted token, that is a milestone address | **Targeted Milestone**: execute the ready tasks of the milestone |
+| `"only tests"` | Quoted text, or text of several words (general directive) | **Directed Execution**: interpret text as execution filter or focus |
 | `{workspace} "M3"` | First token is workspace + remaining is quoted text | **Scoped + Directed**: execution directive applied within workspace scope |
 | `"bump the linter"` | Quoted text that describes a change, matches no task or milestone address and names or filters no task | **Chore Lane**: the change is tested against the specifications first (Chore Lane) |
 | `--scope {path}` | The flag followed by one path, with any form above | **Scope Path**: every edit of this invocation stays inside the path (Scope Path) |

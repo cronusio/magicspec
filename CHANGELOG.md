@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A mistyped workspace name stops the command.** A single unquoted word where a command takes a workspace name, when it names no registered workspace and nothing else the command reads by that word, now stops the command before anything is written and lists the workspaces. Before, it was read as a directive or an idea. This holds with one workspace too. Put the word in quotes to have it read as text: a one-word topic of `simulate`, a one-word focus of `measure` and a bare number given to `goal` now need them.
+
 ## [4.1.88] - 2026-12-12
 
 ### Changed

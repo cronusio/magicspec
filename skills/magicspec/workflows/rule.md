@@ -23,7 +23,9 @@ It also keeps **notes**: observations that do not yet justify a convention, whic
 **Trigger:** `/magicspec rule <argument>`. The argument is required. Arguments:
 
 - *(empty)* — the argument form asks for the rule text (Missing Rule Text)
-- `{rule text}` — add the convention the text states
+- `{rule text}` — add the convention the text states: quoted text or text of several words
+- `add {rule text}` — the same, with the action named
+- `list` — list the rule units of the workspace and of its stacks
 - `amend {id}` — amend that convention (`R3`, `S1`)
 - `remove {id}` — remove that convention, after the single confirmation
 - `note "{observation}"` — keep an observation as a note (Notes)

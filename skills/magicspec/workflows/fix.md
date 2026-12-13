@@ -50,7 +50,7 @@ Examples: `/magicspec fix "the export drops the last row"`, `/magicspec fix {wor
 | Input | Detection | Result |
 | --- | --- | --- |
 | *(empty)* | No argument | **Argument form**: ask for the defect once (`help.md` Step 4); nothing runs until it is given. A dismissed form runs nothing and says so in one line |
-| `"{defect}"` | Quoted text, or text that matches no workspace name | **Triage**: the text is the defect, in the workspace the routing chain chooses |
+| `"{defect}"` | Quoted text, or text of several words that matches no workspace name | **Triage**: the text is the defect, in the workspace the routing chain chooses |
 | `{workspace} "{defect}"` | First token is a workspace, the rest is the defect | **Scoped triage**: the same, in that workspace |
 | a finding | An entry of the open findings (a diagnostics code, a feedback note identifier, a simulation finding — a failed or inconclusive step of a scenario's `Last run` record) | **Triage of the finding**: the entry's own text is the defect |
 | `pr {number}` | The keyword `pr` and a number, `#{n}` or a pull request URL | **Pull Request Comments**: the review comments of that pull request, each triaged as a defect when it reports one |

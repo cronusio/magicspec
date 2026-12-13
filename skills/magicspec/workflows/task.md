@@ -52,7 +52,7 @@ Parse `[arg]` to determine the decomposition mode:
 | *(empty)* | No argument | **Next Milestone**: resolve the workspace via `context.md` §Workspace Resolution Chain, then decompose what waits for tasks (Step 2) |
 | `{workspace}` | Matches a workspace name in `workspace.json` | **Scoped**: the same, of that workspace |
 | `update` | Reserved keyword, unquoted and not a workspace name (also `{workspace} update`) | **Plan alias**: the plan's revalidation, `workflows/plan.md` (see Entry); it is a mode, not a directive, so no decomposition directive ever applies to it |
-| `"decompose M3"` | Quoted text, or text that matches neither a workspace name nor `update` | **Guided**: interpret text as a decomposition directive (focus, instruction, filter) |
+| `"decompose M3"` | Quoted text, or text of several words that matches neither a workspace name nor `update` | **Guided**: interpret text as a decomposition directive (focus, instruction, filter) |
 | `{workspace} "only tests"` | First token is a workspace + remaining is quoted text | **Scoped + Guided**: the directive applied within the workspace |
 
 > **Workspace Fallback**: when no workspace is specified, resolve via Core Invariant 1 (Zero-Prompt chain) before applying the directive. The directive filters or guides decomposition but does not replace workspace resolution.

@@ -70,7 +70,7 @@ Parse `[arg]` to determine analysis mode:
 | `graph` | Reserved keyword, unquoted and not a workspace name; `/magicspec graph` arrives here as this form | **Graph Mode**: no workspace is resolved and no Mode A to D step runs |
 | `graph visualize` | The keyword and the word `visualize` | **Graph Mode** with the interactive page |
 | `{workspace}` | Matches a workspace name in `workspace.json` | **Workspace Analysis**: Mode C scoped to that workspace |
-| `"check API coverage"` | Quoted text or text that does NOT match any workspace name | **Focused Analysis**: Mode D — interpret text as focus directive |
+| `"check API coverage"` | Quoted text, or text of several words that matches no workspace name | **Focused Analysis**: Mode D — interpret text as focus directive |
 | `{workspace} "focus on tests"` | First token is workspace + remaining is quoted text | **Workspace + Focus**: Mode D scoped to workspace |
 
 > **Disambiguation**: a single unquoted word that matches both a workspace name and a focus keyword → workspace takes priority. Force focus interpretation by quoting: `/magicspec analyze "{workspace}"`. The same holds for `graph`: a workspace of that name is analyzed, and the graph mode is `/magicspec analyze graph` with the word unquoted and no such workspace, or the alias `/magicspec graph`.

@@ -29,7 +29,7 @@ Universal process for writing and changing the specifications of a workspace: `p
 
 - *(empty)* — the argument form asks for the idea (Explore Mode, Blank Trigger)
 - `{workspace}` — the name of a workspace that holds `product.md` and no `stack/`: its stack layer alone is written (First Version, the stack layer) and nothing is asked, the form of the handoff a finalization prints for such a set
-- `{idea}` — a raw idea in plain words, specified through Step 0.5 and Dispatch
+- `{idea}` — a raw idea in plain words, as quoted text or text of several words, specified through Step 0.5 and Dispatch
 - `{idea} from {source}` — the same, after the Source Pass has read the outside material named; `from {source}` alone makes the source the whole input
 - `amend {file} "{change}"` — change what a document or a unit states; `{file}` is a document, a unit address, several of them or a workspace for a wording amendment (Wording Amendment)
 - `apply review [{id}] ["{choice}"]` — write the recommendations of a review that the person accepts (Applying a Review)

@@ -682,4 +682,101 @@ module.exports = () => {
                 `${rel} states a record a task does not have`,
             );
     });
+
+    test('a bare unknown word where a workspace name goes stops the command, and an argument table reads as text only quoted text or text of several words (workflows.39)', () => {
+        const chain = sectionOf(
+            readShipped('skills/magicspec/references/context.md'),
+            '## Workspace Resolution Chain',
+        );
+        for (const needle of [
+            'with one registered workspace as with several',
+            'A word that stands unquoted where the workspace name goes',
+            'ends the command before anything is written',
+            "HALT: Unknown workspace '{x}'. Available: [{list}].",
+            'In quotes the word is read as text: /magicspec {command} "{x}"',
+            "unquoted text of several words that is not of that form, and what was typed into an argument form — the person's own words",
+        ])
+            assert.ok(chain.includes(needle), `the resolution chain states: ${needle}`);
+
+        const tables = {
+            task: '## Argument Routing',
+            plan: '## Argument Routing',
+            run: '## Argument Routing',
+            analyze: '## Argument Routing',
+            simulate: '## Argument Routing',
+            review: '## Argument Routing',
+            goal: '## Argument Routing',
+            fix: '## Argument Routing',
+            measure: '## Argument Routing',
+            spec: '## Entry',
+            rule: '## Entry',
+        };
+        for (const [name, heading] of Object.entries(tables)) {
+            const table = sectionOf(readShipped(`skills/magicspec/workflows/${name}.md`), heading);
+            assert.ok(
+                /[Qq]uoted text(,| or) (or )?text of several words/.test(table),
+                `${name}.md says which unmatched text it reads`,
+            );
+        }
+
+        const dispatch = sectionOf(readShipped('skills/magicspec/SKILL.md'), '## Dispatch');
+        assert.ok(
+            dispatch.includes(
+                'A single unknown word where a workspace name goes is never routed: the command stops on it',
+            ),
+            'the router keeps an unknown word away from goal (router.4)',
+        );
+
+        const anyWord = /Quoted text,? or (?:non-workspace token|text that)/;
+        assert.ok(
+            anyWord.test('Quoted text, or text that matches no workspace name'),
+            'the detector must flag a row that reads any unmatched word',
+        );
+        for (const rel of listShipped('skills/magicspec/workflows', [
+            '.md',
+        ]))
+            assert.ok(!anyWord.test(readShipped(rel)), `${rel} reads a bare unknown word as text`);
+    });
+
+    test('a word the engine itself advises after a command is named by its arguments, and the pre-resolution step creates nothing for an unknown bare word (workflows.39)', () => {
+        const skip = sectionOf(
+            readShipped('skills/magicspec/references/context.md'),
+            '### Skip Conditions',
+        );
+        assert.ok(
+            skip.includes('unknown bare word') && skip.includes('nothing is created'),
+            'Step 0 runs before the chain, so it skips an unknown bare word',
+        );
+
+        // The argument forms of a body stand between its Entry heading and its invariants.
+        const forms = (name) => {
+            const body = readShipped(`skills/magicspec/workflows/${name}.md`);
+            return body.slice(body.indexOf('\n## Entry'), body.indexOf('\n## Core Invariants'));
+        };
+        for (const form of [
+            '`add {rule text}`',
+            '`list`',
+        ])
+            assert.ok(forms('rule').includes(form), `rule names ${form}`);
+
+        // `help` takes no workspace name; `docs` and `billing` are example names of a project.
+        const examples = [
+            'docs',
+            'billing',
+        ];
+        const advised = /`\/magicspec (?!help )(\w+) ([a-z][a-z-]*)(?: "[^`"]*")?`/g;
+        let seen = 0;
+        for (const rel of listShipped('skills/magicspec', [
+            '.md',
+        ]))
+            for (const [, command, word] of readShipped(rel).matchAll(advised)) {
+                if (examples.includes(word)) continue;
+                seen += 1;
+                assert.ok(
+                    forms(command).includes(`\`${word}`),
+                    `${rel} advises "${command} ${word}", which ${command} does not name`,
+                );
+            }
+        assert.ok(seen > 20, 'the advised commands are found');
+    });
 };

@@ -48,7 +48,7 @@ Examples: `/magicspec review "let people share a read-only link to a report"`, `
 | Input | Detection | Result |
 | --- | --- | --- |
 | *(empty)* | No argument | **Default target**: the diff of the work in progress when one exists, else the plan; narrate `[DR] Reviewing {the diff | the plan} — {criterion}. (Override: /magicspec review {target})` |
-| `"{idea}"` | Quoted text, or text that matches no workspace, no specification and no keyword | **Idea**: judged through the four lenses |
+| `"{idea}"` | Quoted text, or text of several words that matches no workspace, no specification and no keyword | **Idea**: judged through the four lenses |
 | `{specification}` | Matches the name or file of a component under `spec/`, or the address of a unit | **Specification**: judged through the four lenses |
 | `plan` | The keyword, unquoted | **Plan**: the plan of the workspace, judged through the four lenses |
 | `diff [{base}]`, `{base}..{head}` | The keyword `diff` or a range of two references | **Diff**: judged through the five passes |

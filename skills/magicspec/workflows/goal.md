@@ -54,11 +54,11 @@ Read the argument into a scope before anything is written. The tokens `M{n}`, `M
 | `plan` | The single word `plan` | **Plan**: every milestone of the plan not done, read when the goal is recorded. With none one line says so and nothing runs |
 | `{N} tasks` | A number and the unit `task` or `tasks` | **Count**: a bound on the work, not a goal; the mode stops at a task boundary after N tasks are done, never in the middle of one |
 | `M{n} {N} tasks` | A milestone and a count | **Milestone, bounded**: the milestone, stopping at its end or at the count, whichever comes first (a range and `plan` are bounded the same way) |
-| `"{statement}"` | Quoted text, or text that is none of the above and names no workspace | **Statement**: a goal in words |
+| `"{statement}"` | Quoted text, or text of several words that is none of the above and names no workspace | **Statement**: a goal in words |
 | `"{statement}" {N} tasks` | A statement and a count | **Statement, bounded**: the count bounds that goal, as a bound the goal states does |
 | `{workspace} …` | First token is a workspace | **Scoped**: the same, in that workspace |
 
-> **A number with no unit**, or a phrase that is none of these forms, is read as a goal statement.
+> **A number with no unit** inside a phrase or in quotes, or a phrase of several words that is none of these forms, is read as a goal statement; a number alone and unquoted stops as an unknown word (`context.md` §Workspace Resolution Chain).
 > **From the router**: text that names no command and says what the product should do arrives here as a statement (`SKILL.md`, Dispatch step 3), and the line is `[DR] Routed to goal — {what it builds}, specified and built without stopping. (Override: /magicspec spec "{text}")`; the override writes the specification only.
 > **A recorded goal and a new scope**: a new scope given while a goal is recorded replaces it, narrated as one `[DR]` line naming the replaced goal (`[DR] Replacing the recorded goal "{old}" ({n} criteria not met) — a goal is started by stating it. (Override: /magicspec goal "{old}")`); the work already done stays in the documents, the plan and the task files. A finished goal (every criterion `met`) that is still recorded is replaced without a line, by the default or by any new scope: nothing in it was left unmet.
 > **Disambiguation**: a single unquoted word that matches a workspace name → workspace takes priority (the word `plan` included: `goal {workspace} plan` names both); force a statement by quoting it.

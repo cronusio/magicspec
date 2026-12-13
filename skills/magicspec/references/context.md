@@ -68,6 +68,7 @@ Skip Step 0 entirely on any of:
 - Priority 2 `MAGIC_WORKSPACE=X` env var → honor the override.
 - No `workspace.json` (Priority 4) — project has no workspace concept yet.
 - Read-only workflows (`/magicspec analyze`, `/magicspec graph`).
+- The argument is an unknown bare word (§Workspace Resolution Chain): nothing is detected and nothing is created; the chain runs at once and stops the command.
 
 ### Outcome Routing
 
@@ -87,11 +88,20 @@ adding `--workspace {name}` when the invocation named a registered workspace and
 
 | Priority | Source | Condition | Action |
 | --- | --- | --- | --- |
-| 1 | **Explicit arg** | `/magicspec {cmd} {workspace}` or `--workspace {name}` | Use it (signal `argument`). Overrides `MAGIC_WORKSPACE` if both set. A `--workspace` name that is not registered → **HALT**: `"Unknown workspace '{x}'. Available: [{list}]."` A plain word of the argument that names no registered workspace is read by the command's own argument table. |
+| 1 | **Explicit arg** | `/magicspec {cmd} {workspace}` or `--workspace {name}` | Use it (signal `argument`). Overrides `MAGIC_WORKSPACE` if both set. A `--workspace` name that is not registered → **HALT**: `"Unknown workspace '{x}'. Available: [{list}]."` A plain word of the argument that names no registered workspace is read by the command's own argument table, unless it is an unknown bare word (below the table). |
 | 2 | **`MAGIC_WORKSPACE`** | Env var set | Use it (signal `environment`). Unregistered value → **HALT**: `"Unknown workspace '{x}'. Available: [{list}]."` |
 | 3 | **`workspace.json`** | Single workspace | Use it silently (signal `sole`). |
 | 3 | **`workspace.json`** | Multiple | The first signal of the list below that decides. |
 | 4 | **No `workspace.json`** | — | Transient pre-init state only: read root `.magicspec/`, then auto-init (`init.md`) bootstraps `.magicspec/{default}/` (WI-10) and resolution re-runs at Priority 3. Never write artifacts to flat root `.magicspec/`. Log: `"No workspace config found — scanning root .magicspec/."` |
+
+**An unknown bare word stops the command.** This holds for every command that takes a workspace name, with one registered workspace as with several. A word that stands unquoted where the workspace name goes — the whole argument of the command, or its first word followed only by quoted text, reserved words or flags with their values — and that is neither a registered workspace nor anything else the command's argument table names by that word (a reserved word, an address, a name it reads from the project, a reference, a path) ends the command before anything is written, with these two lines, which stand in place of the one-line report a body states for a word it does not know:
+
+```plaintext
+HALT: Unknown workspace '{x}'. Available: [{list}].
+In quotes the word is read as text: /magicspec {command} "{x}"
+```
+
+Quoted text, unquoted text of several words that is not of that form, and what was typed into an argument form — the person's own words — go to the command's argument table as they are.
 
 The signals of Priority 3 for several registered workspaces, in this order; the first that decides ends the chain:
 

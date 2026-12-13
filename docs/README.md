@@ -105,7 +105,7 @@ your-project/
 > }
 > ```
 >
-> `default` selects the workspace when a command is given no argument. `scope` bounds every scan — analysis, coverage, and community detection ignore paths outside it. Omit `scope` to let a workspace see the whole project. Every command accepts a workspace name as its first argument to override the default (`/magicspec task web`).
+> `default` selects the workspace when a command is given no argument. `scope` bounds every scan — analysis, coverage, and community detection ignore paths outside it. Omit `scope` to let a workspace see the whole project. Every command accepts a workspace name as its first argument to override the default (`/magicspec task web`). A single unquoted word there that names no registered workspace, and nothing else the command reads by that word, stops the command before anything is written and lists the workspaces; put the word in quotes to have it read as text.
 
 **`.gitignore`**: `init` keeps a managed block in your `.gitignore` holding the skill folder in each host's folder, the rule files it wrote and what it rebuilds under `.magicspec/`; every run and `sync` bring the block up to date. The documents of `.magicspec/` stay under version control, and `init` names any of them that your own rules hide. To vendor the engine instead, add its folder to `.gitattributes` as `README.md` shows; `init` then leaves that folder out of the block.
 

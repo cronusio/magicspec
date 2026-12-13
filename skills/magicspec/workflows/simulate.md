@@ -47,7 +47,7 @@ Examples: `/magicspec simulate`, `/magicspec simulate {area}`, `/magicspec simul
 | --- | --- | --- |
 | *(empty)* | No argument | **Every scenario** of the workspace the routing chain chooses |
 | `{area}` | Matches the name of a file in the workspace's `simulations/` folder | **One area**: that file's scenarios |
-| `"{feature or unit}"` | Quoted text, or text that matches neither a workspace nor an area | **By topic**: the scenarios whose titles or cited units match the text; none match → report it, run nothing |
+| `"{feature or unit}"` | Quoted text, or text of several words that matches neither a workspace nor an area | **By topic**: the scenarios whose titles or cited units match the text; none match → report it, run nothing |
 | `--live-only` | The flag | **Live only**: a step the session cannot drive live is `skipped` and listed |
 | `explore` | The keyword, unquoted, with an optional quoted focus and an optional URL | **Explore mode** (Explore Mode): the focus names the area, else the whole product |
 | `{workspace} …` | First token is a workspace | **Scoped**: the same, in that workspace |
