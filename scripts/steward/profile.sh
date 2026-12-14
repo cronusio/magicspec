@@ -46,7 +46,7 @@ release.lines=
 release.skip_subjects=chore(release)
 release.changes_threshold=3
 release.age_days=21
-release.p1_days=3
+release.high_days=3
 EOF
 }
 

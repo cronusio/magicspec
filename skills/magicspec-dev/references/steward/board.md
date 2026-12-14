@@ -7,7 +7,7 @@ The board is a GitHub project owned by the repository's owner, found by `board.t
 | Field | Type | Set from |
 | --- | --- | --- |
 | Status | single select: Triage, Backlog, Ready, In Progress, In Review, Done | the item's real state (table below) |
-| Priority | single select: P0, P1, P2, P3 | the `priority:` label |
+| Priority | single select: Critical, High, Medium, Low | the `priority:` label |
 | Kind | single select: Bug, Feature, Docs, Question, Chore | the type label (`bug`, `enhancement`, `documentation`, `question`; Chore for maintenance pull requests) |
 | Started | date | the day Status first became In Progress |
 | Finished | date | the day Status became Done |
@@ -35,7 +35,7 @@ A maintainer who moves an item by hand decides: keep their column until the real
 Make every board change through the script; it finds the ids. When the token of the run cannot reach Projects, set `STEWARD_BOARD_QUEUE` to a file: the script then checks each change (this repository's items only, known fields and options) and writes it there, and a later run that holds `STEWARD_PROJECT_TOKEN` applies it with `bash scripts/steward/board.sh apply <file>`.
 
 ```text
-bash scripts/steward/board.sh item <item url> Status=Ready Priority=P2 Kind=Bug       add (safe to repeat) and set fields
+bash scripts/steward/board.sh item <item url> Status=Ready Priority=Medium Kind=Bug       add (safe to repeat) and set fields
 bash scripts/steward/board.sh item <item url> Status="In Progress" Started=2026-01-31  a date is YYYY-MM-DD
 bash scripts/steward/board.sh item <item url> Blocked="waits for the upstream fix"    a text
 bash scripts/steward/board.sh item <item url> Blocked=                                an empty value clears the field

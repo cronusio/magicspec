@@ -17,7 +17,7 @@ If yes, or if you are unsure:
 
 1. For every match of `triage.fingerprint` in the body (an engine feedback report carries `Fingerprint: <12 hex>`), run `gh search issues "<fingerprint> in:body" -R {repo} --state all --json number,title,state`. A hit other than this issue is a duplicate.
 2. Otherwise search the issue's key terms (`gh search issues "<terms>" -R {repo} --state all --limit 10`) and read the candidates. A duplicate describes the same problem with the same cause, not merely the same area.
-3. For a duplicate: post on the earlier issue any fact the new one adds (engine version, host, steps, a workaround), then close the new one with `bash scripts/steward/act.sh close <n> duplicate "<duplicate message>" <earlier>` and `bash scripts/steward/act.sh label <n> add duplicate`. If the earlier issue is closed as completed and the new one says the problem is back, it is not a duplicate: treat the new one as a regression (P1) and link the earlier one.
+3. For a duplicate: post on the earlier issue any fact the new one adds (engine version, host, steps, a workaround), then close the new one with `bash scripts/steward/act.sh close <n> duplicate "<duplicate message>" <earlier>` and `bash scripts/steward/act.sh label <n> add duplicate`. If the earlier issue is closed as completed and the new one says the problem is back, it is not a duplicate: treat the new one as a regression (high) and link the earlier one.
 
 ## 3. Nonsensical, Spam or Abuse
 
@@ -55,12 +55,12 @@ Use the rubric below and the examples in `triage.priority_examples` (`.github/st
 
 | Priority | Class of service | Meaning |
 | --- | --- | --- |
-| P0 | Expedite | security exposure, a project's files lost or corrupted by the engine, the engine unusable for everyone, a broken release archive or installation, `master` failing its checks |
-| P1 | Standard, next | a core command broken without a workaround, or a regression since the last release |
-| P2 | Standard | broken with a workaround; misleading behaviour, errors or documentation that cause failed attempts; a requested change that fits the plan |
-| P3 | Intangible | minor or cosmetic problems, nice-to-have changes, questions |
+| Critical | Expedite | security exposure, a project's files lost or corrupted by the engine, the engine unusable for everyone, a broken release archive or installation, `master` failing its checks |
+| High | Standard, next | a core command broken without a workaround, or a regression since the last release |
+| Medium | Standard | broken with a workaround; misleading behaviour, errors or documentation that cause failed attempts; a requested change that fits the plan |
+| Low | Intangible | minor or cosmetic problems, nice-to-have changes, questions |
 
-Apply exactly one `priority: Pn` label; replace a different one you set earlier, never one the maintainer set.
+Apply exactly one `priority:` label (`priority: critical`, `high`, `medium` or `low`); replace a different one you set earlier, never one the maintainer set.
 
 ## 7. Decide the Next Column
 

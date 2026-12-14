@@ -25,8 +25,8 @@ The readiness issue has four states:
 | --- | --- |
 | `none` | Nothing unreleased is waiting |
 | `accumulating` | Changes are waiting, but no release is needed yet |
-| `due` | Three or more changes are waiting, the oldest one has waited 21 days, or a P1 fix was closed at least 3 days ago |
-| `now` | A P0 fix is waiting: release as soon as possible |
+| `due` | Three or more changes are waiting, the oldest one has waited 21 days, or a fix of high priority was closed at least 3 days ago |
+| `now` | A fix of critical priority is waiting: release as soon as possible |
 
 The version it names is the content of `skills/magicspec/.version` on `master`. Every change to the engine raises that file, so it already names the next release.
 
@@ -54,7 +54,7 @@ The script creates only the labels that are missing and never changes one that e
 
 | Group | Labels |
 | --- | --- |
-| Priority | `priority: P0`, `priority: P1`, `priority: P2`, `priority: P3` |
+| Priority | `priority: critical`, `priority: high`, `priority: medium`, `priority: low` |
 | Status | `status: needs-info`, `status: stale`, `status: blocked`, `status: needs-maintainer`, `status: planning-owed` |
 | Other | `steward: skip`, `agent-feedback`, `release-readiness` |
 
@@ -69,7 +69,7 @@ bash scripts/steward/board.sh ensure             # creates what is missing
 
 It creates the organization project **MagicSpec issues and pull requests** and links it to the repository. The project is public because the repository is. The script also adds:
 
-- the fields **Status** (Triage, Backlog, Ready, In Progress, In Review, Done), **Priority** (P0 to P3), **Kind** (Bug, Feature, Docs, Question, Chore), **Started**, **Finished** and **Blocked**;
+- the fields **Status** (Triage, Backlog, Ready, In Progress, In Review, Done), **Priority** (Critical, High, Medium, Low), **Kind** (Bug, Feature, Docs, Question, Chore), **Started**, **Finished** and **Blocked**;
 - the views **Flow** (a board by Status), **Triage queue**, **Awaiting maintainer** and **Finished**.
 
 It deletes nothing, and a second run changes nothing.
@@ -177,7 +177,7 @@ Start it in an agent session in this repository:
 | Argument | Values | Default |
 | --- | --- | --- |
 | scope | `all`, `issues`, `prs`, `board`, `readiness`, `setup`, or one item `#<n>` | `all` |
-| `--order` | `priority` (P0 first, oldest first within a priority) or `number` | `priority` |
+| `--order` | `priority` (critical first, oldest first within a priority) or `number` | `priority` |
 | `--mode` | `act` performs the actions, `report` only lists them | `act` |
 
 Start with `--mode report` after any change to the setup or the profile, and read the report before the first `act` run.

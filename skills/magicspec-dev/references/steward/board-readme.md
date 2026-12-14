@@ -18,17 +18,17 @@ Items closed as duplicate or not planned leave the board.
 
 - In Progress: at most {wip_in_progress} items.
 - In Review: at most {wip_in_review} items.
-- An expedite (P0) item may exceed a limit by one. Items waiting for information or blocked do not count.
+- An expedite (critical) item may exceed a limit by one. Items waiting for information or blocked do not count.
 - A blocked item stays in its column; the Blocked field says why.
 
 ## Priorities and classes of service
 
 | Priority | Class of service | Meaning |
 | --- | --- | --- |
-| P0 | Expedite | security exposure, data loss, the product unusable, a broken release, failing checks on the development line |
-| P1 | Standard, next | a core function broken without a workaround, or a regression |
-| P2 | Standard | broken with a workaround, misleading behaviour or documentation, a wanted feature |
-| P3 | Intangible | minor or cosmetic, nice to have, questions |
+| Critical | Expedite | security exposure, data loss, the product unusable, a broken release, failing checks on the development line |
+| High | Standard, next | a core function broken without a workaround, or a regression |
+| Medium | Standard | broken with a workaround, misleading behaviour or documentation, a wanted feature |
+| Low | Intangible | minor or cosmetic, nice to have, questions |
 
 Work is pulled by priority, oldest first within a priority.
 

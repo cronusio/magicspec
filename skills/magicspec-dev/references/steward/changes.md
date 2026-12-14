@@ -4,8 +4,8 @@ How you take a Ready item from the board to a merged change. Do this only when t
 
 ## 1. Pull
 
-1. Count the items in In Progress, leaving out blocked items and items waiting for information. Stop when the count reaches `board.wip_in_progress` — except for a P0 item, which may start while the count equals the limit (In Progress then holds the limit plus one).
-2. Pick the next Ready item by `--order`: priority (P0 first, then oldest), or item number.
+1. Count the items in In Progress, leaving out blocked items and items waiting for information. Stop when the count reaches `board.wip_in_progress` — except for a critical item, which may start while the count equals the limit (In Progress then holds the limit plus one).
+2. Pick the next Ready item by `--order`: priority (critical first, then oldest), or item number.
 3. Re-read it. Skip it if it is assigned to a person, labelled `steward: skip`, or was changed by the maintainer since triage.
 4. Board: In Progress, Started = today. Post the `plan` message with the steps you will take.
 

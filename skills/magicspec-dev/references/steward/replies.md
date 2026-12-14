@@ -30,7 +30,7 @@ Fill the braces; drop a line whose value you do not have. Each template lists it
 ### ack — `triaged`
 
 ```text
-Thanks for the report. I classified it as a {type} with priority {Pn}: {one-sentence reason}.
+Thanks for the report. I classified it as a {type} with priority {priority}: {one-sentence reason}.
 {What happens next: "It is ready to be worked on." / "It needs to be reproduced first." / "A maintainer will decide whether the project takes this on."}
 ```
 

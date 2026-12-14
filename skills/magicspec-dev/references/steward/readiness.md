@@ -7,14 +7,14 @@
 - The range: from the newest tag matching `release.tag_pattern` that `master` holds to `master`, first-parent commits only.
 - Left out: commits whose subject starts with one of `release.skip_subjects` (`chore(release)`), and commits that touch only `release.ignore_paths` (by default the planning ecosystem's path, `.magicspec`).
 - User-facing: Conventional Commit types `feat`, `fix`, `perf`, and any commit marked breaking (`!` after the type, or a `BREAKING CHANGE:` footer). Everything else is internal; subjects without a type are counted separately so the maintainer can check them.
-- Priority: issues labelled `priority: P0` or `priority: P1` closed as completed since the last release.
+- Priority: issues labelled `priority: critical` or `priority: high` closed as completed since the last release.
 
 ## States
 
 | State | Condition (profile numbers in brackets) |
 | --- | --- |
-| now | a P0 issue was closed as completed since the last release |
-| due | a P1 issue closed as completed at least [`release.p1_days`] days ago; or at least [`release.changes_threshold`] user-facing changes; or the oldest user-facing change is at least [`release.age_days`] days old |
+| now | a critical issue was closed as completed since the last release |
+| due | a high issue closed as completed at least [`release.high_days`] days ago; or at least [`release.changes_threshold`] user-facing changes; or the oldest user-facing change is at least [`release.age_days`] days old |
 | accumulating | at least one user-facing change |
 | none | no user-facing change since the last release |
 

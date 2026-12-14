@@ -76,7 +76,7 @@ lines=$(p release.lines)
 [ -n "$lines" ] || lines=$branch
 changes_threshold=$(p release.changes_threshold)
 age_days=$(p release.age_days)
-p1_days=$(p release.p1_days)
+high_days=$(p release.high_days)
 now=$(date +%s)
 
 # The newest release tag a ref contains, in semantic version order.
@@ -174,24 +174,24 @@ done <<EOF
 $(git log --first-parent --format='%H%x09%ct%x09%s' --end-of-options "$range" | tr -d '\r')
 EOF
 
-# Fixes for P0 and P1 items: issues with that priority closed as completed since the last
-# release. A P1 counts towards "due" once it was closed at least p1_days ago.
-p0=0
-p1_aged=0
+# Fixes for critical and high items: issues with that priority closed as completed since the
+# last release. A high item counts towards "due" once it was closed at least high_days ago.
+critical=0
+high_aged=0
 repo=""
 if [ "$offline" != 1 ]; then
 	repo=$(bash "$here/context.sh" get repo)
-	p0=$(gh issue list -R "$repo" --state closed --label "priority: P0" \
-		--search "closed:>=$last_date reason:completed" --json number --jq length 2>/dev/null | tr -d '\r') || p0=0
-	p1_aged=$(gh issue list -R "$repo" --state closed --label "priority: P1" \
+	critical=$(gh issue list -R "$repo" --state closed --label "priority: critical" \
+		--search "closed:>=$last_date reason:completed" --json number --jq length 2>/dev/null | tr -d '\r') || critical=0
+	high_aged=$(gh issue list -R "$repo" --state closed --label "priority: high" \
 		--search "closed:>=$last_date reason:completed" --json closedAt \
-		--jq "[.[] | select((now - (.closedAt | fromdateiso8601)) >= ($p1_days * 86400))] | length" 2>/dev/null | tr -d '\r') || p1_aged=0
+		--jq "[.[] | select((now - (.closedAt | fromdateiso8601)) >= ($high_days * 86400))] | length" 2>/dev/null | tr -d '\r') || high_aged=0
 fi
 
 oldest_days=$(((now - oldest) / 86400))
-if [ "${p0:-0}" -gt 0 ]; then
+if [ "${critical:-0}" -gt 0 ]; then
 	state=now
-elif [ "${p1_aged:-0}" -gt 0 ] || [ "$user_count" -ge "$changes_threshold" ] ||
+elif [ "${high_aged:-0}" -gt 0 ] || [ "$user_count" -ge "$changes_threshold" ] ||
 	{ [ "$user_count" -gt 0 ] && [ "$oldest_days" -ge "$age_days" ]; }; then
 	state=due
 elif [ "$user_count" -gt 0 ]; then
@@ -269,7 +269,7 @@ notice() {
 	since=${last_tag:-the first commit}
 	printf '## Recommendation\n\n'
 	case "$state" in
-	now) printf '**Release now: v%s** (%s). An unreleased fix resolves a P0 item.\n\n' "$next" "$bump" ;;
+	now) printf '**Release now: v%s** (%s). An unreleased fix resolves a critical item.\n\n' "$next" "$bump" ;;
 	due) printf '**A release is due: v%s** (%s).\n\n' "$next" "$bump" ;;
 	accumulating) printf 'Changes are accumulating for v%s (%s); no release is needed yet.\n\n' "$next" "$bump" ;;
 	none) printf 'Nothing user-facing has changed on `%s` since %s.\n\n' "$branch" "$since" ;;
@@ -279,7 +279,7 @@ notice() {
 		printf 'Since %s: %s, %s, %s. The oldest change is %s old.' "$since" \
 			"$(plural "$feats" feature features)" "$(plural "$fixes" fix fixes)" "$(plural "$breaking" "breaking change" "breaking changes")" \
 			"$(plural "$oldest_days" day days)"
-		[ "$offline" = 1 ] || printf ' Fixed P0 items: %s; P1 items fixed at least %s days ago: %s.' "$p0" "$p1_days" "$p1_aged"
+		[ "$offline" = 1 ] || printf ' Fixed critical items: %s; high items fixed at least %s days ago: %s.' "$critical" "$high_days" "$high_aged"
 		printf '\n\n## User-facing changes\n\n%s\n' "$user_facing"
 	fi
 	lines_section

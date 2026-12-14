@@ -43,7 +43,7 @@ Top-level names are sections; each key is indented once under its section. No ne
 | `release.version_file` | The file whose first line is the next version (`skills/magicspec/.version`: every engine change raises it) |
 | `release.lines` | The maintained lines, each reported by the readiness and never deleted; empty means the default branch alone |
 | `release.skip_subjects` | Subject prefixes of release commits |
-| `release.changes_threshold`, `release.age_days`, `release.p1_days` | Readiness numbers (`references/steward/readiness.md`) |
+| `release.changes_threshold`, `release.age_days`, `release.high_days` | Readiness numbers (`references/steward/readiness.md`) |
 
 ## When the Profile Is Missing
 

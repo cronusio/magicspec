@@ -23,10 +23,10 @@ question|d876e3|Further information is requested
 duplicate|cfd3d7|This issue or pull request already exists
 invalid|e4e669|This doesn't seem right
 wontfix|ffffff|This will not be worked on
-priority: P0|b60205|Expedite: security exposure, data loss, unusable product or broken release
-priority: P1|d93f0b|Core function broken without a workaround, or a regression
-priority: P2|fbca04|Broken with a workaround, misleading behaviour, or a wanted feature
-priority: P3|c5def5|Minor or cosmetic, nice to have, or a question
+priority: critical|b60205|Expedite: security exposure, data loss, unusable product or broken release
+priority: high|d93f0b|Core function broken without a workaround, or a regression
+priority: medium|fbca04|Broken with a workaround, misleading behaviour, or a wanted feature
+priority: low|c5def5|Minor or cosmetic, nice to have, or a question
 status: needs-info|d876e3|Waiting for information from the author
 status: stale|ededed|A request for information is unanswered; the item closes soon
 status: blocked|e99695|Cannot move until something else happens
