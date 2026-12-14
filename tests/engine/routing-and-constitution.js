@@ -18,7 +18,7 @@ const {
 } = require('./lib/sim');
 
 module.exports = () => {
-    test('a defect report given to spec is routed to fix with one [DR] line and its override, a mixed request goes to fix for the defect, an idea stays an idea, and no shipped text names the maintenance command (FX-11)', () => {
+    test('a defect report given to spec is routed to fix with one [DR] line and its override, a mixed request goes to fix for the defect, an idea stays an idea, and no shipped text names the maintenance command', () => {
         const router = readShipped('skills/magicspec/SKILL.md');
         const step = router.slice(
             router.indexOf("3. **Check that the argument can be this command's.**"),
@@ -96,7 +96,7 @@ module.exports = () => {
         );
     };
 
-    test('finalize lists the pending notes between the digest and the next step: each draft offered once, off prints nothing, a preview offers nothing, a fault in the store costs the block and nothing else (EF-10, EF-11)', () => {
+    test('finalize lists the pending notes between the digest and the next step: each draft offered once, off prints nothing, a preview offers nothing, a fault in the store costs the block and nothing else', () => {
         const project = makeFinalizeProject();
         try {
             const library = requireFromFixture(project.dir, 'lib', 'feedback.js');
@@ -208,7 +208,7 @@ module.exports = () => {
         }
     });
 
-    test("in the engine's repository the notes are a work queue: listed as fix candidates, nothing offered, the next step is the fix command unless the replan funnel comes first (EF-12)", () => {
+    test("in the engine's repository the notes are a work queue: listed as fix candidates, nothing offered, the next step is the fix command unless the replan funnel comes first", () => {
         const project = makeFinalizeProject();
         try {
             fs.mkdirSync(path.join(project.dir, 'scripts'), {
@@ -260,11 +260,11 @@ module.exports = () => {
             );
 
             // The choice itself: the queue outranks continuing the work, not the replan funnel, and an empty or switched-off queue changes nothing.
-            const finalizeLib = require(path.join(scriptsDir, 'finalize.js'));
+            const nextActionLib = require(path.join(scriptsDir, 'lib', 'next-action.js'));
             const state = path.join(project.dir, '.magicspec');
             const wsDir = path.join(state, 'ws');
             assert.strictEqual(
-                finalizeLib.workQueueFirst(
+                nextActionLib.workQueueFirst(
                     'ws',
                     wsDir,
                     'Execute T-1A01 Do it via /magicspec run ws',
@@ -272,7 +272,7 @@ module.exports = () => {
                 'Run /magicspec fix ws to work through 2 pending feedback notes',
             );
             assert.strictEqual(
-                finalizeLib.workQueueFirst(
+                nextActionLib.workQueueFirst(
                     'ws',
                     wsDir,
                     'Run /magicspec plan ws to revalidate the plan against amended rules',
@@ -283,7 +283,7 @@ module.exports = () => {
             const setChannel = channelPatcher(path.join(state, 'workspace.json'));
             setChannel('off');
             assert.strictEqual(
-                finalizeLib.workQueueFirst(
+                nextActionLib.workQueueFirst(
                     'ws',
                     wsDir,
                     'Execute T-1A01 Do it via /magicspec run ws',
@@ -298,7 +298,7 @@ module.exports = () => {
             ])
                 library.discardNote(id, project.dir);
             assert.strictEqual(
-                finalizeLib.workQueueFirst(
+                nextActionLib.workQueueFirst(
                     'ws',
                     wsDir,
                     'Execute T-1A01 Do it via /magicspec run ws',
@@ -311,7 +311,7 @@ module.exports = () => {
         }
     });
 
-    test("the maintenance fix names the shipped triage unchanged and adds exactly the engine's steps: the whole shipped folder as sibling sites, a harness case shown to fail, C14, every maintained line, notes discarded (FX-10, EF-12)", () => {
+    test("the maintenance fix names the shipped triage unchanged and adds exactly the engine's steps: the whole shipped folder as sibling sites, a harness case shown to fail, update-engine-meta, every maintained line, notes discarded", () => {
         const body = readShipped('skills/magicspec-dev/workflows/fix.md');
         assert.ok(body.startsWith('# Dev Fix Workflow'), 'the body exists');
         assert.ok(
@@ -354,8 +354,8 @@ module.exports = () => {
             "never by running the step in this repository's own state folder",
             '`Not a defect` of the engine',
             'closed by the next `/magicspec simulate` run of its area',
-            'does not write the `Last run` record (SM-7)',
-            'the date of the `Last run` it was found in (FX-7)',
+            'does not write the `Last run` record',
+            'the date of the `Last run` it was found in',
         ]) {
             assert.ok(scenarioSection.includes(needle), `the scenario section says: ${needle}`);
         }
@@ -392,7 +392,7 @@ module.exports = () => {
                 '`node_modules/.bin/biome check <files>` and `pnpm run audit`',
             ],
             [
-                '4. **C14 follows every change inside the shipped folder.**',
+                '4. **`update-engine-meta` follows every change inside the shipped folder.**',
                 '`node skills/magicspec/scripts/executor.js update-engine-meta` at once',
             ],
             [
@@ -415,7 +415,8 @@ module.exports = () => {
                 assert.ok(text.includes(needle), `step ${i + 1} states: ${needle}`);
         });
         assert.ok(
-            body.includes('`[C-001]`') && body.includes('node scripts/validate-hardlinks.js'),
+            body.includes('recreate the links with `/magicspec-dev:init`') &&
+                body.includes('node scripts/validate-hardlinks.js'),
             'the hardlink constraint is named',
         );
         assert.ok(
@@ -430,7 +431,7 @@ module.exports = () => {
         );
     });
 
-    test('the maintenance router has the space grammar, reads the colon spelling as text, lists seven commands in the three-column shape the projection reads, and names no printed colon form itself (CS-15)', () => {
+    test('the maintenance router has the space grammar, reads the colon spelling as text, lists seven commands in the three-column shape the projection reads, and names no printed colon form itself', () => {
         const router = readShipped('skills/magicspec-dev/SKILL.md');
         const projection = require(
             path.join(TESTS_DIR, '..', 'scripts', 'init', 'project-dev-skill.js'),
@@ -604,17 +605,17 @@ module.exports = () => {
         );
     });
 
-    test('the maintenance reverse body fixes the criteria before the first agent, keeps the orchestrator out of every agent, holds a gate case back, saves reports on arrival, stops on a closed list and changes no file of the repository (RV-3, RV-4, RV-7, RV-11, RV-12, RV-13)', () => {
+    test('the maintenance reverse body fixes the criteria before the first agent, keeps the orchestrator out of every agent, holds a gate case back, saves reports on arrival, stops on a closed list and changes no file of the repository', () => {
         const body = readShipped('skills/magicspec-dev/workflows/reverse.md');
         for (const needle of [
             '**Command:** `/magicspec-dev reverse',
-            'This command changes **no engine file, no specification and no state of this repository** (RV-13)',
+            'This command changes **no engine file, no specification and no state of this repository**',
             '`criteria.md` holds metrics, thresholds, the verdict rule, the gate case and the budget before any agent starts, the baseline run included.',
             'at least one gate case is seen by no agent and no revision before the gate',
             'You never play an agent and never edit what an agent wrote.',
             'its report goes verbatim into `runs/{k}/reports/` the moment it arrives',
             'a result that works and misses a criterion is `FAIL`',
-            'The study stops, and writes its report, only when one of these holds (RV-12):',
+            'The study stops, and writes its report, only when one of these holds:',
             'Run no finalization: this command writes nothing in this repository.',
         ]) {
             assert.ok(body.includes(needle), `reverse.md states: ${needle}`);
@@ -635,11 +636,9 @@ module.exports = () => {
             ],
             'the seven stages in order',
         );
-        const cited = new Set(body.match(/RV-\d+/g));
-        assert.strictEqual(cited.size, 14, 'every invariant of the concept is cited');
     });
 
-    test('the fix body states its entry and argument contract, the steps FX-1 to FX-9 in order, the five classes and the specification test, the report layout, asks nothing and finalizes as a fix; the router row, help and the page agree (FX-1 to FX-9, CS-9)', () => {
+    test('the fix body states its entry and argument contract, the steps FX-1 to FX-9 in order, the five classes and the specification test, the report layout, asks nothing and finalizes as a fix; the router row, help and the page agree', () => {
         const body = readShipped('skills/magicspec/workflows/fix.md');
         assert.ok(
             body.startsWith('---\ndescription: Workflow for reported defects'),
@@ -668,12 +667,12 @@ module.exports = () => {
         );
         assert.ok(
             body.includes(
-                '**Asks nothing**: beyond the argument form for a missing defect, no question is asked (DA-2).',
+                '**Asks nothing**: beyond the argument form for a missing defect, no question is asked.',
             ),
             'it asks nothing',
         );
         assert.ok(
-            body.includes('resolve-workspace --command fix'),
+            body.includes('context-load --command fix'),
             'the routing chain knows the command',
         );
 
@@ -936,7 +935,7 @@ module.exports = () => {
         assert.deepStrictEqual(phantoms, [], 'every command a page names is a row of the router');
     });
 
-    test('shipped text: no workflow body starts a later stage by itself, and a drift found in a run goes back to plan (PS-1, PS-5)', () => {
+    test('shipped text: no workflow body starts a later stage by itself, and a drift found in a run goes back to plan', () => {
         const dir = path.join(shippedRoot, 'skills', 'magicspec', 'workflows');
         // Wording that makes one stage start the next: an automatic invocation, an auto-run, the old narration.
         const chaining =
@@ -992,9 +991,9 @@ module.exports = () => {
     });
 
     test('shipped text: /magicspec-dev:test adjudicates and fixes its findings itself — no approval gate, an evidence ladder, one outcome per finding (T252)', () => {
-        // Detector: wording that makes a fix wait for the user. C9 allows a question only at its
-        // closed gate list, C28 removes every other gate in this repository, and DA-9 calls a
-        // proposal with a marked default redundant by construction.
+        // Detector: wording that makes a fix wait for the user. The constitution allows a question
+        // only for consent and at intake, this repository removes every other gate, and a proposal
+        // with a marked default is redundant by construction.
         const approvalGate = /show to user|for yes\/no|after (?:user )?approval|\|approve\|/i;
         for (const gated of [
             'Show to user for Yes/No (C1).',
@@ -1406,7 +1405,7 @@ module.exports = () => {
             '## The HTML Form',
             'self-contained',
             'reports coverage per feature and kind of page',
-            'node scripts/executor.js resolve-workspace --command docs',
+            'node scripts/executor.js context-load --command docs',
             '**Input Pass**:',
             '@role:prompt-engineer',
             '**Finalization**: after the pages are written and the report printed, run `node scripts/executor.js finalize --workflow=docs --workspace={active-workspace}`',

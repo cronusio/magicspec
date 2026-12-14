@@ -6,12 +6,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Writes the project version — the one finalization keeps in its version file —
-// into the anchors the project declared, and nowhere else (SY-4). Nothing is
+// into the anchors the project declared, and nowhere else. Nothing is
 // searched for: a string that merely looks like a version is never touched. A
 // JSON anchor is rewritten in place at the one `"key": "old"` pair, so the
 // file's formatting survives; an anchor that cannot be written (the file or
 // the key or the marker is missing, the pair is not unique) is reported with
-// its place and left as it is (SY-2).
+// its place and left as it is.
 
 const fs = require('fs');
 const path = require('path');

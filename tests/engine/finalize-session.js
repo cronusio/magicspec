@@ -649,7 +649,7 @@ module.exports = () => {
         }
     });
 
-    test('finalize ends with one handoff line naming the next command, its argument and its reasoning demand, read from the router through the one parser (PS-4, PS-7)', () => {
+    test('finalize ends with one handoff line naming the next command, its argument and its reasoning demand, read from the router through the one parser', () => {
         const tempDir = createTempWorkspace();
         try {
             // A router in the fixture: six columns, an alias, a demand per command.
@@ -763,7 +763,7 @@ module.exports = () => {
         }
     });
 
-    test('shipped text: every pipeline body says the finalization output ends with the handoff line, printed once before the checklist (PS-7)', () => {
+    test('shipped text: every pipeline body says the finalization output ends with the handoff line, printed once before the checklist', () => {
         for (const body of [
             'spec',
             'plan',

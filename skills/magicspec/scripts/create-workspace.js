@@ -18,7 +18,7 @@ const {
 const { writeLiveState } = require('./lib/doc-set-state');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// CREATE-WORKSPACE (WI-6)
+// CREATE-WORKSPACE
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
@@ -28,7 +28,7 @@ const { writeLiveState } = require('./lib/doc-set-state');
  *   node skills/magicspec/scripts/executor.js create-workspace --name=<name>
  *     [--description="<text>"] [--default]
  *
- * Per WI-6 atomicity: validates name → provisions .magicspec/{name}/memory/state.md →
+ * Atomically: validates name → provisions .magicspec/{name}/memory/state.md →
  * registers the workspace in workspace.json. Failure of any step rolls back the prior steps
  * so the project state remains consistent. The folder holds only its
  * live state: the documents are written by the first `spec`.

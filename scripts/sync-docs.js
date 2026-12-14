@@ -274,7 +274,7 @@ function buildWorkspacesTable() {
     let table = '| Workspace | Description |\n| --- | --- |\n';
     for (const name of names) {
         const description = tableCell(workspaces[name]?.description) || '—';
-        // The bare name, as a registry row: a name in a code span reads as an example (WI-14).
+        // The bare name, as a registry row: a name in a code span reads as an example.
         table += `| ${tableCell(name)} | ${description} |\n`;
     }
     return table.trim();

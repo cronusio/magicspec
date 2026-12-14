@@ -17,7 +17,7 @@ const { isGitRepo, headSha, changedPaths } = require('./lib/git-utils');
 const diagnostics = require('./lib/diagnostics');
 const { GOAL_FILE, countCriteria, describeScope, parseGoalSection } = require('./lib/goal-block');
 const { isRegisteredWorkspace } = require('./lib/doc-set-state');
-const { readInvocation, ownerOf } = require('./lib/invocation');
+const { readInvocation, reenteredCommand } = require('./lib/invocation');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // RESUME STATE (Shared Resume-Detection Predicate)
@@ -180,7 +180,7 @@ function interruptedInvocation(designAbs, name) {
     if (record === null) return null;
     const since = Date.parse(record.updated || record.started || '');
     return {
-        command: ownerOf(record),
+        command: reenteredCommand(record),
         argument: record.argument || '',
         last_step: record.steps.at(-1)?.step ?? 'start',
         age_minutes: Number.isNaN(since)
@@ -229,7 +229,7 @@ function inspectWorkspace(workspace) {
     const state = readText(path.join(workspace.dir, 'memory', 'state.md'));
     if (state.error) {
         // A missing file is a fresh workspace and not a finding; one that exists but cannot be
-        // read is, and DG-1 wants it recorded, not only printed.
+        // read is, and a finding is recorded, not only printed.
         const message = `memory/state.md of workspace '${workspace.name}' exists but cannot be read: ${state.error.message}`;
         console.error(`[resume-state] ${message}`);
         diagnostics.record({
@@ -469,4 +469,5 @@ module.exports = {
     listWorkspaces,
     inspectWorkspace,
     formatLine,
+    countModifiedFiles,
 };

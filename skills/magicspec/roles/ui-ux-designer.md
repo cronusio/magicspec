@@ -23,7 +23,6 @@ handoff:
     condition: "a journey across screens needs a scenario"
 skills_recommended:
   - frontend-design
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -69,4 +68,4 @@ Treat a product's interface as specified work, not styling decided at the keyboa
 - Redesigning when a refinement was asked for.
 - Judging an image that does not show the state in question, or closing a finding because its fix was described.
 - Invented customers, quotes or figures, or a stand-in nobody is told about.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

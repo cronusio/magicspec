@@ -12,14 +12,14 @@ const { engineRoot, resolveProjectRoot } = require('../utils');
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // A draft is one report assembled from the pending notes that share a problem. Every piece of
-// text that enters it is scrubbed first (EF-4): the person's review of the complete text is the
+// text that enters it is scrubbed first: the person's review of the complete text is the
 // real gate, and the scrubbing is what makes that review safe to rely on. A draft is
-// always available as text (EF-9); a prefilled new-issue link is added only when it fits.
+// always available as text; a prefilled new-issue link is added only when it fits.
 
 /** The version of the report layout, stated in every report. */
 const REPORT_FORMAT = 1;
 
-/** The most characters a report may hold; a longer one is cut and says by how much (EF-5). */
+/** The most characters a report may hold; a longer one is cut and says by how much. */
 const REPORT_MAX = 12000;
 
 /**
@@ -207,7 +207,7 @@ function projectNames(root) {
 }
 
 /**
- * Scrubs one piece of text (EF-4).
+ * Scrubs one piece of text.
  *
  * @param {string} text - Text from a note.
  * @param {string[]} [names] - Names to redact (see {@link projectNames}).
@@ -230,7 +230,7 @@ function scrubText(text, names = []) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * The fingerprint of a note's problem (EF-8): derived from the facts that stay put — kind, engine
+ * The fingerprint of a note's problem: derived from the facts that stay put — kind, engine
  * file, finding code and workflow — never from wording. A note that states none of the three
  * facts has no problem to be recognized by and stands alone.
  *
@@ -419,7 +419,7 @@ function buildReport(notes, names) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Reads the engine's tracker address, defined once in the skill folder's own metadata (EF-3):
+ * Reads the engine's tracker address, defined once in the skill folder's own metadata:
  * the `repository` field of `scripts/package.json`. Nothing else may name another address.
  *
  * @returns {string|null} The repository address without a trailing `.git`, or null when it is absent or not a GitHub address.

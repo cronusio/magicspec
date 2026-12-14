@@ -57,7 +57,7 @@ function readRegistry() {
 /**
  * Writes the current engine `.version` into the `engineVersion` key of
  * `.magicspec/workspace.json`, adding the key when it is missing and touching no other key.
- * Non-blocking by contract: called from inside a C14 bump that must complete regardless of
+ * Non-blocking by contract: called from inside an engine version bump that must complete regardless of
  * the state of this file, so a missing or unreadable registry warns and returns rather than
  * throwing.
  *

@@ -5,7 +5,7 @@
 // SYNC MARKERS (Shared Library)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// The delimiters of a derived block in a product file (SY-6) and the containment
+// The delimiters of a derived block in a product file and the containment
 // check its generated content must pass. A marker carries a neutral key and
 // nothing about the SDD: `<!-- sync:{key} -->` … `<!-- /sync:{key} -->`.
 

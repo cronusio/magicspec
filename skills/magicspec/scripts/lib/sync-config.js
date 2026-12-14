@@ -6,8 +6,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Reads and validates the `sync` section of `workspace.json`: the one place a
-// project registers where its version is written (SY-4) and which blocks of
-// its documentation are derived (SY-6). Nothing is searched for; what is not
+// project registers where its version is written and which blocks of
+// its documentation are derived. Nothing is searched for; what is not
 // registered here is never touched.
 //
 //   "sync": {

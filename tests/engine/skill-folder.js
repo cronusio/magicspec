@@ -329,7 +329,7 @@ module.exports = () => {
         assert.match(text, /Pipeline: `spec` → `plan` → `task` → `run`/);
     });
 
-    test('the router has the goal row with the demand per step in its group, an optional argument whose default a bare goal runs without asking, names the command in its description, and the handoff line prints the demand as the table has it (CS-1, CS-9, GM-3, GM-9)', () => {
+    test('the router has the goal row with the demand per step in its group, an optional argument whose default a bare goal runs without asking, names the command in its description, and the handoff line prints the demand as the table has it', () => {
         const hosts = require(path.join(scriptsDir, 'lib', 'hosts.js'));
         const text = fs.readFileSync(path.join(skillSrc, 'SKILL.md'), 'utf8');
         const help = fs.readFileSync(path.join(skillSrc, 'workflows', 'help.md'), 'utf8');
@@ -501,7 +501,7 @@ module.exports = () => {
         assert.match(blank, /E7, \[help\.md\]\(help\.md\) Step 4/, 'it names E7 and the form');
         assert.match(
             blank,
-            /Rank up to 3 candidate topics\*\* \(new units or refinements\) \*\*by DA-3/,
+            /Rank up to 3 candidate topics\*\* \(new units or refinements\) \*\*by coverage/,
         );
         assert.match(
             blank,

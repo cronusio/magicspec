@@ -8,10 +8,10 @@ This repository **is** the MagicSpec engine's source, and it builds itself: its 
 
 Consequences for an agent working here:
 
-1. **You are the engine's author, not its consumer.** `skills/magicspec/` and the maintenance tooling (`skills/magicspec-dev/`, `scripts/`, `tests/`) are the product under development. Changing them is the ordinary work of this repository, authorized by the request itself — no "Engine Improvement" keyword and no confirmation step beyond the ones every task already has (C27 E1: destructive or irreversible actions).
+1. **You are the engine's author, not its consumer.** `skills/magicspec/` and the maintenance tooling (`skills/magicspec-dev/`, `scripts/`, `tests/`) are the product under development. Changing them is the ordinary work of this repository, authorized by the request itself — no "Engine Improvement" keyword and no confirmation step beyond the ones every task already has (E1 of the constitution: destructive or irreversible actions).
 2. **The consumer guards do not apply here.** Shipped text written for the end user's project — the read-only `CAUTION` block at the top of `skills/magicspec/CONSTITUTION.md`, its §9 Bug Reporting protocol ("do not attempt to edit or fix it yourself") with the matching §8 checklist item, and the §1.1 user contract below — is loaded into this session too (`.agents/rules/magicspec.md` is its generated projection), but it describes a project that *installed* the engine. Here, a pasted `MAGICSPEC ENGINE BUG REPORT` is a work item to reproduce and fix, not a report to forward.
 3. **Workflow write scopes are not repository permissions.** `/magicspec:spec` writes only under `.magicspec/` and `/magicspec:rule` only to the project's rules (`rules.md` of a workspace, or a global constitution); those bounds describe what the workflow itself writes and hold here as everywhere. A request whose substance is the engine — a rule about engine code, a fix in a shipped file — is carried out as direct engine work in the same turn, not rerouted into `.magicspec/` because the invoked workflow cannot reach the target.
-4. **Freedom of scope is not freedom from procedure.** Every engine change still follows C1 (read first, trace impact, update atomically), C14 (`update-engine-meta` after any change inside `skills/magicspec/`), the §1.3 layer classification, and `[C-001]` (recreate any hardlink an edit broke).
+4. **Freedom of scope is not freedom from procedure.** Every engine change still reads first, traces the impact and updates atomically, runs the version event (`update-engine-meta` after any change inside `skills/magicspec/`), the §1.3 layer classification, and recreates any hardlink an edit broke.
 5. **Keep the consumer guard intact.** The read-only rules in shipped files are correct for their audience; when editing those files, do not weaken them to match this repository's freedom. A shipped script that must tell the two apart uses the existing signal — the presence of `scripts/generate-checksums.js` — never an assumption.
 
 ## 1. Project Anatomy
@@ -36,7 +36,7 @@ This layer contains ONLY the resources the end-user will download and install. N
 
 - This folder ships to the user via GitHub Releases. Keep it strictly clean of dev-only artifacts.
 - L1 code **must not `require`** anything from the maintenance folders (`scripts/`, `tests/`). The single tolerated exception is a **graceful-fallback `fs.existsSync` guard** (e.g., `update-engine-meta` → `scripts/sync-engine-snapshot.js` and `scripts/generate-checksums.js`): if the dev tree is absent (user installation), warn and continue, never crash.
-- Changes to **anything inside `skills/magicspec/`** modify the engine itself and trigger **C14** (version bump + checksum regeneration + refresh of the host projections that exist). The manifest covers the whole folder, so every edit is a version event; the projections outside it (`.agents/rules/magicspec.md`, the command entries) are C14 **output**, regenerated from the folder, never hand-edited.
+- Changes to **anything inside `skills/magicspec/`** modify the engine itself and trigger the **version event** (version bump + checksum regeneration + refresh of the host projections that exist). The manifest covers the whole folder, so every edit is a version event; the projections outside it (`.agents/rules/magicspec.md`, the command entries) are its **output**, regenerated from the folder, never hand-edited.
 
 ### 1.2. Layer 2: Auxiliary Core (`scripts/`, `tests/`, `skills/magicspec-dev/`)
 
@@ -85,8 +85,8 @@ When in doubt whether a script belongs in `skills/magicspec/scripts/` (L1) or `s
    - **Before relocating any script** between layers, run the §1.3 Classification Algorithm and document the result (read vs. write path, user entry points, transitive closure). Do not relocate on intuition.
 2. **SDD First**: Never write code for new features without first defining them in a Specification (`.magicspec/{workspace}/spec/`) and creating a Task breakdown (`.magicspec/{workspace}/stack/{stack}/tasks/`).
 3. **Context Awareness**: Always refer to `.magicspec/workspace.json` (registry of workspaces) and the workspace's `plan.md` and `memory/state.md` to understand the current state of the work. For conventions, load the workspace's `rules.md` and `stack/{stack}/rules.md`.
-4. **Engine Integrity**: Engine changes are this repository's ordinary work (§0) — make them when the request calls for them, following C1's read-first/trace-impact/atomic-update discipline.
-   - **C14 Enforcement**: After ANY modification to content inside `skills/magicspec/`, run `node skills/magicspec/scripts/executor.js update-engine-meta` **immediately** — before reporting results, running tests, or continuing to the next step. This command bumps the patch version, regenerates checksums, and **refreshes the host projections that exist**.
+4. **Engine Integrity**: Engine changes are this repository's ordinary work (§0) — make them when the request calls for them, reading first, tracing the impact and updating atomically.
+   - **Version event**: After ANY modification to content inside `skills/magicspec/`, run `node skills/magicspec/scripts/executor.js update-engine-meta` **immediately** — before reporting results, running tests, or continuing to the next step. This command bumps the patch version, regenerates checksums, and **refreshes the host projections that exist**.
 5. **Clean Builds**: Ensure that build artifacts (`dist/`, `__pycache__`, etc.) never escape their respective local scopes or get committed.
 
 ## 3. Development Toolchain
@@ -98,7 +98,7 @@ The project uses a script-based execution model.
 All development tasks (metadata sync, analysis, simulation) are handled via the engine's internal scripts:
 
 ```bash
-# Update engine metadata and version (C14)
+# Update engine metadata and version
 node skills/magicspec/scripts/executor.js update-engine-meta
 
 # Run project analysis
@@ -238,7 +238,7 @@ Before finishing any task, verify:
 - [ ] **Versioned**: Increment the patch version (e.g., `2.0.1` → `2.0.2`) in:
   - `skills/magicspec/.version`
   - `CHANGELOG.md`
-  - **Engine**: If content inside `skills/magicspec/` was modified, follow **Rule 2.4 (C14)** to update engine meta and version.
+  - **Engine**: If content inside `skills/magicspec/` was modified, follow **Rule 2.4** to update engine meta and version.
 - [ ] **Documented**:
   - Update `CHANGELOG.md` with a summary of changes.
   - Update `README.md` if public API or features were changed.

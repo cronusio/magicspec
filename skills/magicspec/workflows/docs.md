@@ -63,11 +63,11 @@ Examples: `/magicspec docs`, `/magicspec docs sync docs/export.md`, `/magicspec 
 > **Disambiguation**: a single unquoted word that matches both a workspace and a kind → workspace takes priority; force the kind by writing `docs {kind}` after the workspace. A word that is neither a kind, a workspace nor a target of a kind is reported in one line and nothing is written.
 > **A directive about order or membership** ("postpone", "plan the docs") is not this workflow's: name `/magicspec plan` with it as the one next step and write nothing.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5). Quoted guidance runs the pass; a kind, a path, a feature name, a reference, a version, a workspace and the flags are names and run none.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked. Quoted guidance runs the pass; a kind, a path, a feature name, a reference, a version, a workspace and the flags are names and run none.
 
 ## Core Invariants (Mandatory)
 
-1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command docs [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
+1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command docs [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
 2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and `memory/state.md` before writing; a rule about documentation is applied and cited when a page is held to it. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
 4. **Logic Guards**:
@@ -80,7 +80,7 @@ Examples: `/magicspec docs`, `/magicspec docs sync docs/export.md`, `/magicspec 
    - **No secrets and no private data**: a key, a token, a password or a private address found in code or configuration is never copied onto a page; an example uses a placeholder that cannot work. A command that needs a shared, staging or production system is not run for a page.
    - **Corrects, never guesses**: `sync` changes only the statements that are wrong and the diagrams that no longer match, keeping the rest of a page as written; a statement it cannot verify either way is left as it was and listed `unchecked`.
    - **One Stage**: after the report, end the invocation. The next stage is named, never started.
-5. **Engine Integrity (C14)**: if this skill folder is modified → `node scripts/executor.js update-engine-meta`.
+5. **Engine Integrity**: if this skill folder is modified → `node scripts/executor.js update-engine-meta`.
 
 ## Workflow: One Kind
 
@@ -170,7 +170,7 @@ After the report and **before** the Completion Checklist:
 
 ```
 Docs Workflow Checklist — {kind}
-  ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
+  ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Input Pass: quoted guidance passed through `@role:prompt-engineer`; kinds, paths, feature names, references, versions and flags ran none
   ☐ An absent kind took its default (`sync`), and the one `[DR]` line said so; nothing was asked
   ☐ The rules and `memory/state.md` read; the project's documentation, its format, language and places found before any page was written
@@ -187,10 +187,10 @@ Docs Workflow Checklist — {kind}
   ☐ Only documentation written: no source, test, document of the set, plan, task, rule, `CHANGELOG.md` or state-folder file changed
   ☐ Report printed in the layout above; exactly one next command named and not started
   ☐ Finalization: `finalize --workflow=docs --workspace={active-workspace}` ran after the report and before this checklist, its output displayed verbatim; nothing was committed by it; a non-zero exit was a warning and blocked nothing
-  ☐ Engine Meta: C14 bump performed if files of this skill folder were modified
+  ☐ Engine Meta: `update-engine-meta` run if files of this skill folder were modified
   ☐ One stage: the next command was named and not started
-  ☐ Engineer Posture (C25): decisions made and narrated; no "Go" prompts
-  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
+  ☐ Engineer Posture: decisions made and narrated; no "Go" prompts
+  ☐ Decision Autonomy: elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
 ```
 
 ## Handoffs

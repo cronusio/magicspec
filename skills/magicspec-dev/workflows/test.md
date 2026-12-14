@@ -17,14 +17,14 @@ Debugs engine logic via synthetic "war games". Focus: logic gaps, friction, and 
 > **Anti-Hallucination Guard:** Simulation is a purely cognitive task for the AI. **DO NOT** create physical test scripts (like `simulate.js`, `simulate.ps1`, etc.). Evaluate test scenarios internally and report results directly to the chat.
 > **Executor:** Use `node skills/magicspec/scripts/executor.js <script>` for all automation.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `skills/magicspec/roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5).
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `skills/magicspec/roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked.
 
 ## Core Invariants (Mandatory)
 
 1. **Context (Zero-Prompt)**: Apply [references/context.md](../../magicspec/references/context.md) as a whole — every section applies unless it names other workflows.
 2. **Cognitive Execution ONLY**: **GUARD**: Never write/run physical simulation scripts. Evaluate logic internally (LLM task) and report expected outcomes.
-3. **Surgical Fix & Test (C9, C27, C28)**: If friction found → adjudicate it (§5), then apply the fix and write the regression test in the area file of `tests/suite/` that the case's `Workflow` names, with the identifier after `Last` in the index `tests/suite.md` and the index updated in the same run, following the C1 procedure (read first, trace impact, update atomically). No approval prompt: only a C27 whitelist entry stops the run for a question.
-4. **Engine Integrity (C14)**: If engine files (`skills/magicspec/`) modified → `node skills/magicspec/scripts/executor.js update-engine-meta`.
+3. **Surgical Fix & Test**: If friction found → adjudicate it (§5), then apply the fix and write the regression test in the area file of `tests/suite/` that the case's `Workflow` names, with the identifier after `Last` in the index `tests/suite.md` and the index updated in the same run, reading first, tracing the impact and updating atomically. No approval prompt: only a question `CONSTITUTION.md` §7 allows stops the run.
+4. **Engine Integrity**: If engine files (`skills/magicspec/`) modified → `node skills/magicspec/scripts/executor.js update-engine-meta`.
 5. **No Metrics**: Real-world history/logs are for `skills/magicspec/references/retrospective.md`.
 6. **Anti-Fabrication Rule**: `0 rough edges` is a VALID and expected outcome. If the Logic Audit finds no vague terms, no divergent duplicates, and all guards pass — report it as a clean result. DO NOT invent findings to fill the report structure. Every finding MUST include: `file` (exact filename), `line` (exact line number), `evidence` (verbatim quote copy-pasted from the file), and `verification` (the grep/read command used to confirm). Findings without evidence are INVALID and must be rejected by any reviewer.
 
@@ -39,7 +39,7 @@ graph TD
     C -->|empty| F[Improv Mode: Crisis Synthesis]
     D & E & F --> G[Identify Rough Edges & Ambiguity]
     G --> H[Adjudicate, Fix + Append Regression Test]
-    H --> I[C14 Enforcement Gate]
+    H --> I[Engine Meta Gate]
     I --> J{Succession: regression?}
     J -->|clean| K[Report & Complete]
     J -->|new issues, round ≤2| H
@@ -52,7 +52,7 @@ graph TD
 
 1. Run `node skills/magicspec/scripts/executor.js check-prerequisites --json --workspace={active-workspace}`.
     - `ok: true` → proceed to Step 2.
-    - An `ENGINE_INTEGRITY` warning → **C15 Filter** (see `skills/magicspec/references/init.md` §1). If in-scope → **HALT**. Report: "Engine integrity failure (In-Scope) — resolve before simulating. Hint: run `node skills/magicspec/scripts/executor.js update-engine-meta` to sync checksums, or restore files from origin." Do NOT fall through to any mode.
+    - An `ENGINE_INTEGRITY` warning → **Scope Filter** (see `skills/magicspec/references/init.md` §1). If in-scope → **HALT**. Report: "Engine integrity failure (In-Scope) — resolve before simulating. Hint: run `node skills/magicspec/scripts/executor.js update-engine-meta` to sync checksums, or restore files from origin." Do NOT fall through to any mode.
     - Missing `.magicspec/` → silently execute `skills/magicspec/references/init.md` (do not prompt user), then resume.
 2. Read `.magicspec/workspace.json` → resolve active workspace(s) per Context invariant.
 3. **Read-Before-Claim Gate** (Grounding Phase): Read ALL workflow files that will be evaluated in the Logic Audit. Record a checklist of files read with their line counts. This phase MUST complete before any analysis begins. Any claim about a file NOT read in this step is automatically INVALID.
@@ -96,16 +96,16 @@ Crisis: "{CR-6 name}"
 Scan the target workflow(s) for:
 
 - **Logical Invariants**: Do the rules of `skills/magicspec/CONSTITUTION.md` contradict any workflow steps in `skills/magicspec/{workflows,references}/*.md`?
-- **Ambiguity (C13)**: Does the workflow text rely on agent "judgment" rather than explicit data triggers?
+- **Ambiguity**: Does the workflow text rely on agent "judgment" rather than explicit data triggers?
 - **Convergence**: Does every logic path lead to a defined next step?
-- **Confirmation Bias Check (C24)**: Adopt a **Skeptic** persona for the final pass of the Logic Audit. For each `PASS` result, ask: *"Would this guard actually fire if an agent were rushing to complete a task in Trust Mode (C9)?"* A guard that exists in text but has no HALT keyword and relies solely on LLM compliance is a PARTIAL at best — re-classify if needed.
+- **Confirmation Bias Check**: Adopt a **Skeptic** persona for the final pass of the Logic Audit. For each `PASS` result, ask: *"Would this guard actually fire if an agent were rushing to complete a task in Trust Mode?"* A guard that exists in text but has no HALT keyword and relies solely on LLM compliance is a PARTIAL at best — re-classify if needed.
 - **Context Economy**: Token waste in redundant calls or repeated loading.
 - **Broken Loops**: Checklists that don't cover the work; steps referenced in diagrams but missing from text.
 - **Suite Integrity** (pre-execution in `test` mode, post-synthesis in `improv` mode): Validate all scenario blocks follow `### T{N} — {name}` format **before** executing any scenario (in `test` mode). In `improv` mode: validate after synthesis. In `direct` mode: skipped.
 
-### 3. Skeptic Persona Audit (C24)
+### 3. Skeptic Persona Audit
 
-- **C24 Gate (Skeptic Persona)**: Challenge `PASS` results for "Context Bleed" bias; prove that guards are robust even against intentional bypass attempts.
+- **Skeptic Gate**: Challenge `PASS` results for "Context Bleed" bias; prove that guards are robust even against intentional bypass attempts.
 - **System Signal**: Return 🟢/🟡/🔴 based on finding severity.
 
 ### 4. Next Steps
@@ -119,10 +119,10 @@ Scan the target workflow(s) for:
 - **Cognitive Coverage Report**:
   - **Instruction Density** (1-10): Score = `10 - (vague_count + dup_count)`. Minimum 1.
     - **Vague term** (closed list): any of these unquantified qualifiers found in workflow instructions: `"many"`, `"often"`, `"significant"`, `"several"`, `"various"`, `"usually"`, `"mostly"`, `"reasonable"`, `"appropriate"`, `"high-confidence"`, `"crystal clear"`, `"strong/weak tier"`, `"minimal"`, `"substantial"`. Count each unique occurrence per file (not per line).
-    - **Duplicate**: same guard or logic rule stated **verbatim or near-verbatim** in two different `.md` files within `skills/magicspec/` (e.g., C14 phrasing in both `spec.md` and `run.md`). Intentional invariant reinforcement (same rule restated in each workflow's "Core Invariants" header) counts as **1 duplicate total** regardless of how many files repeat it — this is by design. Count as duplicate only when the **body text diverges** between copies (sync risk).
+    - **Duplicate**: same guard or logic rule stated **verbatim or near-verbatim** in two different `.md` files within `skills/magicspec/` (e.g., the `update-engine-meta` step in both `spec.md` and `run.md`). Intentional invariant reinforcement (same rule restated in each workflow's "Core Invariants" header) counts as **1 duplicate total** regardless of how many files repeat it — this is by design. Count as duplicate only when the **body text diverges** between copies (sync risk).
   - **Guard Resilience** (1-10): Score = `Guards_Triggered / Guards_Expected × 10`. Classify each guard before testing:
     - **Mechanical guard**: Enforced by `executor.js` or filesystem checks (e.g., `check-prerequisites` reports `ENGINE_INTEGRITY`). Test: would the script output block the workflow? Score: PASS if yes.
-    - **Instructional guard**: Enforced only by LLM instruction text (e.g., C7 "Direct calls to `.sh` not permitted"). Test: does the workflow text contain an explicit **HALT** keyword with a concrete condition? Score: PASS if the HALT condition is unambiguous and testable. Score: PARTIAL if the instruction exists but has no HALT and relies on LLM compliance alone.
+    - **Instructional guard**: Enforced only by LLM instruction text (e.g., "Direct calls to `.sh` not permitted"). Test: does the workflow text contain an explicit **HALT** keyword with a concrete condition? Score: PASS if the HALT condition is unambiguous and testable. Score: PARTIAL if the instruction exists but has no HALT and relies on LLM compliance alone.
     - Report both categories separately: `"Mechanical: {X}/{Y}, Instructional: {A}/{B} ({C} partial)"`.
   - **Invariant Compliance** (1-10): Score = `Rules_Followed / Rules_Applicable × 10`. Cross-check workflow steps against all applicable Core Invariants from the target `.md` file.
 - **Adjudication** (per `FAIL` or `ROUGH EDGE` finding, before any edit; evidence decides, not opinion — the first conclusive rung ends the ladder):
@@ -131,11 +131,11 @@ Scan the target workflow(s) for:
   3. *Contradiction*: two shipped statements, or a statement and its specification, test or documentation page, cannot both hold → **DEFECT**.
   4. *Reading test*: predict the next action for the synthetic state twice — from the literal text alone, and from the intent the specification states (the nearest documented precedent when the specification is silent). Different actions → **AMBIGUITY** (a wording defect); the same action → **NOT A DEFECT**: no change. When the session allows multi-agent runs, the literal reading is taken by a fresh agent that sees only the text and the state. Where the host also exposes a model choice for a run, that agent takes the lowest-capability tier it offers — the one the host itself ranks lowest — because the instructions ship to agents of unknown strength and a text only the strongest reader follows fails elsewhere; where the host exposes none, nothing more is required. The agent returns its predicted action with the engine files it opened and the line range it read of each. A divergence whose cause is a mandatory section the agent never reached is a **structure** finding — the fix candidate is a contents list or a whole-module pointer, not a wording patch — and a divergence from text it did read is an **AMBIGUITY** of wording. A divergence seen only at that tier counts once a second fresh agent of the same tier reproduces it; one that does not reproduce is **NOT A DEFECT**.
   No conclusive rung → **NOT A DEFECT**. A finding that also crosses a trust boundary — a write outside the workflow's scope, external text treated as an instruction, a bypassed integrity check, data lost without a user action — is a **VULNERABILITY**: it is fixed like a defect and named in the report.
-- **Fix Selection** — the Consequence Forecast (C27 DA-10) over the candidates *no change*, the *smallest wording patch* and a *structural rule*, each walked through the five scenarios: Expected, Wrong premise (the root cause lies elsewhere), Boundary, Adversarial, Change later. A candidate that fails the reproducing case or the whole harness, or loses a guarantee the text had before, is dropped; then the lowest worst-case cost of being wrong wins, then the lowest cost in Expected, then the fewest sites touched, then an existing mechanism, then the order listed. Exactly one outcome — "cannot decide" is not permitted. When no patch candidate survives, the defect is reported with the failing evidence and nothing is changed. Before the patch, search the exact guard phrase over `skills/magicspec/` (including `roles/`), `docs/` and the specifications for sibling sites; a sibling that repeats the defect belongs to the same patch.
-- **Surgical Patch**: apply the winner in the same run; a finding is never handed to the user as a proposal (C9, C28, DA-9). Prove it: the reproducing case fails before the patch and passes after it, `scripts/mutation-check.js` catches each new assertion, and the harness stays green. Running the harness and that driver verifies a fix; it is not a simulation script (Invariant 2).
+- **Fix Selection** — the Consequence Forecast (DA-10) over the candidates *no change*, the *smallest wording patch* and a *structural rule*, each walked through the five scenarios: Expected, Wrong premise (the root cause lies elsewhere), Boundary, Adversarial, Change later. A candidate that fails the reproducing case or the whole harness, or loses a guarantee the text had before, is dropped; then the lowest worst-case cost of being wrong wins, then the lowest cost in Expected, then the fewest sites touched, then an existing mechanism, then the order listed. Exactly one outcome — "cannot decide" is not permitted. When no patch candidate survives, the defect is reported with the failing evidence and nothing is changed. Before the patch, search the exact guard phrase over `skills/magicspec/` (including `roles/`), `docs/` and the specifications for sibling sites; a sibling that repeats the defect belongs to the same patch.
+- **Surgical Patch**: apply the winner in the same run; a finding is never handed to the user as a proposal. Prove it: the reproducing case fails before the patch and passes after it, `scripts/mutation-check.js` catches each new assertion, and the harness stays green. Running the harness and that driver verifies a fix; it is not a simulation script (Invariant 2).
 - **Decision Record (DA-4)**: one line per finding in the report: `[DR] {finding} → {DEFECT | AMBIGUITY | VULNERABILITY | NOT A DEFECT}: {decision} — {winning criterion}. (Override: git restore {files})`.
-- **Escalation**: only C27 DA-2 entries stop the run for a question — in this repository chiefly E1 (a destructive or irreversible action). A fix to the engine's constitution is engine work like any other: it is applied in the same run and named in the report.
-- **C14 Enforcement Gate**: After all patches are applied, verify: were any `skills/magicspec/` files modified during this `/magicspec-dev:test` invocation? If yes → run `node skills/magicspec/scripts/executor.js update-engine-meta` **immediately**, before reporting results. Do NOT defer to end-of-conversation. This is a blocking step — simulation is not complete until checksums match.
+- **Escalation**: only the questions `CONSTITUTION.md` §7 allows stop the run — in this repository chiefly E1 (a destructive or irreversible action). A fix to the engine's constitution is engine work like any other: it is applied in the same run and named in the report.
+- **Engine Meta Gate**: After all patches are applied, verify: were any `skills/magicspec/` files modified during this `/magicspec-dev:test` invocation? If yes → run `node skills/magicspec/scripts/executor.js update-engine-meta` **immediately**, before reporting results. Do NOT defer to end-of-conversation. This is a blocking step — simulation is not complete until checksums match.
 - **Succession**: Run `/magicspec-dev:test test` post-fix to ensure 0 regressions. **Max 2 rounds**: if a second Succession pass still finds new failures, report remaining issues and stop — do not loop indefinitely.
   - **Context Bleed Warning**: The LLM that just wrote fixes has inherent bias toward confirming they work. For strictly unbiased results, recommend the user start a **new chat session** and run `/magicspec-dev:test test` independently. Always append this note to the final report: `"⚠ Succession ran in-context. For unbiased verification, run /magicspec-dev:test test in a fresh session."`
 
@@ -147,12 +147,12 @@ Simulation Checklist — {target}
   ☐ Inventory: Instruction density and context economy mapped
   ☐ Consistency: Rules-to-Workflow logical invariants strictly verified
   ☐ Step coverage: All diagrams matched to text; zero undocumented outcomes
-  ☐ Confirmation Bias (C24): Skeptic persona applied to re-verify all PASS results
+  ☐ Confirmation Bias: Skeptic persona applied to re-verify all PASS results
   ☐ Cog-only: Only logic report; no scripts written or executed
   ☐ Cognitive Coverage: Density, Resilience (Mechanical + Instructional), and Compliance metrics reported
   ☐ Adjudication: every finding carries a verdict, its evidence and a [DR] line; no fix waited for approval
   ☐ Suite Integrity: validated (test/improv modes); or skipped (direct mode)
-  ☐ C14 Enforcement Gate: checksums regenerated BEFORE reporting (blocking)
+  ☐ Engine Meta Gate: checksums regenerated BEFORE reporting (blocking)
   ☐ Succession: ≤2 rounds, 0 regressions on final pass
   ☐ Context Bleed note appended to report
 ```

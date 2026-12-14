@@ -6,9 +6,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Brings the wiki of the specification graph, and the artifact index that
-// follows it, back in line with the specifications (SY-1). `export-wiki`
+// follows it, back in line with the specifications. `export-wiki`
 // prunes the wiki and rewrites every page on each run, which would write on
-// every `sync` and delete a page nobody asked it to (SY-3, SY-5). So the
+// every `sync` and delete a page nobody asked it to. So the
 // wiki is rendered into a scratch folder outside the project with `--out`
 // (which refreshes no index), each page is
 // compared with the stored one, and only a page that differs is copied. A

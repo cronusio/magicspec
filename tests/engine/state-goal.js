@@ -3,11 +3,14 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawn, spawnSync } = require('node:child_process');
 const { createTempWorkspace, requireFromFixture, cleanup } = require('./lib/base');
 
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
-    // 7g. update-state.js — the goal block of live memory (GM-3)
+    // 7g. update-state.js — the goal block of live memory
     // ───────────────────────────────────────────────────────────────────────────
     const GOAL_FIXTURE = {
         statement: 'the import works end to end for all three formats',
@@ -51,7 +54,7 @@ module.exports = () => {
         ],
     };
 
-    test('the goal block renders and parses to the same object, a separator inside a text cannot split a line wrongly, and a file with no named goal reads as none (GM-3)', () => {
+    test('the goal block renders and parses to the same object, a separator inside a text cannot split a line wrongly, and a file with no named goal reads as none', () => {
         const tempDir = createTempWorkspace();
         try {
             const { normalizeGoal, renderGoalSection, parseGoalSection } = requireFromFixture(
@@ -90,7 +93,7 @@ module.exports = () => {
         }
     });
 
-    test('a goal names a range of phases, records the premises the pursuit accepted, gives way to the criteria and never to a refusal when the block is full, and reads a block that predates both (GM-3, GM-9, GM-11)', () => {
+    test('a goal names a range of phases, records the premises the pursuit accepted, gives way to the criteria and never to a refusal when the block is full, and reads a block that predates both', () => {
         const tempDir = createTempWorkspace();
         try {
             const { normalizeGoal, renderGoalSection, parseGoalSection, describeScope, GoalError } =
@@ -302,6 +305,352 @@ module.exports = () => {
             assert.strictEqual(old.premisesDropped, 0);
         } finally {
             cleanup(tempDir);
+        }
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // update-state.js — the state lines of live memory (session.8)
+    // ───────────────────────────────────────────────────────────────────────────
+
+    /** A project with one registered workspace, `docs`, and its live state. */
+    const stateProject = (/** @type {string} */ state = '# State\n\n- Next: M1.T1\n') => {
+        const dir = createTempWorkspace();
+        fs.mkdirSync(path.join(dir, '.magicspec', 'docs', 'memory'), {
+            recursive: true,
+        });
+        fs.writeFileSync(
+            path.join(dir, '.magicspec', 'workspace.json'),
+            JSON.stringify({
+                default: 'docs',
+                workspaces: {
+                    docs: {
+                        description: 'docs',
+                        scope: [
+                            '.',
+                        ],
+                        format: '4',
+                    },
+                },
+            }),
+        );
+        fs.writeFileSync(path.join(dir, '.magicspec', 'docs', 'memory', 'state.md'), state);
+        return dir;
+    };
+    const argvOf = (/** @type {string} */ dir, /** @type {string[]} */ args) => [
+        path.join(dir, 'skills', 'magicspec', 'scripts', 'executor.js'),
+        'update-state',
+        '--workspace',
+        'docs',
+        ...args,
+    ];
+    const write = (/** @type {string} */ dir, /** @type {string[]} */ args) =>
+        spawnSync(process.execPath, argvOf(dir, args), {
+            cwd: dir,
+            encoding: 'utf8',
+        });
+    const stateText = (/** @type {string} */ dir) =>
+        fs.readFileSync(path.join(dir, '.magicspec', 'docs', 'memory', 'state.md'), 'utf8');
+
+    test('state lines: --now then --done leaves one Done line, no Now line and no Open line of the task, and an Open line ends with its command (session.8)', () => {
+        const dir = stateProject();
+        try {
+            for (const args of [
+                [
+                    '--now',
+                    'M1.T1',
+                ],
+                [
+                    '--now',
+                    'M1.T1',
+                ],
+                [
+                    '--open',
+                    'M1.T1',
+                    '--text',
+                    'which format',
+                    '--command',
+                    'spec docs',
+                ],
+                [
+                    '--open',
+                    'M2',
+                    '--text',
+                    'a consent',
+                ],
+            ])
+                assert.strictEqual(write(dir, args).status, 0);
+            const during = stateText(dir);
+            assert.strictEqual(during.match(/^- Now: M1\.T1$/gm)?.length, 1, 'one Now line');
+            assert.match(during, /^- Open: M1\.T1 — which format; \/magicspec spec docs$/m);
+            const done = write(dir, [
+                '--done',
+                'M1.T1',
+                '--outcome',
+                'ran and passed',
+            ]);
+            assert.strictEqual(done.status, 0, done.stderr);
+            const after = stateText(dir);
+            assert.match(after, /^- Done: M1\.T1 — ran and passed$/m);
+            assert.doesNotMatch(after, /^- Now:/m);
+            assert.doesNotMatch(after, /^- Open: M1\.T1 /m);
+            assert.match(
+                after,
+                /^- Open: M2 — a consent$/m,
+                'the Open line of another address stays',
+            );
+            assert.match(after, /^- Next: M1\.T1$/m, 'a line the writer does not own stays');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('state lines: six dead ends of a task leave the newest five, and the guard is set, replaced and cleared after the last Open line (session.8)', () => {
+        const dir = stateProject();
+        try {
+            for (let i = 1; i <= 6; i++)
+                assert.strictEqual(
+                    write(dir, [
+                        '--dead-end',
+                        'M1.T1',
+                        '--text',
+                        `approach ${i} → failed`,
+                    ]).status,
+                    0,
+                );
+            const ends = stateText(dir).match(
+                /^- Open: M1\.T1 — tried approach \d → failed; \/magicspec run docs$/gm,
+            );
+            assert.deepStrictEqual(
+                ends?.map((l) => l.match(/approach (\d)/)?.[1]),
+                [
+                    '2',
+                    '3',
+                    '4',
+                    '5',
+                    '6',
+                ],
+            );
+            for (const args of [
+                [
+                    '--guard',
+                    'freeze',
+                    '--path',
+                    'src',
+                ],
+                [
+                    '--guard',
+                    'freeze',
+                    '--path',
+                    'lib',
+                ],
+                [
+                    '--guard',
+                    'careful',
+                ],
+            ])
+                assert.strictEqual(write(dir, args).status, 0);
+            const lines = stateText(dir).trimEnd().split('\n');
+            assert.deepStrictEqual(lines.slice(-2), [
+                '- Guard: freeze lib',
+                '- Guard: careful',
+            ]);
+            assert.strictEqual(
+                write(dir, [
+                    '--guard',
+                    'off',
+                ]).status,
+                0,
+            );
+            assert.doesNotMatch(stateText(dir), /^- Guard:/m);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('state lines: a refused argument writes nothing and exits non-zero with one line, and two writers started together both leave their line (session.8)', async () => {
+        const dir = stateProject();
+        try {
+            const before = stateText(dir);
+            for (const args of [
+                [
+                    '--done',
+                    'M1.T1',
+                ],
+                [
+                    '--guard',
+                    'freeze',
+                ],
+                [
+                    '--guard',
+                    'loose',
+                ],
+                [
+                    '--now',
+                    ' ',
+                ],
+            ]) {
+                const r = write(dir, args);
+                assert.notStrictEqual(r.status, 0, args.join(' '));
+                assert.strictEqual(r.stderr.trim().split('\n').length, 1, r.stderr);
+                assert.strictEqual(stateText(dir), before, `${args.join(' ')} writes nothing`);
+            }
+            const started = [
+                'M1.T1',
+                'M1.T2',
+            ].map(
+                (task) =>
+                    new Promise((resolve) => {
+                        const child = spawn(
+                            process.execPath,
+                            argvOf(dir, [
+                                '--now',
+                                task,
+                            ]),
+                            {
+                                cwd: dir,
+                            },
+                        );
+                        child.on('close', resolve);
+                    }),
+            );
+            assert.deepStrictEqual(
+                await Promise.all(started),
+                [
+                    0,
+                    0,
+                ],
+            );
+            const after = stateText(dir);
+            assert.match(after, /^- Now: M1\.T1$/m);
+            assert.match(after, /^- Now: M1\.T2$/m);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // goal-tick.js — the progress of a goal, counted (session.10)
+    // ───────────────────────────────────────────────────────────────────────────
+
+    /** A project whose workspace `docs` records the goal given as its lines. */
+    const goalProject = (/** @type {string[]} */ lines) => {
+        const dir = stateProject('# State\n\n- Now: M1.T1\n');
+        fs.writeFileSync(
+            path.join(dir, '.magicspec', 'docs', 'memory', 'goal.md'),
+            [
+                '# Goal',
+                '',
+                ...lines,
+                '',
+            ].join('\n'),
+        );
+        return dir;
+    };
+    const tick = (/** @type {string} */ dir, /** @type {string[]} */ ...args) => {
+        const r = spawnSync(
+            process.execPath,
+            [
+                path.join(dir, 'skills', 'magicspec', 'scripts', 'executor.js'),
+                'goal-tick',
+                '--workspace',
+                'docs',
+                ...args,
+            ],
+            {
+                cwd: dir,
+                encoding: 'utf8',
+            },
+        );
+        assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+        return r.stdout;
+    };
+    const goalText = (/** @type {string} */ dir) =>
+        fs.readFileSync(path.join(dir, '.magicspec', 'docs', 'memory', 'goal.md'), 'utf8');
+    const snapshotOf = (/** @type {string} */ dir) =>
+        path.join(dir, '.magicspec', '.cache', 'goal', 'docs.json');
+
+    test('goal-tick: three iterations that change no recorded state stop the goal for no progress (session.10)', () => {
+        const dir = goalProject([
+            '- **Goal:** ship it',
+            '- [open] it ships — the release exists',
+        ]);
+        try {
+            const ends = [];
+            for (let i = 0; i < 3; i++) {
+                tick(dir, '--before');
+                assert.ok(fs.existsSync(snapshotOf(dir)), 'the states are kept before the step');
+                const out = tick(dir);
+                assert.ok(!fs.existsSync(snapshotOf(dir)), 'the kept states go with the tick');
+                ends.push(out.trim().split('\n').pop());
+            }
+            assert.deepStrictEqual(ends, [
+                'continue',
+                'continue',
+                'stop: no progress',
+            ]);
+            assert.match(goalText(dir), /^- \*\*Without progress:\*\* 3$/m);
+            assert.match(goalText(dir), /^- \*\*Iterations:\*\* 3$/m);
+            assert.match(goalText(dir), /^- \[open\] it ships — the release exists$/m);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('goal-tick: a task that gains its Done line counts as progress and a done task, and a task limit stops the goal at it (session.10)', () => {
+        for (const [limit, end] of [
+            [
+                null,
+                'continue',
+            ],
+            [
+                1,
+                'stop: bound reached',
+            ],
+        ]) {
+            const dir = goalProject([
+                '- **Goal:** ship it',
+                ...(limit === null
+                    ? []
+                    : [
+                          `- **Task limit:** ${limit}`,
+                      ]),
+                '- **Without progress:** 2',
+                '- [open] it ships — the release exists',
+            ]);
+            try {
+                tick(dir, '--before');
+                assert.strictEqual(
+                    write(dir, [
+                        '--done',
+                        'M1.T1',
+                        '--outcome',
+                        'built',
+                    ]).status,
+                    0,
+                );
+                const out = tick(dir);
+                assert.match(out, /iteration 1, progress; tasks done 1, milestones done 0/);
+                assert.strictEqual(out.trim().split('\n').pop(), end);
+                assert.match(goalText(dir), /^- \*\*Without progress:\*\* 0$/m);
+                assert.match(goalText(dir), /^- \*\*Tasks done:\*\* 1$/m);
+            } finally {
+                cleanup(dir);
+            }
+        }
+    });
+
+    test('goal-tick: without kept states it counts the iteration, compares nothing and says so (session.10)', () => {
+        const dir = goalProject([
+            '- **Goal:** ship it',
+            '- **Without progress:** 1',
+        ]);
+        try {
+            const out = tick(dir);
+            assert.match(out, /iteration 1, no states were kept before the step: nothing compared/);
+            assert.match(goalText(dir), /^- \*\*Without progress:\*\* 1$/m);
+            assert.match(goalText(dir), /^- \*\*Iterations:\*\* 1$/m);
+        } finally {
+            cleanup(dir);
         }
     });
 };

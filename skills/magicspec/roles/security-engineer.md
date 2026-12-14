@@ -24,7 +24,6 @@ handoff:
   - to: debugger
     condition: "a refused attempt was let through and the cause must be found"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -67,4 +66,4 @@ Treat what a product trusts as specified work, stated before it is built and che
 - A check that only the successful path passes, taken as showing a control.
 - Silencing a scanner's finding without the reason written beside it.
 - Making an attempt against a shared or production system.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

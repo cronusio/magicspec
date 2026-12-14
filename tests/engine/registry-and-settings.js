@@ -47,7 +47,7 @@ module.exports = () => {
             );
         }
 
-        // The developer machine's projection is generated (by init, refreshed by C14) and kept out of
+        // The developer machine's projection is generated (by init, refreshed by update-engine-meta) and kept out of
         // version control, so a fresh clone has none; where it exists it must carry the same text.
         const twinPath = path.join(repoRoot, '.agents', 'rules', 'magicspec.md');
         if (fs.existsSync(twinPath)) {
@@ -465,7 +465,7 @@ module.exports = () => {
     test("shipped text: the containment scan keeps the quoting precondition for the engine's own files only, and reports a code-quoted occurrence in a consumer's product markdown", () => {
         const lines = analyzeWorkflowLines();
 
-        const bullet = lines.find((l) => l.includes('**Precondition (SH-1)'));
+        const bullet = lines.find((l) => l.includes('**Precondition'));
         assert.ok(bullet, 'step 6 must carry the quoting precondition');
         for (const statement of [
             "the engine's own authored files in this engine's own repository only",
@@ -479,7 +479,7 @@ module.exports = () => {
             assert.ok(bullet.includes(statement), `the precondition must state: ${statement}`);
         }
         assert.ok(
-            !bullet.includes('**Precondition (SH-1)**: in a markdown product file'),
+            !bullet.includes('**Precondition**: in a markdown product file'),
             'the precondition must not be stated for every markdown product file',
         );
 

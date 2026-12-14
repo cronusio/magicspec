@@ -163,6 +163,33 @@ const COMMANDS = {
             },
         },
     },
+    'context-load': {
+        summary:
+            'Load the context of a command in one call: the route, the drift, resume, guard and Open lines, the checker findings with their stage, and the start of its record.',
+        options: {
+            '--command': {
+                kind: 'value',
+                help: 'The command being loaded',
+                required: true,
+            },
+            '--text': {
+                kind: 'value',
+                help: 'The request as typed: its paths and words are the location and topic signals',
+            },
+            '--paths': {
+                kind: 'value',
+                help: 'Comma-separated paths the work touches, in addition to those in the text',
+            },
+            '--argument': {
+                kind: 'value',
+                help: 'The argument as entered, kept in the record of a command that records itself',
+            },
+            '--nested': {
+                kind: 'bool',
+                help: 'Write into the open record of goal or fix instead of replacing it',
+            },
+        },
+    },
     'create-workspace': {
         summary: 'Create a workspace folder and register it in workspace.json.',
         overflowHint: 'The name is given as --name=<name>.',
@@ -557,9 +584,46 @@ const COMMANDS = {
         },
     },
     'update-state': {
-        summary: 'Record or clear the goal of a workspace (memory/goal.md).',
+        summary:
+            'Write a line of memory/state.md (a task in flight, its Done line, an Open line, a dead end, the guard), or record or clear the goal of a workspace (memory/goal.md).',
         provisions: true,
         options: {
+            '--now': {
+                kind: 'value',
+                help: 'Record a task in flight',
+            },
+            '--done': {
+                kind: 'value',
+                help: 'Replace the Now line of an address with its Done line (needs --outcome)',
+            },
+            '--outcome': {
+                kind: 'value',
+                help: 'With --done: what was run and seen',
+            },
+            '--open': {
+                kind: 'value',
+                help: 'Add an Open line of an address (needs --text)',
+            },
+            '--text': {
+                kind: 'value',
+                help: 'With --open or --dead-end: the question, the blocker or what was tried',
+            },
+            '--command': {
+                kind: 'value',
+                help: 'With --open: the command that resolves it, without /magicspec (spec docs)',
+            },
+            '--dead-end': {
+                kind: 'value',
+                help: 'Record an approach a task abandoned (needs --text); five are kept a task',
+            },
+            '--guard': {
+                kind: 'value',
+                help: 'careful, freeze (needs --path) or off',
+            },
+            '--path': {
+                kind: 'value',
+                help: 'With --guard freeze: the path edits stay inside',
+            },
             '--goal-file': {
                 kind: 'value',
                 help: 'Record the goal block from a JSON file',
@@ -567,6 +631,40 @@ const COMMANDS = {
             '--goal-clear': {
                 kind: 'bool',
                 help: 'Remove the goal block',
+            },
+        },
+    },
+    'goal-tick': {
+        summary:
+            'Count one iteration of a recorded goal: --before keeps the recorded states, the tick after the step compares them, writes the counters and prints continue or the stop condition.',
+        options: {
+            '--before': {
+                kind: 'bool',
+                help: 'Keep the recorded states before the step, for the tick after it',
+            },
+            '--workspace': {
+                kind: 'value',
+                help: 'The workspace whose goal is counted; the routed one when omitted',
+            },
+        },
+    },
+    'status-brief': {
+        summary:
+            'Print the status briefing of a workspace: position, progress, blockers, decisions, engine line and the next step finalization would compute. Writes nothing.',
+        options: {
+            '--workspace': {
+                kind: 'value',
+                help: 'The workspace to brief; the routed one when omitted',
+            },
+        },
+    },
+    ventilate: {
+        summary:
+            'Run the checks of the audit that need no judgement and print each finding with its place. Writes nothing; exits 0 with findings.',
+        options: {
+            '--json': {
+                kind: 'bool',
+                help: 'Print the findings as a JSON list',
             },
         },
     },

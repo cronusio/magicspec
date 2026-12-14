@@ -26,7 +26,6 @@ handoff:
   - to: researcher
     condition: "a behaviour of a platform, a runtime or a registry at the version in use must be looked up"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -63,4 +62,4 @@ Treat what a program offers to other programs and to their authors as specified 
 - A secret in an argument or in an error.
 - A library that prints, exits or changes global state.
 - Calling it working because it ran from the source tree.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

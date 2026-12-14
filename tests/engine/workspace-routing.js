@@ -113,7 +113,7 @@ module.exports = () => {
         }
     });
 
-    test('resolve-workspace: paths matching one scope choose that workspace over the registry default, and the choice is narrated once (WI-12, WI-13, G1)', () => {
+    test('resolve-workspace: paths matching one scope choose that workspace over the registry default, and the choice is narrated once (WI-13, G1)', () => {
         const dir = createTempWorkspace();
         try {
             writeRoutingFixture(dir);

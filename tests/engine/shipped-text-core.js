@@ -125,7 +125,7 @@ module.exports = () => {
         );
     });
 
-    test('shipped text prints one command form, /magicspec <command>: the colon spelling appears nowhere the engine prints but beside the plugin that lists it, and the detector flags it when planted (CS-2, router.6)', () => {
+    test('shipped text prints one command form, /magicspec <command>: the colon spelling appears nowhere the engine prints but beside the plugin that lists it, and the detector flags it when planted (router.6)', () => {
         // The old form, plain and as a regex source, with or without the slash. `magicspec-dev:`
         // names and the `<!-- magicspec:begin -->` markers are different words and are not matched.
         const commands =
@@ -316,7 +316,7 @@ module.exports = () => {
         );
     });
 
-    test('shipped text: every mutating body names its checkpoints, the context load starts the record and every unfinished end clears it (SC-10(a),(b), H15)', () => {
+    test('shipped text: every mutating body names its checkpoints, the context load starts the record and every unfinished end clears it ((b), H15)', () => {
         const body = (name) => readShipped(`skills/magicspec/workflows/${name}.md`);
         const named = (text) => [
             ...new Set(
@@ -363,7 +363,7 @@ module.exports = () => {
         assert.match(body('analyze'), /--start --command=analyze/);
         assert.match(body('goal'), /starts with `--nested`/);
 
-        // SC-11: the command that acts on a resume line.
+        // The command that acts on a resume line.
         const rows = require(
             path.join(shippedRoot, 'skills/magicspec/scripts/lib/hosts.js'),
         ).readCommands();
@@ -397,7 +397,7 @@ module.exports = () => {
         assert.match(resumeBody, /Run nothing and finalize nothing/);
     });
 
-    test('shipped text: the argument form offers the reserved forms after the suggestions, with one follow-up step for an operand (CS-10)', () => {
+    test('shipped text: the argument form offers the reserved forms after the suggestions, with one follow-up step for an operand', () => {
         const help = readShipped('skills/magicspec/workflows/help.md');
         const step = help.slice(
             help.indexOf('### 4. Ask for the Argument'),
@@ -663,7 +663,7 @@ module.exports = () => {
         );
     });
 
-    test('shipped text: the always-on rules and the rule modules finalize plan, name /magicspec plan as the one replan step after a run, and still never offer spec or analyze unasked (PL-6)', () => {
+    test('shipped text: the always-on rules and the rule modules finalize plan, name /magicspec plan as the one replan step after a run, and still never offer spec or analyze unasked', () => {
         const rules = readShipped('skills/magicspec/CONSTITUTION.md');
         const replan = readShipped('skills/magicspec/references/rules/replan.md');
         const finalization = readShipped('skills/magicspec/references/rules/finalization.md');
@@ -750,7 +750,7 @@ module.exports = () => {
         );
     });
 
-    test('the goal body states the three scope forms, one intake, the criteria and their block, the choice of the next step, the consent queue, the six stop conditions and one report, runs each step as its own body and finalizes as none (GM-1 to GM-9)', () => {
+    test('the goal body states the three scope forms, one intake, the criteria and their block, the choice of the next step, the consent queue, the six stop conditions and one report, runs each step as its own body and finalizes as none', () => {
         const body = readShipped('skills/magicspec/workflows/goal.md');
         const has = (needle, what) =>
             assert.ok(body.includes(needle), `goal.md states ${what}: ${needle}`);
@@ -856,28 +856,28 @@ module.exports = () => {
             'the checklist line of the scope',
         );
 
-        // The first specification run of a statement takes the whole intent (GM-4).
+        // The first specification run of a statement takes the whole intent.
         has(
             'the first run with the intent statement and every such criterion, a later run with one',
             'Step 4: the first spec run is one run',
         );
-        // A premise only the requester can confirm is decided, recorded and reported, never asked (GM-11, GM-8).
+        // A premise only the requester can confirm is decided, recorded and reported, never asked.
         has(
-            '**A premise only the requester can confirm is decided, never asked (GM-11)**',
+            '**A premise only the requester can confirm is decided, never asked**',
             'GM-11 as a guard',
         );
         assert.ok(
-            body.indexOf('**The mode does not stop itself (GM-10)**') <
+            body.indexOf('**The mode does not stop itself**') <
                 body.indexOf(
-                    '**A premise only the requester can confirm is decided, never asked (GM-11)**',
+                    '**A premise only the requester can confirm is decided, never asked**',
                 ) &&
                 body.indexOf(
-                    '**A premise only the requester can confirm is decided, never asked (GM-11)**',
+                    '**A premise only the requester can confirm is decided, never asked**',
                 ) < body.indexOf('**Containment**'),
             'GM-11 follows GM-10 as its own bullet and does not sit inside it',
         );
         has(
-            'after the intake only the consents queued under GM-5 are asked, and only when the mode stops',
+            'after the intake only the queued consents are asked, and only when the mode stops',
             'GM-11: only the queued consents are asked',
         );
         has(
@@ -893,7 +893,7 @@ module.exports = () => {
             'Step 5: the premises are recorded in the block',
         );
         has(
-            'the write is never refused for them (GM-11)',
+            'the write is never refused for them',
             'Step 5: the writer drops the oldest, never refuses',
         );
         has(
@@ -904,7 +904,7 @@ module.exports = () => {
             'are printed only when the pursuit accepted a premise',
             'the premises are printed only when there are any',
         );
-        has('☐ Premises (GM-11)', 'the checklist line of the premises');
+        has('☐ Premises', 'the checklist line of the premises');
         assert.ok(
             !body.includes('or the argument form of a bare `goal` with none recorded (E7)'),
             'the checklist no longer names an E7 form for a bare goal',
@@ -916,11 +916,11 @@ module.exports = () => {
         );
 
         // The invariants: one intake, the queue, no relaxed guard, the files, the body of the step.
-        has('**One intake, then no questions (GM-1)**', 'GM-1');
-        has('**Consent is queued, never assumed (GM-5)**', 'GM-5');
+        has('**One intake, then no questions**', 'GM-1');
+        has('**Consent is queued, never assumed**', 'GM-5');
         has('waiting for consent: {action}', 'the dependent work blocked with its reason');
-        has('**No guard is relaxed (GM-7)**', 'GM-7');
-        has('**The files carry the state (PS-6)**', 'PS-6');
+        has('**No guard is relaxed**', 'GM-7');
+        has('**The files carry the state**', 'PS-6');
         has('read `workflows/{step}.md` in full and follow it', 'the step is its body');
         has('this workflow does not finalize as itself', 'finalization by step');
         assert.ok(!/finalize --workflow=goal/.test(body), 'no finalization of its own is named');
@@ -1006,7 +1006,7 @@ module.exports = () => {
         ]) {
             has(line, 'a line of the report');
         }
-        has('are asked after the report, only now (GM-5)', 'the consents asked at the stop');
+        has('are asked after the report, only now', 'the consents asked at the stop');
         has(
             "one question, at most three fixed options, the forecast's winner marked as the default",
             'the consent question',
@@ -1034,7 +1034,7 @@ module.exports = () => {
         assert.ok(!/AskUserQuestion/.test(body), 'the body asks no question itself');
     });
 
-    test('goal on a finished set reads the chain of remaining work and asks one stage question, and ends on one line only when the chain is empty (GM-1)', () => {
+    test('goal on a finished set reads the chain of remaining work and asks one stage question, and ends on one line only when the chain is empty', () => {
         const body = readShipped('skills/magicspec/workflows/goal.md');
         const has = (needle, what) =>
             assert.ok(body.includes(needle), `goal.md states ${what}: ${needle}`);
@@ -1060,7 +1060,7 @@ module.exports = () => {
         );
         // The question: one, at the start, with the whole chain as the default and free text.
         has(
-            'its one intake is **the stage question**, asked once, now, at the start (GM-1)',
+            'its one intake is **the stage question**, asked once, now, at the start',
             'the stage question',
         );
         has(
@@ -1086,7 +1086,7 @@ module.exports = () => {
         );
     });
 
-    test("goal mode does not stop itself: the host's end of a turn is told apart from the mode's, the four ends that read as reports are named once and never taken, a step's finalization is followed by the re-check in the same turn (GM-10)", () => {
+    test("goal mode does not stop itself: the host's end of a turn is told apart from the mode's, the four ends that read as reports are named once and never taken, a step's finalization is followed by the re-check in the same turn", () => {
         const body = readShipped('skills/magicspec/workflows/goal.md');
         const has = (needle, what) =>
             assert.ok(body.includes(needle), `goal.md states ${what}: ${needle}`);
@@ -1096,27 +1096,27 @@ module.exports = () => {
             'A host that ends the turn on its own — a limit or an error — ends the iteration',
             'the host-ended turn',
         );
-        has('The mode itself never ends a turn before it stops (GM-10)', 'the mode-ended turn');
+        has('The mode itself never ends a turn before it stops', 'the mode-ended turn');
         assert.ok(
             !body.includes('A host that ends the turn ends the iteration;'),
             "the bullet no longer reads every end of a turn as the host's",
         );
 
         // The guard names the four ends once and the two ends the mode takes.
-        const guard = lineWith(body, '**The mode does not stop itself (GM-10)**');
+        const guard = lineWith(body, '**The mode does not stop itself**');
         assert.ok(guard, 'Core Invariant 4 has the guard');
         for (const needle of [
             'never ended with a message that starts no next action (a command, an edit or a check)',
-            'a stop on no condition of GM-6',
+            'a stop on no condition of Step 6',
             'announcing the next step instead of taking it',
             'an offer to continue',
             'a list of decisions for the person when none of them blocks the remaining work',
             'a pause because the turn has been long or a milestone is done',
             'an elective one is decided and narrated as a `[DR]`',
-            'one that needs consent is queued (GM-5)',
+            'one that needs consent is queued',
             'A progress note goes in the same message as the next action',
-            'a round of the intake survey at the start (GM-1)',
-            'the report of Step 6 with its queued consents (GM-8)',
+            'a round of the intake survey at the start',
+            'the report of Step 6 with its queued consents',
         ]) {
             assert.ok(guard.includes(needle), `the guard states: ${needle}`);
         }
@@ -1136,10 +1136,10 @@ module.exports = () => {
 
         // The closed list stays six, and the checklist carries one line for the guard.
         has('the mode stops on exactly one of the six conditions', 'the closed list');
-        has('☐ No self-made stop (GM-10)', 'the checklist line');
+        has('☐ No self-made stop', 'the checklist line');
     });
 
-    test('goal mode re-runs the scenario of a repaired finding before it chooses fix for it again, and the repair records the run it repaired (GM-4, FX-7)', () => {
+    test('goal mode re-runs the scenario of a repaired finding before it chooses fix for it again, and the repair records the run it repaired', () => {
         const goal = readShipped('skills/magicspec/workflows/goal.md');
         const rerun = goal.indexOf(
             "| A failed or inconclusive scenario step whose repair is built — a change names it under `Source` and reads `built` — while that `Last run` is still the scenario's last | `simulate` for that area",
@@ -1160,7 +1160,7 @@ module.exports = () => {
         );
     });
 
-    test('the status briefing shows a recorded goal as one line under Position and recommends /magicspec goal first while a criterion is not met, and stays read-only (GM-3, SC-4)', () => {
+    test('the status briefing shows a recorded goal as one line under Position and recommends /magicspec goal first while a criterion is not met, and stays read-only', () => {
         const status = readShipped('skills/magicspec/workflows/status.md');
         const page = readShipped('docs/status.md');
 
@@ -1220,7 +1220,7 @@ module.exports = () => {
         }
     });
 
-    test('shipped text: spec and analyze end at their boundary and name plan; rule, status and help name the stage that owns what they recommend (PS-1, PL-5)', () => {
+    test('shipped text: spec and analyze end at their boundary and name plan; rule, status and help name the stage that owns what they recommend', () => {
         const spec = readShipped('skills/magicspec/workflows/spec.md');
         const analyze = readShipped('skills/magicspec/workflows/analyze.md');
         const rule = readShipped('skills/magicspec/workflows/rule.md');
@@ -1233,7 +1233,7 @@ module.exports = () => {
                 '- **Pipeline**: `/magicspec spec` → `/magicspec plan` → `/magicspec task` → `/magicspec run`. One stage per invocation',
             ),
         );
-        const handoff = lineWith(spec, '**Handoff (C9 default, one stage)**');
+        const handoff = lineWith(spec, '**Handoff (one stage)**');
         assert.ok(handoff, 'spec.md carries the one-stage handoff');
         for (const needle of [
             'end the invocation',
@@ -1251,7 +1251,7 @@ module.exports = () => {
         );
 
         // analyze: the same boundary for the reverse-engineering dispatch, and the remedies name the plan.
-        const analyzeHandoff = lineWith(analyze, '**Handoff (C9 / DA-6 / DA-9)**');
+        const analyzeHandoff = lineWith(analyze, '**Handoff (DA-6)**');
         assert.ok(analyzeHandoff, 'analyze.md carries the handoff');
         for (const needle of [
             'then end the invocation',
@@ -1313,7 +1313,7 @@ module.exports = () => {
         assert.ok(status.includes('- **Replan** → `/magicspec plan`'));
     });
 
-    test('shipped text: each stage names what it reads and never guesses a missing record, and the plan and the tasks each end complete for the next stage (PS-3, PL-9)', () => {
+    test('shipped text: each stage names what it reads and never guesses a missing record, and the plan and the tasks each end complete for the next stage', () => {
         const reads = {
             spec: "- **Reads**: the idea, the rules, `product.md` and the units on the idea's topic.",
             plan: '- **Reads**: `product.md`, the components and their priorities, the changes, the rules, the plan with its backlog, the `Done` and `Open` lines of `memory/state.md`.',
@@ -1391,7 +1391,7 @@ module.exports = () => {
         );
     });
 
-    test('the spec-critic card carries the coherence check as its first step, and the Post-Update Review runs it before the lenses and the Instruction Quality Pass (CH-1, CH-4, CH-6, CH-7, CH-9)', () => {
+    test('the spec-critic card carries the coherence check as its first step, and the Post-Update Review runs it before the lenses and the Instruction Quality Pass', () => {
         const card = readShipped('skills/magicspec/roles/spec-critic.md');
         const protocol = card.slice(card.indexOf('## Operating Protocol'));
         const step = stepBlock(protocol, '1.');
@@ -1425,7 +1425,7 @@ module.exports = () => {
         );
         assert.ok(
             lineWith(card, '9. Emit PASS or FAIL')?.includes(
-                'PASS is never emitted without step 1 having run (CH-6)',
+                'PASS is never emitted without step 1 having run',
             ),
             'the verdict needs the check',
         );
@@ -1461,10 +1461,10 @@ module.exports = () => {
             ),
             'the Ecosystem lens composes with the comparison set',
         );
-        assert.ok(spec.includes('☐ Coherence (CH-4):'), 'the checklist has the coherence line');
+        assert.ok(spec.includes('☐ Coherence:'), 'the checklist has the coherence line');
     });
 
-    test('the planner card carries the plan check, and plan.md runs it in the Planning Audit with one halt toward /magicspec spec (CH-5, CH-6, CH-7)', () => {
+    test('the planner card carries the plan check, and plan.md runs it in the Planning Audit with one halt toward /magicspec spec', () => {
         const card = readShipped('skills/magicspec/roles/planner.md');
         const step = cardLine(
             'skills/magicspec/roles/planner.md',
@@ -1486,7 +1486,7 @@ module.exports = () => {
             'halt once with the single recommendation `/magicspec spec`, quoting both sides',
             'this card writes no unit',
             '`[Coherence] {N} artifacts compared — {k} findings`',
-            'The audit is not passed without this step (CH-6)',
+            'The audit is not passed without this step',
         ]) {
             assert.ok(step.includes(needle), `step 6 states: ${needle}`);
         }
@@ -1505,7 +1505,7 @@ module.exports = () => {
 
         const plan = readShipped('skills/magicspec/workflows/plan.md');
         const audit = stepBlock(plan.slice(plan.indexOf('\n### Steps')), '4.');
-        const check = lineWith(audit, '**Plan check (CH-5)**');
+        const check = lineWith(audit, '**Plan check**');
         assert.ok(check, 'Step 5 lists the plan check');
         for (const needle of [
             'with the plan of every other registered workspace',
@@ -1516,7 +1516,7 @@ module.exports = () => {
         ]) {
             assert.ok(check.includes(needle), `the plan check line states: ${needle}`);
         }
-        assert.ok(plan.includes('☐ Plan check (CH-5):'), 'the checklist has the plan check');
+        assert.ok(plan.includes('☐ Plan check:'), 'the checklist has the plan check');
         assert.ok(
             lineWith(plan, '**Author what the plan cannot place**')?.includes(
                 'Step 4 (the plan check)',
@@ -1525,7 +1525,7 @@ module.exports = () => {
         );
     });
 
-    test('ventilation resolves the same four classes through the same resolutions, and a supersession is declared by a change (CH-8, CH-9)', () => {
+    test('ventilation resolves the same four classes through the same resolutions, and a supersession is declared by a change', () => {
         const analyze = readShipped('skills/magicspec/workflows/analyze.md');
         const line = lineWith(analyze, '7a. **Cross-Artifact Coherence (`COHERENCE`)**');
         assert.ok(line, 'Mode C has step 7a');
@@ -1971,6 +1971,152 @@ module.exports = () => {
             status.includes(
                 '/magicspec spec {workspace}`, which decides and writes the stack layer',
             ),
+        );
+    });
+
+    test('the context module loads a command by one call, context-load, and each body that routes runs it in place of resolve-workspace (workflows.2, C76)', () => {
+        const context = readShipped('skills/magicspec/references/context.md');
+        assert.ok(
+            context.includes('One call loads the context:') &&
+                context.includes('`node scripts/executor.js context-load --command {command}'),
+            'the context module names context-load as the one call of its load',
+        );
+        const bodies = listShipped('skills/magicspec/workflows', [
+            '.md',
+        ]).filter((rel) => !rel.endsWith('/sync.md'));
+        let routed = 0;
+        for (const rel of bodies) {
+            const body = readShipped(rel);
+            assert.doesNotMatch(
+                body,
+                /resolve-workspace --command/,
+                `${rel} routes by context-load`,
+            );
+            if (body.includes('context-load --command')) routed += 1;
+        }
+        assert.ok(routed >= 16, `the bodies that route run context-load (${routed})`);
+    });
+
+    // A label names a case of a rule where the rule stands; a word shaped like a change's address
+    // (`C14`) reads as a record of the reader's own set. Code spans and fenced blocks hold data
+    // and examples — a value such as the byte `C3` or a sample line of a checker — so the
+    // detectors read Markdown outside them, and every line of a script.
+    const outsideCode = (/** @type {string} */ text) =>
+        text.replace(/^(`{3,})[^\n]*\n[\s\S]*?^\1\s*$/gm, '').replace(/(`+)[^`\n]*?\1/g, '');
+    const readable = (/** @type {string} */ rel, /** @type {string} */ text) =>
+        rel.endsWith('.md') ? outsideCode(text) : text;
+    const ADDRESS_SHAPED = /\bC\d+\b/g;
+    const addressShaped = (/** @type {string} */ rel, /** @type {string} */ text) =>
+        readable(rel, text).match(ADDRESS_SHAPED) ?? [];
+
+    // A hyphenated label (`DA-10`) is defined where it opens a bold name, a heading or the first
+    // cell of a table row; a standard's name (`UTF-8`) is no label.
+    const LABEL = /(?<![\w-])[A-Z]{2,3}-\d+(?![\w-])/g;
+    const NOT_LABELS = new Set([
+        'SHA-256',
+        'UTF-8',
+    ]);
+    const labelsIn = (/** @type {string} */ rel, /** @type {string} */ text) =>
+        (readable(rel, text).match(LABEL) ?? []).filter((l) => !NOT_LABELS.has(l));
+    const definedIn = (/** @type {string} */ text) => {
+        const defined = new Set();
+        for (const line of text.split('\n')) {
+            const opens = [
+                ...line.matchAll(/\*\*([A-Z]{2,3}-\d+)\b/g),
+                ...line.matchAll(/^#{1,6} ([A-Z]{2,3}-\d+)\b/g),
+                ...line.matchAll(/^\|\s*([A-Z]{2,3}-\d+)\s*\|/g),
+            ];
+            for (const m of opens) defined.add(m[1]);
+        }
+        return defined;
+    };
+
+    /** The text a label rule reads: the engine, the maintenance skill, the documentation and scripts. */
+    const labelSurface = () => [
+        ...listShipped('skills/magicspec', [
+            '.md',
+            '.js',
+        ]),
+        ...listShipped('skills/magicspec-dev', [
+            '.md',
+            '.js',
+        ]),
+        ...listShipped('docs', [
+            '.md',
+        ]),
+        ...listShipped('scripts', [
+            '.js',
+        ]),
+        'AGENTS.md',
+        'README.md',
+    ];
+
+    test("no label of the engine, the maintenance skill, the documentation or the maintenance scripts has a change address's shape outside code (constitution.5, R9)", () => {
+        for (const flagged of [
+            'it does NOT trigger C14 (engine meta bump)',
+            '**Engineer Posture (C25)**: no prompts',
+        ])
+            assert.notDeepStrictEqual(addressShaped('x.md', flagged), [], `flags: ${flagged}`);
+        for (const spared of [
+            'A value shaped like an address — a byte `C3`, a road `M1` — is data.',
+            '```plaintext\nchanges.md: C1 was placed before open\n```',
+            'A label such as `E1` or `DA-10` (CSS, C#).',
+        ])
+            assert.deepStrictEqual(addressShaped('x.md', spared), [], `spares: ${spared}`);
+
+        const files = labelSurface();
+        assert.ok(files.length > 200, `the scan reads the whole surface (${files.length})`);
+        const found = files.flatMap((rel) =>
+            addressShaped(rel, readShipped(rel)).map((word) => `${rel}: ${word}`),
+        );
+        assert.deepStrictEqual(found, [], 'a rule is cited by its words, never as C{n}');
+    });
+
+    test('every hyphenated label of that text opens the bold name, heading or table row that defines it, and a label of the engine folder is defined there (constitution.5, R9)', () => {
+        const sample = [
+            '- **DA-6 (Session Persistence)**: the next step is narrated.',
+            '| CR-1 | **Workflows affected** | two or more |',
+            '**Silent by default (IK-1)**: nothing is printed.',
+            'A step is never asked (IP-5); the result is UTF-8.',
+        ].join('\n');
+        assert.deepStrictEqual(
+            [
+                ...definedIn(sample),
+            ].sort(),
+            [
+                'CR-1',
+                'DA-6',
+            ],
+        );
+        assert.deepStrictEqual(labelsIn('x.md', sample), [
+            'DA-6',
+            'CR-1',
+            'IK-1',
+            'IP-5',
+        ]);
+
+        const files = labelSurface();
+        const engine = (/** @type {string} */ rel) => rel.startsWith('skills/magicspec/');
+        const inEngine = new Set();
+        const anywhere = new Set();
+        for (const rel of files) {
+            if (!rel.endsWith('.md')) continue;
+            for (const label of definedIn(readShipped(rel))) {
+                anywhere.add(label);
+                if (engine(rel)) inEngine.add(label);
+            }
+        }
+        const dangling = files.flatMap((rel) =>
+            labelsIn(rel, readShipped(rel))
+                .filter((label) => !(engine(rel) ? inEngine : anywhere).has(label))
+                .map((label) => `${rel}: ${label}`),
+        );
+        assert.deepStrictEqual(
+            [
+                ...new Set(dangling),
+            ],
+            [],
+            'a label opens the definition of its case, in a file of the same reach',
         );
     });
 };

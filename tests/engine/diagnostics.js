@@ -47,7 +47,7 @@ module.exports = () => {
         };
     };
 
-    test('diagnostics.js record/read/drain round-trip in append order, exactly once (DG-4)', () => {
+    test('diagnostics.js record/read/drain round-trip in append order, exactly once', () => {
         const tempDir = createTempWorkspace();
         try {
             const diagnostics = requireFromFixture(tempDir, 'lib', 'diagnostics.js');
@@ -108,7 +108,7 @@ module.exports = () => {
         }
     });
 
-    test('diagnostics.record() never throws, even when the sink cannot be written (DG-9)', () => {
+    test('diagnostics.record() never throws, even when the sink cannot be written', () => {
         const tempDir = createTempWorkspace();
         try {
             const diagnostics = requireFromFixture(tempDir, 'lib', 'diagnostics.js');
@@ -236,7 +236,7 @@ module.exports = () => {
         }
     });
 
-    test('diagnostics.formatDigest dedups with an occurrence count and caps with an omission line (DG-4)', () => {
+    test('diagnostics.formatDigest dedups with an occurrence count and caps with an omission line', () => {
         const tempDir = createTempWorkspace();
         try {
             const diagnostics = requireFromFixture(tempDir, 'lib', 'diagnostics.js');
@@ -298,7 +298,7 @@ module.exports = () => {
         }
     });
 
-    test('diagnostics dedup keeps findings apart whose source and code differ only at the field boundary (DG-4)', () => {
+    test('diagnostics dedup keeps findings apart whose source and code differ only at the field boundary', () => {
         const tempDir = createTempWorkspace();
         try {
             const diagnostics = requireFromFixture(tempDir, 'lib', 'diagnostics.js');
@@ -349,7 +349,7 @@ module.exports = () => {
         }
     };
 
-    test('revalidate() drops a finding whose recheck no longer reproduces the code (DG-10)', () => {
+    test('revalidate() drops a finding whose recheck no longer reproduces the code', () => {
         testRevalidate(
             [
                 {
@@ -376,7 +376,7 @@ module.exports = () => {
         );
     });
 
-    test('revalidate() keeps a finding whose recheck still reproduces the code (DG-10)', () => {
+    test('revalidate() keeps a finding whose recheck still reproduces the code', () => {
         testRevalidate(
             [
                 {
@@ -408,7 +408,7 @@ module.exports = () => {
         );
     });
 
-    test('revalidate() spawns one recheck process per distinct signature, not one per finding (DG-10)', () => {
+    test('revalidate() spawns one recheck process per distinct signature, not one per finding', () => {
         const sharedRecheck = {
             script: 'revalidate-fixture',
             args: [
@@ -490,7 +490,7 @@ module.exports = () => {
         }
     });
 
-    test('revalidate() passes a finding with no recheck field through unchanged (DG-10)', () => {
+    test('revalidate() passes a finding with no recheck field through unchanged', () => {
         testRevalidate(
             [
                 {
@@ -586,7 +586,7 @@ module.exports = () => {
         }
     });
 
-    test('finalize.js --dry-run reads the diagnostics sink without draining it (DG-4.1)', () => {
+    test('finalize.js --dry-run reads the diagnostics sink without draining it', () => {
         const tempDir = createTempWorkspace(true);
         try {
             const { finalizePath, diagnostics } = requireFinalizeDiagnostics(tempDir);
@@ -638,9 +638,9 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // 16b. finalize.js — diagnostics terminal block (DG-5/DG-6/DG-7/DG-8)
+    // 16b. finalize.js — diagnostics terminal block
     // ───────────────────────────────────────────────────────────────────────────
-    test('finalize.js terminal block orders the digest before the next step on both exit paths (DG-5)', () => {
+    test('finalize.js terminal block orders the digest before the next step on both exit paths', () => {
         const tempDir = createTempWorkspace(true);
         try {
             const { wsDir, finalizePath, diagnostics } = requireFinalizeDiagnostics(tempDir);
@@ -689,7 +689,7 @@ module.exports = () => {
         }
     });
 
-    test('finalize.js omits the diagnostics digest and summary row when nothing was recorded (DG-7)', () => {
+    test('finalize.js omits the diagnostics digest and summary row when nothing was recorded', () => {
         const tempDir = createTempWorkspace(true);
         try {
             const { wsDir, finalizePath } = createFinalizeFixture(tempDir);
@@ -746,7 +746,7 @@ module.exports = () => {
         }
     });
 
-    test('record-diagnostic always exits 0, whether the finding is valid or malformed (DG-8)', () => {
+    test('record-diagnostic always exits 0, whether the finding is valid or malformed', () => {
         const tempDir = createTempWorkspace();
         try {
             const scriptPath = path.join(

@@ -22,7 +22,6 @@ handoff:
   - to: researcher
     condition: "the cause points at a dependency, and whether the defect is known there decides what to do"
 skills_recommended: []
-related_rules: [C3]
 deprecated: false
 ---
 
@@ -62,4 +61,4 @@ Active role when a check of `run.md` fails. Owns diagnosis and resolution of wha
 - Calling a failure that comes and goes fixed after one passing run.
 - Escalating to Planner for issues that are clearly implementation bugs.
 - Silently unblocking without documenting the cause.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

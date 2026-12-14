@@ -88,7 +88,7 @@ function readInvocation(designAbs, workspace) {
  * @param {Invocation} record
  * @returns {string}
  */
-function ownerOf(record) {
+function reenteredCommand(record) {
     return record.parent || record.command;
 }
 
@@ -169,10 +169,10 @@ function startInvocation(designAbs, workspace, start) {
     return locked(designAbs, workspace, (file) => {
         const now = new Date().toISOString();
         const open = readInvocation(designAbs, workspace);
-        if (start.nested && open && NESTING_COMMANDS.has(ownerOf(open))) {
+        if (start.nested && open && NESTING_COMMANDS.has(reenteredCommand(open))) {
             const record = {
                 ...open,
-                parent: ownerOf(open),
+                parent: reenteredCommand(open),
                 command: start.command,
                 updated: now,
             };
@@ -307,7 +307,7 @@ function clearInvocation(designAbs, workspace) {
 module.exports = {
     invocationPath,
     readInvocation,
-    ownerOf,
+    reenteredCommand,
     recordingDisabled,
     startInvocation,
     addStep,

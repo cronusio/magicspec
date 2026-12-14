@@ -6,11 +6,11 @@
 // SCAN HYGIENE (Shared Library)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// Implements SH-2/SH-5: one shared strip-before-match
+// One shared strip-before-match
 // step for every scan that must not read a quoted token as a token in force.
 // Two independent copies of this exact pair of regexes existed before this
 // module (in two scripts) and had not yet drifted apart —
-// which is the failure mode SH-5 exists to close: nothing would have revealed
+// which is the failure mode this module exists to close: nothing would have revealed
 // it if they had.
 
 /**

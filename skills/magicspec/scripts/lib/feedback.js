@@ -23,11 +23,11 @@ const {
 // capability, an improvement, misleading documentation — is kept as a note in
 // the project's local runtime state until it is drafted and delivered or
 // discarded. A note outlives the session and any compaction; draining the
-// diagnostics digest removes none (EF-1). Nothing here contacts a remote
-// service, and nothing here can fail a workflow (EF-11): the callers catch
+// diagnostics digest removes none. Nothing here contacts a remote
+// service, and nothing here can fail a workflow: the callers catch
 // every fault and report it as one line.
 
-/** The closed set of note kinds (EF-7). */
+/** The closed set of note kinds. */
 const KINDS = Object.freeze([
     'bug',
     'missing-capability',
@@ -71,7 +71,7 @@ const ORIGINS = Object.freeze([
     'person',
 ]);
 
-/** The channel settings (EF-10). The default is the first. */
+/** The channel settings. The default is the first. */
 const CHANNELS = Object.freeze([
     'full',
     'draft',
@@ -79,7 +79,7 @@ const CHANNELS = Object.freeze([
 ]);
 
 /**
- * The fixed bounds of the channel (EF-5). A text over its limit is rejected and the
+ * The fixed bounds of the channel. A text over its limit is rejected and the
  * limit is named; the store as a whole gives way oldest evidence first.
  */
 const LIMITS = Object.freeze({
@@ -109,7 +109,7 @@ const ENGINE_FILE_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_./-]*$/;
 
 /**
  * Reads the channel setting (`feedback.channel`). A value that is not a channel, or a settings
- * file that cannot be read, gives `draft` and a warning: it never widens the channel (EF-10).
+ * file that cannot be read, gives `draft` and a warning: it never widens the channel.
  *
  * @param {string} [root] - Project root (default: found from the working directory).
  * @returns {{channel: string, warning: string|null}} The effective channel.
@@ -247,7 +247,7 @@ function overLimit(name, value, limit) {
 }
 
 /**
- * Checks a note against the closed kinds, the required fields and the limits (EF-5, EF-6, EF-7).
+ * Checks a note against the closed kinds, the required fields and the limits.
  *
  * @param {Object<string, string|undefined>} fields - The note as the caller gave it.
  * @returns {{ok: true, note: Object}|{ok: false, error: string}} The cleaned note, or the first rejection.
@@ -421,7 +421,7 @@ function invalidNote(error) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// Evidence (what the engine observed, EF-6)
+// Evidence (what the engine observed)
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
@@ -604,7 +604,7 @@ function pendingCount(root) {
 }
 
 /**
- * Composes the block `finalize` prints for the notes still pending (EF-10, EF-12).
+ * Composes the block `finalize` prints for the notes still pending.
  *
  * Where the developer-repository predicate holds the notes are work items: they are listed as fix
  * candidates and nothing is drafted or offered for submission. Elsewhere each draft is offered

@@ -6,12 +6,12 @@
 require('./lib/commands').guardArgv('update-state', module);
 
 // ═══════════════════════════════════════════════════════════════════════════
-// UPDATE-STATE — records the goal of a workspace
+// UPDATE-STATE — writes the live memory of a workspace
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// The live memory of a workspace is `memory/state.md`, which the workflows write by hand; the
-// one record a script writes is the goal `/magicspec goal` pursues, `memory/goal.md`, whose
-// shape and bound the goal block keeps.
+// The lines a run writes in `memory/state.md` — a task in flight, its `Done` line, an `Open`
+// line, a dead end, the guard — and the goal `/magicspec goal` pursues, `memory/goal.md`, whose
+// shape and bound the goal block keeps. One writer, under the lock of the workspace's live memory.
 
 const fs = require('fs');
 const path = require('path');
@@ -32,6 +32,18 @@ const {
     normalizeGoal,
     renderGoalSection,
 } = require('./lib/goal-block');
+const { setNow, setDone, addOpen, addDeadEnd, setGuard } = require('./lib/state-lines');
+
+/** The options that each make one write; a call gives exactly one. */
+const WRITES = [
+    '--now',
+    '--done',
+    '--open',
+    '--dead-end',
+    '--guard',
+    '--goal-file',
+    '--goal-clear',
+];
 
 /**
  * Names the lock one workspace's live memory is written under. It lives in the state folder's
@@ -73,6 +85,82 @@ function recordGoalFile(wsDir, goal) {
             console.log(`[update-state] ${name} absent; nothing removed`);
         }
     });
+}
+
+/**
+ * Applies one change to `memory/state.md` under the lock; a missing file starts as the form's title.
+ *
+ * @param {string} wsDir - The folder of the workspace.
+ * @param {(text: string) => string} change - A writer of `lib/state-lines.js`.
+ * @returns {void}
+ */
+function writeStateLines(wsDir, change) {
+    const file = path.join(wsDir, 'memory', 'state.md');
+    withFileLock(stateLockPath(wsDir), () => {
+        let text = '';
+        try {
+            text = fs.readFileSync(file, 'utf8');
+        } catch (error) {
+            if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ENOENT') throw error;
+        }
+        const after = change(text);
+        if (after === text) {
+            console.log('[update-state] memory/state.md already holds it; nothing written');
+            return;
+        }
+        fs.mkdirSync(path.dirname(file), {
+            recursive: true,
+        });
+        fs.writeFileSync(file, after, 'utf8');
+        console.log('[update-state] memory/state.md written');
+    });
+}
+
+/**
+ * The command an Open line ends with. It is given without its `/magicspec` prefix — a shell that
+ * converts paths (Git Bash) rewrites an argument that begins with a slash — and a prefix given
+ * anyway, rewritten or not, is taken off before the one this line writes.
+ *
+ * @param {string | undefined} value - `{command} {workspace}`.
+ * @returns {string | undefined}
+ */
+function commandOf(value) {
+    if (value === undefined) return undefined;
+    return `/magicspec ${value.trim().replace(/^.*?magicspec\s+/, '')}`;
+}
+
+/**
+ * The change the state options name, built before anything is written so a refusal changes nothing.
+ *
+ * @param {Record<string, string>} values - The value options.
+ * @param {string} workspace - The name of the workspace, for the command of a dead end.
+ * @returns {(text: string) => string}
+ * @throws {Error} When an option lacks the one it needs or a value is empty.
+ */
+function stateChange(values, workspace) {
+    const need = (/** @type {string} */ flag, /** @type {string} */ by) => {
+        const value = values[flag];
+        if (value === undefined) throw new Error(`${by} needs ${flag}`);
+        return value;
+    };
+    if (values['--now'] !== undefined) return (text) => setNow(text, values['--now']);
+    if (values['--done'] !== undefined) {
+        const outcome = need('--outcome', '--done');
+        return (text) => setDone(text, values['--done'], outcome);
+    }
+    if (values['--open'] !== undefined) {
+        const body = need('--text', '--open');
+        return (text) => addOpen(text, values['--open'], body, commandOf(values['--command']));
+    }
+    if (values['--dead-end'] !== undefined) {
+        const body = need('--text', '--dead-end');
+        return (text) => addDeadEnd(text, values['--dead-end'], body, workspace);
+    }
+    const mode = values['--guard'];
+    if (mode !== 'careful' && mode !== 'freeze' && mode !== 'off')
+        throw new Error(`--guard takes careful, freeze or off, not '${mode}'`);
+    const frozen = mode === 'freeze' ? need('--path', '--guard freeze') : undefined;
+    return (text) => setGuard(text, mode, frozen);
 }
 
 /**
@@ -135,7 +223,41 @@ function workspaceDirOf(workspaceArg) {
 }
 
 /**
- * Records or clears the goal the arguments name.
+ * Writes the state line the options name; a value the writer refuses ends the run before the lock.
+ *
+ * @param {Record<string, string>} values - The value options.
+ * @param {string} wsDir - The folder of the workspace.
+ * @returns {void}
+ */
+function applyStateOptions(values, wsDir) {
+    let change;
+    try {
+        change = stateChange(values, path.basename(wsDir));
+        change('');
+    } catch (error) {
+        halt(error instanceof Error ? error.message : String(error));
+    }
+    writeStateLines(wsDir, change);
+}
+
+/**
+ * Records the goal a file holds, or clears it.
+ *
+ * @param {string | undefined} goalFile - The `--goal-file` value; none clears the goal.
+ * @param {string} wsDir - The folder of the workspace.
+ * @returns {void}
+ */
+function applyGoalOptions(goalFile, wsDir) {
+    try {
+        recordGoalFile(wsDir, goalFile === undefined ? null : readGoalFile(goalFile));
+    } catch (error) {
+        if (!(error instanceof GoalError)) throw error;
+        refuseGoal(error.message);
+    }
+}
+
+/**
+ * Writes the line or records the goal the arguments name.
  *
  * @returns {void}
  */
@@ -145,21 +267,33 @@ function runCli() {
         valueFlags: [
             '--workspace',
             '--goal-file',
+            '--now',
+            '--done',
+            '--outcome',
+            '--open',
+            '--text',
+            '--command',
+            '--dead-end',
+            '--guard',
+            '--path',
         ],
         boolFlags: [
             '--goal-clear',
         ],
     });
     if (cli.errors.length > 0) halt(cli.errors[0]);
+    const given = WRITES.filter((flag) =>
+        flag === '--goal-clear' ? cli.flags[flag] : cli.values[flag] !== undefined,
+    );
     const goalFile = cli.values['--goal-file'];
     const clear = Boolean(cli.flags['--goal-clear']);
     if (goalFile !== undefined && clear) {
         refuseGoal('--goal-file and --goal-clear cannot be given together.');
     }
-    if (goalFile === undefined && !clear) {
+    if (given.length !== 1) {
         console.error(
             `Usage: ${executorHint()} update-state --workspace=<dir> ` +
-                '(--goal-file=<json>|--goal-clear)',
+                '(--now <task> | --done <address> --outcome <text> | --open <address> --text <text> [--command <command>] | --dead-end <task> --text <text> | --guard careful|freeze --path <path>|off | --goal-file=<json> | --goal-clear)',
         );
         process.exit(1);
     }
@@ -171,14 +305,14 @@ function runCli() {
     const wsDir = workspaceDirOf(
         cli.values['--workspace'] || process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME,
     );
-    try {
-        recordGoalFile(wsDir, goalFile === undefined ? null : readGoalFile(goalFile));
-    } catch (error) {
-        if (!(error instanceof GoalError)) throw error;
-        refuseGoal(error.message);
-    }
+    if (goalFile === undefined && !clear) applyStateOptions(cli.values, wsDir);
+    else applyGoalOptions(goalFile, wsDir);
 }
 
 if (require.main === module) {
     runCli();
 }
+
+module.exports = {
+    recordGoalFile,
+};

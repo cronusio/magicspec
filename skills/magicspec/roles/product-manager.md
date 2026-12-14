@@ -22,7 +22,6 @@ handoff:
   - to: end-user
     condition: "a built journey is to be judged against the need"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -51,4 +50,4 @@ Treat who a product is for, what they need it for and how anyone will know it wo
 - Asking people whether they would use it, and counting the yes.
 - Saying what success is after the result is known.
 - A study that stops a build nobody asked to stop.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

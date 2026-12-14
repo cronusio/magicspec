@@ -15,8 +15,8 @@ const { embedIfConfigured, reportUnavailable, withFreshIndex } = require('./lib/
 // Builds or refreshes the local index over the state folder's artifacts: one row per
 // section with its file, heading path and kind. Only the files whose fingerprint changed
 // are read again, so a run with nothing changed reads no file's text. The index is a
-// derived cache under `.magicspec/.cache/` (AM-1): `--rebuild` deletes it and builds from
-// nothing. A failure never fails the run (AM-8): the finding is recorded and the line
+// derived cache under `.magicspec/.cache/`: `--rebuild` deletes it and builds from
+// nothing. A failure never fails the run: the finding is recorded and the line
 // printed tells the reader to search the text instead.
 //
 // Usage:

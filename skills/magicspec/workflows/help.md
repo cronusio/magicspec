@@ -29,7 +29,7 @@ Examples: `/magicspec`, `/magicspec help`, `/magicspec help ru`, `/magicspec hel
 
 A token that equals a command name or an alias, ignoring letter case, is the command — only the first such token: a further one is ignored with one line saying so (`Ignored {token}: help explains one command at a time.`), so `help help help` renders what `help help` renders (the recursion stops at one level). Any other token is read as a language; a token that is neither a command, an alias nor a recognized language is answered with one line naming it, the command one edit away when there is one, and then the whole list (Step 2). A misspelt command arrives from the router with its typed text kept: the list follows, in the language of the conversation, and the picker opens with the choices of Step 3; the typed text is not read for a command or a language. Entry through a missing required argument skips the list and the picker and goes straight to Step 4.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5). Typed text the router passed on goes through the pass before a command is offered with it.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked. Typed text the router passed on goes through the pass before a command is offered with it.
 
 ## Core Invariants (Mandatory)
 
@@ -44,7 +44,7 @@ A token that equals a command name or an alias, ignoring letter case, is the com
 ### 1. Resolve
 
 1. Read the command table of `SKILL.md` and the version in `.version` of the skill folder.
-2. Resolve the language: the `{language}` argument; none → the language of the conversation. A value that is no language → the default, and one line saying which value was not recognized — and, when that value is one edit away from a command name or an alias, the line names that command (CS-13).
+2. Resolve the language: the `{language}` argument; none → the language of the conversation. A value that is no language → the default, and one line saying which value was not recognized — and, when that value is one edit away from a command name or an alias, the line names that command.
 3. Find live memory, read-only: resolve the workspace by the first three priorities of the Workspace Resolution Chain (`references/context.md`) and read its `memory/state.md` and, for a recorded goal, `memory/goal.md`. No state folder or no `memory/state.md` → no live memory.
 4. Find the recommended command: the Next of `workflows/status.md` Step 2 item 7; where that names none, or on a project with nothing written, `spec`. A pipeline stage found this way is recommended as `goal`, which takes that stage and every one after it without stopping, and on a project with nothing written asks what to build.
 

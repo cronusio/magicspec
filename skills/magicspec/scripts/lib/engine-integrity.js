@@ -78,7 +78,7 @@ function compareWithManifest() {
 
 /**
  * The remedy an integrity failure names depends on what this installation can do. The developer
- * repository can bless an intentional engine edit through C14 (`update-engine-meta`). A user
+ * repository can bless an intentional engine edit through `update-engine-meta`. A user
  * installation cannot regenerate the manifest — and must not, since that would mask the change —
  * so its only remedy is a restore, and there is no automated fix to suggest.
  * @returns {{ canRunC14: boolean, c14Fix: string, restoreHint: string }}

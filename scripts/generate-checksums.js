@@ -104,7 +104,7 @@ function run() {
         });
     });
 
-    // Sort entries by the byte order of their paths written as UTF-8: one order in every locale and stack (D3)
+    // Sort entries by the byte order of their paths written as UTF-8: one order in every locale and stack
     entries
         .sort((a, b) => Buffer.compare(Buffer.from(a.rel, 'utf8'), Buffer.from(b.rel, 'utf8')))
         .forEach((entry) => {

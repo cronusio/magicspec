@@ -173,7 +173,7 @@ const gitIn = (dir, ...args) =>
     });
 
 // ───────────────────────────────────────────────────────────────────────────
-// 16a-2. lib/diagnostics.js — revalidation before render (DG-10)
+// 16a-2. lib/diagnostics.js — revalidation before render
 // ───────────────────────────────────────────────────────────────────────────
 
 // Writes a controllable recheck target into a temp workspace's
@@ -215,7 +215,7 @@ const revalidateFixtureCount = (tempDir) => {
 };
 
 // ───────────────────────────────────────────────────────────────────────────
-// 20. resume-state.js — the one shared resume predicate (SC-9). Every case runs the real script
+// 20. resume-state.js — the one shared resume predicate. Every case runs the real script
 //     through executor.js, never a re-implementation of its predicate.
 // ───────────────────────────────────────────────────────────────────────────
 

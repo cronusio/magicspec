@@ -38,7 +38,7 @@ module.exports = () => {
             ...args,
         ]);
 
-    test('resume-state stays silent when nothing is recorded in flight, even beside a stale handoff file (SC-9(b), H1)', () => {
+    test('resume-state stays silent when nothing is recorded in flight, even beside a stale handoff file (H1)', () => {
         const tempDir = createTempWorkspace();
         try {
             writeResumeFixture(tempDir, {
@@ -79,7 +79,7 @@ module.exports = () => {
         }
     });
 
-    test('resume-state names the task in flight, the next one and the open questions, identically for LF and CRLF (SC-9(d), (e), H2, H4)', () => {
+    test('resume-state names the task in flight, the next one and the open questions, identically for LF and CRLF ((e), H2, H4)', () => {
         const printed = {};
         for (const eol of [
             '\n',
@@ -121,7 +121,7 @@ module.exports = () => {
         );
     });
 
-    test('resume-state omits the file count outside a repository and before the first commit, without an error (SC-9(e), H5)', () => {
+    test('resume-state omits the file count outside a repository and before the first commit, without an error (H5)', () => {
         const tempDir = createTempWorkspace();
         try {
             writeResumeFixture(tempDir, {
@@ -204,7 +204,7 @@ module.exports = () => {
         }
     });
 
-    test('resume-state writes nothing on a clean run and records exactly one finding for an unreadable memory/state.md (read-only, DG-1, H6)', () => {
+    test('resume-state writes nothing on a clean run and records exactly one finding for an unreadable memory/state.md (read-only, H6)', () => {
         const tempDir = createTempWorkspace();
         try {
             writeResumeFixture(tempDir, {
@@ -240,7 +240,7 @@ module.exports = () => {
             assert.match(
                 faulty.stderr,
                 /cannot be read/,
-                'printed, and recorded (DG-1: the record is in addition to the print)',
+                'printed, and recorded (the record is in addition to the print)',
             );
 
             const sinkPath = path.join(tempDir, '.magicspec', '.cache', 'diagnostics.jsonl');
@@ -428,7 +428,7 @@ module.exports = () => {
     };
     const RESUME_GOAL_COUNTS = '1 met, 2 open, 1 blocked, 1 consent(s) queued';
 
-    test('resume-state reports a recorded goal in its one line: alone it names the goal, the criteria counts and /magicspec goal, beside a task in flight it is the same line (GM-3)', () => {
+    test('resume-state reports a recorded goal in its one line: alone it names the goal, the criteria counts and /magicspec goal, beside a task in flight it is the same line', () => {
         const tempDir = createTempWorkspace();
         try {
             writeResumeFixture(tempDir, {
@@ -500,7 +500,7 @@ module.exports = () => {
         }
     });
 
-    test('resume-state is silent for a goal file that names no goal, and its --json carries the goal only where one is recorded (GM-3)', () => {
+    test('resume-state is silent for a goal file that names no goal, and its --json carries the goal only where one is recorded', () => {
         const tempDir = createTempWorkspace();
         try {
             const designDir = writeResumeFixture(tempDir, {
@@ -581,8 +581,8 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // 21. Checkpoint contract — the state template's writer map (SC-1.3) and the
-    //     finalize checkpoint claim (SC-6.1).
+    // 21. Checkpoint contract — the state template's writer map and the
+    //     finalize checkpoint claim.
     // ───────────────────────────────────────────────────────────────────────────
 
     // One finalize run against a fresh git-backed fixture. `change` leaves an
@@ -653,7 +653,7 @@ module.exports = () => {
         );
     };
 
-    test('resume-state reports an interrupted invocation first, with its age, and every line names /magicspec resume (SC-9(h), SC-11(f), H13)', () => {
+    test('resume-state reports an interrupted invocation first, with its age, and every line names /magicspec resume (SC-11(f), H13)', () => {
         const tempDir = createTempWorkspace();
         const line = () => resumeOf(tempDir).stdout;
         try {
@@ -714,7 +714,7 @@ module.exports = () => {
         }
     });
 
-    test('resume-state reports an interrupted invocation of a workspace with no state file, and stays read-only (SC-9(h), H13)', () => {
+    test('resume-state reports an interrupted invocation of a workspace with no state file, and stays read-only (H13)', () => {
         const tempDir = createTempWorkspace();
         try {
             writeResumeFixture(tempDir, {
@@ -736,7 +736,7 @@ module.exports = () => {
         }
     });
 
-    test('finalize.js claims a saved checkpoint only once the live memory was really updated, on both exit paths (SC-6.1, H9)', () => {
+    test('finalize.js claims a saved checkpoint only once the live memory was really updated, on both exit paths (H9)', () => {
         const claim = /checkpoint saved/;
         const path_ = (change) => (change ? 'significant' : 'skip');
 
@@ -894,5 +894,162 @@ module.exports = () => {
             /SIGNIFICANCE_HASH_UNREADABLE/,
             'a genuinely absent file hashes to null, not UNREADABLE — no diagnostic',
         );
+    });
+
+    // ───────────────────────────────────────────────────────────────────────
+    // context-load (session.7)
+    // ───────────────────────────────────────────────────────────────────────
+
+    const contextLoad = (tempDir, args, env = {}) =>
+        spawnSync(
+            process.execPath,
+            [
+                path.join(tempDir, 'skills', 'magicspec', 'scripts', 'executor.js'),
+                'context-load',
+                ...args,
+            ],
+            {
+                cwd: tempDir,
+                encoding: 'utf8',
+                env: {
+                    ...process.env,
+                    MAGIC_WORKSPACE: '',
+                    ...env,
+                },
+            },
+        );
+    const recordOf = (tempDir) =>
+        path.join(tempDir, '.magicspec', '.cache', 'invocation', 'engine.json');
+    const drifting = (tempDir) => {
+        writeResumeFixture(tempDir, {
+            engine: {
+                now: 'M1.T1',
+                open: [
+                    'M1 — a question',
+                ],
+            },
+        });
+        fs.appendFileSync(stateOf(tempDir), '- Guard: careful\n');
+        const registry = path.join(tempDir, '.magicspec', 'workspace.json');
+        const data = JSON.parse(fs.readFileSync(registry, 'utf8'));
+        data.engineVersion = '0.9.0';
+        fs.writeFileSync(registry, JSON.stringify(data));
+    };
+
+    test('context-load prints the workspace, the drift, resume, guard and Open lines and the checker count, and starts the record of run (session.7)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            drifting(tempDir);
+            const r = contextLoad(tempDir, [
+                '--command',
+                'run',
+                '--argument',
+                'engine',
+            ]);
+            assert.strictEqual(r.status, 0, r.stderr);
+            assert.match(r.stdout, /^Workspace: engine$/m);
+            assert.match(r.stdout, /^Drift: SDD engine drift: `0\.9\.0` → `1\.0\.0`\./m);
+            assert.match(r.stdout, /^▶ Resume \[engine\]: .*Now M1\.T1/m);
+            assert.match(r.stdout, /^- Guard: careful$/m);
+            assert.match(r.stdout, /^- Open: M1 — a question$/m);
+            assert.match(r.stdout, /^Doc set: \d+ addresses, \d+ tasks, \d+ findings$/m);
+            assert.match(r.stdout, /^Record: run started$/m);
+            const record = JSON.parse(fs.readFileSync(recordOf(tempDir), 'utf8'));
+            assert.strictEqual(record.command, 'run');
+            assert.strictEqual(record.argument, 'engine');
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('context-load of a command exempt from the drift check prints no drift line and starts no record, and the drift check switched off prints none either (session.7)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            drifting(tempDir);
+            const status = contextLoad(tempDir, [
+                '--command',
+                'status',
+            ]);
+            assert.strictEqual(status.status, 0, status.stderr);
+            assert.match(status.stdout, /^Workspace: engine$/m);
+            assert.doesNotMatch(status.stdout, /Drift:/);
+            assert.doesNotMatch(status.stdout, /Record:/);
+            assert.ok(!fs.existsSync(recordOf(tempDir)), 'status starts no record');
+            const off = contextLoad(
+                tempDir,
+                [
+                    '--command',
+                    'spec',
+                ],
+                {
+                    MAGIC_DRIFT_CHECK: '0',
+                },
+            );
+            assert.strictEqual(off.status, 0, off.stderr);
+            assert.doesNotMatch(off.stdout, /Drift:/);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('context-load refuses an unregistered workspace as resolve-workspace does, and a part that fails is one line while the others run (session.7)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            drifting(tempDir);
+            const refused = contextLoad(tempDir, [
+                '--command',
+                'run',
+                '--workspace',
+                'nope',
+            ]);
+            assert.strictEqual(refused.status, 1);
+            assert.match(
+                refused.stderr,
+                /^HALT: Unknown workspace 'nope'\. Available: \[engine\]\./m,
+            );
+            assert.ok(!fs.existsSync(recordOf(tempDir)), 'a refused route starts no record');
+
+            // The live state that cannot be read fails its part alone.
+            fs.rmSync(stateOf(tempDir));
+            fs.mkdirSync(stateOf(tempDir));
+            const r = contextLoad(tempDir, [
+                '--command',
+                'run',
+            ]);
+            assert.strictEqual(r.status, 0, r.stderr);
+            assert.match(r.stdout, /^\[context-load\] state: /m);
+            assert.match(r.stdout, /^\[context-load\] doc set: /m);
+            assert.match(r.stdout, /^Record: run started$/m);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('context-load --nested names the command inside the open record of goal (session.7)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            drifting(tempDir);
+            assert.strictEqual(
+                contextLoad(tempDir, [
+                    '--command',
+                    'goal',
+                    '--argument',
+                    'ship it',
+                ]).status,
+                0,
+            );
+            const r = contextLoad(tempDir, [
+                '--command',
+                'run',
+                '--nested',
+            ]);
+            assert.strictEqual(r.status, 0, r.stderr);
+            assert.match(r.stdout, /^Record: run inside goal$/m);
+            const record = JSON.parse(fs.readFileSync(recordOf(tempDir), 'utf8'));
+            assert.strictEqual(record.parent, 'goal');
+            assert.strictEqual(record.argument, 'ship it');
+        } finally {
+            cleanup(tempDir);
+        }
     });
 };

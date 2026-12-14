@@ -26,7 +26,6 @@ handoff:
   - to: researcher
     condition: "the limits, the price or the behaviour of a model, an embedding or a retrieval store at the version in use must be looked up"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -69,4 +68,4 @@ Treat a feature that a model performs as specified work, judged by a set of case
 - Filling "nothing found" from the model's memory.
 - A call to a model with no timeout, no cost limit and no behaviour for its failure.
 - A model that grades, never checked against a sample the person graded.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

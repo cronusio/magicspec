@@ -16,7 +16,6 @@ handoff:
   - to: test-engineer
     condition: "review passes cleanly"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -71,4 +70,4 @@ Diff-level adversarial review of Coder output before QA. Inspects the diff for r
 - Passing a diff whose comments cite SDD artifacts because they look like "helpful context" — they become dead references once a release excludes `.magicspec/`.
 - Reporting a fault without looking for the guard that would prevent it, or naming a guard nobody has read.
 - Failing a diff for a fault that was there before it, or for a matter of structure no rule states.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

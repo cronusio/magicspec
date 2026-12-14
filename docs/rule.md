@@ -24,9 +24,9 @@ Key Goals:
 | ---: | --- | --- |
 | 1 | **Context (Zero-Prompt)** | Automatic workspace resolution chain |
 | 2 | **Scope Guard** | Only the rule units of a set (and the notes file for `note` and `prune`) |
-| 3 | **Narrate Writes (C25)** | Apply immediately and show the diff inline; approval only for a removal |
+| 3 | **Narrate Writes** | Apply immediately and show the diff inline; approval only for a removal |
 | 4 | **Auto-Init** | Silently creates `.magicspec/` and the workspace's `rules.md` if missing |
-| 5 | **Versioning (C14)** | Engine integrity after changes of the engine folder; a set's files carry no version |
+| 5 | **Versioning** | Engine integrity after changes of the engine folder; a set's files carry no version |
 
 ## 3. Where a Rule Goes
 
@@ -104,7 +104,7 @@ Rules are captured via multiple triggers:
 
 ## 8. Maintenance
 
-- **Engine Meta**: a change of engine logic triggers the C14 version bump.
+- **Engine Meta**: a change of engine logic runs `update-engine-meta`, which bumps the version.
 
 ## Sync Note
 

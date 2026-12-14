@@ -8,7 +8,7 @@ Silent pre-flight check for `.magicspec/` setup. Auto-called by Step 0 of all wo
 2. **Engine Integrity**: HALT if `check-prerequisites --json` returns integrity warnings (Checksums).
 3. **Silent Default**: Run autonomously. Report only brief status or fatal failure.
 4. **Non-Overwriting**: Skip existing files. Never mutate user state.
-5. **Versioning (C14)**: If this skill folder is modified → `node scripts/executor.js update-engine-meta`.
+5. **Versioning**: If this skill folder is modified → `node scripts/executor.js update-engine-meta`.
 
 ## Workflow: Setup & Verification
 
@@ -26,19 +26,19 @@ graph TD
 
 ### Steps
 
-#### 1. Check — Pre-flight + C15 Filter
+#### 1. Check — Pre-flight + Scope Filter
 
 Run `node scripts/executor.js check-prerequisites --json --workspace={active-workspace}`. Branch on result:
 
 - `ok: true` → skip silently; return control to caller.
-- `ok: false` + `ENGINE_INTEGRITY` warnings → apply **C15 Filter** (below).
+- `ok: false` + `ENGINE_INTEGRITY` warnings → apply **Scope Filter** (below).
 - `ok: false` + missing system files (no integrity warnings) → proceed to Step 2 (Init).
 - `ok: false` + unrecognized reason → **HALT**. Report: `"Unexpected pre-flight failure: {raw output}. Investigate manually."`
 
-**C15 Filter** (canonical — a workflow that runs this check cites it as `init.md §1`):
+**Scope Filter** (canonical — a workflow that runs this check cites it as `init.md §1`):
 
 1. Cross-reference each mismatched file against `workspace.json` `scope` for `{active-workspace}`.
-2. **All** mismatches out-of-scope → proceed silently. Log: `"Integrity drift detected in out-of-scope files; ignoring per C15"`.
+2. **All** mismatches out-of-scope → proceed silently. Log: `"Integrity drift detected in out-of-scope files; ignoring per the Scope Filter"`.
 3. **Any** mismatch in-scope → **HALT**. Report: `"Engine integrity failure (In-Scope): {warning_type}. Run \`node scripts/executor.js update-engine-meta\` or restore from origin."`
 
 #### 2. Init
@@ -68,7 +68,7 @@ If `package.json`, `pyproject.toml`, `src/`, or `lib/` detected AND the workspac
 
 The rest of the document set is written by the stages: the first `/magicspec spec` writes `product.md`, `rules.md`, `spec/` and, once the stack is named, `stack/{stack}/`; `/magicspec plan` writes `plan.md` and `/magicspec task` the tasks under `stack/{stack}/tasks/`.
 
-> **WI-10 (Workspace Intent Routing)**: every claim this file makes about what `init` produces — the diagram, the Steps narrative, and the Completion Checklist — is authoritative, and any deviation is a release blocker. A claim about *when* an artifact appears is bound exactly as a claim about *whether* it appears: an agent deciding what to verify after `init` acts on both. New projects always bootstrap into `.magicspec/{default}/`, never directly under `.magicspec/`. Additional workspaces are added via `create-workspace` (below), not by re-running `init`.
+> **Workspace Intent Routing**: every claim this file makes about what `init` produces — the diagram, the Steps narrative, and the Completion Checklist — is authoritative, and any deviation is a release blocker. A claim about *when* an artifact appears is bound exactly as a claim about *whether* it appears: an agent deciding what to verify after `init` acts on both. New projects always bootstrap into `.magicspec/{default}/`, never directly under `.magicspec/`. Additional workspaces are added via `create-workspace` (below), not by re-running `init`.
 
 ### Workspace Creation (Post-Bootstrap)
 
@@ -78,9 +78,9 @@ For projects that already have `.magicspec/`:
 node scripts/executor.js create-workspace --name={name} [--description="..."] [--default]
 ```
 
-Per Workspace Intent Routing WI-6 the script atomically: (1) validates `{name}` against the workspace name regex; (2) provisions `.magicspec/{name}/` with only its live state, as `init` writes it; (3) adds an entry under `workspace.json#workspaces.{name}`; (4) leaves `default` unchanged unless `--default` is passed. When a step fails, the earlier ones are undone.
+Per Workspace Intent Routing the script atomically: (1) validates `{name}` against the workspace name regex; (2) provisions `.magicspec/{name}/` with only its live state, as `init` writes it; (3) adds an entry under `workspace.json#workspaces.{name}`; (4) leaves `default` unchanged unless `--default` is passed. When a step fails, the earlier ones are undone.
 
-`/magicspec spec` invokes this automatically when `context.md` Step 0 emits `create:{name}` (per WI-2 signal classes). Manual invocation is reserved for users who prefer to author the workspace config explicitly before authoring specs.
+`/magicspec spec` invokes this automatically when `context.md` Step 0 emits `create:{name}` (per the signal classes of `context.md`). Manual invocation is reserved for users who prefer to author the workspace config explicitly before authoring specs.
 
 ## Init Completion Checklist
 

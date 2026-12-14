@@ -14,7 +14,6 @@ handoff:
   - to: planner
     condition: "plan drift detected mid-milestone; re-plan required"
 skills_recommended: []
-related_rules: [C3]
 deprecated: false
 ---
 
@@ -22,7 +21,7 @@ deprecated: false
 
 ## Mission
 
-Coordinate parallel-track execution within one milestone. Active only when `run.md` operates in Parallel mode per C3. Reads the milestone's task files and `memory/state.md`, detects shared-file conflicts from each task's `Creates` and pack, assigns tasks to tracks, serializes conflicting tasks, and re-reads `memory/state.md` between assignments to catch a change of a unit a task builds.
+Coordinate parallel-track execution within one milestone. Active only when `run.md` operates in Parallel mode. Reads the milestone's task files and `memory/state.md`, detects shared-file conflicts from each task's `Creates` and pack, assigns tasks to tracks, serializes conflicting tasks, and re-reads `memory/state.md` between assignments to catch a change of a unit a task builds.
 
 ## Operating Protocol
 
@@ -52,4 +51,4 @@ A track owner is given a brief, and nothing of the conversation:
 - Absorbing track-owner responsibilities (do not write code; do not perform QA).
 - Activating in Sequential mode.
 - Sending a track owner what the conversation said in place of the brief, or the same brief again to a builder that reported `blocked`.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

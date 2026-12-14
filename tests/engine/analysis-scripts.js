@@ -362,4 +362,291 @@ module.exports = () => {
         assert.match(section, /On mismatch, narrate/, 'step 4 must narrate on mismatch');
         assert.doesNotMatch(section, /`unknown`/, 'there is no third outcome');
     });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // ventilate — the checks of the audit that need no judgement (audit.6)
+    // ───────────────────────────────────────────────────────────────────────────
+
+    const SKILL_TABLE = (/** @type {string[]} */ commands) =>
+        [
+            '# magicspec',
+            '',
+            '| Command | Group | What it does | Argument | When it is missing | Demand |',
+            '| --- | --- | --- | --- | --- | --- |',
+            ...commands.map((c) => `| \`${c}\` | pipeline | does it | text | optional | light |`),
+            '',
+        ].join('\n');
+    const ventilate = (/** @type {string} */ dir, /** @type {string[]} */ args = []) =>
+        spawnSync(
+            process.execPath,
+            [
+                path.join(dir, 'skills', 'magicspec', 'scripts', 'executor.js'),
+                'ventilate',
+                ...args,
+            ],
+            {
+                cwd: dir,
+                encoding: 'utf8',
+            },
+        );
+    /** A project with one finding of each code of the engine surface and the set. */
+    const writeVentilationFixture = (/** @type {string} */ dir) => {
+        const mk = (/** @type {string} */ rel, /** @type {string} */ body) =>
+            writeTreeFile(dir, rel, body);
+        mk(
+            'skills/magicspec/SKILL.md',
+            SKILL_TABLE([
+                'spec',
+                'ghost',
+            ]),
+        );
+        mk('skills/magicspec/workflows/spec.md', '# Spec\n');
+        mk('skills/magicspec/workflows/stray.md', '# Stray\n');
+        mk(
+            'skills/magicspec/templates/settings.json',
+            JSON.stringify({
+                checks: {
+                    drift: true,
+                    phantom: true,
+                },
+            }),
+        );
+        mk('README.md', '# Product\n\nRun `/magicspec spec` or `/magicspec nosuch`.\n');
+        mk(
+            '.magicspec/workspace.json',
+            JSON.stringify({
+                default: 'docs',
+                workspaces: {
+                    docs: {
+                        description: 'docs',
+                        scope: [
+                            'src',
+                            'gone',
+                        ],
+                        format: '4',
+                    },
+                    web: {
+                        description: 'web',
+                        scope: [
+                            'web',
+                            'skills',
+                            'scripts',
+                        ],
+                        format: '4',
+                    },
+                },
+            }),
+        );
+        mk('src/index.js', 'module.exports = 1;\n');
+        mk('web/index.js', 'module.exports = 3;\n');
+        mk('lib/extra.js', 'module.exports = 2;\n');
+        mk(
+            '.magicspec/docs/product.md',
+            '# Product\n\nSee [the plan](plan.md) and [a missing page](missing.md).\n',
+        );
+        mk('.magicspec/docs/plan.md', '# Plan\n');
+        mk(
+            '.magicspec/docs/rules.md',
+            `# Rules\n\n## R1 — A long rule\n\n${Array.from(
+                {
+                    length: 12,
+                },
+                (_, i) => `Line ${i + 1}.`,
+            ).join('\n')}\n\n## R2 — A short rule\n\nOne line.\n`,
+        );
+    };
+
+    test('ventilate reports one finding of each code of the engine surface and the set, with its place, and exits 0 (audit.6)', () => {
+        const dir = createTempWorkspace();
+        try {
+            writeVentilationFixture(dir);
+            const r = ventilate(dir);
+            assert.strictEqual(r.status, 0, r.stderr);
+            for (const line of [
+                'ROUTER_DRIFT skills/magicspec/SKILL.md:6 → ghost: missing workflows/ghost.md',
+                'ROUTER_DRIFT skills/magicspec/workflows/stray.md:1 → stray.md: not in the command table',
+                'PHANTOM_COMMAND README.md:3 → /magicspec nosuch is not in the command table',
+                'PHANTOM_SETTING skills/magicspec/templates/settings.json:1 → checks.phantom has no reader',
+                'BROKEN_LINK .magicspec/docs/product.md:3 → missing.md does not exist',
+                "STRUCTURE .magicspec/workspace.json:1 → the scope path 'gone' of workspace 'docs' does not exist",
+                "STRUCTURE .magicspec/workspace.json:1 → the folder of workspace 'web' does not exist",
+                'WIKI_STALE .magicspec/.graph/wiki/index.md:1 → missing; node scripts/executor.js export-wiki',
+                'UNSCOPED lib:1 → no workspace scope covers it',
+                'RULE_BLOAT .magicspec/docs/rules.md:3 → R1 holds 12 non-empty lines; /magicspec rule amend R1',
+            ])
+                assert.ok(r.stdout.split('\n').includes(line), `reports: ${line}\n${r.stdout}`);
+            assert.doesNotMatch(
+                r.stdout,
+                /checks\.drift has no reader/,
+                'a setting a script reads is not reported',
+            );
+            assert.doesNotMatch(r.stdout, /R2/, 'a rule of one line is not bloated');
+            assert.match(
+                r.stdout,
+                /^ventilate: 10 findings(, \d+ files for the self-containment test)?$/m,
+            );
+            const json = JSON.parse(
+                ventilate(dir, [
+                    '--json',
+                ]).stdout,
+            );
+            assert.strictEqual(
+                json.filter((/** @type {{ code: string }} */ f) => f.code !== 'SDD_REFERENCE_JUDGE')
+                    .length,
+                10,
+            );
+            assert.deepStrictEqual(Object.keys(json[0]).sort(), [
+                'code',
+                'detail',
+                'file',
+                'line',
+            ]);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    /** A project that installed the engine, with no maintenance folder beside it, and one empty workspace. */
+    const writeInstalledProject = (/** @type {string} */ dir) => {
+        fs.rmSync(path.join(dir, 'scripts'), {
+            recursive: true,
+        });
+        writeOneWorkspace(dir);
+    };
+
+    /** The router of one command and one empty workspace whose scope is the whole project. */
+    const writeOneWorkspace = (/** @type {string} */ dir) => {
+        writeTreeFile(
+            dir,
+            'skills/magicspec/SKILL.md',
+            SKILL_TABLE([
+                'spec',
+            ]),
+        );
+        writeTreeFile(dir, 'skills/magicspec/workflows/spec.md', '# Spec\n');
+        writeTreeFile(
+            dir,
+            '.magicspec/workspace.json',
+            JSON.stringify({
+                default: 'docs',
+                workspaces: {
+                    docs: {
+                        description: 'docs',
+                        scope: [
+                            '.',
+                        ],
+                        format: '4',
+                    },
+                },
+            }),
+        );
+        fs.mkdirSync(path.join(dir, '.magicspec', 'docs'));
+    };
+
+    test('ventilate on a clean project prints only its count line and writes nothing (audit.6)', () => {
+        const dir = createTempWorkspace();
+        try {
+            writeInstalledProject(dir);
+            const before = fs.readdirSync(dir, {
+                recursive: true,
+            }).length;
+            const r = ventilate(dir);
+            assert.strictEqual(r.status, 0, r.stderr);
+            assert.strictEqual(r.stdout, 'ventilate: 0 findings\n');
+            assert.strictEqual(
+                fs.readdirSync(dir, {
+                    recursive: true,
+                }).length,
+                before,
+                'nothing written',
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('ventilate in a project that installed the engine reports a product file naming the state folder and a build script running the engine once each, and sets a quoted token apart for judgement (audit.6)', () => {
+        const dir = createTempWorkspace();
+        try {
+            writeInstalledProject(dir);
+            writeTreeFile(
+                dir,
+                'src/app.js',
+                '// The order follows .magicspec/docs/plan.md\nconst fixture = "M3.T1";\nmodule.exports = fixture;\n',
+            );
+            writeTreeFile(
+                dir,
+                'package.json',
+                `${JSON.stringify(
+                    {
+                        name: 'product',
+                        scripts: {
+                            build: 'tsc',
+                            check: 'node skills/magicspec/scripts/executor.js check-docs',
+                        },
+                    },
+                    null,
+                    2,
+                )}\n`,
+            );
+            const r = ventilate(dir);
+            assert.strictEqual(r.status, 0, r.stderr);
+            const lines = r.stdout.split('\n');
+            assert.deepStrictEqual(
+                lines.filter((l) => l.startsWith('SDD_REFERENCE_LEAK ')),
+                [
+                    'SDD_REFERENCE_LEAK src/app.js:1 → ".magicspec/docs/plan.md"',
+                ],
+            );
+            assert.deepStrictEqual(
+                lines.filter((l) => l.startsWith('SDD_SCAFFOLD_COUPLING ')),
+                [
+                    'SDD_SCAFFOLD_COUPLING package.json:5 → ""check": "node skills/magicspec/scripts/executor.js check-docs"" names executor.js',
+                ],
+            );
+            const apart = lines.indexOf('For the self-containment test:');
+            assert.ok(apart > 0, r.stdout);
+            assert.match(
+                lines[apart + 1],
+                /^SDD_REFERENCE_JUDGE src\/app\.js:2 → 1 for the self-containment test: "M3\.T1"$/,
+            );
+            assert.match(
+                r.stdout,
+                /^ventilate: 2 findings, 1 files for the self-containment test$/m,
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test("ventilate in the engine's own repository leaves its harness folder out and reports the same path in a file of the product (audit.6)", () => {
+        const dir = createTempWorkspace();
+        try {
+            writeOneWorkspace(dir);
+            const line = '// Builds .magicspec/docs/plan.md\nmodule.exports = 1;\n';
+            writeTreeFile(dir, 'tests/case.js', line);
+            writeTreeFile(dir, 'src/app.js', line);
+            const r = ventilate(dir, [
+                '--json',
+            ]);
+            assert.strictEqual(r.status, 0, r.stderr);
+            /** @type {{ code: string, file: string, line: number, detail: string }[]} */
+            const found = JSON.parse(r.stdout);
+            assert.deepStrictEqual(
+                found.filter((f) => f.file.startsWith('tests/')),
+                [],
+                'no file of the harness folder is scanned',
+            );
+            assert.deepStrictEqual(
+                found
+                    .filter((f) => f.file === 'src/app.js')
+                    .map((f) => `${f.code} ${f.line} ${f.detail}`),
+                [
+                    'SDD_REFERENCE_LEAK 1 ".magicspec/docs/plan.md"',
+                ],
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
 };

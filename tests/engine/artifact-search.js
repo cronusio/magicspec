@@ -143,7 +143,7 @@ server.listen(0, '127.0.0.1', () => console.log(server.address().port));
             : [];
     };
 
-    test('memory embeddings: with no provider configured no network call is made and the query says it ran lexically (AM-4, AM-7)', () => {
+    test('memory embeddings: with no provider configured no network call is made and the query says it ran lexically', () => {
         const dir = makeMemoryFixture();
         try {
             const guard = path.join(dir, 'no-network.js');
@@ -232,7 +232,7 @@ for (const name of ['http', 'https', 'net']) {
         }
     });
 
-    test('memory embeddings: an indexing run sends only sections with no vector yet, names the host and the count, and a changed model sends them all again (AM-7)', async () => {
+    test('memory embeddings: an indexing run sends only sections with no vector yet, names the host and the count, and a changed model sends them all again', async () => {
         const dir = makeMemoryFixture();
         const stub = await startStubProvider(dir);
         try {
@@ -349,7 +349,7 @@ for (const name of ['http', 'https', 'net']) {
         }
     });
 
-    test('memory embeddings: a query is fused from the lexical and vector rankings by Reciprocal Rank Fusion with k = 60 and says it used both (AM-4)', async () => {
+    test('memory embeddings: a query is fused from the lexical and vector rankings by Reciprocal Rank Fusion with k = 60 and says it used both', async () => {
         const dir = makeMemoryFixture();
         const stub = await startStubProvider(dir);
         try {
@@ -483,7 +483,7 @@ for (const name of ['http', 'https', 'net']) {
         }
     });
 
-    test('memory embeddings: a provider that fails, answers the wrong size or is misconfigured leaves the lexical results intact and records MEMORY_EMBEDDINGS_FAILED (AM-8)', async () => {
+    test('memory embeddings: a provider that fails, answers the wrong size or is misconfigured leaves the lexical results intact and records MEMORY_EMBEDDINGS_FAILED', async () => {
         const dir = makeMemoryFixture();
         const stub = await startStubProvider(dir);
         try {
@@ -635,7 +635,7 @@ for (const name of ['http', 'https', 'net']) {
     });
 
     test(
-        'memory embeddings: both backends keep, return and drop vectors alike, and an unchanged section keeps its id and vector when its file is replaced (AM-1)',
+        'memory embeddings: both backends keep, return and drop vectors alike, and an unchanged section keeps its id and vector when its file is replaced',
         needsSqlite,
         () => {
             const sqliteDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-memory-'));
@@ -782,7 +782,7 @@ for (const name of ['http', 'https', 'net']) {
         },
     );
 
-    test('memory embeddings: cosine, the vector ranking and Reciprocal Rank Fusion give the hand-computed numbers (AM-4)', () => {
+    test('memory embeddings: cosine, the vector ranking and Reciprocal Rank Fusion give the hand-computed numbers', () => {
         const { cosine, rankByVector, fuse, RRF_K, readSetting } = require(memoryEmbedPath);
         assert.strictEqual(RRF_K, 60);
         assert.ok(
@@ -968,7 +968,7 @@ for (const name of ['http', 'https', 'net']) {
         }
     });
 
-    test('export-wiki: it refreshes the artifact index last, so a specification edit is in the index with no memory-index run between (AM-5)', () => {
+    test('export-wiki: it refreshes the artifact index last, so a specification edit is in the index with no memory-index run between', () => {
         const dir = makeMemoryFixture();
         try {
             const put = simPutter(dir);
@@ -1021,7 +1021,7 @@ for (const name of ['http', 'https', 'net']) {
         }
     });
 
-    test('export-wiki: an indexer that crashes leaves the wiki written, the run at exit 0 and MEMORY_INDEX_UNAVAILABLE recorded (AM-8)', () => {
+    test('export-wiki: an indexer that crashes leaves the wiki written, the run at exit 0 and MEMORY_INDEX_UNAVAILABLE recorded', () => {
         const dir = makeMemoryFixture();
         try {
             fs.writeFileSync(
@@ -1127,7 +1127,7 @@ for (const name of ['http', 'https', 'net']) {
     };
 
     test(
-        'memory-query: a list that is cut counts what matched in force and in history and names the next page, the pages return every section once on both backends, and a list that holds every match prints only its modes line (AM-9)',
+        'memory-query: a list that is cut counts what matched in force and in history and names the next page, the pages return every section once on both backends, and a list that holds every match prints only its modes line',
         needsSqlite,
         () => {
             const dir = makePagedFixture('retrywidget', 25, 3);
@@ -1312,7 +1312,7 @@ for (const name of ['http', 'https', 'net']) {
         },
     );
 
-    test('memory-query: every result carries the lines its section occupies, each part of a cut section has its own lines, the lines read back from the file hold the section, and the size is a rounded estimate (AM-2, AM-3)', () => {
+    test('memory-query: every result carries the lines its section occupies, each part of a cut section has its own lines, the lines read back from the file hold the section, and the size is a rounded estimate', () => {
         const { sectionsOf } = require(memorySectionsPath);
         const { tokensOf, formatTokens } = require(memoryQueryPath);
 
@@ -1522,7 +1522,7 @@ for (const name of ['http', 'https', 'net']) {
         }
     });
 
-    test('memory embeddings: with vectors the pool is every lexical match and the best vector candidates whatever the page size, the first line counts both parts, and the pages return each section once (AM-4, AM-9)', async () => {
+    test('memory embeddings: with vectors the pool is every lexical match and the best vector candidates whatever the page size, the first line counts both parts, and the pages return each section once', async () => {
         const { dir, stub } = await makeVectorFixture();
         try {
             const env = {
@@ -1591,7 +1591,7 @@ for (const name of ['http', 'https', 'net']) {
         }
     });
 
-    test('memory embeddings: a setting that names a key this machine does not hold sends nothing from memory-index or memory-query, ranks lexically and records a warning that names the variable and never a value; with the key set the requests carry it (AM-7)', async () => {
+    test('memory embeddings: a setting that names a key this machine does not hold sends nothing from memory-index or memory-query, ranks lexically and records a warning that names the variable and never a value; with the key set the requests carry it', async () => {
         const { dir, stub } = await makeVectorFixture();
         try {
             for (const env of [
@@ -1703,7 +1703,7 @@ for (const name of ['http', 'https', 'net']) {
         }
     });
 
-    test('memory embeddings: vectors are comparable only for one provider address, model and size, so a changed address alone discards them, a query before the next index run is lexical, and an unchanged setting embeds nothing (AM-7)', async () => {
+    test('memory embeddings: vectors are comparable only for one provider address, model and size, so a changed address alone discards them, a query before the next index run is lexical, and an unchanged setting embeds nothing', async () => {
         const { dir, stub } = await makeVectorFixture();
         try {
             const env = {
@@ -1800,7 +1800,7 @@ for (const name of ['http', 'https', 'net']) {
     });
 
     test(
-        'memory sqlite: an index written before the line columns is rebuilt once, and on both backends a section whose text did not change keeps its row and vector when only its lines move while its lines follow the file (AM-1, AM-2)',
+        'memory sqlite: an index written before the line columns is rebuilt once, and on both backends a section whose text did not change keeps its row and vector when only its lines move while its lines follow the file',
         needsSqlite,
         () => {
             const { openBackend, SCHEMA_VERSION } = require(memorySqlitePath);
@@ -1904,7 +1904,7 @@ for (const name of ['http', 'https', 'net']) {
     const lineStartingWith = (text, start) =>
         text.split('\n').find((l) => l.trimStart().startsWith(start));
 
-    test('the three comparison-set searches name the index query first and the text search as its fallback (AM-3, AM-8)', () => {
+    test('the three comparison-set searches name the index query first and the text search as its fallback', () => {
         const critic = repoFile('skills', 'magicspec', 'roles', 'spec-critic.md');
         const planner = repoFile('skills', 'magicspec', 'roles', 'planner.md');
         const analyze = repoFile('skills', 'magicspec', 'workflows', 'analyze.md');
@@ -1937,13 +1937,13 @@ for (const name of ['http', 'https', 'net']) {
             assert.ok(text.includes('cites each'), `${site}: the results are citations`);
             assert.ok(
                 text.includes('read the cited lines, not the file, before relying on a result'),
-                `${site}: cite, then read (AM-3)`,
+                `${site}: cite, then read`,
             );
             assert.ok(
                 /when the query prints that the index is unavailable, search (the text|the entries) directly/.test(
                     text,
                 ),
-                `${site}: falls back to a text search (AM-8)`,
+                `${site}: falls back to a text search`,
             );
         }
         // The graph neighbours stay in the set, and the search is named before them.
@@ -1977,11 +1977,11 @@ for (const name of ['http', 'https', 'net']) {
         );
     });
 
-    test("intake investigation (IK-2) and the fix workflow's sibling-site search (FX-6) query the index first and fall back to a text search, and no gate, question or count changes (AM-3, AM-8)", () => {
+    test("intake investigation and the fix workflow's sibling-site search query the index first and fall back to a text search, and no gate, question or count changes", () => {
         const spec = repoFile('skills', 'magicspec', 'workflows', 'spec.md');
         const fix = repoFile('skills', 'magicspec', 'workflows', 'fix.md');
 
-        const investigate = lineStartingWith(spec, '1. **Investigate first (IK-2)**');
+        const investigate = lineStartingWith(spec, '1. **Investigate first**');
         assert.ok(investigate, 'spec.md has the IK-2 step');
         assert.ok(
             investigate.includes('`node scripts/executor.js memory-query "{topic}"`'),
@@ -2051,7 +2051,7 @@ for (const name of ['http', 'https', 'net']) {
         }
     });
 
-    test('the five readers of an index result say to read the cited lines, not the file, and to page or narrow a cut list before treating the set as complete, and each keeps its fallback to a text search (AM-2, AM-3, AM-9)', () => {
+    test('the five readers of an index result say to read the cited lines, not the file, and to page or narrow a cut list before treating the set as complete, and each keeps its fallback to a text search', () => {
         const skill = (...parts) => repoFile('skills', 'magicspec', ...parts);
         const sites = [
             [
@@ -2077,7 +2077,7 @@ for (const name of ['http', 'https', 'net']) {
             [
                 'spec IK-2',
                 skill('workflows', 'spec.md'),
-                '1. **Investigate first (IK-2)**',
+                '1. **Investigate first**',
             ],
         ];
         for (const [name, text, start] of sites) {
@@ -2086,19 +2086,19 @@ for (const name of ['http', 'https', 'net']) {
             assert.ok(line.includes('cites each with its lines'), `${name}: a citation has lines`);
             assert.ok(
                 line.includes('read the cited lines, not the file, before relying on a result'),
-                `${name}: read the lines, not the file (AM-3)`,
+                `${name}: read the lines, not the file`,
             );
             assert.ok(
                 line.includes(
                     'When the first line counts more matches than it showed, the list was cut: take the next page it names (`--offset`) or narrow the query',
                 ),
-                `${name}: a cut list is paged or narrowed (AM-9)`,
+                `${name}: a cut list is paged or narrowed`,
             );
             assert.ok(
                 /before (treating the (set|set of sites) as complete|concluding that the repository does not answer); when the query prints that the index is unavailable, search (the text|the entries) directly/.test(
                     line,
                 ),
-                `${name}: nothing is concluded from a cut list, and the text search stays as the fallback (AM-8)`,
+                `${name}: nothing is concluded from a cut list, and the text search stays as the fallback`,
             );
             assert.ok(!line.includes('read a cited section'), `${name}: the old wording is gone`);
         }

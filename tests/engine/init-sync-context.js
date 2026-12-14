@@ -388,7 +388,7 @@ module.exports = () => {
         }
     });
 
-    test('the maintenance pipeline runs the shipped sync pass as its project-meta stage: it recomputes a stale Next line once, and its dry run lists the report and writes nothing (SY-9)', () => {
+    test('the maintenance pipeline runs the shipped sync pass as its project-meta stage: it recomputes a stale Next line once, and its dry run lists the report and writes nothing', () => {
         const tempDir = createTempWorkspace(true);
         try {
             const put = simPutter(tempDir);

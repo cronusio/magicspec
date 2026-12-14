@@ -25,7 +25,7 @@ The engine enforces 5 mandatory invariants:
 | 2 | **Engine Integrity** | HALT if `check-prerequisites` returns integrity warnings (checksums/ghost registry) |
 | 3 | **Silent Default** | Run autonomously; report only brief status or fatal failure |
 | 4 | **Non-Overwriting** | Skips existing files; never mutates user state |
-| 5 | **Versioning (C14)** | Engine checksums updated after `skills/magicspec/` modifications |
+| 5 | **Versioning** | Engine checksums updated after `skills/magicspec/` modifications |
 
 ## 3. Workflow Steps
 
@@ -37,12 +37,12 @@ The engine enforces 5 mandatory invariants:
 | --- | --- |
 | `ok: true` | Skip silently; return control to calling workflow |
 | `ENGINE_INTEGRITY` / `GHOST_REGISTRY` (in-scope) | **HALT** — engine integrity failure |
-| `ENGINE_INTEGRITY` / `GHOST_REGISTRY` (out-of-scope) | Proceed silently (C15 Filter) |
+| `ENGINE_INTEGRITY` / `GHOST_REGISTRY` (out-of-scope) | Proceed silently (Scope Filter) |
 | Missing system files (no integrity warnings) | Proceed to Step 2 (Init) |
 | `CONFIG_DRIFT` | Non-blocking advisory: log warning, auto-proceed |
 | Unrecognized failure | **HALT** — investigate manually |
 
-**C15 Filter**: Cross-reference mismatched files against `workspace.json` scope. Out-of-scope mismatches are ignored; in-scope mismatches trigger HALT.
+**Scope Filter**: Cross-reference mismatched files against `workspace.json` scope. Out-of-scope mismatches are ignored; in-scope mismatches trigger HALT.
 
 **Project root**: every command acts on the project it is run in, from any subdirectory. The executor takes the root from the first of: `--root <dir>`, the `MAGIC_ROOT` environment variable, the nearest ancestor of the working directory that holds the state folder, the nearest ancestor that holds a `.git`, and the working directory itself (a project with neither yet, as at first install). A `--root` that is not a directory stops the command with one message. Paths typed on the command line are relative to the project root.
 

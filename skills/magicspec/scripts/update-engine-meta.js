@@ -27,7 +27,7 @@ const diagnostics = require('./lib/diagnostics');
 const hosts = require('./lib/hosts');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// ENGINE META UPDATER (C14 Compliance)
+// ENGINE META UPDATER
 // ═══════════════════════════════════════════════════════════════════════════
 
 const magicDir = engineRoot();
@@ -306,7 +306,7 @@ function resolveEngineDrift(missingFiles) {
  * @returns {void}
  */
 function updateEngineMeta() {
-    console.log('🔍 Checking engine integrity (C14)...');
+    console.log('🔍 Checking engine integrity...');
 
     if (!fs.existsSync(checksumsPath)) {
         handleMissingChecksums();
@@ -325,7 +325,7 @@ function updateEngineMeta() {
 }
 
 /**
- * Bumps the patch version in the engine folder's `.version` (C1.7).
+ * Bumps the patch version in the engine folder's `.version`.
  * @returns {string} The new version string.
  */
 function bumpVersion() {
@@ -388,7 +388,7 @@ function runGenerateChecksums() {
 }
 
 /**
- * Refuses the C14 write branch in a user installation: nothing is bumped,
+ * Refuses the write branch in a user installation: nothing is bumped,
  * synced or regenerated, and the process exits non-zero. The standard
  * "this is a user installation" guidance (and its diagnostics finding) comes
  * from {@link runGenerateChecksums}, which does nothing else there — drift that

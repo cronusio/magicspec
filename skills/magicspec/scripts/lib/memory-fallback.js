@@ -80,8 +80,8 @@ function writeAtomic(target, content) {
 /**
  * Reads the stored state, or an empty one when there is none to use. A file that is not
  * valid JSON, or was written for another layout, holds nothing worth keeping: the index
- * is derived (AM-1) and is rebuilt. A file that cannot be read at all (it is a folder,
- * access is denied) is an error and propagates, so the caller records it (AM-8).
+ * is derived and is rebuilt. A file that cannot be read at all (it is a folder,
+ * access is denied) is an error and propagates, so the caller records it.
  *
  * @param {string} cachePath - Absolute path of the JSON file.
  * @returns {{meta: Object<string, string>, files: Object<string, {sha256: string, indexed_at: string}>, sections: object[], nextId: number, vectors: Object<string, {model: string, dim: number, data: string}>}}

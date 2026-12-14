@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Brings the always-on rule projection and the managed block of each host in
-// line with the installed skill folder (SY-1). The engine integrity check
+// line with the installed skill folder. The engine integrity check
 // runs first: copies generated from a corrupted folder would spread the
 // corruption, so on a failure no projection is written and the report says
 // to restore the folder from the release archive; the other areas still run.

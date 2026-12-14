@@ -20,16 +20,16 @@ const { HISTORY_KINDS, KINDS, matchesFilters, parseQuery } = require('./lib/memo
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Finds the sections of the project's SDD artifacts that bear on a question, ranked, with
-// their citations (AM-3): it never composes an answer, and an agent that relies on a
+// their citations: it never composes an answer, and an agent that relies on a
 // result reads the cited section first. The index is brought up to date before it answers
-// (AM-5), so no section is read from a file that has changed since. History kinds
+//, so no section is read from a file that has changed since. History kinds
 // (history tables, retrospectives, changelogs) are left out unless `--history`
-// asks for them (AM-6). A failure never fails the run (AM-8): the finding is recorded and
+// asks for them. A failure never fails the run: the finding is recorded and
 // the line printed tells the reader to search the text instead.
 //
-// A list that is cut says so (AM-9): the first line counts what matched in force and in history
+// A list that is cut says so: the first line counts what matched in force and in history
 // and names the next page (`--offset`), and each result carries the lines it occupies in its
-// file and an estimate of what reading it costs (AM-2, AM-3), so a reader takes the section and
+// file and an estimate of what reading it costs, so a reader takes the section and
 // not the file.
 //
 // Usage:
@@ -116,7 +116,7 @@ function formatTokens(tokens) {
 
 /**
  * The first line of the text output: the modes and, when the list is not the whole of what matched,
- * which part of it this is, what else matched in history, and how to reach the rest (AM-9). A list
+ * which part of it this is, what else matched in history, and how to reach the rest. A list
  * that holds every match prints only the modes.
  *
  * @param {{modes: string[], results: object[], total: number, byMeaning: number, historyTotal: number|null, offset: number, next: number|null}} answer - The answer.
@@ -177,7 +177,7 @@ function renderText(answer) {
 /**
  * The ranked rows of a query inside an open index: the lexical ranking, and, when a provider
  * is configured and vectors exist, its fusion with the vector ranking by Reciprocal Rank
- * Fusion (AM-4). A provider that fails leaves the lexical rows as they are.
+ * Fusion. A provider that fails leaves the lexical rows as they are.
  *
  * @param {object} backend - An open, fresh backend.
  * @param {string} designAbs - Absolute path of the state folder.
@@ -422,7 +422,7 @@ function parseRequest(argv, env = process.env) {
 }
 
 /**
- * Entry point: answers the query on stdout. Exits 0 when the index is unavailable (AM-8)
+ * Entry point: answers the query on stdout. Exits 0 when the index is unavailable
  * and 1 only for a command line that cannot be read.
  *
  * @returns {void}

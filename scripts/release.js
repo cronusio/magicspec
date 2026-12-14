@@ -12,7 +12,7 @@ const path = require('path');
  * Actions release workflow, so the script publishes only when it is told to.
  *
  *   node scripts/release.js          prints the plan and the blockers; changes nothing
- *   node scripts/release.js --yes    runs the QA gate, C14 and the sync, commits what they
+ *   node scripts/release.js --yes    runs the QA gate, update-engine-meta and the sync, commits what they
  *                                    changed, pushes the branch, waits for the test run of the
  *                                    pushed commit, and only after it succeeded checks the tag
  *                                    (scripts/release-set.js), tags and pushes the tag
@@ -22,7 +22,7 @@ const path = require('path');
 const USAGE = `Usage: node scripts/release.js [--yes]
 
   (no option)  Print the release plan and what blocks it; change nothing.
-  --yes        Publish: QA gate, C14 and sync, one release commit of what they changed,
+  --yes        Publish: QA gate, update-engine-meta and sync, one release commit of what they changed,
                a push of the current branch, a wait for the test run of that commit,
                the tag check, the tag and its push. The tag push starts the GitHub
                Release workflow and cannot be recalled. A failed or unfinished test run
@@ -328,7 +328,7 @@ log(
     '  checked:   CHANGELOG.md entry, supported-versions table of SECURITY.md, clean tree, free tag',
 );
 log(
-    '  steps:     QA gate (node tests/engine.js) → C14 + sync → release commit of what they changed → push branch → wait for its test.yml run → tag check → tag → push tag',
+    '  steps:     QA gate (node tests/engine.js) → update-engine-meta + sync → release commit of what they changed → push branch → wait for its test.yml run → tag check → tag → push tag',
 );
 for (const b of blockers) console.error(`\x1b[31m[BLOCKED]\x1b[0m ${b}`);
 
@@ -364,7 +364,7 @@ try {
 
 log('Synchronizing metadata and documentation...');
 try {
-    // The executor gives the engine its environment and runs C14. `sync` is a maintenance
+    // The executor gives the engine its environment and runs update-engine-meta. `sync` is a maintenance
     // orchestrator (scripts/sync.js) with no engine counterpart, so it is started directly.
     execFileSync(
         process.execPath,
@@ -394,7 +394,7 @@ try {
 const releasedVersion = fs.readFileSync(VERSION_FILE, 'utf-8').trim();
 if (releasedVersion !== version) {
     error(
-        `C14 moved the version ${version} → ${releasedVersion} during the release; the changelog entry and the tag would disagree. Nothing was committed, tagged or pushed.`,
+        `update-engine-meta moved the version ${version} → ${releasedVersion} during the release; the changelog entry and the tag would disagree. Nothing was committed, tagged or pushed.`,
     );
 }
 

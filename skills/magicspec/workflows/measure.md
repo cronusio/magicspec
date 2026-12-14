@@ -55,11 +55,11 @@ Examples: `/magicspec measure`, `/magicspec measure health`, `/magicspec measure
 > **Disambiguation**: a single unquoted word that matches both a workspace and a kind → workspace takes priority; force the kind by naming the file (`measures/{kind}.md`) or by quoting it. Quoted text, or text of several words, that is neither a kind, a flag nor a workspace is a focus for the run — `/magicspec measure security "the upload endpoint"` narrows the kind to that area — and runs the Input Pass.
 > **A directive about order or membership** ("postpone", "plan the remediation") is not this workflow's: name `/magicspec plan` with it as the one next step and write nothing.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5). A quoted focus runs the pass; a kind, a workspace, a reference and the flags are names and flags and run none.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked. A quoted focus runs the pass; a kind, a workspace, a reference and the flags are names and flags and run none.
 
 ## Core Invariants (Mandatory)
 
-1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command measure [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
+1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command measure [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
 2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and `memory/state.md` before measuring; a rule the project breaks is a finding with the rule cited. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
 4. **Logic Guards**:
@@ -70,7 +70,7 @@ Examples: `/magicspec measure`, `/magicspec measure health`, `/magicspec measure
    - **Findings, not patches**: each finding is handed to `fix`, or to `run` in its chore lane when it is neutral work that changes no behaviour (a dependency bump, a configuration hardening, a duplicated block merged). Nothing is repaired here.
    - **Containment**: the reports are SDD artifacts; the product never references them, and nothing written into the product's tree names a report or its findings (`CONSTITUTION.md` §6).
    - **One Stage**: after the report, end the invocation. The next stage is named, never started.
-5. **Engine Integrity (C14)**: if this skill folder is modified → `node scripts/executor.js update-engine-meta`.
+5. **Engine Integrity**: if this skill folder is modified → `node scripts/executor.js update-engine-meta`.
 
 ## Workflow: Measuring
 
@@ -174,7 +174,7 @@ After the report and **before** the Completion Checklist:
 
 ```
 Measure Workflow Checklist — {kinds}
-  ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
+  ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Input Pass: a quoted focus passed through `@role:prompt-engineer`; kinds, references and flags ran none
   ☐ An absent kind took its default (all three), and the one `[DR]` line said so; nothing was asked
   ☐ The rules, `memory/state.md` and the earlier reports read before measuring
@@ -189,10 +189,10 @@ Measure Workflow Checklist — {kinds}
   ☐ Findings handed to `fix`, or to `run` in its chore lane when they are neutral work; none repaired here
   ☐ Report printed in the layout above; exactly one next command named and not started
   ☐ Finalization: `finalize --workflow=measure --workspace={active-workspace}` ran after the report and before this checklist, its output displayed verbatim; nothing was committed by it; a non-zero exit was a warning and blocked nothing
-  ☐ Engine Meta: C14 bump performed if files of this skill folder were modified
+  ☐ Engine Meta: `update-engine-meta` run if files of this skill folder were modified
   ☐ One stage: the next command was named and not started
-  ☐ Engineer Posture (C25): measurements made and narrated; no "Go" prompts
-  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
+  ☐ Engineer Posture: measurements made and narrated; no "Go" prompts
+  ☐ Decision Autonomy: elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
 ```
 
 ## Handoffs

@@ -779,4 +779,118 @@ module.exports = () => {
             }
         assert.ok(seen > 20, 'the advised commands are found');
     });
+
+    test('the goal body keeps the states with goal-tick --before, counts through goal-tick after the record and judges only the criteria (workflows.7, C79)', () => {
+        const goal = readShipped('skills/magicspec/workflows/goal.md');
+        const step = lineWith(goal, '5. **Run the step**') ?? '';
+        assert.ok(
+            step.includes(
+                '`node scripts/executor.js goal-tick --before --workspace={active-workspace}`',
+            ),
+            'the states are kept before the step',
+        );
+        const count = lineWith(goal, '- **Count progress**') ?? '';
+        for (const needle of [
+            'The body compares nothing by hand and judges only the criteria',
+            '`node scripts/executor.js goal-tick --workspace={active-workspace}`',
+            'prints `continue` or `stop: {condition}`',
+        ])
+            assert.ok(count.includes(needle), `the count states: ${needle}`);
+        assert.ok(
+            goal.indexOf('- **Record** the new goal') < goal.indexOf('- **Count progress**'),
+            'the tick follows the record of the criteria',
+        );
+        assert.ok(
+            goal.includes('`stop: bound reached` is 5') &&
+                goal.includes('the body checks 2, 4 and 6'),
+            'the stop conditions are split between the tick and the body',
+        );
+        assert.doesNotMatch(
+            goal,
+            /Compare the states read before the step/,
+            'no comparison by hand',
+        );
+    });
+
+    test('the status body relays the briefing status-brief computes and applies no rule of the next step by hand (workflows.8, C78)', () => {
+        const status = readShipped('skills/magicspec/workflows/status.md');
+        const load = lineWith(status, '2. Run `node scripts/executor.js status-brief') ?? '';
+        for (const needle of [
+            '--workspace={active-workspace}` once',
+            'prints the seven sections of Step 2 in their order',
+            'it writes nothing into the project',
+            'the body computes no section the script printed',
+        ])
+            assert.ok(load.includes(needle), `the load step states: ${needle}`);
+        assert.ok(
+            status.includes('the body applies none of it by hand'),
+            'the table of the next step is the rule the script applies, not a procedure of the body',
+        );
+        assert.ok(
+            status.includes('☐ Briefing relayed from `status-brief`'),
+            'the checklist names the script',
+        );
+        assert.doesNotMatch(
+            status,
+            /executor\.js (check-docs|resume-state) --workspace/,
+            'the body runs no part of the briefing itself',
+        );
+    });
+
+    test('the status table and the run handoff send task to a milestone whose Needs are done, as the task stage selects it (finalizer.5, C75)', () => {
+        const row = readShipped('skills/magicspec/workflows/status.md')
+            .split('\n')
+            .find(
+                (line) =>
+                    line.endsWith('| `/magicspec task {workspace}` |') &&
+                    line.includes('has no task file') &&
+                    !line.includes('change'),
+            );
+        assert.ok(
+            row?.includes('whose `Needs` are done'),
+            'the status row of a milestone without tasks names its Needs',
+        );
+        const handoff = readShipped('skills/magicspec/workflows/run.md')
+            .split('\n')
+            .find((line) => line.startsWith('- **Decompose**'));
+        assert.ok(
+            handoff?.includes('whose `Needs` are done'),
+            'the run handoff to task names the Needs',
+        );
+    });
+
+    test('the run and guard bodies write the live state through update-state: the task start, its Done and Open lines, its dead ends and the guard (workflows.5, C77)', () => {
+        const run = readShipped('skills/magicspec/workflows/run.md');
+        for (const call of [
+            'update-state --workspace={active-workspace} --now {task}',
+            'update-state --workspace={active-workspace} --done {task} --outcome',
+            'update-state --workspace={active-workspace} --open {task} --text',
+            'update-state --workspace={active-workspace} --dead-end {task} --text',
+        ])
+            assert.ok(run.includes(call), `the run body writes by ${call}`);
+        assert.ok(
+            !run.includes('write `- Now: {task}` in `memory/state.md`'),
+            'no task start is written by hand',
+        );
+        assert.ok(
+            readShipped('skills/magicspec/workflows/guard.md').includes(
+                '--guard freeze --path {path}',
+            ),
+            'the guard body sets its state by update-state',
+        );
+    });
+
+    test('the analyze body runs ventilate for the checks that need no judgement and judges only the list it sets apart (workflows.8, C80)', () => {
+        const body = readShipped('skills/magicspec/workflows/analyze.md');
+        const step = body
+            .split('\n')
+            .find((line) => line.startsWith('1a. **The checks that need no judgement**'));
+        assert.ok(step, 'Mode C has the step');
+        assert.ok(step.includes('`node scripts/executor.js ventilate`'), 'it runs ventilate');
+        assert.ok(
+            step.includes('do not run those checks again by reading'),
+            'it does not repeat them',
+        );
+        assert.ok(step.includes('For the self-containment test:'), 'it judges the list set apart');
+    });
 };

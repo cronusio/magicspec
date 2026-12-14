@@ -20,7 +20,7 @@ const {
 
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
-    // sync — the registration of version anchors and documentation blocks (SY-4, SY-6)
+    // sync — the registration of version anchors and documentation blocks
     // ───────────────────────────────────────────────────────────────────────────
     const withSyncSection = (tempDir, section) => {
         const file = path.join(tempDir, '.magicspec', 'workspace.json');
@@ -42,7 +42,7 @@ module.exports = () => {
         );
     };
 
-    test('sync-config: an absent file or section declares nothing, and a valid anchor and block come back with their resolved paths (SY-4, SY-6)', () => {
+    test('sync-config: an absent file or section declares nothing, and a valid anchor and block come back with their resolved paths', () => {
         const tempDir = createTempWorkspace();
         try {
             const { readSyncConfig } = requireFromFixture(tempDir, 'lib', 'sync-config.js');
@@ -240,7 +240,7 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // sync — the subcommand, its report, and the state area (SY-1 to SY-3, SY-7, SY-8)
+    // sync — the subcommand, its report, and the state area
     // ───────────────────────────────────────────────────────────────────────────
     /** A consumer with one document set whose state `Next` line is stale. */
     const makeSyncFixture = () => {
@@ -286,7 +286,7 @@ module.exports = () => {
             ...args,
         ]);
 
-    test('sync: it rewrites the stale Next line, never the engine snapshot, and a second run writes nothing and says so in one line (SY-1, SY-3, SY-8)', () => {
+    test('sync: it rewrites the stale Next line, never the engine snapshot, and a second run writes nothing and says so in one line', () => {
         const dir = makeSyncFixture();
         try {
             const read = (rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
@@ -329,13 +329,13 @@ module.exports = () => {
                 '[Sync] in sync — nothing to write, nothing to report.',
                 'one line',
             );
-            assert.ok(sameTree(before, treeHashes(dir)), 'a second run writes nothing (SY-3)');
+            assert.ok(sameTree(before, treeHashes(dir)), 'a second run writes nothing');
         } finally {
             cleanup(dir);
         }
     });
 
-    test('sync --dry-run: it lists every write it would make and changes no byte of the project (SY-7)', () => {
+    test('sync --dry-run: it lists every write it would make and changes no byte of the project', () => {
         const dir = makeSyncFixture();
         try {
             const before = treeHashes(dir);
@@ -368,11 +368,11 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // sync — the projections and graph areas (SY-1, SY-2, SY-3, SY-5, SY-7)
+    // sync — the projections and graph areas
     // ───────────────────────────────────────────────────────────────────────────
     const syncHosts = () => require(path.join(SIM_SCRIPTS, 'lib', 'hosts.js'));
 
-    test('sync projections: a stale rule projection is rewritten and a second run writes nothing (SY-3)', () => {
+    test('sync projections: a stale rule projection is rewritten and a second run writes nothing', () => {
         const dir = makeSyncFixture();
         try {
             const hosts = syncHosts();
@@ -537,7 +537,7 @@ module.exports = () => {
         }
     });
 
-    test('sync graph: an unchanged graph writes no page and does not refresh the index, a stored page no specification produces is reported and kept, and --dry-run writes neither pages nor index (SY-3, SY-5, SY-7)', () => {
+    test('sync graph: an unchanged graph writes no page and does not refresh the index, a stored page no specification produces is reported and kept, and --dry-run writes neither pages nor index', () => {
         const dir = makeSyncFixture();
         try {
             const dry = treeHashes(dir);
@@ -605,14 +605,14 @@ module.exports = () => {
             );
             assert.ok(
                 fs.existsSync(path.join(dir, '.magicspec/.graph/wiki/spec__ws__gone.md')),
-                'the page is kept (SY-5)',
+                'the page is kept',
             );
         } finally {
             cleanup(dir);
         }
     });
 
-    test("the rule kernel exempts sync from the drift line and from finalization, says that regenerating the host copies through the generator is the engine's own act, and keeps the read-only prohibition word for word (SY-1, C28 item 5)", () => {
+    test("the rule kernel exempts sync from the drift line and from finalization, says that regenerating the host copies through the generator is the engine's own act, and keeps the read-only prohibition word for word (C28 item 5)", () => {
         const kernel = readShipped('skills/magicspec/CONSTITUTION.md');
         const exemptions = kernel.slice(kernel.indexOf('### Exemptions'), kernel.indexOf('## 2. '));
         assert.ok(
@@ -649,7 +649,7 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // sync — the versions and docs areas (SY-2, SY-4, SY-6)
+    // sync — the versions and docs areas
     // ───────────────────────────────────────────────────────────────────────────
     const registerSync = (dir, section) => {
         const file = path.join(dir, '.magicspec/workspace.json');
@@ -663,7 +663,7 @@ module.exports = () => {
         );
     };
 
-    test('sync versions: the version reaches the declared anchors and nowhere else, a JSON file keeps its formatting, and a second run writes nothing (SY-3, SY-4)', () => {
+    test('sync versions: the version reaches the declared anchors and nowhere else, a JSON file keeps its formatting, and a second run writes nothing', () => {
         const dir = makeSyncFixture();
         try {
             const { put, read } = syncIO(dir);
@@ -705,7 +705,7 @@ module.exports = () => {
             assert.strictEqual(
                 read('README.md'),
                 'Release <!-- sync:version -->v2.5.0<!-- /sync:version -->.\nOld release 0.0.1 stays. Also v0.0.1 here.\n',
-                'a version-like string outside the anchor is untouched (SY-4)',
+                'a version-like string outside the anchor is untouched',
             );
             const before = treeHashes(dir);
             const second = syncRun(dir, [
@@ -721,7 +721,7 @@ module.exports = () => {
         }
     });
 
-    test('sync versions: a missing file, key, marker or version file is reported with its place and the entry is left as it is; a bad registration is reported once (SY-2)', () => {
+    test('sync versions: a missing file, key, marker or version file is reported with its place and the entry is left as it is; a bad registration is reported once', () => {
         const dir = makeSyncFixture();
         try {
             const put = simPutter(dir);
@@ -795,7 +795,7 @@ module.exports = () => {
         }
     });
 
-    test('sync docs: a registered block is rewritten between its markers only and the bytes outside them are identical; a source carrying an SDD reference, a missing source and missing markers are reported and nothing is written (SY-2, SY-6)', () => {
+    test('sync docs: a registered block is rewritten between its markers only and the bytes outside them are identical; a source carrying an SDD reference, a missing source and missing markers are reported and nothing is written', () => {
         const dir = makeSyncFixture();
         try {
             const { put, read } = syncIO(dir);

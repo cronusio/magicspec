@@ -10,7 +10,7 @@ const { releaseUnreleased } = require('./lib/changelog-writer');
 const { readVersion } = require('./lib/project-version');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// RELEASE-CHANGELOG (Explicit Opt-In Rotation, R11)
+// RELEASE-CHANGELOG (Explicit Opt-In Rotation)
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**

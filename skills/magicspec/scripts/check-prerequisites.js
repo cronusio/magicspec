@@ -37,7 +37,7 @@ const reqSpecs = args.includes('--require-specs');
 const missing = [];
 const warnings = [];
 
-// DG-10: the exact flag vector that reproduces this
+// The exact flag vector that reproduces this
 // invocation's own check, forced to include --json regardless of whether
 // this run itself was asked to emit JSON — a recheck always needs parseable
 // output. Every `warn()` finding is a condition (an assessment of current
@@ -79,7 +79,7 @@ function warn(type, message, fix) {
     });
     // Forwards the existing typed-warning shape 1:1 — `type` becomes the
     // diagnostics `code`, `fix` the `remedy`. No new literal codes here; this
-    // site already produced DG-3's shape before DG-3 existed.
+    // site already produced the shape of a finding before the sink existed.
     const finding = {
         severity: 'warning',
         source: 'check-prerequisites',
@@ -87,7 +87,7 @@ function warn(type, message, fix) {
         message,
     };
     if (fix) finding.remedy = fix;
-    // DG-10 recheck reference. MAGIC_WORKSPACE_DIR is re-read here rather than
+    // The recheck reference. MAGIC_WORKSPACE_DIR is re-read here rather than
     // closing over the module-scope `designDir` const declared below — the
     // ENGINE_INTEGRITY checks above call warn() before that line runs, and a
     // closure over it would throw a TDZ ReferenceError on this script's very

@@ -29,7 +29,7 @@ bash scripts/init/setup_unix.sh claude codex                          # Unix
 
 ## After any change inside `skills/magicspec/`
 
-Run C14 before anything else; it bumps the patch version, regenerates the integrity manifest, refreshes the host projections that exist and the engine version snapshot in the registry:
+Run `update-engine-meta` before anything else; it bumps the patch version, regenerates the integrity manifest, refreshes the host projections that exist and the engine version snapshot in the registry:
 
 ```bash
 node skills/magicspec/scripts/executor.js update-engine-meta
@@ -70,7 +70,7 @@ The repository has a second command, `/magicspec-dev <command> [argument]` (the 
 | `test` | Validates the engine by cognitive simulation and the regression suite; not for running the engine's scenarios, which are `/magicspec simulate` |
 | `sync` | Runs `/magicspec sync`, then the engine-only stages: engine metadata, version anchors, links and documentation |
 | `release` | Validates, versions and triggers a GitHub Release |
-| `fix` | Carries error feedback about the engine — a pasted engine bug report, a pending feedback note, a failing harness case, lint findings, a failure seen in another platform's build log, a failed step of the engine's own scenarios — from report to a verified repair: the shipped `fix` triage with the engine as the product, a harness case shown to fail without the repair, C14, and a port to each maintained release line |
+| `fix` | Carries error feedback about the engine — a pasted engine bug report, a pending feedback note, a failing harness case, lint findings, a failure seen in another platform's build log, a failed step of the engine's own scenarios — from report to a verified repair: the shipped `fix` triage with the engine as the product, a harness case shown to fail without the repair, `update-engine-meta`, and a port to each maintained release line |
 | `reverse` | Perfects one area of the engine by experiment: measures it as it is, studies reference projects in reverse, writes the pass criteria before any agent runs, replays the candidate with clean-context agents against a ground truth, gates it on a case never seen, and ends with a report and an input for the specification workflow. It changes no file of this repository; its studies live in the laboratory folder beside it. Not for a new feature |
 | `steward` | Works the repository's GitHub issues and pull requests for its maintainer: triage, replies, reviews and merges within the autonomy its profile `.github/steward.yml` sets, the board and the release readiness, through the bash scripts under `scripts/steward/` (the harness module `tests/engine/steward.js` checks their refusals). A contributor's change to the engine folder is merged only with its version event; the steward never tags or publishes a release. Setup and operation: [Repository Steward](repository-steward.md) |
 
@@ -78,4 +78,4 @@ Both skills are loaded here, so the maintenance router states a precedence that 
 
 ## Releasing
 
-`node scripts/release.js` prints the plan and what blocks it, and changes nothing. `node scripts/release.js --yes` publishes: the QA gate, C14 and the sync, one release commit of what they changed, the tag, and a push of the current branch and the tag. The tag push starts the public release workflow, so run it only when you mean to publish; the working tree must be clean and `CHANGELOG.md` must hold an entry for the version.
+`node scripts/release.js` prints the plan and what blocks it, and changes nothing. `node scripts/release.js --yes` publishes: the QA gate, `update-engine-meta` and the sync, one release commit of what they changed, the tag, and a push of the current branch and the tag. The tag push starts the public release workflow, so run it only when you mean to publish; the working tree must be clean and `CHANGELOG.md` must hold an entry for the version.

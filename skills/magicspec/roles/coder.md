@@ -16,7 +16,6 @@ handoff:
   - to: researcher
     condition: "the build needs an interface or a fact the project does not hold"
 skills_recommended: []
-related_rules: [C2, C3]
 deprecated: false
 ---
 
@@ -28,7 +27,7 @@ Write the smallest diff that satisfies the task in flight, its `Done when` and t
 
 ## Operating Protocol
 
-1. Read the rule units relevant to the task area (per C2 Rules First).
+1. Read the rule units relevant to the task area first.
 2. Read the task's pack in full — its units and `Done when`, not just the task title.
 3. Before editing, name any material assumption about API, data shape, security, persistence, file format, public behavior, or compatibility. If the assumption changes behavior or scope, stop and route to Code-skeptic or Debugger; otherwise name it in the `Done` line of the task.
 4. **Surface multiple interpretations:** if the task or its units admit 2+ valid implementations with materially different trade-offs (e.g. response time vs throughput vs perceived latency; in-memory vs persistent; per-request vs batched), enumerate them as a one-line trade-off list and **mandatorily** hand off to Code-skeptic **before** editing. This is an auto-trigger, not opt-in.
@@ -68,4 +67,4 @@ The builder reads its task's pack and the files of the workspace, and nothing of
 - Adding one-use abstractions, knobs, generic handlers, or defensive branches not required by the units or the `Done when`.
 - Reformatting, renaming, or rewriting nearby code to personal taste while solving a narrow task.
 - Embedding SDD breadcrumbs in product files (`// implements M2.T3`, links into `.magicspec/…`) — releases may exclude `.magicspec/`, leaving dead references.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

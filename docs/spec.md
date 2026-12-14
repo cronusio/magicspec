@@ -25,7 +25,7 @@ Key Goals:
 | 1 | **Context (Zero-Prompt)** | Automatic workspace resolution chain (no user prompting needed) |
 | 2 | **Prohibitions** | No implementation code in specs; technical contracts are permitted |
 | 3 | **Auto-Init** | Silently creates `.magicspec/` structure if missing |
-| 4 | **Engine Integrity (C14)** | Checksums validated and updated after any change of the engine folder |
+| 4 | **Engine Integrity** | Checksums validated and updated after any change of the engine folder |
 | 5 | **Linking** | Every component with behaviour to state holds its document under `spec/`; units depend on one another by address |
 | 6 | **Revisions** | After the first version a unit is never edited in place: a change raises its revision |
 | 7 | **Dispatch** | Use "Raw Input" flow for unstructured ideas |
@@ -77,7 +77,7 @@ A safe exploration phase. The agent reads `product.md` and the project structure
 
 - User provides specific logic or architectural constraints.
 - User uses confirmation words ("go ahead", "do it", "looks good").
-- **Auto-Transfer (C9)**: as soon as an exchange stops making progress — a reply that restates intent, adds nothing new, or hands the decision back ("you decide"). The bound is progress, not a fixed number of rounds (see §5.0).
+- **Auto-Transfer**: as soon as an exchange stops making progress — a reply that restates intent, adds nothing new, or hands the decision back ("you decide"). The bound is progress, not a fixed number of rounds (see §5.0).
 
 ### 5.2 Dispatching from Raw Input
 

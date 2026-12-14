@@ -10,7 +10,6 @@ outputs:
     scope: "pass/fail verdict on cross-artifact coherence, neutral-layer purity, completeness of what units state, the stack bindings, regulation necessity"
 handoff: []
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -36,9 +35,9 @@ Audit units after they are written or changed, starting with their coherence wit
 4. **Bindings (stack layer only):** Does every binding name a real part of the stack and say how the neutral unit it binds is met, rather than restating it?
 5. **Form:** each unit holds the form its template in `templates/set/` states, and each change the three steps of `workflows/spec.md` (record, place, build).
 6. **Rules:** Any contradiction with the rules? Flag, do not ignore.
-7. **Regulation Necessity (RA-1):** every regulation the change introduces — a blocking gate, mandatory check, required approval or record — cites an observed occurrence (RA-2), survives the with/without comparison (RA-3) and takes the weakest form that covers its evidence (RA-4). Product statements are outside this step; their completeness stays with step 3.
+7. **Regulation Necessity:** every regulation the change introduces — a blocking gate, mandatory check, required approval or record — cites an observed occurrence, survives the with/without comparison and takes the weakest form that covers its evidence. Product statements are outside this step; their completeness stays with step 3.
 8. **Set check:** the `check-docs` report holds no finding the change caused.
-9. Emit PASS or FAIL with itemized issues. FAIL returns control to `spec.md` for revision. PASS is never emitted without step 1 having run (CH-6).
+9. Emit PASS or FAIL with itemized issues. FAIL returns control to `spec.md` for revision. PASS is never emitted without step 1 having run.
 
 ## Anti-patterns
 
@@ -47,4 +46,4 @@ Audit units after they are written or changed, starting with their coherence wit
 - Skipping the rules cross-check.
 - Passing a unit after comparing it only with the units it names, or reporting a coherence finding without the exact text of both sides.
 - Accepting a blocking gate justified only by a scenario that could happen.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

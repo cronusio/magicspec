@@ -15,7 +15,7 @@ const {
 const { writeResumeFixture, treeDigest } = require('./lib/sim');
 
 // ───────────────────────────────────────────────────────────────────────────
-// The invocation record (SC-10): what `checkpoint` writes while a command runs.
+// The invocation record: what `checkpoint` writes while a command runs.
 // ───────────────────────────────────────────────────────────────────────────
 
 module.exports = () => {
@@ -52,7 +52,7 @@ module.exports = () => {
         path.join(tempDir, '.magicspec', '.cache', 'invocation', 'engine.json');
     const record = (tempDir) => JSON.parse(fs.readFileSync(recordFile(tempDir), 'utf8'));
 
-    test('checkpoint records a command, its steps, files, answers and decisions, and a second start replaces it (SC-10(a),(b),(d), H11)', () => {
+    test('checkpoint records a command, its steps, files, answers and decisions, and a second start replaces it ((b),(d), H11)', () => {
         const tempDir = fixture();
         try {
             assert.strictEqual(
@@ -135,7 +135,7 @@ module.exports = () => {
         }
     });
 
-    test('checkpoint keeps the record bounded: old steps fold into one that keeps their files, and long text is cut (SC-10(d), H11)', () => {
+    test('checkpoint keeps the record bounded: old steps fold into one that keeps their files, and long text is cut (H11)', () => {
         const tempDir = fixture();
         try {
             const invocation = require(
@@ -181,7 +181,7 @@ module.exports = () => {
         }
     });
 
-    test('checkpoint nests an inner command into the record of goal or fix, and keeps the outer one as what a resume re-enters (SC-10)', () => {
+    test('checkpoint nests an inner command into the record of goal or fix, and keeps the outer one as what a resume re-enters', () => {
         const tempDir = fixture();
         try {
             run(tempDir, [
@@ -229,7 +229,7 @@ module.exports = () => {
         }
     });
 
-    test('checkpoint writes nothing while finalization is switched off (SC-10(c))', () => {
+    test('checkpoint writes nothing while finalization is switched off', () => {
         const tempDir = fixture();
         try {
             const off = run(
@@ -266,7 +266,7 @@ module.exports = () => {
         }
     });
 
-    test('checkpoint never blocks: an unwritable record is one warning and exit 0, and a write that dies keeps the previous record (SC-10(d), H14)', () => {
+    test('checkpoint never blocks: an unwritable record is one warning and exit 0, and a write that dies keeps the previous record (H14)', () => {
         const tempDir = fixture();
         try {
             // A directory where the record belongs.
@@ -365,7 +365,7 @@ module.exports = () => {
         }
     };
 
-    test('finalize.js removes the record only with a saved checkpoint, and only the record of the command it finalizes (SC-10(c), H12)', () => {
+    test('finalize.js removes the record only with a saved checkpoint, and only the record of the command it finalizes (H12)', () => {
         assert.strictEqual(survivesFinalize({}), false, 'a successful finalize removes it');
         assert.strictEqual(
             survivesFinalize({
@@ -392,7 +392,7 @@ module.exports = () => {
         );
     });
 
-    test('checkpoint refuses an unregistered workspace and a call with no mode, writing nothing (SC-10)', () => {
+    test('checkpoint refuses an unregistered workspace and a call with no mode, writing nothing', () => {
         const tempDir = fixture();
         try {
             const wrong = spawnSync(

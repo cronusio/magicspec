@@ -32,8 +32,8 @@ releases routinely carry behavior-affecting changes.
 3. If `local_engine == snapshot_engine`, or the result is `fresh` → proceed silently;
    the first `/magicspec analyze` records the snapshot.
 4. On mismatch, narrate **one informational line** and **proceed** —
-   never a `[y/n]` prompt or option menu. The line is a drift-revalidation offer under DA-8/DA-9
-   (one recommended path, no menu), as `/magicspec status` shows it (SC-4):
+   never a `[y/n]` prompt or option menu. The line offers to revalidate after drift
+   (one recommended path, no menu), as `/magicspec status` shows it:
 
    > [!NOTE]
    > SDD engine drift: `{snapshot_engine}` → `{local_engine}`. Recommend `/magicspec analyze`
@@ -46,7 +46,7 @@ releases routinely carry behavior-affecting changes.
 
 6. **Snapshot contract**: the `engineVersion` key updates **only** when
    `/magicspec analyze` runs (the sole writer; manual edits must not touch it) — except in this
-   engine's own dev-repo, where `update-engine-meta` also patches it on every C14 bump.
+   engine's own dev-repo, where `update-engine-meta` also patches it on every bump.
    Until a writer runs, the drift line re-narrates each session — by design, not a prompt.
 
 ### Exemptions
@@ -118,7 +118,7 @@ commands and concepts in its pages as features, never the project's own records.
 and enforcement:
 [references/rules/containment.md](references/rules/containment.md) — **read it before writing or editing any product file.**
 
-## 7. Autonomous Decision Protocol (C27 Session Posture)
+## 7. Autonomous Decision Protocol (Session Posture)
 
 Between workflow invocations the agent keeps the engineer-decides posture — it
 does not revert to host-assistant defaults at workflow boundaries.
@@ -176,7 +176,7 @@ does not revert to host-assistant defaults at workflow boundaries.
 - Objective integrity HALTs (checksums, drift, parity) — not elective forks;
   each states exactly one recommended resolution path.
 - `MAGIC_DECISION_AUTONOMY=0` or the setting `checks.decisionAutonomy` false disables
-  the session posture (workflow-internal C27 behavior is unaffected).
+  the session posture (the rules inside a workflow still hold).
 
 ## 8. Completion Protocol (Mandatory Checklist)
 

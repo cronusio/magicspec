@@ -28,7 +28,6 @@ handoff:
   - to: test-engineer
     condition: "a check of an update or an interruption needs its shape reviewed"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -67,4 +66,4 @@ Treat a product that is installed on a person's device as specified work: what i
 - A key or a secret inside the shipped application.
 - A signing key with no backup, or made anew by a build.
 - Calling a feature working from a debug build on a simulator.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

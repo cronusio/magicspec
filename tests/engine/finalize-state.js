@@ -24,7 +24,7 @@ const {
 } = require('./lib/base');
 
 module.exports = () => {
-    test('finalize.js writes the Next line of the live memory on the skip path (SC-2)', () => {
+    test('finalize.js writes the Next line of the live memory on the skip path', () => {
         const tempDir = createTempWorkspace(true);
         try {
             const { designDir, wsDir, finalizePath } = createFinalizeFixture(tempDir);
@@ -585,7 +585,7 @@ module.exports = () => {
         }
     });
 
-    test('finalize.js names the workflow in the printed form /magicspec <command> on both outcomes, never the retired dotted name (CS-2)', () => {
+    test('finalize.js names the workflow in the printed form /magicspec <command> on both outcomes, never the retired dotted name', () => {
         const tempDir = createTempWorkspace(true);
         try {
             const { finalizePath } = createFinalizeFixture(tempDir, {

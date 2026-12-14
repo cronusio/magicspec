@@ -76,7 +76,7 @@ function realPathOrSelf(target) {
  * never a `require`, so the engine still loads and runs with no maintenance
  * folder. It answers one question — "can this checkout bless an engine change by
  * regenerating `.checksums`?" — and decides which remedy an integrity failure may
- * name: C14 (`update-engine-meta`) in the developer repo, a restore from the
+ * name: `update-engine-meta` in the developer repo, a restore from the
  * release archive everywhere else. It is the only place the question is asked.
  *
  * @returns {boolean} True in the developer repository, false in an installation.
@@ -1019,6 +1019,21 @@ function isWithinPath(base, target) {
 }
 
 /**
+ * The text of a file, or null when it does not exist; any other failure is thrown.
+ *
+ * @param {string} file
+ * @returns {string | null}
+ */
+function readTextIfPresent(file) {
+    try {
+        return fs.readFileSync(file, 'utf8');
+    } catch (error) {
+        if (error.code === 'ENOENT') return null;
+        throw error;
+    }
+}
+
+/**
  * Reads a path entry while distinguishing a missing component from other errors.
  *
  * @param {string} probe - Path component to inspect.
@@ -1266,6 +1281,7 @@ module.exports = {
     walkFiles,
     listMarkdownFiles,
     readOptionValue,
+    readTextIfPresent,
     isLink,
     realOrNull,
     runMain,

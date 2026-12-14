@@ -386,7 +386,7 @@ module.exports = () => {
         }
     });
 
-    test('update-engine-meta --check tells a user installation to restore from the release archive, and a dev repo to run C14', () => {
+    test('update-engine-meta --check tells a user installation to restore from the release archive, and a dev repo to run update-engine-meta', () => {
         const userDir = createTempWorkspace();
         const devDir = createTempWorkspace();
         try {
@@ -415,7 +415,7 @@ module.exports = () => {
             assert.match(
                 dev.out,
                 /update-engine-meta/,
-                'dev repo: C14 is the remedy and must stay named',
+                'dev repo: update-engine-meta is the remedy and must stay named',
             );
         } finally {
             cleanup(userDir);
@@ -423,7 +423,7 @@ module.exports = () => {
         }
     });
 
-    test('check-prerequisites ENGINE_INTEGRITY names the release archive in a user installation, and the C14 command in a dev repo', () => {
+    test('check-prerequisites ENGINE_INTEGRITY names the release archive in a user installation, and update-engine-meta in a dev repo', () => {
         const userDir = createTempWorkspace();
         const devDir = createTempWorkspace();
         try {
@@ -462,7 +462,7 @@ module.exports = () => {
                 assert.match(
                     w.fix,
                     /update-engine-meta/,
-                    'dev repo: the C14 command stays the suggested fix',
+                    'dev repo: update-engine-meta stays the suggested fix',
                 );
             }
         } finally {
@@ -739,7 +739,7 @@ module.exports = () => {
             assert.match(
                 dev.fix,
                 /update-engine-meta/,
-                'developer repository: the C14 command is the remedy',
+                'developer repository: update-engine-meta is the remedy',
             );
             assert.doesNotMatch(
                 dev.message,

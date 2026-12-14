@@ -31,13 +31,13 @@ Examples: `/magicspec resume`, `/magicspec resume {workspace}`, `/magicspec resu
 
 > **Disambiguation**: a word that is both a workspace name and `save`, `list` or `show` → workspace takes priority.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5). A workspace name, `list`, `show` and a note identifier are names and run none; the quoted text of `save` runs the pass.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked. A workspace name, `list`, `show` and a note identifier are names and run none; the quoted text of `save` runs the pass.
 
 **Finalization**: this workflow does not finalize as itself. The command it continues finalizes as it always does.
 
 ## Core Invariants (Mandatory)
 
-1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command resume [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
+1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command resume [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
 2. **Continue, never start**: only recorded work is continued. With none, nothing runs: starting a stage is the next command's job, or `goal`'s.
 3. **Writes nothing of its own to continue work**: the one write of a continuation is removing a stale record. Every other file is written by the command it continues, under that command's rules. The note of `save` is the one file this workflow writes on its own, and only when asked (Saved Sessions).
 4. **Consent is never carried over**: a consent question the interrupted command reached, waited on or passed (E1, E2) is asked again before the action it guards.
@@ -90,7 +90,7 @@ A section with nothing in it reads `None.` Notes are SDD artifacts: the product 
 
 ```
 Resume Checklist
-  ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
+  ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Order: an interrupted invocation first, then a task in flight, then a recorded goal
   ☐ An invocation was re-entered from the step after its last holding checkpoint; its record was reused; recorded answers were not asked again; consent was asked again
   ☐ A stale record was reported in one line and cleared, and nothing ran

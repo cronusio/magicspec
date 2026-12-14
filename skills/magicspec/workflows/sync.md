@@ -37,14 +37,14 @@ Examples: `/magicspec sync`, `/magicspec sync projections`, `/magicspec sync {wo
 
 A set's map is written by `mark-built` alone and is not recomputed here.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; the usual arguments here are an area, a workspace or a flag, which are names and run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5).
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; the usual arguments here are an area, a workspace or a flag, which are names and run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked.
 
 ## Core Invariants (Mandatory)
 
-1. **Derived state only (SY-1)**: the script writes only what is fully computed from other files; It never writes a requirement, a rule, a task's state, a plan, a decision or the `engineVersion` snapshot, and it never writes inside the skill folder.
-2. **Disagreement is reported, not settled (SY-2)**: a checker finding of a set, a registered block whose source is missing, a failed engine integrity check — each is listed with its place and the one command that resolves it. The run continues with the rest and changes nothing at that place.
-3. **Idempotent and previewable (SY-3, SY-7)**: a value is rewritten only when its recomputed content differs, and `--dry-run` lists every write without making one.
-4. **No deletion (SY-5)**: a derived file that no source produces any more is listed with the command that removes it; this workflow removes nothing.
+1. **Derived state only**: the script writes only what is fully computed from other files; It never writes a requirement, a rule, a task's state, a plan, a decision or the `engineVersion` snapshot, and it never writes inside the skill folder.
+2. **Disagreement is reported, not settled**: a checker finding of a set, a registered block whose source is missing, a failed engine integrity check — each is listed with its place and the one command that resolves it. The run continues with the rest and changes nothing at that place.
+3. **Idempotent and previewable**: a value is rewritten only when its recomputed content differs, and `--dry-run` lists every write without making one.
+4. **No deletion**: a derived file that no source produces any more is listed with the command that removes it; this workflow removes nothing.
 5. **No finalization**: the pass bumps no project version and writes no changelog entry — what it wrote is its own report. Do not run `finalize`.
 6. **Context**: apply [context.md](../references/context.md); when the invocation names a registered workspace, run `node scripts/executor.js resolve-workspace --command sync --workspace {name}` and print its `Narration:` line once. With no workspace named, every registered workspace is in scope and nothing is resolved.
 7. **Auto-Init**: if `.magicspec/` is missing, there is nothing to synchronize: say so in one line and end.
@@ -68,7 +68,7 @@ Sync Checklist
   ☐ No finalize, no project version bump, no changelog entry; the engine-version snapshot untouched
   ☐ Under --dry-run no byte of the project changed
   ☐ One stage: the next command was named with its reasoning demand and not started
-  ☐ Engineer Posture (C25): no question was asked; Decision Autonomy (C27): forks resolved as [DR] one-liners
+  ☐ Engineer Posture: no question was asked; Decision Autonomy: forks resolved as [DR] one-liners
 ```
 
 ## Handoffs

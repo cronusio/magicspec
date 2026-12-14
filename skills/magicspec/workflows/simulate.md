@@ -55,11 +55,11 @@ Examples: `/magicspec simulate`, `/magicspec simulate {area}`, `/magicspec simul
 > **Disambiguation**: a single unquoted word that matches both a workspace and an area → workspace takes priority; force the area by naming its file (`{area}.md`) or the topic by quoting it. The same holds for `explore`: a workspace or an area of that name is taken as such, and the mode is forced by `explore` followed by a focus or a URL.
 > **A directive about order or membership** ("postpone", "plan the scenarios") is not this workflow's: name `/magicspec plan` with it as the one next step and write nothing.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5). A quoted feature or unit, and a quoted focus of `explore`, run the pass; an area name, a workspace, `explore`, a URL and `--live-only` are names and flags and run none.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked. A quoted feature or unit, and a quoted focus of `explore`, run the pass; an area name, a workspace, `explore`, a URL and `--live-only` are names and flags and run none.
 
 ## Core Invariants (Mandatory)
 
-1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command simulate [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
+1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command simulate [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
    - **Checkpoints**: this run's record starts in the context load (`context.md` §Post-Resolution step 4) and each `Checkpoint:` line below is one `checkpoint --step` call. A run that ends on a HALT, a refusal or a cancelled form ends with `node scripts/executor.js checkpoint --workspace={active-workspace} --clear`.
 2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and `memory/state.md` before the run; The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
@@ -70,7 +70,7 @@ Examples: `/magicspec simulate`, `/magicspec simulate {area}`, `/magicspec simul
    - **Findings, not patches**: no product file, unit or test is changed. Each failed or inconclusive step becomes a finding, written into the scenario's `Last run` record.
    - **Containment**: scenario files are SDD artifacts; the product never references them, and nothing written into the product's tree names a scenario, a task or a unit (`CONSTITUTION.md` §6).
    - **One Stage**: after the report, end the invocation. The next stage is named, never started.
-5. **Engine Integrity (C14)**: if this skill folder is modified → `node scripts/executor.js update-engine-meta`.
+5. **Engine Integrity**: if this skill folder is modified → `node scripts/executor.js update-engine-meta`.
 
 ## Workflow: Simulation
 
@@ -90,7 +90,7 @@ graph TD
 ### Steps
 
 1. **Pre-flight**: `node scripts/executor.js check-prerequisites --json --workspace={active-workspace}`.
-   - **C15 Filter**: `ENGINE_INTEGRITY` → C15 Filter (`init.md §1`). In-scope → **HALT**. Out-of-scope → proceed silently. A `DOC_SET` finding does not stop a run.
+   - **Scope Filter**: `ENGINE_INTEGRITY` → Scope Filter (`init.md §1`). In-scope → **HALT**. Out-of-scope → proceed silently. A `DOC_SET` finding does not stop a run.
    - **Select**: read the scenario files the scope names; a topic matches their titles and the units they cite. Each scenario is written from the scope items of `product.md` and the `Accept` lines of the units, cites them by address under `Verifies`, and names on a `**Milestone:** M{n}` line the milestone that writes or last updates it. No `simulations/` folder, no file, or no match → nothing runs: print the coverage report (Step 5) with every user-facing statement unverified and name the command the finalization computes (scenarios are planned with the work). Nothing is written.
 2. **Decide the mode** of each step. Activate `@role:simulator-tester`. A step is *live* when the product can be started and driven in this session (a command run, a request sent, an interface operated through a tool the host provides) and the instance is local or disposable (Safety); otherwise it is *traced*, or — under `--live-only` — `skipped`. Find how the product starts from its own documentation and manifest; where none is found, every step is traced. Where there is no way to start it or Safety forbids the instance, the report says why in one line. A live step is done the way its actor would do it; a shortcut (a state set, a record written, an internal call) may prepare a precondition or read an outcome, and a step done through one is traced, not live.
 3. **Run** each scenario, as its actor, from its preconditions, step by step: perform the action (live) or follow it through the code and the units (traced), then compare the observable outcome with the step's expectation. A step's result is `pass`, `fail` (the outcome differs from the expectation), `inconclusive` (it could not be observed or traced to an outcome, or no unit states what to expect — its line then says `specification gap`) or `skipped`. A failed step does not stop the scenario unless a later step depends on its outcome; those later steps are `skipped` with that reason. Where the product moves on while the agent thinks (a game in real time, a countdown, a session that expires), it is held between the agent's looks when it can be held, otherwise the step's inputs and waits are sent together; every wait names its condition and its bound, and an outcome the driving decided is `inconclusive` with the driving named as the cause. An action that gave no answer may still have happened: read the state before sending it again. In an interface, what to press or fill is found by its role and its name in the accessible structure, and an image is kept for what only an image shows. After each live step read what the product reported while it ran — its error output, its log, the interface's console, the requests that failed: a step whose outcome appeared while the product itself reported an error it did not show is `inconclusive`, with that error in its line. A variant about a failing dependency makes it fail at the edge of the product, never by changing the product. A saved sign-in is kept outside the repository and deleted when the run ends. Users who act at the same moment each have a session and an identity of their own, and what they see is compared at one moment. Evidence quoted in a result follows the Evidence Capsule (`context.md §Read Hygiene`): the command or request, its outcome and at most three findings, never raw output.
@@ -139,7 +139,7 @@ After the report and **before** the Completion Checklist:
 
 ```
 Simulate Workflow Checklist — {operation}
-  ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
+  ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Scenarios selected by the scope; none found → nothing run, the coverage report printed and `/magicspec plan` named
   ☐ Every step result carries its mode; a traced pass reported as weaker evidence and never counted as live
   ☐ Safety: no step ran live against anything but a local or disposable instance; a side-effecting step ran live only after its one consent question
@@ -153,10 +153,10 @@ Simulate Workflow Checklist — {operation}
   ☐ Coverage report: the scope items and requirements no scenario verifies, by address
   ☐ Explore: scenarios derived only from stated units and appended, none edited; a URL driven only when local or disposable and the host can drive it, else traced and said so; screenshots of failed or inconclusive steps and of each last step kept without a credential or a person's data; the run scored and the score written on `Last run`
   ☐ Report printed in the layout above; the handoff line printed once, by finalization
-  ☐ Engine Meta: C14 bump performed if files of this skill folder were modified
+  ☐ Engine Meta: `update-engine-meta` run if files of this skill folder were modified
   ☐ One stage: the next command was named with its reasoning demand and not started
-  ☐ Engineer Posture (C25): the run narrated; no "Go" prompts
-  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
+  ☐ Engineer Posture: the run narrated; no "Go" prompts
+  ☐ Decision Autonomy: elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
 ```
 
 ## Handoffs

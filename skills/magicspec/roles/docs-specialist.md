@@ -18,7 +18,6 @@ handoff:
   - to: test-engineer
     condition: "docs updated; Done transition can finalize"
 skills_recommended: []
-related_rules: [C2]
 deprecated: false
 ---
 
@@ -48,4 +47,4 @@ Active role triggered after Test-engineer passes a task whose diff changed publi
 - Writing docs for internal changes not visible to users.
 - Updating `CHANGELOG.md` L2 entries (release-level) — those are handled by `run.md` Plan Completion step.
 - Copying a fact onto a second page instead of linking its home.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

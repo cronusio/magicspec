@@ -27,7 +27,7 @@ The engine enforces 6 mandatory invariants:
 | 1 | **Context (Zero-Prompt)** | Automatic workspace resolution chain |
 | 2 | **Cognitive Execution ONLY** | Never write/run physical simulation scripts; evaluate logic internally (LLM task) |
 | 3 | **Surgical Fix & Test** | If friction found → adjudicate it, then apply the fix and write the regression test in the area file of `tests/suite/` in the same run — no approval prompt |
-| 4 | **Engine Integrity (C14)** | Checksums updated after `skills/magicspec/` modifications — blocking gate before reporting |
+| 4 | **Engine Integrity** | Checksums updated after `skills/magicspec/` modifications — blocking gate before reporting |
 | 5 | **No Metrics** | Real-world history/logs are for `retrospective.md`, not simulation |
 | 6 | **Anti-Fabrication** | `0 rough edges` is a valid outcome; every finding must include file, line, evidence, and verification command |
 
@@ -97,17 +97,17 @@ Engine integrity verified via `check-prerequisites`. If checksums mismatch in-sc
 The engine scans target workflows for:
 
 - **Logical Invariants**: Do the rules of the constitution contradict any workflow steps?
-- **Ambiguity (C13)**: Does the workflow rely on agent "judgment" rather than explicit data triggers?
+- **Ambiguity**: Does the workflow rely on agent "judgment" rather than explicit data triggers?
 - **Convergence**: Does every logic path lead to a defined next step?
 - **Context Economy**: Token waste in redundant calls or repeated loading.
 - **Broken Loops**: Checklists that don't cover the work; steps in diagrams but missing from text.
 - **Suite Integrity**: Validated in test/improv modes; skipped in direct mode.
 
-## 6. Skeptic Persona Audit (C24)
+## 6. Skeptic Persona Audit
 
 After the Logic Audit, the engine adopts a **Skeptic** persona for a final pass:
 
-- For each `PASS` result, asks: *"Would this guard actually fire if an agent were rushing in Trust Mode (C9)?"*
+- For each `PASS` result, asks: *"Would this guard actually fire if an agent were rushing in Trust Mode?"*
 - A guard that exists in text but has no HALT keyword and relies solely on LLM compliance is reclassified as PARTIAL.
 - Challenges results for "Context Bleed" bias — proves guards are robust even against intentional bypass.
 
@@ -130,7 +130,7 @@ If simulation reveals a logical flaw, the engine decides and fixes it in the sam
 1. **Adjudication**: evidence decides, rung by rung, until one is conclusive — *Reproduction* (a script, fixture or harness check fails today), *Dead end* (the engine's own plan is halted by its own guard), *Contradiction* (two statements, or a statement and its specification, test or page, cannot both hold), *Reading test* (the literal text and the specification's intent predict different actions). The outcome is **DEFECT**, **AMBIGUITY**, **NOT A DEFECT** (no change) or **VULNERABILITY** (a trust-boundary crossing, named in the report).
 2. **Fix Selection**: the Consequence Forecast (DA-10) walks *no change*, the smallest wording patch and a structural rule through five scenarios — expected, wrong root cause, boundary, adversarial, change later. A candidate that fails the reproducing case or the harness, or loses an earlier guarantee, is dropped; then the lowest worst-case cost of being wrong wins, and exactly one does. Sibling sites are searched before the patch.
 3. The winner is applied together with a new regression test in the area file of `tests/suite/` (listed in the index `tests/suite.md`), and proven: the reproducing case fails before the patch and passes after it, mutation controls catch each assertion, the harness stays green.
-4. **C14 Enforcement Gate**: Checksums must be regenerated **before** reporting (blocking step).
+4. **Engine Meta Gate**: Checksums must be regenerated **before** reporting (blocking step).
 5. **Succession**: Run `/magicspec-dev:test test` post-fix. Max 2 rounds — if second pass still finds new failures, report remaining issues and stop.
 
 Each finding is reported as one Decision Record line, `[DR] {finding} → {verdict}: {decision} — {criterion}. (Override: git restore {files})`. When no fix candidate passes the harness, the defect is reported with the failing evidence and nothing is changed. Only a destructive or irreversible action, or a fix that needs an amendment of the core constitution, stops the run for a question.

@@ -137,25 +137,17 @@ function renderText(result) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Entry point.
+ * Routes a command: the chain this script runs, for a caller that prints its own report
+ * (`context-load`).
  *
- * @returns {void}
+ * @param {{ workspace?: string, command?: string, text?: string, paths?: string }} values - The
+ *   flag values, as `--workspace`, `--command`, `--text` and `--paths` give them.
+ * @returns {ReturnType<typeof resolveWorkspace>}
+ * @throws {RoutingError} When the command name is malformed, the registry cannot be read, or a
+ *   name was given with no registry.
  */
-function main() {
-    const { values, flags, errors } = parseFlags(process.argv.slice(2), {
-        valueFlags: [
-            '--workspace',
-            '--command',
-            '--text',
-            '--paths',
-        ],
-        boolFlags: [
-            '--json',
-        ],
-    });
-    if (errors.length > 0) throw new RoutingError(errors[0]);
-
-    const command = values['--command'] || null;
+function route(values) {
+    const command = values.command || null;
     if (command !== null && !/^[a-z][a-z0-9-]*$/.test(command)) {
         throw new RoutingError(
             `Invalid command name '${command}'. Must be lower-case letters, digits and hyphens.`,
@@ -164,7 +156,7 @@ function main() {
 
     const projectRoot = resolveProjectRoot();
     const { designAbs } = resolveDesignRoot(projectRoot);
-    const explicit = explicitChoice(values['--workspace'], projectRoot, designAbs);
+    const explicit = explicitChoice(values.workspace, projectRoot, designAbs);
 
     let registry = null;
     try {
@@ -187,18 +179,44 @@ function main() {
         };
     }
 
-    const listed = (values['--paths'] || '')
+    const listed = (values.paths || '')
         .split(',')
         .map((entry) => entry.trim())
         .filter(Boolean);
-    const result = resolveWorkspace({
+    return resolveWorkspace({
         root: projectRoot,
         designAbs,
         registry,
         explicit,
         command,
-        text: values['--text'] || '',
+        text: values.text || '',
         paths: listed,
+    });
+}
+
+/**
+ * Entry point.
+ *
+ * @returns {void}
+ */
+function main() {
+    const { values, flags, errors } = parseFlags(process.argv.slice(2), {
+        valueFlags: [
+            '--workspace',
+            '--command',
+            '--text',
+            '--paths',
+        ],
+        boolFlags: [
+            '--json',
+        ],
+    });
+    if (errors.length > 0) throw new RoutingError(errors[0]);
+    const result = route({
+        workspace: values['--workspace'],
+        command: values['--command'],
+        text: values['--text'],
+        paths: values['--paths'],
     });
     console.log(flags['--json'] ? JSON.stringify(result) : renderText(result));
 }
@@ -213,7 +231,62 @@ if (require.main === module) {
     }
 }
 
+/**
+ * The workspace a script that serves one command works in, chosen as `route` chooses it; a refusal,
+ * or a project with no workspace, prints one HALT line on standard error.
+ *
+ * @param {string | undefined} workspace - The `--workspace` value, when given.
+ * @param {string} command - The command the script serves.
+ * @returns {string | null} The workspace, or null after a HALT line.
+ */
+function routedWorkspace(workspace, command) {
+    try {
+        const chosen = route({
+            workspace,
+            command,
+        }).workspace;
+        if (chosen === null) console.error('HALT: no workspace is registered');
+        return chosen;
+    } catch (error) {
+        if (!(error instanceof RoutingError)) throw error;
+        console.error(`HALT: ${error.message}`);
+        return null;
+    }
+}
+
+/**
+ * The arguments of a script that serves one command for one workspace — `--workspace` and the
+ * switches it names — and the workspace it works in, chosen by `routedWorkspace`. A bad argument
+ * or a refused route prints one HALT line on standard error.
+ *
+ * @param {string} command - The command the script serves.
+ * @param {string[]} [boolFlags] - The switches the script takes.
+ * @returns {{ workspace: string, designAbs: string, flags: Record<string, boolean> } | null}
+ *   Null after a HALT line.
+ */
+function scriptWorkspace(command, boolFlags = []) {
+    const { values, flags, errors } = parseFlags(process.argv.slice(2), {
+        valueFlags: [
+            '--workspace',
+        ],
+        boolFlags,
+    });
+    if (errors.length > 0) {
+        console.error(`HALT: ${errors[0]}`);
+        return null;
+    }
+    const workspace = routedWorkspace(values['--workspace'], command);
+    if (workspace === null) return null;
+    return {
+        workspace,
+        designAbs: resolveDesignRoot(resolveProjectRoot()).designAbs,
+        flags,
+    };
+}
+
 module.exports = {
     explicitChoice,
     renderText,
+    route,
+    scriptWorkspace,
 };

@@ -52,8 +52,8 @@ Key Goals:
 | 2.5 | **Live Memory** | Read `memory/state.md` before execution; show open items; record every task transition |
 | 3 | **Auto-Init** | Silently creates the `.magicspec/` structure if missing |
 | 4 | **Logic Guards** | Dependencies (`After`), execution mode, the set gate (a set with findings is not built from) |
-| 5 | **Zero-Prompt Automation (C9)** | Skip all routine confirmations |
-| 6 | **Engine Integrity (C14)** | Checksums validated and updated after any change of the engine folder |
+| 5 | **Zero-Prompt Automation** | Skip all routine confirmations |
+| 6 | **Engine Integrity** | Checksums validated and updated after any change of the engine folder |
 | 7 | **Invocation record** | A run cut off is reported at the next session start and continued by [`/magicspec resume`](resume.md) |
 
 ### Live Memory (memory/state.md)
@@ -74,7 +74,7 @@ Decisions taken while building go to `memory/decisions.md`.
 | **Sequential** | One agent: coder, reviewer and tester roles in turn for each task |
 | **Parallel** | An orchestrator assigns ready tasks to tracks, serializes tasks that touch the same file and writes the live memory one track at a time |
 
-Default is **Parallel mode (C3)**.
+Default is **Parallel mode**.
 
 ## 5. Key Workflow Steps
 

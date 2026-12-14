@@ -10,7 +10,7 @@ const drafts = require('./lib/feedback-draft');
 const submission = require('./lib/feedback-submit');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// FEEDBACK (Engine Feedback Channel, EF-1 to EF-12)
+// FEEDBACK (Engine Feedback Channel)
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** Option flags that carry a note's text or a piece of what the caller saw fail. */
@@ -95,7 +95,7 @@ function runDiscard(target) {
 
 /**
  * Runs one action of the channel and prints its outcome. Every path ends with exit status 0:
- * recording or listing a note must never fail a workflow (EF-11), so a fault inside the
+ * recording or listing a note must never fail a workflow, so a fault inside the
  * channel is one line on the output and nothing more.
  *
  * @param {string[]} argv - Arguments after the script name.

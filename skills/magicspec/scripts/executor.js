@@ -205,7 +205,7 @@ if (fs.existsSync(workspaceJsonPath)) {
 
             if (registered.includes(workspaceName)) {
                 const targetPath = path.join(projectRoot, STATE_DIR_NAME, workspaceName);
-                // WI-9: a command that writes into a workspace of the set gets its folder, with the
+                // A command that writes into a workspace of the set gets its folder, with the
                 // live state, instead of a silent fallback to the state folder root (that fallback
                 // made artifacts accumulate at the registry level, breaking per-workspace
                 // isolation). A command that only reads never creates it: a
@@ -219,7 +219,7 @@ if (fs.existsSync(workspaceJsonPath)) {
                     try {
                         docSet.writeLiveState(targetPath, path.join(ENGINE_FOLDER, 'templates'));
                         console.error(
-                            `Note: Provisioned missing workspace directory '${STATE_DIR_NAME}/${workspaceName}/' (WI-9 auto-mkdir).`,
+                            `Note: Provisioned missing workspace directory '${STATE_DIR_NAME}/${workspaceName}/'.`,
                         );
                     } catch (err) {
                         console.error(

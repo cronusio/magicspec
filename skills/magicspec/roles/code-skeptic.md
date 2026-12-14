@@ -14,7 +14,6 @@ handoff:
   - to: planner
     condition: "decisions reveal plan-level issue requiring re-planning"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -46,4 +45,4 @@ Adversarial review of implementation-level decisions before code is written. Tri
 - Treating all uncertainty as a user prompt; only material ambiguity blocks execution.
 - Offering three variants of one idea as three alternatives.
 - Keeping the code of a trial.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

@@ -10,7 +10,7 @@ const { mkdirSafe, appendFileSafe, resolveProjectRoot, statePath } = require('..
 // DIAGNOSTICS COLLECTOR (Engine Findings Sink)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// Implements DG-1..DG-9: every non-fatal finding an
+// Every non-fatal finding an
 // engine script produces is recorded here, in addition to whatever it prints
 // at the point of occurrence. `CONSTITUTION.md` §3 binds the agent to relay
 // finalize's **stdout** verbatim; every `console.warn`/`console.error` in the
@@ -51,11 +51,11 @@ const OVERFLOW_CODE = 'DIAGNOSTICS_SINK_OVERFLOW';
 /** Render cap, matching finalize.js's existing MAX_LISTED_FILES convention. */
 const MAX_RENDERED_FINDINGS = 15;
 
-/** DG-10: same path-traversal guard executor.js applies to a user-supplied script name — `recheck.script` reaches a spawn too. */
+/** Same path-traversal guard executor.js applies to a user-supplied script name — `recheck.script` reaches a spawn too. */
 const SCRIPT_NAME_RE = /^[a-z][a-z0-9-]*$/;
 
 /**
- * DG-10: a recheck may name only a read-only checker. A finding is read back from a file in the
+ * A recheck may name only a read-only checker. A finding is read back from a file in the
  * project, so `recheck.script` is data: a name that merely exists beside this file would let a
  * planted finding run `remove` or `init`. The only script production code records is
  * `check-prerequisites`; the set is exported so a harness can admit a fixture of its own.
@@ -65,7 +65,7 @@ const RECHECK_SCRIPTS = new Set([
 ]);
 
 /**
- * DG-10: a recheck may set only the engine's own variables, by exact name. A finding is read back
+ * A recheck may set only the engine's own variables, by exact name. A finding is read back
  * from a file in the project; it is data, not a place to put `NODE_OPTIONS`, `PATH`, `MAGIC_ROOT`
  * or a loader that a spawned `node` would obey. The only key production code records is
  * `MAGIC_WORKSPACE_DIR`.
@@ -114,7 +114,7 @@ const CODE_RE = /^[A-Z][A-Z0-9_]*$/;
 /** The longest message a finding keeps; a longer one is cut and ends with an ellipsis. */
 const MESSAGE_MAX_CHARS = 500;
 
-/** DG-10: upper bound on one recheck spawn — a hung check must not hang the digest it is trying to render. */
+/** Upper bound on one recheck spawn — a hung check must not hang the digest it is trying to render. */
 const RECHECK_TIMEOUT_MS = 5000;
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -152,7 +152,7 @@ function refusalOf(finding) {
 }
 
 /**
- * Validates and normalizes a finding per DG-2/DG-3. Total and silent-by-
+ * Validates and normalizes a finding. Total and silent-by-
  * degradation: a malformed finding must never become a second defect, so
  * callers never see a thrown error here — only a boolean via {@link record}.
  *
@@ -184,8 +184,8 @@ function normalize(finding) {
     };
     if (locus) value.locus = oneLine(locus);
     if (remedy) value.remedy = oneLine(remedy);
-    // DG-10: a malformed recheck degrades to no revalidation for this finding
-    // (rendered as recorded, same as before DG-10 existed) rather than
+    // A malformed recheck degrades to no revalidation for this finding
+    // (rendered as recorded, as without a recheck) rather than
     // rejecting the finding outright — a construction bug in optional
     // metadata must not cost the finding itself its visibility.
     if (recheck && typeof recheck === 'object' && typeof recheck.script === 'string') {
@@ -218,13 +218,13 @@ function readSinkLines() {
 
 /**
  * Records one finding to the sink, alongside — never instead of — whatever
- * the caller already prints at the point of occurrence (DG-1). Honors
+ * the caller already prints at the point of occurrence. Honors
  * MAGIC_DRY_RUN via the shared `appendFileSafe`/`mkdirSafe` helpers, matching
- * every other mutation in the engine. Never throws (DG-9): a malformed
+ * every other mutation in the engine. Never throws: a malformed
  * finding, an unwritable sink, or a full sink degrade to a warning and a
  * `false` return rather than propagating.
  *
- * Self-reference guard (DG-10): when `MAGIC_DIAGNOSTICS_SUPPRESS` is set,
+ * Self-reference guard: when `MAGIC_DIAGNOSTICS_SUPPRESS` is set,
  * returns `false` immediately without touching the sink. `revalidate()`
  * spawns a recheck under this flag so the recheck's own findings — which
  * would otherwise describe the very condition already being asked about —
@@ -274,7 +274,7 @@ function record(finding) {
 /**
  * Parses the sink and returns findings in append order, leaving the sink in
  * place. Unparseable lines are discarded silently so one truncated entry
- * costs only itself, not the rest of the file (DG-9 corollary). Never throws.
+ * costs only itself, not the rest of the file. Never throws.
  *
  * @returns {Object[]}
  */
@@ -314,20 +314,20 @@ function drain() {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// Revalidation (DG-10)
+// Revalidation
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
  * Runs one recheck out-of-process and returns the set of finding codes it
  * still reports, or `null` on any failure — missing script, invalid name,
  * non-zero exit, timeout, or unparseable stdout — so the caller degrades to
- * rendering the finding as recorded (DG-9 extends: fail toward showing more,
- * never less). Spawns the L1 script directly, never through `executor.js`
+ * rendering the finding as recorded (fail toward showing more, never
+ * less). Spawns the L1 script directly, never through `executor.js`
  * (`executor.js` re-resolves
  * `MAGIC_WORKSPACE_DIR` from ambient `--workspace`/`workspace.json`, which can
  * diverge from the workspace `recheck.env` captured at record time). Forces
  * `MAGIC_DIAGNOSTICS_SUPPRESS=1` on the child so its own findings are never
- * recorded back into the sink revalidation is reading (DG-10 self-reference
+ * recorded back into the sink revalidation is reading (the self-reference
  * guard). Never throws.
  *
  * @param {{script: string, args?: string[], env?: Object}} recheck
@@ -412,7 +412,7 @@ function groupRecheckFindings(findings, passthrough) {
 function appendRecheckedSurvivors(survivors, recheck, items) {
     const reproducedCodes = runRecheck(recheck);
     if (reproducedCodes === null) {
-        survivors.push(...items); // Spawn/parse failure — fail open (DG-9).
+        survivors.push(...items); // Spawn/parse failure — fail open.
         return;
     }
     for (const finding of items) {
@@ -421,7 +421,7 @@ function appendRecheckedSurvivors(survivors, recheck, items) {
 }
 
 /**
- * Reverifies findings that declare a `recheck` (DG-10) and drops any whose
+ * Reverifies findings that declare a `recheck` and drops any whose
  * condition no longer reproduces. A filter over its input, never a source of
  * new findings — a finding the recheck surfaces that was not already among
  * the input `code`s never enters the returned array. Findings with no
@@ -570,7 +570,7 @@ function appendDigestFindings(lines, groups) {
 /**
  * Renders the full digest section — heading, severity summary line, and
  * capped bullet list with remedy sub-lines — as an array of stdout lines.
- * Pure: no I/O. Returns `[]` for empty input (DG-7): the caller must be able
+ * Pure: no I/O. Returns `[]` for empty input: the caller must be able
  * to render "no section at all" by simply not pushing anything, rather than
  * suppressing a heading it already emitted.
  *

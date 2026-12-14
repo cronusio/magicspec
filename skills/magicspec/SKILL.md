@@ -16,7 +16,7 @@ The first word after `magicspec` is the command when it equals a command name, i
 
 | Command | Group | What it does, and what it is not for | Argument | When it is missing | Demand |
 | --- | --- | --- | --- | --- | --- |
-| `spec` | pipeline | Writes, changes and checks the documents of a project, from a raw idea to checked units; it ends at the documents, and building it is `goal` | an idea [`from {source}`] · `amend {file} …` · `apply review` | **required** — up to three suggested topics, the highest-coverage gaps by DA-3; free text | deep |
+| `spec` | pipeline | Writes, changes and checks the documents of a project, from a raw idea to checked units; it ends at the documents, and building it is `goal` | an idea [`from {source}`] · `amend {file} …` · `apply review` | **required** — up to three suggested topics, the highest-coverage gaps first; free text | deep |
 | `plan` | pipeline | Plans and replans: which milestones build what, in what order, and what waits in the backlog | an order or membership directive · `apply review` · a workspace | optional — revalidate the whole plan | deep |
 | `task` | pipeline | Breaks a planned milestone into atomic tasks, each with its observable check, and packs what each builder reads | a decomposition directive · a workspace | optional — decompose the next ready milestone; a missing or stale plan ends with `/magicspec plan` as the next step | standard |
 | `run` | pipeline | Builds the next ready tasks, in parallel when they are independent; a quoted change that alters no specified behaviour runs as one chore with its check | a workspace · a task identifier · `"{change}"` · `--scope {path}` | optional — the next ready task | standard |

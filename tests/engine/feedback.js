@@ -23,7 +23,7 @@ const {
 } = require('./lib/sim');
 
 module.exports = () => {
-    test('feedback note reads the channel setting: off records nothing, draft records, an unrecognized value gives draft and is reported, none of them ever widens (EF-10)', () => {
+    test('feedback note reads the channel setting: off records nothing, draft records, an unrecognized value gives draft and is reported, none of them ever widens', () => {
         const tempDir = createTempWorkspace();
         try {
             const executor = path.join(tempDir, 'skills', 'magicspec', 'scripts', 'executor.js');
@@ -84,7 +84,7 @@ module.exports = () => {
         }
     });
 
-    test('feedback draft: every text is scrubbed, the fingerprint ignores wording, the report has the sections of the issue form and a link only when it fits (EF-4, EF-8, EF-9, §5.2)', () => {
+    test('feedback draft: every text is scrubbed, the fingerprint ignores wording, the report has the sections of the issue form and a link only when it fits (EF-8, §5.2)', () => {
         const tempDir = createTempWorkspace();
         try {
             const { feedback } = feedbackRunner(tempDir);
@@ -385,7 +385,7 @@ module.exports = () => {
         }
     });
 
-    test('feedback draft: the number of drafts is bounded and a note already in a draft is left in it (EF-5)', () => {
+    test('feedback draft: the number of drafts is bounded and a note already in a draft is left in it', () => {
         const tempDir = createTempWorkspace();
         try {
             const feedbackLib = requireFromFixture(tempDir, 'lib', 'feedback.js');
@@ -430,7 +430,7 @@ module.exports = () => {
         }
     });
 
-    test('feedback submit: a draft identifier only, behind the channel and a shown draft, the look-up first, exactly one of four outcomes, a failure leaves the draft, one destination (EF-2, EF-3, EF-8, EF-9, §5.3)', () => {
+    test('feedback submit: a draft identifier only, behind the channel and a shown draft, the look-up first, exactly one of four outcomes, a failure leaves the draft, one destination (EF-3, §5.3)', () => {
         const tempDir = createTempWorkspace();
         try {
             const library = requireFromFixture(tempDir, 'lib', 'feedback.js');
@@ -789,7 +789,7 @@ module.exports = () => {
         }
     });
 
-    test('the bug-reporting rule records a note beside the diagnostic, names the kinds and the channel, offers each draft once and publishes only on a yes, inside the rule kernel (EF-7, EF-10)', () => {
+    test('the bug-reporting rule records a note beside the diagnostic, names the kinds and the channel, offers each draft once and publishes only on a yes, inside the rule kernel', () => {
         const ruleModule = readShipped('skills/magicspec/references/rules/bug-reporting.md');
         const part = ruleModule.slice(
             ruleModule.indexOf('### Feedback Notes (Engine Feedback Channel)'),

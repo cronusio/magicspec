@@ -24,12 +24,12 @@ const {
 module.exports = () => {
     // ═══════════════════════════════════════════════════════════════════════
     // 31. Registered folders only — nothing is written under a state-folder directory the
-    //     registry does not hold (WI-14, G4). The scripts run for real; none is re-implemented.
+    //     registry does not hold (G4). The scripts run for real; none is re-implemented.
     // ═══════════════════════════════════════════════════════════════════════
 
     const unknownGhost = "Unknown workspace 'ghost'. Available: [web, api, docs].";
 
-    test('an unregistered name — in --workspace, MAGIC_WORKSPACE or the registry default — stops the executor with the registered names and writes nothing (WI-14, G4)', () => {
+    test('an unregistered name — in --workspace, MAGIC_WORKSPACE or the registry default — stops the executor with the registered names and writes nothing (G4)', () => {
         const dir = createTempWorkspace();
         try {
             writeRoutingFixture(dir);
@@ -152,7 +152,7 @@ module.exports = () => {
         );
     };
 
-    test('every script that writes into a workspace folder writes into a registered one and refuses an unregistered one, whether or not the folder exists (WI-14)', () => {
+    test('every script that writes into a workspace folder writes into a registered one and refuses an unregistered one, whether or not the folder exists', () => {
         const writers = [
             {
                 script: 'update-state',
@@ -390,7 +390,7 @@ module.exports = () => {
         }
     });
 
-    test('every command that acts on one workspace routes through resolve-workspace and narrates once; only spec may create a workspace (WI-11, WI-13)', () => {
+    test('every command that acts on one workspace routes through context-load and narrates once; only spec may create a workspace', () => {
         const engineFolder = path.resolve(scriptsDir, '..');
         const workflows = path.join(engineFolder, 'workflows');
         const read = (name) => fs.readFileSync(path.join(workflows, `${name}.md`), 'utf8');
@@ -408,7 +408,7 @@ module.exports = () => {
         for (const [command, count] of Object.entries(checklists)) {
             const text = read(command);
             assert.ok(
-                text.includes(`resolve-workspace --command ${command}`),
+                text.includes(`context-load --command ${command}`),
                 `${command}.md names the call in its context step`,
             );
             assert.strictEqual(
@@ -422,7 +422,7 @@ module.exports = () => {
             'help',
         ]) {
             assert.ok(
-                !read(command).includes('resolve-workspace --command'),
+                !read(command).includes('context-load --command'),
                 `${command}.md does not route`,
             );
         }
@@ -441,7 +441,7 @@ module.exports = () => {
             path.join(engineFolder, 'references', 'context.md'),
             'utf8',
         );
-        assert.ok(context.includes('resolve-workspace --command {command} --text "{request}"'));
+        assert.ok(context.includes('context-load --command {command} --text "{request}"'));
         // The chain, in the order of the specification: argument, environment, then the registry's signals.
         const order = [
             '| 1 | **Explicit arg**',
@@ -474,7 +474,7 @@ module.exports = () => {
     });
 
     // The name of the engine's own workspace, used as an example, is how an artifact reached a
-    // state-folder directory no registry held (WI-14): shipped text writes a placeholder instead.
+    // state-folder directory no registry held: shipped text writes a placeholder instead.
     const ownWorkspaceShapes = [
         /(?:magicspec (?:spec|task|run|rule|analyze|status|graph) +|Ventilate +|--workspace[= ]|\.magicspec\/|\bws:|\bspec:|\b[Ww]orkspace )[`"]?engine\b/,
         /(?<![\w-])`engine(?: [^`]*)?`(?![\w-])/,
@@ -496,7 +496,7 @@ module.exports = () => {
                     ownWorkspaceShapes.some((shape) => shape.test(line)),
             );
 
-    test('shipped text, the documentation and the guides name no workspace of this repository as an example (WI-14)', () => {
+    test('shipped text, the documentation and the guides name no workspace of this repository as an example', () => {
         const repoRoot = path.resolve(scriptsDir, '..', '..', '..');
         const found = [];
         const walk = (relative) => {
@@ -662,6 +662,12 @@ module.exports = () => {
             rebuildable: false,
         },
         {
+            cache: '.cache/goal/{workspace}.json',
+            owner: 'goal-tick.js',
+            mark: "'goal'",
+            rebuildable: false,
+        },
+        {
             cache: '.cache/diagnostics.jsonl',
             owner: path.join('lib', 'diagnostics.js'),
             mark: 'diagnostics.jsonl',
@@ -702,12 +708,13 @@ module.exports = () => {
     test('every script that writes a cache is in the inventory, and every row still has its writer', () => {
         const repoRoot = path.resolve(scriptsDir, '..', '..', '..');
         const owners = new Set(cacheInventory.map(({ owner }) => path.normalize(owner)));
-        // Not writers of an inventoried cache: `utils.js` defines where the graph folder is, `clean-cache.js` only removes them, `lib/memory-sections.js` names `.cache` only to skip it, and `lib/sync-graph.js` copies the pages `export-wiki --out` rendered into the wiki that `export-wiki` owns and prunes (it reports a stale page and never removes one), so the wiki keeps its one owner.
+        // Not writers of an inventoried cache: `utils.js` defines where the graph folder is, `clean-cache.js` only removes them, `lib/memory-sections.js` names `.cache` only to skip it, and `lib/sync-graph.js` copies the pages `export-wiki --out` rendered into the wiki that `export-wiki` owns and prunes (it reports a stale page and never removes one), so the wiki keeps its one owner; `lib/ventilation.js` reads only the age of the wiki.
         const notWriters = new Set([
             'utils.js',
             'clean-cache.js',
             path.join('lib', 'memory-sections.js'),
             path.join('lib', 'sync-graph.js'),
+            path.join('lib', 'ventilation.js'),
         ]);
         const mentions = [];
         const scan = (folder, prefix) => {

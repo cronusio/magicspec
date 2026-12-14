@@ -29,7 +29,7 @@ Key Goals:
 | 3 | **Read-Only** | The audit writes no document of the set and no product file; only deterministic engine-config drift is repaired, and narrated |
 | 4 | **Depth Control** | <50 files: auto-scan; 50–500: Full, narrated; >500: Focused or Quick chosen by forecast, narrated, nothing asked |
 | 5 | **Gitignore Safety** | Read `.gitignore` before any scan; exclude matched paths |
-| 6 | **Engine Integrity (C14)** | Checksums validated and updated after any change of the engine folder |
+| 6 | **Engine Integrity** | Checksums validated and updated after any change of the engine folder |
 
 ## 3. Argument Routing
 
@@ -85,7 +85,7 @@ Checks the set and compares the map with the code, then reports what drifted sin
 
 Narrow analysis of the area the text names, matched against folder names, unit titles and module names. No match ends with a suggestion to narrow it.
 
-## 5. Pre-Advisory Audit (C24 — Auditor Persona)
+## 5. Pre-Advisory Audit (Auditor Persona)
 
 Before generating recommendations, the engine adopts an **Auditor** persona to review all findings:
 

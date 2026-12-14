@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Rewrites the documentation blocks the project registered as derived, and
-// only the content between their markers (SY-6). The content comes from a
+// only the content between their markers. The content comes from a
 // project file the project maintains — the whole file, or the block of the
 // same neutral key kind in it — never from a search of the documentation. A
 // block whose source is missing, whose markers are missing, or whose content

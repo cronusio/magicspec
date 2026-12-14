@@ -47,7 +47,7 @@ module.exports = () => {
         );
     };
 
-    test('memory sections: no section of this repository carries a status or a version unless it is a specification section of a registry row (AM-2)', () => {
+    test('memory sections: no section of this repository carries a status or a version unless it is a specification section of a registry row', () => {
         const units = repoMemoryUnits();
         assert.ok(units.length > 0, 'the state folder of this repository yields sections');
         for (const unit of units.filter((u) => u.kind !== 'spec')) {
@@ -59,7 +59,7 @@ module.exports = () => {
         }
     });
 
-    test('memory sections: no part exceeds 2000 characters unless it is one line, every part keeps its heading path, and the units are identical across two runs (AM-1, AM-2)', () => {
+    test('memory sections: no part exceeds 2000 characters unless it is one line, every part keeps its heading path, and the units are identical across two runs', () => {
         const memory = require(memorySectionsPath);
         const first = repoMemoryUnits();
         const second = repoMemoryUnits();
@@ -116,7 +116,7 @@ module.exports = () => {
         );
     });
 
-    test('memory sections: derived files are never read — the extraction cache, the graph folder and CONTEXT.md — and a Markdown file no kind covers is reported, not indexed (AM-1)', () => {
+    test('memory sections: derived files are never read — the extraction cache, the graph folder and CONTEXT.md — and a Markdown file no kind covers is reported, not indexed', () => {
         const memory = require(memorySectionsPath);
         const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-memory-'));
         try {
@@ -197,7 +197,7 @@ module.exports = () => {
         return backend;
     };
 
-    test('memory fallback: the tokenizer folds case and diacritics and splits at punctuation, and a hyphenated or dotted word is queried as a phrase of adjacent tokens (AM-4)', () => {
+    test('memory fallback: the tokenizer folds case and diacritics and splits at punctuation, and a hyphenated or dotted word is queried as a phrase of adjacent tokens', () => {
         const { tokenize, parseQuery } = require(memorySectionsPath);
         assert.deepStrictEqual(tokenize('Café NAÏVE_résumé v1.2'), [
             'cafe',
@@ -269,7 +269,7 @@ module.exports = () => {
         }
     });
 
-    test('memory fallback: the score is Okapi BM25 exactly as FTS5 computes it, over every section whatever the filters (AM-4)', () => {
+    test('memory fallback: the score is Okapi BM25 exactly as FTS5 computes it, over every section whatever the filters', () => {
         const { parseQuery } = require(memorySectionsPath);
         const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-memory-'));
         try {
@@ -303,7 +303,7 @@ module.exports = () => {
         }
     });
 
-    test('memory fallback: kind, workspace and history filters apply to the ranked rows, and history kinds are out unless asked for (AM-6)', () => {
+    test('memory fallback: kind, workspace and history filters apply to the ranked rows, and history kinds are out unless asked for', () => {
         const { parseQuery } = require(memorySectionsPath);
         const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-memory-'));
         try {
@@ -379,7 +379,7 @@ module.exports = () => {
         }
     });
 
-    test('memory fallback: a file is replaced and removed whole, the index survives a reopen, and a corrupt or other-version file is rebuilt while an unreadable one throws (AM-1, AM-8)', () => {
+    test('memory fallback: a file is replaced and removed whole, the index survives a reopen, and a corrupt or other-version file is rebuilt while an unreadable one throws', () => {
         const { parseQuery } = require(memorySectionsPath);
         const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'magic-memory-'));
         const cachePath = path.join(tempDir, 'memory.json');
@@ -545,7 +545,7 @@ module.exports = () => {
     });
 
     test(
-        "memory sqlite: on the fixed corpus it returns the fallback's ordering for the same queries, phrase and OR included (AM-4)",
+        "memory sqlite: on the fixed corpus it returns the fallback's ordering for the same queries, phrase and OR included",
         needsSqlite,
         () => {
             const { parseQuery } = require(memorySectionsPath);
@@ -611,7 +611,7 @@ module.exports = () => {
     );
 
     test(
-        'memory sqlite: history kinds are out unless asked for, files are replaced and removed whole, and the index survives a reopen only after save (AM-6, AM-1)',
+        'memory sqlite: history kinds are out unless asked for, files are replaced and removed whole, and the index survives a reopen only after save',
         needsSqlite,
         () => {
             const { parseQuery } = require(memorySectionsPath);
@@ -707,7 +707,7 @@ module.exports = () => {
     );
 
     test(
-        'memory sqlite: a database of another layout or one that is not a database is rebuilt, and one that cannot be opened is served by the fallback with the reason (AM-1, AM-8)',
+        'memory sqlite: a database of another layout or one that is not a database is rebuilt, and one that cannot be opened is served by the fallback with the reason',
         needsSqlite,
         () => {
             const { openBackend, SCHEMA_VERSION } = require(memorySqlitePath);
@@ -800,7 +800,7 @@ module.exports = () => {
         );
     });
 
-    test('memory-query: it ranks sections with citations, a score, the file, the heading path and the modes line, and composes no answer (AM-3)', () => {
+    test('memory-query: it ranks sections with citations, a score, the file, the heading path and the modes line, and composes no answer', () => {
         const dir = makeMemoryFixture();
         try {
             const result = memoryQuery(dir, [
@@ -853,7 +853,7 @@ module.exports = () => {
         }
     });
 
-    test('memory-query: a file edited, added or deleted after indexing is answered from its current text before the query returns (AM-5)', () => {
+    test('memory-query: a file edited, added or deleted after indexing is answered from its current text before the query returns', () => {
         const dir = makeMemoryFixture();
         try {
             const put = simPutter(dir);
@@ -897,7 +897,7 @@ module.exports = () => {
         }
     });
 
-    test('memory-query: archives, history tables, retrospectives and changelogs are out of the results unless asked for, and kind, count and workspace narrow them (AM-6)', () => {
+    test('memory-query: archives, history tables, retrospectives and changelogs are out of the results unless asked for, and kind, count and workspace narrow them', () => {
         const dir = makeMemoryFixture();
         try {
             const files = (args) =>
@@ -1005,7 +1005,7 @@ module.exports = () => {
         }
     });
 
-    test('memory-index: it writes only under .cache, reports what it did, and a rebuild from nothing gives the same answers (AM-1)', () => {
+    test('memory-index: it writes only under .cache, reports what it did, and a rebuild from nothing gives the same answers', () => {
         const dir = makeMemoryFixture();
         try {
             const before = treeHashes(dir);
@@ -1053,7 +1053,7 @@ module.exports = () => {
         }
     });
 
-    test('memory-index and memory-query: a failure to build or open the index exits 0, records MEMORY_INDEX_UNAVAILABLE and tells the caller to search the text (AM-8)', () => {
+    test('memory-index and memory-query: a failure to build or open the index exits 0, records MEMORY_INDEX_UNAVAILABLE and tells the caller to search the text', () => {
         const dir = makeMemoryFixture();
         try {
             // Both index files are folders: neither backend can open its file.

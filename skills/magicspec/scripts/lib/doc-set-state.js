@@ -76,6 +76,25 @@ function doneAddresses(text) {
 }
 
 /**
+ * Of the items given in file order, the first of the highest priority; an unknown priority ranks
+ * below `could`.
+ *
+ * @template {{ priority: string | null }} T
+ * @param {T[]} items - In file order.
+ * @returns {T | null}
+ */
+function firstOfHighestPriority(items) {
+    const rank = (/** @type {string | null} */ p) => {
+        const at = PRIORITY.indexOf((p ?? '').trim());
+        return at === -1 ? PRIORITY.length : at;
+    };
+    let best = null;
+    for (const item of items)
+        if (best === null || rank(item.priority) < rank(best.priority)) best = item;
+    return best;
+}
+
+/**
  * The next ready task: of the tasks not done whose After are all done, the first in file order
  * of the highest priority.
  *
@@ -88,13 +107,7 @@ function nextReadyTask(tasks, done, held = new Set()) {
     const ready = tasks.filter(
         (t) => !done.has(t.address) && !held.has(t.address) && t.after.every((a) => done.has(a)),
     );
-    const rank = (/** @type {string | null} */ p) => {
-        const at = PRIORITY.indexOf((p ?? '').trim());
-        return at === -1 ? PRIORITY.length : at;
-    };
-    let best = null;
-    for (const t of ready) if (best === null || rank(t.priority) < rank(best.priority)) best = t;
-    return best?.address ?? null;
+    return firstOfHighestPriority(ready)?.address ?? null;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -181,12 +194,13 @@ function changeStep(changes, waitsForTasks, workspace) {
  * The step a workspace waits for, in the order of the pipeline: the plan while a set with its
  * stack layer has no milestone; what a placed change waits for; the next ready task; the command
  * an Open line on a milestone or task not done ends with, so a step never repeats an observation
- * recorded as not holding; the tasks of a milestone not done; the observation of one whose tasks
- * are written. It names the `spec` command as the command of an Open line, and for a set whose
+ * recorded as not holding; the tasks of the milestone the task stage selects — not done, its
+ * `Needs` done, of the highest priority, ties to the plan order; else the observation of the
+ * first milestone not done whose tasks are written. It names the `spec` command as the command of an Open line, and for a set whose
  * stack layer is not written, which `spec` decides and writes; a finished plan names no command.
  *
  * @param {object} set - The parts of the loaded set it reads.
- * @param {{ address: string }[]} set.milestones
+ * @param {{ address: string, priority: string | null, needs: string[] }[]} set.milestones
  * @param {{ address: string }[]} set.tasks
  * @param {{ kind: string | null, status: string | null, builtBy: string[] }[]} set.changes
  * @param {Set<string>} done
@@ -218,10 +232,14 @@ function nextStep(
             (open.includes(o.address) || tasks.some((t) => t.address === o.address)),
     );
     if (blocker) return `Resolve the Open line of ${blocker.address} with ${blocker.command}`;
-    const milestone = open.find(untasked);
+    const milestone = firstOfHighestPriority(
+        milestones.filter((m) => untasked(m.address) && m.needs.every((n) => done.has(n))),
+    )?.address;
     if (milestone) return `Run /magicspec task ${workspace} to write the tasks of ${milestone}`;
-    if (open.length)
-        return `Run /magicspec run ${workspace} to observe ${open[0]} and record it built`;
+    if (open.length) {
+        const observed = open.find((m) => !untasked(m)) ?? open[0];
+        return `Run /magicspec run ${workspace} to observe ${observed} and record it built`;
+    }
     return rerun
         ? `Run /magicspec simulate ${workspace} to run the scenarios of the repairs again`
         : 'All milestones are done — nothing pending';

@@ -26,7 +26,6 @@ handoff:
   - to: end-user
     condition: "a built mechanic is ready for a proxy playtest by the player lens"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -76,4 +75,4 @@ Treat the mechanics of a game as specified work, judged by how the game plays, n
 - Pausing the build to wait for a playtest.
 - A fourth round of tuning the same numbers.
 - An asset with no recorded source or licence.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

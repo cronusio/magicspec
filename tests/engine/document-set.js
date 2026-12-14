@@ -143,8 +143,7 @@ const BODY_SECTIONS = [
     {
         body: 'status',
         calls: [
-            `check-docs ${HERE}`,
-            `resume-state ${HERE}`,
+            `status-brief ${HERE}`,
         ],
         names: [
             '`memory/state.md`',
@@ -1500,6 +1499,49 @@ module.exports = () => {
         }
     });
 
+    test('document set: finalize names the stage of observation on the milestone whose tasks are written', () => {
+        const { nextStep } = require(
+            path.join(TESTS_DIR, '..', 'skills', 'magicspec', 'scripts', 'lib', 'doc-set-state.js'),
+        );
+        // M1 waits for M2, which stands later in the plan with its tasks done: M2 is observed, not M1.
+        const set = {
+            milestones: [
+                {
+                    address: 'M1',
+                    priority: 'must',
+                    needs: [
+                        'M2',
+                    ],
+                },
+                {
+                    address: 'M2',
+                    priority: 'must',
+                    needs: [],
+                },
+            ],
+            tasks: [
+                {
+                    address: 'M2.T1',
+                },
+            ],
+            changes: [],
+        };
+        assert.strictEqual(
+            nextStep(
+                set,
+                new Set([
+                    'M2.T1',
+                ]),
+                {
+                    next: null,
+                    hasStack: true,
+                    workspace: 'docs',
+                },
+            ),
+            'Run /magicspec run docs to observe M2 and record it built',
+        );
+    });
+
     test('document set: finalize names the stage a 4.0 workspace waits for, never the spec command', () => {
         const dir = makeSetProject('good');
         try {
@@ -1538,7 +1580,17 @@ module.exports = () => {
             assert.strictEqual(step(), 'Run /magicspec task docs to write the tasks of M3');
             fs.rmSync(docsFile(dir, 'changes.md'));
             writeIn(dir, state, '- Done: M2.T1 — greet prints\n', true);
-            assert.strictEqual(step(), 'Run /magicspec task docs to write the tasks of M3');
+            // M3 needs M2, which is not observed: the task stage selects nothing, M2 is observed first.
+            assert.strictEqual(step(), 'Run /magicspec run docs to observe M2 and record it built');
+            // Of two milestones without tasks whose Needs are done, the one of higher priority, though later in the plan.
+            writeIn(
+                dir,
+                '.magicspec/docs/plan.md',
+                '\n## M4 — An extra\n\n- Priority: could\n- Needs: M1\n\n## M5 — A must\n\n- Priority: must\n- Needs: M1\n',
+                true,
+            );
+            assert.strictEqual(step(), 'Run /magicspec task docs to write the tasks of M5');
+            writeIn(dir, state, '- Done: M4 — extra\n- Done: M5 — must\n', true);
             writeIn(dir, state, '- Done: M3 — changed\n', true);
             assert.strictEqual(step(), 'Run /magicspec run docs to observe M2 and record it built');
             writeIn(dir, state, '- Done: M2 — the greeting prints\n', true);
@@ -1566,6 +1618,122 @@ module.exports = () => {
             assert.strictEqual(step(), 'Run /magicspec spec docs to write the stack layer');
             writeIn(dir, '.magicspec/docs/stack/rust/profile.md', '# Profile\n');
             assert.strictEqual(step(), 'Run /magicspec plan docs to write the milestones');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    /** The briefing of the `docs` workspace, expecting exit 0. */
+    const statusBrief = (/** @type {string} */ dir) => {
+        const r = simExec(dir, [
+            'status-brief',
+            '--workspace',
+            'docs',
+        ]);
+        assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+        return r.stdout;
+    };
+
+    test('document set: status-brief names the step finalization names for the same state, and writes nothing', () => {
+        const dir = makeSetProject('good');
+        try {
+            const finalized = () => {
+                const r = simExec(dir, [
+                    'finalize',
+                    '--workflow=run',
+                    '--workspace=docs',
+                    '--dry-run',
+                ]);
+                assert.strictEqual(r.status, 0, r.stderr);
+                return r.stdout.match(/### Next step\n\n(.*)\n/)?.[1];
+            };
+            const same = () => {
+                const before = treeHashes(dir);
+                const out = statusBrief(dir);
+                assert.ok(sameTree(before, treeHashes(dir)), 'the briefing wrote');
+                assert.ok(out.includes(`\nNext: ${finalized()}\n`), out);
+                return out;
+            };
+            const state = '.magicspec/docs/memory/state.md';
+            const out = same();
+            assert.deepStrictEqual(
+                linesOf(out)
+                    .map(
+                        (l) =>
+                            /^(Workspace|Now|Progress|Blockers|Decisions|Engine|Next):/.exec(
+                                l,
+                            )?.[1],
+                    )
+                    .filter(Boolean),
+                [
+                    'Workspace',
+                    'Now',
+                    'Next',
+                    'Progress',
+                    'Blockers',
+                    'Decisions',
+                    'Engine',
+                    'Next',
+                ],
+                'the sections print in their fixed order',
+            );
+            assert.match(out, /^Progress: 1 of 2 milestones done$/m);
+            assert.match(out, /^- D1 — Use standard output$/m);
+            assert.match(out, /\nNext: Execute M2\.T1 via \/magicspec run docs\n/);
+            writeIn(
+                dir,
+                state,
+                '# State\n\n- Done: M1 — shared types compile\n- Done: M2.T1 — greet prints\n',
+            );
+            assert.match(
+                same(),
+                /\nNext: Run \/magicspec run docs to observe M2 and record it built\n/,
+            );
+            writeIn(
+                dir,
+                '.magicspec/docs/changes.md',
+                '# Changes\n\n## C1 — A change\n\n- Kind: revision\n- Status: placed\n- Affects: hello.1\n- Built by: —\n',
+            );
+            assert.match(same(), /\nNext: Run \/magicspec plan docs to add the milestones/);
+            fs.rmSync(path.join(dir, '.magicspec', 'docs', 'changes.md'));
+            // A note in the owner's words is the next step, verbatim; a goal still open outranks it.
+            writeIn(dir, state, '- Next: wait for the vendor key\n', true);
+            assert.match(statusBrief(dir), /\nNext: wait for the vendor key\n/);
+            writeIn(
+                dir,
+                '.magicspec/docs/memory/goal.md',
+                '# Goal\n\n- **Goal:** ship it\n- [open] it ships — the release exists\n',
+            );
+            const goal = statusBrief(dir);
+            assert.match(goal, /^Goal: "ship it" — 0 met, 1 open, 0 blocked$/m);
+            assert.match(goal, /\nNext: Run \/magicspec goal docs to continue the goal\n/);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('document set: status-brief prints the sections whose source it cannot read as unavailable and the others in full', () => {
+        const dir = makeSetProject('good');
+        try {
+            // The decisions file is read by its own section and by the document set the progress,
+            // the blockers and the next step are computed from.
+            const decisions = path.join(dir, '.magicspec', 'docs', 'memory', 'decisions.md');
+            fs.rmSync(decisions);
+            fs.mkdirSync(decisions);
+            const out = statusBrief(dir);
+            for (const section of [
+                'Progress',
+                'Blockers',
+                'Decisions',
+                'Next',
+            ])
+                assert.match(out, new RegExp(`^${section}: unavailable \\(.+\\)$`, 'm'));
+            for (const line of [
+                'Workspace: docs',
+                'Now: M2.T1',
+                'Engine: ',
+            ])
+                assert.ok(out.includes(line), `${line} is missing:\n${out}`);
         } finally {
             cleanup(dir);
         }

@@ -10,7 +10,7 @@ const { createTempWorkspace, requireFromFixture, cleanup } = require('./lib/base
 const { shippedRoot, readShipped, lineWith, cardLine, feedbackRunner } = require('./lib/sim');
 
 module.exports = () => {
-    test('the input pass is defined once in the prompt-engineer card, every shipped body is a trigger, and every body names it in one line right after its argument parsing (IP-1 to IP-7)', () => {
+    test('the input pass is defined once in the prompt-engineer card, every shipped body is a trigger, and every body names it in one line right after its argument parsing', () => {
         const card = readShipped('skills/magicspec/roles/prompt-engineer.md');
         const section = card.slice(
             card.indexOf('## Input Pass'),
@@ -41,7 +41,7 @@ module.exports = () => {
             [
                 '4. **Intent statement:**',
                 'the request in one precise paragraph',
-                'the PQ-3 dimension',
+                'the dimension it falls under',
             ],
             [
                 '5. **Findings:**',
@@ -55,7 +55,7 @@ module.exports = () => {
             ],
             [
                 '7. **Bar:**',
-                'PQ-4 precision bar',
+                'the precision bar of step 8',
                 'never a verdict',
             ],
         ];
@@ -190,7 +190,7 @@ module.exports = () => {
                 cardPath,
                 'section `## Input Pass`',
                 'arguments that are only names, flags or paths run no pass',
-                'never asked (IP-5)',
+                'never asked',
             ]) {
                 assert.ok(lines[0].includes(needle), `${rel}: the line states ${needle}`);
             }
@@ -207,7 +207,7 @@ module.exports = () => {
             ),
             'help passes typed text through the pass before offering a command',
         );
-        // goal starts with the intake (IP-6): its statement runs the pass, a phase and a count are names, and the card says the comprehension check is performed in `goal` too.
+        // goal starts with the intake: its statement runs the pass, a phase and a count are names, and the card says the comprehension check is performed in `goal` too.
         assert.ok(
             lineWith(readShipped('skills/magicspec/workflows/goal.md'), '**Input Pass**:').includes(
                 'a milestone and a count are names and run none',
@@ -218,7 +218,7 @@ module.exports = () => {
             card.includes(
                 '5. **Findings:** in `spec` — and in `goal`, which starts with it — they feed the intake gate',
             ),
-            'the card widens item 5 to goal (IP-6)',
+            'the card widens item 5 to goal',
         );
 
         // The specification workflow: the pass is the first step, the intake gate judges comprehension on its statement.
@@ -230,7 +230,7 @@ module.exports = () => {
             'the pass precedes Step 0',
         );
         assert.ok(
-            lineWith(spec, '2. **Gate 1 — comprehension (IK-4)**')?.includes(
+            lineWith(spec, '2. **Gate 1 — comprehension**')?.includes(
                 'Judged in the `prompt-engineer` stance, on the intent statement the Input Pass produced',
             ),
             'Gate 1 runs on the statement',
@@ -240,13 +240,13 @@ module.exports = () => {
             'the pass names the card',
         );
         assert.ok(
-            spec.includes('its IK-7 line below is the one printed, once'),
+            spec.includes('its line of step 6 below is the one printed, once'),
             'one intake line per invocation',
         );
         assert.ok(spec.includes('☐ Input Pass (IP):'), 'the checklist has the line');
     });
 
-    test("the Input Pass keeps the request apart from material where the host marks pasted text: the card states that the marking only adds to what is material, and that the person's own words make an instruction theirs, subject to every gate (IP-3)", () => {
+    test("the Input Pass keeps the request apart from material where the host marks pasted text: the card states that the marking only adds to what is material, and that the person's own words make an instruction theirs, subject to every gate", () => {
         const card = readShipped('skills/magicspec/roles/prompt-engineer.md');
         const item = cardLine(
             'skills/magicspec/roles/prompt-engineer.md',
@@ -285,7 +285,7 @@ module.exports = () => {
         );
     });
 
-    test("every text that restates the pasted-material rule of the Input Pass states the same boundary: an instruction inside material is not followed unless the person's own words ask for it (IP-3)", () => {
+    test("every text that restates the pasted-material rule of the Input Pass states the same boundary: an instruction inside material is not followed unless the person's own words ask for it", () => {
         const bounded = "unless the person's own words ask for it";
         for (const rel of [
             'skills/magicspec/workflows/spec.md',
@@ -322,7 +322,7 @@ module.exports = () => {
         );
     });
 
-    test('the text an argument form returns passes the Input Pass in every body that has a form, and a chosen suggestion passes none (CS-10 item 5, IP-1)', () => {
+    test('the text an argument form returns passes the Input Pass in every body that has a form, and a chosen suggestion passes none (CS-10 item 5)', () => {
         const spec = readShipped('skills/magicspec/workflows/spec.md');
         const help = readShipped('skills/magicspec/workflows/help.md');
         const rule = readShipped('skills/magicspec/workflows/rule.md');
@@ -389,7 +389,7 @@ module.exports = () => {
         assert.ok(card.includes(covered), 'the card covers text entered in an argument form');
     });
 
-    test("feedback note: closed kinds, required text, the limits named, the engine's own evidence, the channel switch read, exit 0 on every path (EF-1, EF-5, EF-6, EF-7, EF-10, EF-11)", () => {
+    test("feedback note: closed kinds, required text, the limits named, the engine's own evidence, the channel switch read, exit 0 on every path", () => {
         const tempDir = createTempWorkspace();
         try {
             const { executor, feedback } = feedbackRunner(tempDir);
@@ -463,7 +463,7 @@ module.exports = () => {
             assert.strictEqual(droppedEvidence.failingScript, undefined);
             assert.strictEqual(droppedEvidence.exitStatus, undefined);
 
-            // The digest drain removes no note (EF-1): the store is a different file from the sink.
+            // The digest drain removes no note: the store is a different file from the sink.
             const diagnostics = requireFromFixture(tempDir, 'lib', 'diagnostics.js');
             assert.deepStrictEqual(
                 diagnostics.drain().map((f) => f.code),
@@ -603,7 +603,7 @@ module.exports = () => {
             assert.strictEqual(full.recorded, false);
             assert.match(full.message, /holds 40 notes, the limit/);
 
-            // The store's byte bound gives way oldest evidence first (EF-5): the oldest notes lose theirs, the newest keep it.
+            // The store's byte bound gives way oldest evidence first: the oldest notes lose theirs, the newest keep it.
             const store = library.loadStore(tempDir);
             store.notes = Array.from(
                 {

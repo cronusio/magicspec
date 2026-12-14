@@ -3,7 +3,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { assertStates, readShipped, lineWith } = require('./lib/sim');
+const { assertStates, readShipped, lineWith, listShipped } = require('./lib/sim');
 
 const ROLES = 'skills/magicspec/roles/';
 const BODIES = 'skills/magicspec/workflows/';
@@ -46,7 +46,38 @@ function assertGatedOnce(id) {
 /** The release job of this repository. */
 const RELEASE_JOB = '.github/workflows/release.yml';
 
+/** The fields of a card's header, in their order. */
+const CARD_HEADER = [
+    'id',
+    'name',
+    'layer',
+    'triggers',
+    'outputs',
+    'handoff',
+    'skills_recommended',
+    'deprecated',
+];
+
 module.exports = () => {
+    test("every card's header holds its fields in one order, the form's too, and its identifier is its file name (roles.1)", () => {
+        const cards = listShipped(ROLES, [
+            '.md',
+        ]).filter((rel) => rel.split('/').length === 4);
+        assert.strictEqual(cards.length, 27, cards.join(', '));
+        for (const rel of [
+            ...cards,
+            'skills/magicspec/templates/role.md',
+        ]) {
+            const header = readShipped(rel).split(/^---$/m)[1];
+            assert.deepStrictEqual(header.match(/^[a-z_]+(?=:)/gm), CARD_HEADER, rel);
+            if (rel.startsWith(ROLES))
+                assert.ok(
+                    header.includes(`\nid: ${rel.slice(ROLES.length, -3)}\n`),
+                    `${rel}: the identifier is the file name`,
+                );
+        }
+    });
+
     test('no change without a way back: the constitution holds it in every session with creating beside deleting, the bodies carry it from the design to the delivery, and the release job replaces nothing it published (constitution.8, workflows.21, ci.2)', () => {
         assertStates({
             'skills/magicspec/CONSTITUTION.md': [
@@ -333,7 +364,7 @@ module.exports = () => {
                 '**The check is the attempt:**',
                 'A suite whose every case succeeds proves nothing about a control.',
                 'never against a shared or production system',
-                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+                '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
             ],
             [`${ROLES}service-engineer.md`]: [
                 'id: service-engineer',
@@ -347,7 +378,7 @@ module.exports = () => {
                 'A call without a timeout is a defect.',
                 'an optimization with no measure before it is not made',
                 'not on a stand-in that agrees with the code',
-                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+                '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
             ],
             [`${ROLES}coder.md`]: [
                 '   - **Trust work:** when the task touches who may do what',
@@ -376,7 +407,7 @@ module.exports = () => {
                 '**What the model reads is configuration:**',
                 '**A model that grades is checked:**',
                 '"nothing found" is an answer the feature may give',
-                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+                '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
             ],
             [`${ROLES}coder.md`]: [
                 '   - **AI feature work:** when the task calls a model or retrieves text for one',
@@ -681,7 +712,7 @@ module.exports = () => {
                 '**Arrived is not working:**',
                 'waits for the consent of that act',
                 'recorded as not verified, never as passed',
-                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+                '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
             ],
             [`${ROLES}app-engineer.md`]: [
                 'id: app-engineer',
@@ -695,7 +726,7 @@ module.exports = () => {
                 'installed copies can never be updated',
                 'a released build cannot be called back',
                 'never recorded as passed',
-                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+                '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
             ],
             [`${ROLES}coder.md`]: [
                 '   - **Delivery work:** when the task builds or changes a build',
@@ -745,7 +776,7 @@ module.exports = () => {
                 'none offers for sale what does not exist',
                 'what must not get worse',
                 'never whether they would',
-                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+                '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
             ],
             [`${ROLES}planner.md`]: [
                 'an assumption about what people will do, as `@role:product-manager` names it, is tried as early.',
@@ -782,7 +813,7 @@ module.exports = () => {
                 'is written before the result is looked at',
                 'no real record enters a test',
                 'runs after a yes that named its cost',
-                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+                '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
             ],
             [`${ROLES}coder.md`]: [
                 '   - **Data work:** when the task reads, transforms or aggregates a body of data',
@@ -822,7 +853,7 @@ module.exports = () => {
                 '**A library is a guest:**',
                 'installed into an empty place',
                 'published only by the consent of that act',
-                '- Elective questions outside the closed C27 escalation whitelist are a protocol violation.',
+                '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
             ],
             [`${ROLES}coder.md`]: [
                 '   - **Tool work:** when the task builds or changes a command-line program',

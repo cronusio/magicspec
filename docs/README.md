@@ -7,7 +7,7 @@ MagicSpec is an agentic, Specification-Driven Development (SDD) workflow system.
 1. **Specs First, Code Later**: The AI agent is strictly forbidden from writing implementation code from raw user input. All ideas must first be synthesized into a Specification (`.magicspec/{workspace}/spec/*.md` of the [document set](document-set.md)).
 2. **Deterministic Process**: The system enforces a strict pipeline: *Thought → Spec → Plan → Task → Run → Code*.
 3. **Governance via Rules**: All logic is governed by the engine's always-on constitution and the project's own rules (`rules.md` of the workspace), and enforced by rigorous **Code Quality & Engineering Standards** (SOLID, DRY, KISS, YAGNI) during execution.
-4. **Resilience & Integrity**: Continuous validation via SHA256 checksums and automated versioning (C14).
+4. **Resilience & Integrity**: Continuous validation via SHA256 checksums and automated versioning (`update-engine-meta`).
 5. **Feedback**: `status retro` looks back over a range of work and feeds what it finds into the project's rules and documents.
 
 > For a deep dive into the SDD philosophy — Two-Layer Specification Model, Integrity by Design, Silent Orchestration, and the Self-Improving Feedback Loop — see [**SDD Philosophy**](conception.md).

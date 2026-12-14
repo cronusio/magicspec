@@ -504,7 +504,7 @@ module.exports = () => {
         );
     });
 
-    test('the scenario template carries the scenario contract — actor, verified statements, preconditions, numbered steps with expected outcomes, variants and a per-step last-run record — and says a step describes the observable surface only (SM-1, SM-2, SM-5)', () => {
+    test('the scenario template carries the scenario contract — actor, verified statements, preconditions, numbered steps with expected outcomes, variants and a per-step last-run record — and says a step describes the observable surface only', () => {
         const text = readShipped('skills/magicspec/templates/simulation.md');
         for (const needle of [
             '# {Area}',
@@ -561,7 +561,7 @@ module.exports = () => {
         return mission;
     };
 
-    test('the simulator-tester card is distinct from the test-engineer, states the scenario contract, the two execution modes, the safety rule and findings-not-patches (SM-1 to SM-9)', () => {
+    test('the simulator-tester card is distinct from the test-engineer, states the scenario contract, the two execution modes, the safety rule and findings-not-patches', () => {
         const card = readShipped('skills/magicspec/roles/simulator-tester.md');
         const mission = assertCardShape(
             card,
@@ -581,7 +581,7 @@ module.exports = () => {
             mission.includes(
                 'Distinct from `test-engineer`, which gates one task against its `Done when`',
             ),
-            'the role is distinct from the QA gate (SM-8)',
+            'the role is distinct from the QA gate',
         );
 
         for (const needle of [
@@ -601,7 +601,7 @@ module.exports = () => {
         }
     });
 
-    test('the simulate body states its entry and scope forms, the labelled modes, the safety rule with its one consent question, findings not patches, the coverage report and one next step; the router row and the role card agree (SM-1 to SM-9, CS-1)', () => {
+    test('the simulate body states its entry and scope forms, the labelled modes, the safety rule with its one consent question, findings not patches, the coverage report and one next step; the router row and the role card agree', () => {
         const body = readShipped('skills/magicspec/workflows/simulate.md');
         assert.ok(
             body.startsWith('---\ndescription: Workflow for product simulation'),
@@ -623,7 +623,7 @@ module.exports = () => {
             assert.ok(body.includes(form), `the entry has: ${form}`);
         }
         for (const needle of [
-            'resolve-workspace --command simulate',
+            'context-load --command simulate',
             'every step result carries `live` or `traced`',
             'A traced `pass` is weaker evidence than a live one',
             'is never counted as a live pass',
@@ -702,7 +702,7 @@ module.exports = () => {
         );
     });
 
-    test('finalize --workflow=simulate: accepted, the scenario files are the significant change, the next step is fix while failed or inconclusive steps stay in them and the plan-state step when none does, and the reader ignores a layout shown in a comment or a code block (SM-7)', () => {
+    test('finalize --workflow=simulate: accepted, the scenario files are the significant change, the next step is fix while failed or inconclusive steps stay in them and the plan-state step when none does, and the reader ignores a layout shown in a comment or a code block', () => {
         const scenarioFile = (steps) =>
             [
                 '# Checkout',
@@ -892,7 +892,7 @@ module.exports = () => {
         );
     });
 
-    test('the ui-ux-designer card states context first, one design system, states, accessibility, the early draft and verification by looking, the coder adopts its stance (UI-1 to UI-7)', () => {
+    test('the ui-ux-designer card states context first, one design system, states, accessibility, the early draft and verification by looking, the coder adopts its stance', () => {
         const card = readShipped('skills/magicspec/roles/ui-ux-designer.md');
         const mission = assertCardShape(
             card,
@@ -911,7 +911,7 @@ module.exports = () => {
         );
         assert.ok(
             mission.includes('is the stance `coder` adopts for layout and front-end work'),
-            'the card names the coder stance (UI-7)',
+            'the card names the coder stance',
         );
         assert.ok(
             mission.includes('advisory hints: the role works with none installed'),
@@ -928,7 +928,7 @@ module.exports = () => {
             'a screenshot, a driven browser, a captured terminal',
             'the check is a review against the units',
             "The method is named in the task's `Done when`.",
-            // UI-2 and UI-5: the patterns the product does not use, and the draft compared with the design context.
+            // The patterns the product does not use, and the draft compared with the design context.
             'the rules for overriding them in one place, and the patterns the product does not use',
             'a general wish such as "not generic" names none and is not an entry',
             'look at the draft as step 6 does and compare it with the design context',
@@ -1228,7 +1228,7 @@ module.exports = () => {
             assert.ok(design.includes(needle), `the game design bullet states: ${needle}`);
         }
         assert.ok(
-            spec.indexOf(lineWith(spec, '- **Interface (UI-1 to UI-4)**')) < spec.indexOf(design) &&
+            spec.indexOf(lineWith(spec, '- **Interface**')) < spec.indexOf(design) &&
                 spec.indexOf(design) < spec.indexOf('### A Later Input'),
             'the bullet follows the interface bullet in the first version',
         );
@@ -1243,7 +1243,7 @@ module.exports = () => {
             'The mechanic the player repeats most often is decomposed first',
             "A mechanic's first task builds it in a scene of its own that one command launches",
             'the skilled, weak and idle scripted players',
-            'lists what waits for a playtest, which is never marked passed and which no task waits for (DA-2)',
+            'lists what waits for a playtest, which is never marked passed and which no task waits for',
             'a goal, a way to win, a way to lose and a way to start again',
         ]) {
             assert.ok(tasks.includes(needle), `the game tasks bullet states: ${needle}`);
@@ -1265,7 +1265,7 @@ module.exports = () => {
             "its rules run from a seed and the game's own count of steps",
             'no threshold is lowered to pass one',
             'recorded in the `Done` line as waiting for a playtest, with what to try, never as passed',
-            'Nothing waits for the playtest (DA-2)',
+            'Nothing waits for the playtest',
             'After three rounds of tuning in which the hypothesis does not show, the numbers stop',
             'recorded with its source and its licence',
         ]) {
@@ -1369,7 +1369,7 @@ module.exports = () => {
         }
     });
 
-    test('the design-system template carries tokens, components, overrides and the accessibility baseline in one place, with no header of the earlier specification format (UI-1 to UI-4)', () => {
+    test('the design-system template carries tokens, components, overrides and the accessibility baseline in one place, with no header of the earlier specification format', () => {
         const design = readShipped('skills/magicspec/templates/design-system.md');
         for (const needle of [
             '# {Product} Design System',
@@ -1416,7 +1416,7 @@ module.exports = () => {
         );
     });
 
-    test('a milestone with user-facing behaviour has its scenarios written by its tasks: the planner card has the step after the plan check, and task.md the bullet and the checklist line (SM-3)', () => {
+    test('a milestone with user-facing behaviour has its scenarios written by its tasks: the planner card has the step after the plan check, and task.md the bullet and the checklist line', () => {
         const card = readShipped('skills/magicspec/roles/planner.md');
         const step = cardLine(
             'skills/magicspec/roles/planner.md',
@@ -1441,7 +1441,7 @@ module.exports = () => {
         );
 
         const task = readShipped('skills/magicspec/workflows/task.md');
-        const bullet = lineWith(task, '   - **Scenarios (SM-3)**');
+        const bullet = lineWith(task, '   - **Scenarios**');
         assert.ok(bullet, 'task.md has the bullet');
         for (const needle of [
             'the tasks that change it write or update its scenarios',
@@ -1450,16 +1450,16 @@ module.exports = () => {
         ]) {
             assert.ok(bullet.includes(needle), `the Scenarios bullet states: ${needle}`);
         }
-        assert.ok(task.includes('  ☐ Scenarios (SM-3):'), 'the checklist has the line');
+        assert.ok(task.includes('  ☐ Scenarios:'), 'the checklist has the line');
         assert.ok(
             !/\.magicspec\/engine\b/.test(task),
             'the shipped body names no workspace of this repository',
         );
     });
 
-    test('decomposition writes the listed scenarios in the validation tasks and gives an interface task its draft, its design acceptance and a named way of looking (SM-3, UI-5, UI-6)', () => {
+    test('decomposition writes the listed scenarios in the validation tasks and gives an interface task its draft, its design acceptance and a named way of looking', () => {
         const task = readShipped('skills/magicspec/workflows/task.md');
-        const scenarios = lineWith(task, '   - **Scenarios (SM-3)**');
+        const scenarios = lineWith(task, '   - **Scenarios**');
         assert.ok(scenarios, 'Step 4 has the scenarios bullet');
         for (const needle of [
             'the tasks that change it write or update its scenarios',
@@ -1468,12 +1468,12 @@ module.exports = () => {
         ]) {
             assert.ok(scenarios.includes(needle), `the scenarios bullet states: ${needle}`);
         }
-        const interfaces = lineWith(task, '   - **Interface tasks (UI-5, UI-6)**');
+        const interfaces = lineWith(task, '   - **Interface tasks**');
         assert.ok(interfaces, 'Step 4 has the interface bullet');
         for (const needle of [
             '`@role:ui-ux-designer` adds the design acceptance',
             'starts with a draft task the person can look at',
-            'the build continues without waiting for that look (DA-2)',
+            'the build continues without waiting for that look',
             'The `Done when` of every interface task names how the result is looked at',
             'a screenshot, a driven browser, a captured terminal',
             'or, where it cannot render, reviewed against them',
@@ -1487,8 +1487,8 @@ module.exports = () => {
             'both bullets sit inside Step 4',
         );
         for (const line of [
-            '  ☐ Scenarios (SM-3):',
-            '  ☐ Interface tasks (UI-5, UI-6):',
+            '  ☐ Scenarios:',
+            '  ☐ Interface tasks:',
         ]) {
             assert.ok(task.includes(line), `the checklist has: ${line}`);
         }
@@ -1498,23 +1498,23 @@ module.exports = () => {
         );
     });
 
-    test('execution keeps the scenarios with the code, implements an interface task in the designer stance and looks at the result as its Verify line names, and the QA review asks for both (SM-4, UI-6, UI-7)', () => {
+    test('execution keeps the scenarios with the code, implements an interface task in the designer stance and looks at the result as its Verify line names, and the QA review asks for both', () => {
         const run = readShipped('skills/magicspec/workflows/run.md');
         const interfaceStep = lineWith(run, '3.1. **Interface Implementation (conditional)**');
         const scenarioStep = lineWith(run, '3.2. **Scenario Upkeep (conditional)**');
         assert.ok(interfaceStep && scenarioStep, 'Step 3 has both conditional steps');
         for (const needle of [
-            'adopts the `@role:ui-ux-designer` stance (UI-7)',
+            'adopts the `@role:ui-ux-designer` stance',
             "the design system and the interface statements of the task's units govern",
-            "the way the task's `Done when` names (UI-6)",
+            "the way the task's `Done when` names",
             'a screenshot, a driven browser, a captured terminal',
             'otherwise reviewed against them; the method used is recorded in the `Done` line',
-            'Nothing pauses for a look (DA-2): the render is evidence, not a gate.',
+            'Nothing pauses for a look: the render is evidence, not a gate.',
         ]) {
             assert.ok(interfaceStep.includes(needle), `step 3.1 states: ${needle}`);
         }
         for (const needle of [
-            'activate `@role:simulator-tester` in the same task, as tests are kept (SM-4)',
+            'activate `@role:simulator-tester` in the same task, as tests are kept',
             'under `.magicspec/{workspace}/simulations/` are updated to the behaviour the unit states',
             'recorded as the finding `scenario out of date`',
             'corrected in the same task when the unit settles its expectation',
@@ -1540,8 +1540,8 @@ module.exports = () => {
             'the QA review asks for both',
         );
         for (const line of [
-            '  ☐ Scenario upkeep (SM-4):',
-            '  ☐ Interface (UI-6, UI-7):',
+            '  ☐ Scenario upkeep:',
+            '  ☐ Interface:',
         ]) {
             assert.ok(run.includes(line), `the checklist has: ${line}`);
         }
@@ -1551,20 +1551,20 @@ module.exports = () => {
         );
     });
 
-    test('the specification workflow has the interface designer write the interface statements — context first, one design system, the states and the accessibility statements — and the specification guide says the same (UI-1 to UI-4)', () => {
+    test('the specification workflow has the interface designer write the interface statements — context first, one design system, the states and the accessibility statements — and the specification guide says the same', () => {
         const spec = readShipped('skills/magicspec/workflows/spec.md');
-        const bullet = lineWith(spec, '- **Interface (UI-1 to UI-4)**');
+        const bullet = lineWith(spec, '- **Interface**');
         assert.ok(bullet, 'the first version has the interface bullet');
         for (const needle of [
             '`@role:ui-ux-designer` writes the interface statements of the units that show it',
             'The design context is gathered and cited first',
-            'with none of them the unit says so and says where its choices come from (UI-1)',
+            'with none of them the unit says so and says where its choices come from',
             'one design-system document, written from `templates/design-system.md`',
-            'never redefine a token of (UI-2)',
+            'never redefine a token of',
             'the normal state and the empty, loading, error, partial, disabled and long-content states that apply',
-            'what the person can do in each (UI-3)',
+            'what the person can do in each',
             'contrast, keyboard operation and focus order, accessible names, reduced motion, the sizes or windows it must work at',
-            'as verifiable statements (UI-4)',
+            'as verifiable statements',
             'A change of such a unit holds to the same.',
         ]) {
             assert.ok(bullet.includes(needle), `the interface bullet states: ${needle}`);
@@ -1574,7 +1574,7 @@ module.exports = () => {
                 spec.indexOf(bullet) < spec.indexOf('### A Later Input'),
             'the bullet sits in the first version',
         );
-        assert.ok(spec.includes('  ☐ Interface (UI-1 to UI-4):'), 'the checklist has the line');
+        assert.ok(spec.includes('  ☐ Interface:'), 'the checklist has the line');
         assert.ok(
             !/\.magicspec\/engine\b/.test(spec),
             'the shipped body names no workspace of this repository',

@@ -31,19 +31,11 @@ const {
 } = require('./lib/significance');
 const { createIfMissing, appendBullet } = require('./lib/changelog-writer');
 const { deriveChangelogCategory, buildChangelogBullet } = require('./lib/changelog-bullets');
-const { readSimulationFindings } = require('./lib/simulation-findings');
-const {
-    doneAddresses,
-    nextReadyTask,
-    openLines,
-    heldAddresses,
-    answerOpenLines,
-    nextStep,
-    withNextLine,
-} = require('./lib/doc-set-state');
+const { withNextLine } = require('./lib/doc-set-state');
+const { computeNextAction } = require('./lib/next-action');
 const diagnostics = require('./lib/diagnostics');
 const feedback = require('./lib/feedback');
-const { readInvocation, ownerOf, clearInvocation } = require('./lib/invocation');
+const { readInvocation, reenteredCommand, clearInvocation } = require('./lib/invocation');
 const { setting, settingGroup } = require('./lib/settings');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -85,7 +77,7 @@ const VALID_WORKFLOWS = new Set([
 
 /**
  * The words finalize uses to tell the user that the state update was
- * written (SC-6.1), so the moment is known to be safe to end a session at.
+ * written, so the moment is known to be safe to end a session at.
  * Printed only after an update that actually succeeded — never for a preview,
  * a skipped update or a failed one: a promise of safety the engine did not earn
  * is worse than silence.
@@ -206,57 +198,6 @@ function loadConfig() {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Whether a scenario step still recorded as failing has a repair that is built: a change of the set
- * reads `built` and its `Source` names the scenario, so only a new run can close the finding.
- *
- * @param {{ status: string | null, source: string }[]} changes
- * @param {string} wsDir
- * @returns {boolean}
- */
-function repairedFindingsOpen(changes, wsDir) {
-    const built = changes.filter((c) => c.status === 'built');
-    return readSimulationFindings(wsDir).some((f) =>
-        built.some((c) => new RegExp(`(^|[^\\w-])${f.scenario}(?![\\w-])`).test(c.source)),
-    );
-}
-
-/**
- * Resolves any unresolved simulation findings before plan state is considered.
- *
- * @param {string} workflow
- * @param {string} workspace
- * @param {string} wsDir
- * @returns {string|null}
- */
-function simulationNextAction(workflow, workspace, wsDir) {
-    if (workflow !== 'simulate') return null;
-    const open = readSimulationFindings(wsDir).length;
-    if (open === 0) return null;
-    return `Run /magicspec fix ${workspace} to repair ${open} simulation finding${open === 1 ? '' : 's'}`;
-}
-
-/**
- * In the engine's own repository the notes the agent recorded are a work queue (EF-12): while
- * any wait, the next step is `/magicspec fix` with them. A step that sends the set to the plan
- * keeps its place, because a repair is recorded against a plan that must stand.
- *
- * @param {string} workspace - Workspace name.
- * @param {string} wsDir - The workspace design directory (`<project>/<state folder>/<workspace>`).
- * @param {string} next - The next step the document set computed.
- * @returns {string} `next`, or the work-queue step.
- */
-function workQueueFirst(workspace, wsDir, next) {
-    try {
-        if (!hasEngineWriteTooling() || /^Run \/magicspec plan\b/.test(next)) return next;
-        const count = feedback.pendingCount(path.resolve(wsDir, '..', '..'));
-        if (count === 0) return next;
-        return `Run /magicspec fix ${workspace} to work through ${count} pending feedback note${count === 1 ? '' : 's'}`;
-    } catch {
-        return next; // a fault in the channel never changes a workflow's result (EF-11)
-    }
-}
-
-/**
  * Resolves the workspace's design directory, honoring the exact precedence
  * {@link resolveWorkspace} already used to name `workspace`: an explicit
  * `--workspace` flag or `MAGIC_WORKSPACE` always outranks `MAGIC_WORKSPACE_DIR`.
@@ -283,7 +224,7 @@ function resolveWorkspaceDir(cliWorkspace, workspace, designAbs) {
 }
 
 /**
- * SC-10(c): the invocation record of the command being finalized goes with its saved checkpoint —
+ * The invocation record of the command being finalized goes with its saved checkpoint —
  * the same moment `${CHECKPOINT_CLAIM}` is earned. A record owned by another command stays: it
  * belongs to an invocation that has not ended, such as a goal whose steps finalize one by one.
  * Non-blocking.
@@ -298,7 +239,8 @@ function releaseInvocation(opts, designAbs, workspace, stateResult) {
     if (!stateResult.updated) return;
     try {
         const record = readInvocation(designAbs, workspace);
-        if (record && ownerOf(record) === opts.workflow) clearInvocation(designAbs, workspace);
+        if (record && reenteredCommand(record) === opts.workflow)
+            clearInvocation(designAbs, workspace);
     } catch (e) {
         console.warn(`⚠  Invocation record not removed (non-blocking): ${e.message}`);
     }
@@ -318,26 +260,12 @@ function updateSessionState(opts, workspace, wsDir) {
     try {
         const statePath = path.join(wsDir, 'memory', 'state.md');
         const text = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '# State\n';
-        const { loadDocSet } = require('./check-docs');
-        const set = loadDocSet(wsDir);
-        // An Open line that names this workflow is answered by it and moves on to the next stage.
-        const answered = answerOpenLines(text, opts.workflow, workspace);
-        const done = doneAddresses(answered);
-        const lines = openLines(answered);
-        const next = nextReadyTask(set.tasks, done, heldAddresses(lines, done));
-        // Findings a simulation just recorded outrank whatever the set waits for: they go to the repair.
-        const nextAction = workQueueFirst(
+        const { answered, next, nextAction } = computeNextAction({
+            workflow: opts.workflow,
             workspace,
             wsDir,
-            simulationNextAction(opts.workflow, workspace, wsDir) ??
-                nextStep(set, done, {
-                    next,
-                    hasStack: fs.existsSync(path.join(wsDir, 'stack')),
-                    workspace,
-                    lines,
-                    rerun: repairedFindingsOpen(set.changes, wsDir),
-                }),
-        );
+            stateText: text,
+        });
         if (opts.dryRun) {
             console.log(`[state] (dry-run) Would set ${STATE_FILE}: Next=${next ?? 'none'}.`);
             return {
@@ -578,7 +506,7 @@ function appendChangelogStatus(lines, result) {
 function appendStateStatus(lines, result) {
     if (!result) return;
     const status = result.updated
-        ? `updated (SC-2) — ${CHECKPOINT_CLAIM}`
+        ? `updated — ${CHECKPOINT_CLAIM}`
         : result.dryRun
           ? 'dry-run preview'
           : 'skipped (warning above)';
@@ -593,7 +521,7 @@ function appendStateStatus(lines, result) {
  * @returns {void}
  */
 function appendDiagnosticsStatus(lines, count) {
-    // DG-7: a row that renders on every invocation regardless of content is a
+    // A row that renders on every invocation regardless of content is a
     // row nobody reads — present only when there is something to report.
     if (!count || count.total <= 0) return;
     const parts = [];
@@ -657,7 +585,7 @@ function handoffLine(nextAction, workspace) {
 
 /**
  * The block of pending feedback notes, between the digest and the next step. A fault in the
- * channel costs the block and nothing else (EF-11).
+ * channel costs the block and nothing else.
  *
  * @param {boolean} [dryRun] - A preview records no offer.
  * @returns {string|null} The block, or null.
@@ -710,9 +638,9 @@ function besideBlock(ctx, handoff) {
 
 /**
  * Renders the terminal block shared by both finalize exit paths, in a fixed
- * order (DG-5): the engine diagnostics digest
- * (omitted entirely when there is nothing to report — DG-7), then the next
- * step (DG-6) — the exact step this invocation computed,
+ * order: the engine diagnostics digest
+ * (omitted entirely when there is nothing to report), then the next
+ * step — the exact step this invocation computed,
  * never recomputed. Neither `emitSkip()` nor `emitSuccess()` may render
  * either of these blocks; that prohibition is the whole mechanism by which
  * the two exit paths cannot drift apart.
@@ -1098,7 +1026,6 @@ function reportChangelogFormatWarning() {
 module.exports = {
     main,
     updateSessionState,
-    workQueueFirst,
     resolveWorkspaceDir,
     collectChangedFiles,
     emitSuccess,

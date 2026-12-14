@@ -4,9 +4,9 @@
 // MEMORY EMBEDDINGS (Shared Library)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// The optional semantic half of the artifact index (AM-4). It exists only when the person
+// The optional semantic half of the artifact index. It exists only when the person
 // configures a provider in `workspace.json` (`memory.embeddings`); without one nothing here
-// runs and nothing leaves the machine (AM-7). This file is the only place the engine makes
+// runs and nothing leaves the machine. This file is the only place the engine makes
 // a network call: it is also the small program (`node memory-embed.js`, reading one request
 // on stdin) that the calling script starts to make the request, so the callers stay
 // synchronous and hold the index lock for the whole pass.
@@ -184,7 +184,7 @@ function hostOf(setting) {
  * Why this machine cannot use the setting, when it names a credential it does not hold. The
  * setting is committed with the project, so every copy receives it; whether a machine takes part
  * is decided by what that machine holds, and a machine without the named variable sends nothing
- * (AM-7). The reason names the variable and never its value.
+ *. The reason names the variable and never its value.
  *
  * @param {{apiKeyEnv?: string}} setting - A valid setting.
  * @param {NodeJS.ProcessEnv} [env] - The environment of the run.

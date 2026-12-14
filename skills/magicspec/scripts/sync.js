@@ -15,10 +15,10 @@ const { readSyncConfig } = require('./lib/sync-config');
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Computes each area of derived state, writes only what differs from what is
-// stored (SY-3) and only what needs no judgement (SY-1), and prints one
-// report (SY-8). A disagreement that needs a judgement is listed with the one
-// command that resolves it and left as it is (SY-2); a derived file no source
-// produces any more is listed and kept (SY-5). The command finalizes nothing:
+// stored and only what needs no judgement, and prints one
+// report. A disagreement that needs a judgement is listed with the one
+// command that resolves it and left as it is; a derived file no source
+// produces any more is listed and kept. The command finalizes nothing:
 // no project version bump and no changelog entry.
 //
 // Usage:

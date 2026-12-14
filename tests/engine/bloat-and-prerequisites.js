@@ -471,7 +471,7 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // 6c. scan-hygiene.js — shared strip-before-match helper (SH-1, SH-2, SH-5)
+    // 6c. scan-hygiene.js — shared strip-before-match helper
     // ───────────────────────────────────────────────────────────────────────────
     test('scan-hygiene.js stripQuoted removes fenced and inline-quoted content, preserving line count', () => {
         const tempDir = createTempWorkspace();

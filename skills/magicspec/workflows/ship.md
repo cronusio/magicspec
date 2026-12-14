@@ -61,11 +61,11 @@ Examples: `/magicspec ship commit`, `/magicspec ship push`, `/magicspec ship pr`
 > **Disambiguation**: a single unquoted word that matches both a workspace and a stage → workspace takes priority; force the stage by writing `ship {stage}` after the workspace. A word that is neither a stage, a workspace nor a value of a stage is reported in one line and nothing is done.
 > **A directive about order or membership** ("postpone", "plan the release") is not this workflow's: name `/magicspec plan` with it as the one next step and do nothing.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5). A quoted message, description or reason runs the pass; a stage, a workspace, a number, a reference, a level, a URL and a quoted probe command are names and values and run none.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked. A quoted message, description or reason runs the pass; a stage, a workspace, a number, a reference, a level, a URL and a quoted probe command are names and values and run none.
 
 ## Core Invariants (Mandatory)
 
-1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command ship [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
+1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command ship [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
 2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and `memory/state.md` before any stage; a rule the change breaks is named in the report. The `- Open:` lines of `memory/state.md` that name what a stage touches are shown before it, as in `run.md`; one that forbids the stage's action stops that stage.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
 4. **Logic Guards**:
@@ -78,7 +78,7 @@ Examples: `/magicspec ship commit`, `/magicspec ship push`, `/magicspec ship pr`
    - **Safety**: remote operations go only to the project's own remote and hosting. A `watch` probe reads only: a `GET` of a URL, a command that changes nothing, applied once to the target the person named; it applies no load and never runs against a target the person did not name.
    - **Containment**: a commit message and a pull request description may name the task or address they close; that is git metadata. The `CHANGELOG.md`, the version files and every product file may not (`CONSTITUTION.md` §6). A release's packages never include the state folder, the engine folder or the host copies generated from it; a package that would is reported and not published. This workflow adds no step of the engine to the project's build, packaging or continuous-integration files.
    - **One Stage**: after the report, end the invocation. The next stage is named, never started.
-5. **Engine Integrity (C14)**: if this skill folder is modified → `node scripts/executor.js update-engine-meta`.
+5. **Engine Integrity**: if this skill folder is modified → `node scripts/executor.js update-engine-meta`.
 
 ## Workflow: One Stage
 
@@ -192,7 +192,7 @@ After the report and **before** the Completion Checklist:
 
 ```
 Ship Workflow Checklist — {stage}
-  ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
+  ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Input Pass: a quoted message, description or reason passed through `@role:prompt-engineer`; stages, numbers, references, levels, URLs and quoted probe commands ran none
   ☐ An absent stage took its default by the state, and the one `[DR]` line said which; nothing was asked for it
   ☐ The rules and `memory/state.md` read; the repository state read first (branch, upstream, remote, changes); no `git init`, no work on a detached head or in an unfinished merge
@@ -208,10 +208,10 @@ Ship Workflow Checklist — {stage}
   ☐ Consent: asked only before publishing and before deploying, one question with at most three fixed options and the default that publishes or deploys nothing; refused consent published and deployed nothing
   ☐ Report printed in the layout above; exactly one next command named and not started
   ☐ Finalization: `finalize --workflow=ship --workspace={active-workspace}` ran after the report and before this checklist, its output displayed verbatim; nothing was committed by it; a non-zero exit was a warning and blocked nothing
-  ☐ Engine Meta: C14 bump performed if files of this skill folder were modified
+  ☐ Engine Meta: `update-engine-meta` run if files of this skill folder were modified
   ☐ One stage: the next command was named and not started
-  ☐ Engineer Posture (C25): decisions made and narrated; no "Go" prompts
-  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
+  ☐ Engineer Posture: decisions made and narrated; no "Go" prompts
+  ☐ Decision Autonomy: elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
 ```
 
 ## Handoffs

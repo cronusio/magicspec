@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Recomputes the `Next` line of each set's live state and lists the checker's
-// findings with the stage that owns each (SY-1, SY-2).
+// findings with the stage that owns each.
 
 const { isRegisteredWorkspace } = require('./doc-set-state');
 const { syncDocSet } = require('./doc-set-sync');

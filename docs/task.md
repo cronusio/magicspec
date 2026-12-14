@@ -46,8 +46,8 @@ Key Goals:
 | 1 | **Context (Zero-Prompt)** | Automatic workspace resolution chain |
 | 2 | **Milestone Integrity** | Account for every unit and change a selected milestone builds before decomposing |
 | 3 | **Auto-Init** | Silently creates the `.magicspec/` structure if missing; preserves user intent across sub-delegation |
-| 4 | **Logic Guards** | Auto-Decompose (C9), One Stage, Findings Go Back, T4 Capture |
-| 5 | **Engine Integrity (C14)** | Checksums validated and updated after any change of the engine folder |
+| 4 | **Logic Guards** | Auto-Decompose, One Stage, Findings Go Back, T4 Capture |
+| 5 | **Engine Integrity** | Checksums validated and updated after any change of the engine folder |
 
 ## 4. Reading Economy
 
