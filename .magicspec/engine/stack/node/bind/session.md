@@ -2,7 +2,7 @@
 
 ## Interface
 
-The subcommands `checkpoint.js`, `resume-state.js` and `generate-context.js` under `skills/magicspec/scripts/`, with `lib/invocation.js` and `lib/goal-block.js`.
+The subcommands `checkpoint.js`, `resume-state.js`, `generate-context.js`, `context-load.js`, `status-brief.js` and `goal-tick.js` under `skills/magicspec/scripts/`, the state-line options of `update-state.js`, with `lib/invocation.js`, `lib/goal-block.js` and `lib/state-lines.js`.
 
 ## Units
 
@@ -44,3 +44,43 @@ The subcommands `checkpoint.js`, `resume-state.js` and `generate-context.js` und
 - Visibility: interface
 - Realizes: session.6
 - Accept: `biome check skills/magicspec/scripts/generate-context.js` reports nothing
+
+### session.b5 — The context load
+
+`context-load.js` takes `--command`, `--workspace`, `--text`, `--paths`, `--argument` and `--nested`; it calls the routing of `lib/workspace-routing.js` and prints its `Workspace:` and `Narration:` lines, compares `.version` with `engineVersion` of the registry (exempt: `analyze`, `status`, `help`, `sync`; off by `MAGIC_DRIFT_CHECK=0` or `checks.drift` false), prints the lines `resume-state` would print, the `Guard:` and `Open:` lines of `memory/state.md`, and the findings of `loadDocSet` and its checks with their owning stage, then calls `startInvocation`, with `nested` from `--nested`, for `spec`, `plan`, `task`, `run`, `fix`, `simulate`, `rule` and `goal`; `resolve-workspace.js` exports its chain as `route` and `resume-state.js` its `countModifiedFiles`, so the lines are theirs. Each part is wrapped so its failure prints `[context-load] {part}: {reason}` and the rest runs.
+
+- Defines: —
+- Visibility: interface
+- Realizes: session.7
+- Accept: `biome check skills/magicspec/scripts/context-load.js` reports nothing; the harness case of session.7 passes
+- Rev: 1 — C76
+
+### session.b6 — The state writer
+
+`lib/state-lines.js` exports `setNow`, `setDone`, `addOpen`, `addDeadEnd` and `setGuard`, each a pure function from the text of `memory/state.md` to the new text, keeping the lines it does not own; `update-state.js` maps `--now`, `--done` with `--outcome`, `--open` with `--text` and `--command`, `--dead-end` with `--text` and `--guard` with `--path` onto them, building the change before the lock so a refused value writes nothing and writes under `withFileLock`, beside its goal options.
+
+- Defines: setNow, setDone, addOpen, addDeadEnd, setGuard
+- Visibility: interface
+- Realizes: session.8
+- Accept: `biome check` of the two files reports nothing; the harness case of session.8 passes, two writers in parallel included
+- Rev: 1 — C77
+
+### session.b7 — The briefing
+
+`status-brief.js` reads `memory/state.md`, `memory/goal.md`, `plan.md`, `memory/decisions.md`, the registry and `.version`, runs the checker and `resume-state`'s inspection, and prints the seven sections; its next step is `computeNextAction` of `lib/next-action.js`, which `finalize.js` calls for the step it writes, so the two compute one step by one function. Each section is computed in its own guard.
+
+- Defines: computeNextAction
+- Visibility: interface
+- Realizes: session.9
+- Accept: `biome check skills/magicspec/scripts/status-brief.js` reports nothing; the harness case of session.9 passes
+- Rev: 1 — C78
+
+### session.b8 — Counting a goal's progress
+
+`goal-tick.js` writes the snapshot to `.magicspec/.cache/goal/{workspace}.json` on `--before` and, without it, reads the snapshot and the goal block, compares, writes the counters through `normalizeGoal` and `renderGoalSection` behind the file lock, and prints `continue` or `stop: {condition}`.
+
+- Defines: —
+- Visibility: interface
+- Realizes: session.10
+- Accept: `biome check skills/magicspec/scripts/goal-tick.js` reports nothing; the harness case of session.10 passes
+- Rev: 1 — C79

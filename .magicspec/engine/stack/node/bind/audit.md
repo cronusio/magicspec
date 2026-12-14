@@ -34,3 +34,13 @@ The subcommands `analyze-coverage.js`, `extract-rationale.js` and `check-bloat.j
 - Visibility: interface
 - Realizes: audit.4
 - Accept: `biome check skills/magicspec/scripts/check-bloat.js` reports nothing
+
+### audit.b4 — The checks that need no judgement
+
+`ventilate.js` runs the checks of audit.6 from `lib/ventilation.js`, one exported function per code, each returning `{ code, file, line, detail }` entries, the files walked by the kernel's walker so ignored files are skipped; `--json` prints the list, otherwise one line per finding, the `SDD_REFERENCE_JUDGE` lines under `For the self-containment test:` and a count line; a token inside one already matched (`plan.md` in a state-folder path) is not counted again. The engine's own repository is told by the presence of `scripts/generate-checksums.js`; there the walk of the product's files leaves out the top-level `tests/` folder.
+
+- Defines: —
+- Visibility: interface
+- Realizes: audit.6
+- Accept: `biome check` of the two files reports nothing; the harness case of audit.6 passes
+- Rev: 2 — C81

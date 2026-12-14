@@ -38,13 +38,13 @@ On a significant run `finalize.js` takes `withFileLock` once for the version and
 
 ### finalizer.b4 — The next step and the report
 
-`finalize.js --workflow=<name>` runs significance, version and changelog and the live memory, then prints its outcome (a skipped run names the whitelist), the diagnostics digest, the pending feedback notes, the commands beside the next step and last the line `Next: /magicspec {command} {argument} — {demand} reasoning` (`handoffLine`); it clears the record of the command in flight. Exit non-zero is a warning to its caller. The step is `simulationNextAction` first and `nextStep` of `lib/doc-set-state.js` after it, which reads the `Open` lines of `memory/state.md` and names `spec` for a set with no stack layer.
+`finalize.js --workflow=<name>` runs significance, version and changelog and the live memory, then prints its outcome (a skipped run names the whitelist), the diagnostics digest, the pending feedback notes, the commands beside the next step and last the line `Next: /magicspec {command} {argument} — {demand} reasoning` (`handoffLine`); it clears the record of the command in flight. Exit non-zero is a warning to its caller. The step is `computeNextAction` of `lib/next-action.js`, which the status briefing calls too: `simulationNextAction` first and `nextStep` of `lib/doc-set-state.js` after it, the engine's work queue last, which reads the `Open` lines of `memory/state.md`, names `spec` for a set with no stack layer and, for a milestone without tasks, takes one not done whose `Needs` are done, of the highest priority, ties to the plan order, else names the observation of the first milestone not done whose tasks are written.
 
 - Defines: handoffLine
 - Visibility: interface
 - Realizes: finalizer.5, finalizer.7
-- Accept: `biome check skills/magicspec/scripts/finalize.js` reports nothing; the harness module of the finalizer passes with the cases of an Open line; the finalize harness cases of a simulation with findings and of a set without a stack layer pass
-- Rev: 5 — C31
+- Accept: `biome check skills/magicspec/scripts/finalize.js` reports nothing; the harness module of the finalizer passes with the cases of an Open line; the finalize harness cases of a simulation with findings and of a set without a stack layer pass; the finalize harness case of the stage a workspace waits for names the tasks of the milestone of highest priority and the observation of a milestone another one needs
+- Rev: 6 — C75
 
 ### finalizer.b5 — Phase archival
 

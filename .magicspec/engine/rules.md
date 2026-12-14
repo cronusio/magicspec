@@ -71,3 +71,12 @@ Write everything in the project in English (code, comments, strings, test data, 
 - From: M1
 - Checked by: review
 - Why: every contributor and agent reads one language, and a translation lives beside the original instead of inside it
+
+## R9 — A label is never an address
+
+A label the project's text gives a case of a rule (`E1`, `DA-10`) never takes the shape of a record's address — one of the letters of the short forms followed by a number, as a change's `C{n}` — and a rule is cited by its words or its section, never by the number of a retired rule set. A label exists only where other text cites a case by it, and it opens the bold name, the heading or the table row that defines that case.
+
+- Applies to: all
+- From: M78
+- Checked by: the regression run
+- Why: a label shaped like an address reads as a record of the reader's own set, and the containment scan can only set it apart for judgement

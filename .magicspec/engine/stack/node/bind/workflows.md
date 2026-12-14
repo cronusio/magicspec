@@ -8,13 +8,13 @@ One Markdown body per command under `skills/magicspec/workflows/` and the shared
 
 ### workflows.b1 — The pipeline bodies
 
-`spec.md`, `plan.md`, `task.md` and `run.md` under `skills/magicspec/workflows/`, each opening with a YAML header holding its `description`, then its section list, its invariants, its steps — the subcommands it runs written as `node scripts/executor.js {name}` — its section `On a 4.0 Workspace`, its finalization step and its checklist; each ends naming the next command with its demand. `spec.md` writes the stack layer always and decides it by the forecast, `run.md` goes on with the written tasks when only the plan's findings remain, `status.md` computes the step from the state and renders a note of the owner's words verbatim, and `help.md` runs the default of an optional argument from the picker.
+`spec.md`, `plan.md`, `task.md` and `run.md` under `skills/magicspec/workflows/`, each opening with a YAML header holding its `description`, then its section list, its invariants, its steps — the subcommands it runs written as `node scripts/executor.js {name}` — its section `On a 4.0 Workspace`, its finalization step and its checklist; each ends naming the next command with its demand. `spec.md` writes the stack layer always and decides it by the forecast, `run.md` goes on with the written tasks when only the plan's findings remain, `status.md` computes the step from the state, its row of a milestone without tasks taking one whose `Needs` are done, and renders a note of the owner's words verbatim, and `help.md` runs the default of an optional argument from the picker.
 
 - Defines: —
 - Visibility: interface
 - Realizes: workflows.1, workflows.3, workflows.4, workflows.5, workflows.10, workflows.11, workflows.17, workflows.19, workflows.21, workflows.22, workflows.24, workflows.26, workflows.28, workflows.29, workflows.30, workflows.32, workflows.33, workflows.34, workflows.35, workflows.36, workflows.37, workflows.38
 - Accept: every `executor.js {name}` the bodies name is a subcommand of the command table; the shipped-text cases that pin those sentences pass
-- Rev: 19 — C69
+- Rev: 20 — C75
 
 ### workflows.b2 — The other bodies
 

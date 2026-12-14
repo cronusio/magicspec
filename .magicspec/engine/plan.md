@@ -626,3 +626,74 @@
 - Needs: M18, M19
 - Observed after: M55
 - Extends: roles — what a feature a model performs is judged by (C56); workflows — the gate of the stance (C56)
+
+## M72 — The next milestone is the one the task stage takes
+
+- Priority: must
+- Works after it: finalization, `sync` and the status body name, for a milestone without tasks, the one not done whose `Needs` are done and whose priority is highest, and the observation of a milestone another one needs before the tasks of that other
+- Observed by: the finalize harness case of the stage a workspace waits for names the tasks of `M2` (`must`) before `M1` (`could`) and the observation of a milestone the next one needs (finalizer); the shipped-text cases of the status and run bodies pass (workflows)
+- Needs: M3, M6
+- Revises: finalizer — which milestone without tasks is the step (C75); workflows — the status table and the run handoff name it (C75)
+
+## M73 — One call loads the context of a command
+
+- Priority: should
+- Works after it: a body loads its context — routing, drift, resume, guard and Open lines, the pre-flight and the start of its record — by one call whose lines it relays
+- Observed by: the harness case of session.7 passes in a fixture with a drifted engine, a task in flight and a guard (session); the shipped-text case of the context module naming `context-load` passes (workflows)
+- Needs: M3, M6
+- Observed after: M72
+- Extends: session — the context load (C76); workflows — the context module uses it (C76)
+
+## M74 — The live state is written through one writer
+
+- Priority: should
+- Works after it: the `Now`, `Done`, `Open`, dead-end and guard lines of the live state are written by `update-state` under the lock, at most five dead ends a task
+- Observed by: the harness case of session.8 passes, two writers in parallel included (session); the shipped-text case of the run body naming `update-state` passes (workflows)
+- Needs: M3, M6
+- Observed after: M73
+- Extends: session — the writer of the state lines (C77); workflows — the run body uses it (C77)
+
+## M75 — The checks of the audit that need no judgement
+
+- Priority: should
+- Works after it: `ventilate` reports the router, command, setting, link, structure, wiki, scope, rule-size, leak and coupling findings of a project read-only, and the audit judges only the list it sets apart
+- Observed by: the harness case of audit.6 passes on a fixture holding one finding of each code and on a clean one (audit); `ventilate` on this repository exits 0 (audit); the shipped-text case of the analyze body naming `ventilate` passes (workflows)
+- Needs: M4, M6
+- Observed after: M74
+- Extends: audit — the mechanical checks (C80); workflows — the analyze and status bodies use the scripts (C80)
+
+## M76 — The briefing is computed
+
+- Priority: should
+- Works after it: `status-brief` prints the seven sections of the briefing with the next step finalization computes, and a section that cannot be read degrades alone
+- Observed by: the harness case of session.9 passes, its next step equal to the finalized one (session)
+- Needs: M3
+- Observed after: M72, M75
+- Extends: session — the briefing (C78)
+
+## M77 — The progress of a goal is counted
+
+- Priority: should
+- Works after it: a goal records the states before a step and counts after it, and `goal-tick` prints `continue` or the stop condition a record decides
+- Observed by: the harness case of session.10 passes for no progress, a task done and a task limit (session); the shipped-text case of the goal body naming `goal-tick` passes (workflows)
+- Needs: M3, M6
+- Observed after: M76
+- Extends: session — the count of a goal (C79); workflows — the goal body uses it (C79)
+
+## M78 — A label never takes the shape of an address
+
+- Priority: should
+- Works after it: no file of the engine folder, the maintenance skill, the documentation or the maintenance scripts cites a rule as `C{n}`, the cards carry no `related_rules`, and `ventilate` leaves the harness folder of the engine's own repository out
+- Observed by: the harness case of the labels passes (constitution); the harness case of audit.6 passes with a harness file naming a workspace path (audit); the pre-flight's role registry reports no finding (roles)
+- Needs: M1, M4, M6
+- Observed after: M77
+- Revises: audit — the harness folder left out (C81); constitution — labels (C81); roles — the card header (C81)
+
+## M79 — Every label is defined where its rule stands
+
+- Priority: should
+- Works after it: every hyphenated label of the engine folder, the maintenance skill, the documentation and the maintenance scripts opens the bold name, heading or table row of the case it names, and every other case is cited by its words; `finalize` prints no label
+- Observed by: the harness case of the labels passes with the definition check (constitution)
+- Needs: M1
+- Observed after: M78
+- Revises: constitution — labels defined where their rule stands (C82)

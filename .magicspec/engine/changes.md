@@ -806,3 +806,91 @@
 - Built by: M71
 - Evidence: router.4 — text after a named command that cannot be that command's argument is routed to `goal` as an idea; no unit states what a bare unknown word does, and the task, plan and analyze bodies read it as a directive for the default workspace
 - Why: a mistyped workspace name is read as text and acted on in another workspace
+
+## C75 — The next milestone to decompose is the one the task stage selects
+
+- Source: the defect report of 2026-12-14, from the audit of the routine a model performs by hand: the step finalization and `sync` name takes the first milestone without tasks in the plan's order
+- Kind: fix
+- Status: built
+- Affects: finalizer.5, finalizer.b4, workflows.b1
+- Changes: finalizer.5 — the milestone whose tasks are not written is the one the task stage selects, and one whose `Needs` are not done yields to the observation of the first milestone not done whose tasks are written (added); finalizer.b4 — `nextStep` selects it so (revised); workflows.b1 — the status body's table and the run body's handoff name the same milestone (revised)
+- Built by: M72
+- Evidence: finalizer.5 is silent on which milestone without tasks is the step, while the task body's Step 2 selects one not done, its `Needs` done, of the highest priority; reproduced by calling `nextStep` of `lib/doc-set-state.js`: with `M1` (`could`) before `M2` (`must`) it names the tasks of `M1`, and with `M1`'s tasks done and not observed and `M2` needing `M1` it names the tasks of `M2`, which the task stage does not select; the harness case "finalize names the stage a 4.0 workspace waits for" pins the second reading
+- Why: the next step finalization prints sends `task` to a milestone it will not decompose, or past one of higher priority
+
+## C76 — One call loads the context of a command
+
+- Source: the owner's request of 2026-12-14, translated: "formalize and fix through the engine" — the audit of the routine a model performs by hand
+- Kind: addition
+- Status: built
+- Affects: session.7, session.b5, workflows.2
+- Changes: session.7 — one call routes, prints the drift, resume, guard and Open lines and the pre-flight, and starts the record (added); session.b5 — realizes it (added); workflows.2 — the bodies load their context by it (revised)
+- Built by: M73
+- Evidence: workflows.2 and the context module name four separate calls and a comparison of two files the agent makes itself; no script prints the drift line of the constitution
+- Why: every command spends several calls and the rules of their arguments on a load that a reading of files decides
+
+## C77 — The live state is written through one writer
+
+- Source: the owner's request of 2026-12-14, translated: "formalize and fix through the engine" — the audit of the routine a model performs by hand
+- Kind: addition
+- Status: built
+- Affects: session.8, session.b6, workflows.5
+- Changes: session.8 — the Now, Done, Open, dead-end and guard lines are written by a writer under the lock (added); session.b6 — realizes it (added); workflows.5 — the run body uses it (revised)
+- Built by: M74
+- Evidence: workflows.5 records a task start and its dead ends; the run body writes them by editing the file, keeps at most five dead ends per task by hand and serializes the writes of parallel tracks itself, while the readers parse the lines by pattern
+- Why: a hand-written line that misses its shape breaks the next step finalization computes, and parallel tracks need a lock
+
+## C78 — The briefing is computed
+
+- Source: the owner's request of 2026-12-14, translated: "formalize and fix through the engine" — the audit of the routine a model performs by hand
+- Kind: addition
+- Status: built
+- Affects: session.9, session.b7
+- Changes: session.9 — the status briefing is printed by a script whose next step is the one finalization computes (added); session.b7 — realizes it (added)
+- Built by: M76
+- Evidence: the status body composes seven sections from six files and keeps its own table of the next step beside the function finalization uses
+- Why: a read-only report a reading of files decides, whose next step must not differ from finalization's
+
+## C79 — The progress of a goal is counted
+
+- Source: the owner's request of 2026-12-14, translated: "formalize and fix through the engine" — the audit of the routine a model performs by hand
+- Kind: addition
+- Status: built
+- Affects: session.10, session.b8, workflows.7
+- Changes: session.10 — a snapshot before a step and a tick after it count progress and decide the recorded stop conditions (added); session.b8 — realizes it (added); workflows.7 — the goal body uses it (revised)
+- Built by: M77
+- Evidence: session.5 keeps the counters; the goal body compares the recorded states before and after each step and raises them itself
+- Why: counting is the part of a pursuit a record decides, and a miscount ends a goal too early or never
+
+## C80 — The checks of the audit that need no judgement
+
+- Source: the owner's request of 2026-12-14, translated: "formalize and fix through the engine" — the audit of the routine a model performs by hand
+- Kind: addition
+- Status: built
+- Affects: audit.6, audit.b4, workflows.8
+- Changes: audit.6 — the mechanical checks of the audit are one read-only script (added); audit.b4 — realizes it (added); workflows.8 — the analyze body runs it and the status body relays the briefing (revised)
+- Built by: M75
+- Evidence: the analyze body states ROUTER_DRIFT, PHANTOM_COMMAND, PHANTOM_SETTING, link, structure, wiki, scope, rule-size, leak and coupling checks in prose and no script reports one of their codes
+- Why: a dozen checks a reading of files decides are made by hand on every audit
+
+## C81 — A label never takes the shape of an address
+
+- Source: the owner's request of 2026-12-14, translated: "no crutches — change the labels and whatever else is needed for the structure and the architecture of the project" — the review of the files `ventilate` set apart for judgement in this repository
+- Kind: revision
+- Status: built
+- Affects: audit.6, audit.b4, constitution.5, constitution.b2, roles.1, roles.b1
+- Changes: audit.6 — the harness folder of the engine's own repository is not scanned (revised); audit.b4 — realizes it (revised); constitution.5 — a label is no reference and never has an address's shape (revised); constitution.b2 — `containment.md` says so (revised); roles.1 — a card's header names no related rules (revised); roles.b1 — `related_rules` leaves the header (revised)
+- Built by: M78
+- Evidence: 226 lines of the engine folder, the maintenance skill, the documentation and the maintenance scripts cite the rules of a retired rule set as `C1` to `C28`, the shape of a change's address, and `containment.md` names `C14` as a label; the `related_rules` field of every card holds such labels and no script reads it; the harness folder builds document sets and names the records it checks, so the scan lists its files for judgement
+- Why: a label that reads as an address sends the reader to a change that does not exist, and the scan sets apart for judgement two hundred files of which few hold a real reference
+
+## C82 — Every label is defined where its rule stands
+
+- Source: the owner's request of 2026-12-14, translated: "no crutches — change the labels and whatever else is needed for the structure and the architecture of the project" — the second stage, the labels with a hyphen
+- Kind: revision
+- Status: built
+- Affects: constitution.5, constitution.b2
+- Changes: constitution.5 — a label the engine's text uses opens the bold name, heading or table row of the case it names, and any other case is cited by its words (revised); constitution.b2 — `containment.md` says so (revised)
+- Built by: M79
+- Evidence: 86 of the 154 hyphenated labels of the engine folder, the maintenance skill, the documentation and the maintenance scripts — `IP-5` in every body, `AM-8` and `EF-11` in the scripts, `DA-9` in the constitution — name a requirement of a retired rule set that no text defines, and `finalize` prints `(SC-2)` to the person; most of the others tag a rule only inside the file that states it
+- Why: a label no text defines sends the reader nowhere, and one that tags a rule only where it stands adds a name nobody else uses

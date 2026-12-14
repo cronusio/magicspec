@@ -37,10 +37,10 @@ The rules keep the agent deciding by itself between commands: the next step is c
 
 ### constitution.5 — Containment of the records
 
-The rules forbid writing a reference to the records into a product file and wiring the engine into the product's build, and point to the reference module that lists the exact classes (R5). A product whose subject is itself a specification-driven process may name that process's commands and concepts in its pages as features, never the project's own records.
+The rules forbid writing a reference to the records into a product file and wiring the engine into the product's build, and point to the reference module that lists the exact classes (R5). A product whose subject is itself a specification-driven process may name that process's commands and concepts in its pages as features, never the project's own records. A label of the engine's text — the name a rule gives one of its cases, such as `E1` or `DA-10` — is no reference, and no label takes the shape of a record's address, so a token of that shape in the engine's own text always names a record. A label exists only where other text cites a case by it: it opens the bold name, the heading or the table row of the case it names, a label of the engine folder is defined in the engine folder, and any other case is cited by its words or its section.
 
-- Accept: the section names the forbidden classes, the one exception and the module to read before writing any product file
-- Rev: 2 — C5
+- Accept: the section names the forbidden classes, the one exception and the module to read before writing any product file; the module says a label is no reference and never has an address's shape, and no file of the engine folder, of the maintenance skill or of the documentation holds a word of the change-address shape outside a code span or a fenced block; every hyphenated label of those files opens a bold name, a heading or a table row in a file of the same reach, and none names a case no text defines
+- Rev: 4 — C82
 
 ### constitution.6 — The cold-context resume check
 

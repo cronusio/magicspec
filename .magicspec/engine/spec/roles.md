@@ -10,10 +10,10 @@ Declarative cards, one per role, that tell an agent which lens to apply at a nam
 
 ### roles.1 — Twenty-seven cards in one shape
 
-The engine ships twenty-seven cards — code reviewer, code simplifier, code skeptic, coder, constitutional reviewer, debugger, docs specialist, orchestrator, planner, project auditor, prompt engineer, retrospective analyst, simulator tester, spec critic, test engineer, interface designer, game developer, end user, researcher, security engineer, service engineer, AI engineer, DevOps engineer, application engineer, product manager, data engineer and tool engineer — each with a header naming its identifier, name, layer (manager, executor, reviewer or advisor), the workflow gates that trigger it, its outputs, its handoffs and the rules it relates to, followed by its mission and its operating protocol.
+The engine ships twenty-seven cards — code reviewer, code simplifier, code skeptic, coder, constitutional reviewer, debugger, docs specialist, orchestrator, planner, project auditor, prompt engineer, retrospective analyst, simulator tester, spec critic, test engineer, interface designer, game developer, end user, researcher, security engineer, service engineer, AI engineer, DevOps engineer, application engineer, product manager, data engineer and tool engineer — each with a header naming its identifier, name, layer (manager, executor, reviewer or advisor), the workflow gates that trigger it, its outputs and its handoffs, followed by its mission and its operating protocol.
 
 - Accept: every card's header parses with each of those fields, and its identifier equals its file name
-- Rev: 10 — C67
+- Rev: 11 — C81
 
 ### roles.2 — Every card is reachable and every handoff lands
 

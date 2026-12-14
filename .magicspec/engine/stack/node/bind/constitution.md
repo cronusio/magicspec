@@ -18,10 +18,10 @@
 
 ### constitution.b2 — The rule modules
 
-`skills/magicspec/references/rules/` holds `finalization.md`, `replan.md`, `containment.md`, `bug-reporting.md` and `reversibility.md`, which the constitution names for the detail of its finalization, replan, containment, bug-reporting and reversibility sections; `containment.md` states the forbidden classes and the one exception for a product whose subject is a specification-driven process.
+`skills/magicspec/references/rules/` holds `finalization.md`, `replan.md`, `containment.md`, `bug-reporting.md` and `reversibility.md`, which the constitution names for the detail of its finalization, replan, containment, bug-reporting and reversibility sections; `containment.md` states the forbidden classes, the one exception for a product whose subject is a specification-driven process, and that a label is no reference, never has an address's shape and is defined where its rule stands.
 
 - Defines: —
 - Visibility: interface
 - Realizes: constitution.3, constitution.5, constitution.8
-- Accept: every link of the constitution into the folder resolves to one of the five files, and `containment.md` states the exception
-- Rev: 4 — C70
+- Accept: every link of the constitution into the folder resolves to one of the five files, and `containment.md` states the exception; the harness case of the labels finds no word of the change-address shape outside code in the engine folder, the maintenance skill, the documentation and the maintenance scripts, and every hyphenated label opens the bold name, heading or table row that defines it
+- Rev: 6 — C82

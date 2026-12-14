@@ -15,11 +15,10 @@
         "README.md",
         "CHANGELOG.md",
         "CONTRIBUTING.md",
-        "AGENTS.md",
-        "CLAUDE.md"
+        "AGENTS.md"
       ],
       "format": "4"
     }
   },
-  "engineVersion": "4.1.92"
+  "engineVersion": "4.1.116"
 }
