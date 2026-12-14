@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **The next step names the milestone the task stage would take.** When no task is ready, finalization and `status` used to send `/magicspec task` to the first milestone without tasks, even when that milestone waited for others. They now name a milestone whose `Needs` are done, the one of the highest priority first. When none is ready they name the observation of a milestone whose tasks are written.
+- **A run that ended early no longer goes in circles.** When every task of a milestone was done but the milestone was never recorded, `run` sent you to `/magicspec task`, which had nothing to write. It now observes the milestone and records it.
+- **A waiting task is not built again.** A task whose open item names another command, such as one returned three times, is no longer picked up by the next `run` or `resume`.
+- **The next step is one and the same.** A milestone that ends clean is no longer treated as drift, and `plan` names the step its finalization prints instead of always naming `task`.
+- **The re-analysis sees changed behaviour.** Asking what drifted now also checks whether what a built unit states still holds where its code changed. `analyze first-time` on a workspace that already has documents runs that re-analysis.
 
 ## [4.1.88] - 2026-12-12
 

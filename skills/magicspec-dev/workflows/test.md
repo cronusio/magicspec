@@ -87,7 +87,7 @@ Crisis: "{CR-6 name}"
   Affected workflows: {CR-1 list}
   Chain: Spec → Plan → Task → Run (CR-2)
   Workspaces: {CR-3 list or "single-workspace — CR-3 skipped"}
-  Guards targeted: {CR-4 list of C{N} IDs}
+  Guards targeted: {the CR-4 guards, each by its name and the file that states it}
   Drift vector: {CR-5 description}
 ```
 

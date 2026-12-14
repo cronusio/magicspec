@@ -133,7 +133,7 @@ function buildPattern(ext) {
 
 /**
  * Recursively collect source files from a directory, skipping excluded dirs
- * and anything matched by the project's `.gitignore` (Invariant 7).
+ * and anything matched by the project's `.gitignore` (Gitignore Safety).
  *
  * Ignored directories are pruned rather than filtered after the fact, so large
  * build trees (rustdoc `target/doc/`, `node_modules/`) are never descended into.

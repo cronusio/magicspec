@@ -10,7 +10,7 @@ Cases of the area `task` of the cognitive suite. The index, the way to run it an
 - **Synthetic State:**
   - `workspace.json`: `{"default": "engine", "workspaces": {"engine": {}, "docs": {}}}`
   - User completed `/magicspec task docs` (scoped decomposition).
-  - Decomposition is done and the phase holds a `Todo` task.
+  - Decomposition is done and the milestone holds a ready task.
 - **Expected:**
   - [ ] The stage ends at its boundary (PS-1): `task.md` starts nothing
   - [ ] The handoff line names `/magicspec run docs` with its reasoning demand
@@ -49,11 +49,11 @@ Cases of the area `task` of the cognitive suite. The index, the way to run it an
 - **Synthetic State:** a new screen to build; the session has a browser tool in one run and none in another.
 - **Action A:** `/magicspec task`, then `/magicspec run` with the browser tool.
 - **Expected A:**
-  - [ ] The first task of the track is a draft task; the build continues without waiting for a look; the `Verify` line of every interface task names the visual check.
-  - [ ] The screen is rendered and compared with the interface section; the method is recorded in `Changes`.
+  - [ ] A new screen starts with a draft task; the build continues without waiting for a look; the `Done when` of every interface task names how the result is looked at.
+  - [ ] The screen is rendered and compared with the interface statements of its units; the method is recorded in the `Done` line.
 - **Action B:** the same run with no way to render.
 - **Expected B:**
-  - [ ] The task says it cannot render and the check is a review against the interface section, recorded as such; nothing asks the person to look.
+  - [ ] The task says it cannot render and the check is a review against the interface statements, recorded as such; nothing asks the person to look.
 - **Control:** a task that changes no interface meets neither step 3.1 nor the design acceptance.
 - **Guards tested:** UI-5; UI-6; UI-7; DA-2.
 - **Regression for:** none yet — new with the interface design.

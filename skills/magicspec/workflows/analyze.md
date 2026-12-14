@@ -87,7 +87,7 @@ Parse `[arg]` to determine analysis mode:
 ### 1. Stack & Structure
 
 Identify tech stack via config files (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `pom.xml`, etc.). Build a high-level map using directory listing (depth 2 default; extend to depth 3 only for monorepo root directories with nested `packages/` or `apps/`).
-**Gitignore Filtering**: apply Invariant 7 filters *before* building the map so build artifacts and ignored dependencies do not leak into architecture inference or coverage check.
+**Gitignore Filtering**: apply the Gitignore Safety filters (Core Invariant 5) *before* building the map so build artifacts and ignored dependencies do not leak into architecture inference or coverage check.
 **Isolation**: if `MAGIC_WORKSPACE_SCOPE` is defined, restrict scanning strictly to the specified directory paths.
 
 ### 2. Architecture Inference
@@ -124,7 +124,7 @@ Mode A writes the set from the code; Modes B, C and D are the audit of a set tha
 
 *Trigger: `/magicspec analyze first-time` — the next step an audit narrates for a workspace with no `product.md`.*
 
-`/magicspec analyze first-time` on a workspace with code and no `product.md` writes the set from the code, then replays its build against the code that exists. A workspace that holds `product.md` is not written this way (a change is `/magicspec spec`), and a workspace with no code has nothing to read: say which in one line and name `/magicspec spec {workspace}`. Depth Control applies. No product file is changed.
+`/magicspec analyze first-time` on a workspace with code and no `product.md` writes the set from the code, then replays its build against the code that exists. A workspace that holds `product.md` is not written this way (a change is `/magicspec spec`): Mode B runs instead. A workspace with no code has nothing to read: say so in one line and name `/magicspec spec {workspace}`. Depth Control applies. No product file is changed.
 
 1. **Documents**: write the neutral layer, its cross-stack review and the stack layer as `workflows/spec.md` §First Version states, with the code as the source: a unit states what the code does, a premise only the requester can confirm is an `Assumption`, and behaviour the code leaves in doubt or that no check can observe is an `- Open:` line. A rule of the domain — a calculation, a limit, a permission, a date on which something changes — is stated with its values, and the binding names the file and the symbol where the code decides it. What only a comment or a name claims is not a rule: the code decides, and a disagreement between the two is an `- Open:` line. What the code does and looks like a defect is not written as intended behaviour: it is an `- Open:` line that states what happens, why it looks wrong and the one question whose answer settles it. Code is called unused only when no dynamic call, configuration or outside caller can reach it; otherwise the line says that it could not be shown.
 2. **Memory**: write the missing files of `memory/` from `templates/set/` without their comments and placeholder entries (`map.md` keeps its table header and no row); `mark-built` records into them and is the map's one writer.
@@ -137,7 +137,7 @@ Mode A writes the set from the code; Modes B, C and D are the audit of a set tha
 
 *Trigger: the workspace holds a set and the invocation asks what drifted ("Re-analyze").*
 
-The Shared Pre-flight, then steps 3 and 4 of Mode C (the set and the map against the code), and the Advisory Report on what drifted since the documents were written.
+The Shared Pre-flight, then steps 3 to 5 of Mode C (the set, the map against the code, and the behaviour that changed), and the Advisory Report on what drifted since the documents were written.
 
 ### [Mode C] Project Ventilation
 

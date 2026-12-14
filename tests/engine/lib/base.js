@@ -350,7 +350,7 @@ const commitFixture = (tempDir) => {
 };
 
 // Writes a minimal `l1-core.md` spec with a Canonical References entry for
-// `src/`, used by the Invariant 7 gitignore-parity fixtures.
+// `src/`, used by the gitignore-parity fixtures.
 // The memory map of a document set, one row per [address, path]; the caller registers the workspace.
 const writeMapSet = (dir, workspace, rows = []) => {
     const memory = path.join(dir, '.magicspec', workspace, 'memory');

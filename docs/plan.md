@@ -69,7 +69,7 @@ Before the plan is written, the planner role reviews the draft for:
 
 ## 5. Where the Stage Ends
 
-Planning does not start decomposition. It writes `plan.md` and its marks (`Built by` of changes, `From` of rules, open items), refreshes the wiki, finalizes and names `/magicspec task {workspace}` with the reasoning it takes — `Next: /magicspec task {workspace} — standard reasoning`. You may type it at once, in a new session, or after switching to another model. The only things that continue past the end of a stage are the `goal` command and a request whose own words asked for the following stage too.
+Planning does not start decomposition. It writes `plan.md` and its marks (`Built by` of changes, `From` of rules, open items), refreshes the wiki, finalizes and names the next step with the reasoning it takes — after a first plan, `Next: /magicspec task {workspace} — standard reasoning`; a replan that changed no milestone's tasks names what the workspace was already waiting for. You may type it at once, in a new session, or after switching to another model. The only things that continue past the end of a stage are the `goal` command and a request whose own words asked for the following stage too.
 
 ## 6. Plan Completion Checklist
 

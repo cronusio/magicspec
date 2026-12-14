@@ -15,8 +15,9 @@ after `/magicspec run`.
 ### Triggers (any one)
 
 - **Spec ambiguity** — agent surfaced unclear / conflicting / missing spec content during execution
-- **Milestone complete with nothing to run next** — the finished milestone leaves no ready task (a next milestone that has one continues without a halt)
 - **A plan that no longer fits** — a task cannot be done as planned, a milestone's `Observed by` does not hold, or `check-docs` reports a finding the plan stage owns
+
+A milestone that ends clean is no drift: the step is the one the finalization names — `/magicspec task {workspace}` when the next milestone has no task file.
 
 ### Procedure
 
@@ -35,7 +36,7 @@ after `/magicspec run`.
 
 - NEVER recommend `/magicspec analyze` proactively after `/magicspec run` — it stays on-demand.
 - NEVER recommend `/magicspec spec` proactively after `/magicspec run` — it surfaces ONLY inside `/magicspec plan` on a real HALT, or in an `Open` line the run records for a question the documents leave open.
-- The user sees exactly ONE next step after a phase: `/magicspec plan` (on drift) or `/magicspec run` (clean).
+- The user sees exactly ONE next step after a phase: `/magicspec plan` (on drift) or the step the finalization names (clean).
 
 ### Chain
 
@@ -45,12 +46,12 @@ task Done
       yes → /magicspec plan
               → set sound? → yes → plan rewritten → /magicspec task → /magicspec run
                            → no  → HALT: /magicspec spec, then /magicspec plan
-      no  → /magicspec run (next task)
+      no  → the step the finalization names (/magicspec run while a task is ready)
 ```
 
 ### Exemptions
 
-- Targeted task execution with no drift → `/magicspec run` next, no replan.
+- Targeted task execution with no drift → no replan; the finalization names the next step.
 - Engine improvement tasks (explicit directive) — engine and spec layers are separate.
 - `MAGIC_POST_TASK_REPLAN=0` env var, or the setting `checks.replan` false in
   `.magicspec/settings.json`, disables this rule entirely.

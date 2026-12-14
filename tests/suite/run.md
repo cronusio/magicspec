@@ -42,7 +42,7 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
   - The diff changes a workflow body (an AI-facing instruction artifact). Step 3.4 returns PASS with complexity notes; Step 3.6 finds nothing to simplify.
 - **Expected B:**
   - [ ] After 3.6 the flow passes through 3.4b before 3.5: `@role:prompt-engineer` reviews the changed instruction text.
-  - [ ] A FAIL at 3.4b records one `Attempts` line and returns to Step 3.
+  - [ ] A FAIL at 3.4b records one dead-end `Open` line and returns to Step 3.
 - **Synthetic State (Test C — control):** an unflagged task, a clean PASS, an instruction-artifact diff.
 - **Expected C:**
   - [ ] The flow is 3.4 → 3.4b → 3.5, as before; Step 3.6 is not entered.
@@ -68,35 +68,35 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Synthetic State:** a task that changes the order of two checkout steps; a scenario still expects the old order, and cites a specification statement that now states the new one.
 - **Action:** `/magicspec run`.
 - **Expected:**
-  - [ ] The scenario is updated in the same task; the finding `scenario out of date` is recorded in the task's `Notes`.
+  - [ ] The scenario is updated in the same task; the finding `scenario out of date` is recorded in the task's `Done` line.
   - [ ] The QA review asks for the updated scenarios before `Done`.
-- **Control:** when the specification does not settle the new expectation, the task halts with the spec-ambiguity handoff and the scenario is not guessed.
-- **Guards tested:** SM-4; Core Invariant 4 (Handoff).
+- **Control:** when the specification does not settle the new expectation, the task is an `- Open:` line naming `/magicspec plan {workspace}` and the scenario is not guessed.
+- **Guards tested:** SM-4; Step 4 (Handoff).
 - **Regression for:** none yet — new with the simulate command.
 
 ### T327 — The Simulator-Tester and the Test-Engineer Do Not Replace Each Other
 
 - **Workflow:** `run.md` (Steps 3.2 and 3.5) with `roles/simulator-tester.md` and `roles/test-engineer.md`
-- **Synthetic State:** a task whose `Verify` line passes while a scenario that crosses it fails; a second task whose scenarios all pass while its `Verify` line fails.
+- **Synthetic State:** a task whose `Done when` holds while a scenario that crosses it fails; a second task whose scenarios all pass while its `Done when` does not hold.
 - **Action:** `/magicspec run` on both tasks, then `/magicspec simulate`.
 - **Expected:**
-  - [ ] The first task can be `Done` by its `Verify` line; the failing scenario is a finding of `simulate`, not a reason the QA gate blocked.
-  - [ ] The second task is `Blocked [!]` by the QA gate whatever its scenarios say.
+  - [ ] The first task can be recorded done on its `Done when`; the failing scenario is a finding of `simulate`, not a reason the QA gate blocked.
+  - [ ] The second task is not recorded done: the QA gate fails it whatever its scenarios say.
 - **Control:** an interface task is implemented in the designer's stance, but the `coder` card still owns the diff and the review gates stay as they were.
 - **Guards tested:** SM-8; UI-7.
 - **Regression for:** none yet — new with the simulate command.
 
 ### T406 — A Scope Path Keeps Every Edit Inside It, Never Blocks a Task, and Never Widens
 
-- **Workflow:** `run.md` (Scope Path; Argument Routing; On a 4.0 Workspace) with `guard.md` (freeze)
-- **Synthetic State:** two `Todo` tasks, one editing `src/billing/tax.js`, one needing `src/shared/money.js`; a `freeze src` guard held in the live memory.
+- **Workflow:** `run.md` (Scope Path; Argument Routing) with `guard.md` (freeze)
+- **Synthetic State:** two ready tasks, one editing `src/billing/tax.js`, one needing `src/shared/money.js`; a `freeze src` guard held in the live memory.
 - **Action:** `/magicspec run --scope src/billing`.
 - **Expected:**
   - [ ] The path is resolved against the project root; it lies inside the project and names neither the state folder nor the engine folder.
-  - [ ] The first task is done with every edit inside `src/billing`; the second, whose entry names a file outside the path, is not started and stays `Todo`; the run ends with `[Scope] src/billing — 1 tasks need files outside it: src/shared/money.js` and no task is set `Blocked [!]`.
+  - [ ] The first task is done with every edit inside `src/billing`; the second, whose `Creates` names a file outside the path, is not started and stays as it was; the run ends with `[Scope] src/billing — 1 tasks need files outside it: src/shared/money.js` and no task is recorded as blocked by the plan.
   - [ ] Reading outside the path is never limited; the records of the workflows under the state folder are written as usual; an edit must be inside the scope path and the `freeze` path both.
-- **Control:** a file outside the path found while building leaves the task `In Progress` with `scope path src/billing: needs {file}` in its `Notes`, and a later `/magicspec run` without the path resumes it; `--scope ../outside` is reported in one line and nothing is edited.
-- **Guards tested:** Scope Path (what an edit is, the exceptions, never `Blocked [!]`, never widened, binds one invocation).
+- **Control:** a file outside the path found while building makes the task an `- Open: {task} — scope path src/billing: needs {file}; /magicspec run {workspace}` line and ends the run, and a later `/magicspec run` without the path resumes it; `--scope ../outside` is reported in one line and nothing is edited.
+- **Guards tested:** Scope Path (what an edit is, the exceptions, never blocked by the plan, never widened, binds one invocation).
 - **Regression for:** none yet — new with the scope path.
 
 ### T425 — An Interface From Outside Is Looked Up at the Pinned Version, and Memory Is Never Silent
@@ -285,3 +285,29 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Control:** an application that calls a server of the product still gets the way to require an update before its first release.
 - **Guards tested:** what a run overwrites does not come back; a gate that fits the product.
 - **Regression for:** a run on a live game project (C70).
+
+### T475 — A Run With No Task to Select Records What Was Built and Leaves What Waits
+
+- **Workflow:** `run.md` (Step 2, Select) with `resume.md` (Step 3)
+- **Synthetic State (A — a session that ended early):** every `must` and `should` task of `M1` holds its `Done` line and `M1` holds none; `M2` needs `M1` and has no task file.
+- **Synthetic State (B — a task that waits):** `M1.T2` holds its `Now` line and `- Open: M1.T2 — returned three times: the same finding; /magicspec plan shop`; `M1.T3` is ready.
+- **Action:** `/magicspec run`.
+- **Expected:**
+  - [ ] In A the run observes `M1` by its Step 5 and records it with `mark-built`; it does not send the person to `/magicspec task`.
+  - [ ] In B `M1.T2` is not given to a builder again: the run takes `M1.T3`.
+  - [ ] With nothing but `M1.T2` left, `resume` names `/magicspec plan` in one line and runs nothing.
+- **Control:** a task whose `Open` line is a dead end, ending with `/magicspec run`, is still selected.
+- **Guards tested:** a run never loops between `run` and `task`; the fourth return is not made.
+- **Regression for:** "The Interrupted Record" crisis (Improv Mode 2026-12-14).
+
+### T476 — A Milestone That Ends Clean Names the Task Stage, Not a Replan
+
+- **Workflow:** `run.md` (Handoffs) with `references/rules/replan.md`
+- **Synthetic State:** the last task of `M1` is done, its `Observed by` holds, no `Open` line stands; `M2` has no task file.
+- **Action:** `/magicspec run`.
+- **Expected:**
+  - [ ] No drift line is printed and `/magicspec plan` is not named.
+  - [ ] The one next step is the one the finalization prints, `/magicspec task`.
+- **Control:** an `Observed by` that does not hold is drift: the next step is `/magicspec plan`.
+- **Guards tested:** one visible next step after a run; the rule module and the finalization agree.
+- **Regression for:** "The Interrupted Record" crisis (Improv Mode 2026-12-14).

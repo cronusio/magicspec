@@ -82,7 +82,7 @@ Default is **Parallel mode**.
 
 `check-docs` verifies the set first. A set with findings is not handed to a builder: the run ends naming the stage that owns them (`spec`, `plan` or `task`). Findings that only a missing milestone causes are the plan's to settle and do not stop the tasks already written.
 
-The run then selects the task you name, otherwise the task of a `- Now:` line an earlier session left, otherwise the next ready one (not done, its `After` tasks done, highest priority first). With none it names `/magicspec task {workspace}`.
+The run then selects the task you name, otherwise the task of a `- Now:` line an earlier session left, otherwise the next ready one (not done, its `After` tasks done, highest priority first). A task or a milestone whose open item ends with a command other than `/magicspec run` waits for that command. With no task to run, a milestone whose `must` and `should` tasks are all done but which was never recorded is observed and recorded; with none, the finalization names the next step.
 
 ### 5.2 Build and Review
 

@@ -893,4 +893,40 @@ module.exports = () => {
         );
         assert.ok(step.includes('For the self-containment test:'), 'it judges the list set apart');
     });
+
+    test('the run body selects no task that waits for another command and observes a milestone left unrecorded, and the resume, plan and analyze bodies hand over to the step that fits (workflows.4, workflows.5)', () => {
+        const body = (/** @type {string} */ name) =>
+            readShipped(`skills/magicspec/workflows/${name}.md`);
+        for (const [name, needle] of [
+            [
+                'run',
+                'A task or a milestone whose `Open` line ends with a command other than `/magicspec run` waits for that command: neither a `Now` line nor the ready list selects the task',
+            ],
+            [
+                'run',
+                'a milestone not done whose task file is written and whose `must` and `should` tasks are all done goes to Step 5',
+            ],
+            [
+                'resume',
+                'a task whose `Open` line ends with a command other than `/magicspec run` waits for that command',
+            ],
+            [
+                'plan',
+                '6. **Handoff**: the step the finalization prints is the next step',
+            ],
+            [
+                'analyze',
+                'The Shared Pre-flight, then steps 3 to 5 of Mode C',
+            ],
+            [
+                'analyze',
+                'Mode B runs instead. A workspace with no code has nothing to read',
+            ],
+        ])
+            assert.ok(body(name).includes(needle), `the ${name} body states: ${needle}`);
+        assert.ok(
+            !body('run').includes('With none, name `/magicspec task'),
+            'a run with nothing to select does not name the task stage for every state',
+        );
+    });
 };

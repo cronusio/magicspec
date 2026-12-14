@@ -82,7 +82,7 @@ const SKIP_PATH_FRAGMENTS = [
 ];
 
 /**
- * Gitignore predicate over root-relative POSIX paths (Invariant 7 parity).
+ * Gitignore predicate over root-relative POSIX paths (Gitignore Safety parity).
  * Shared with the other engine scanners — see `utils.loadGitignore`.
  */
 const isGitignored = loadGitignore(rootDir);

@@ -63,7 +63,7 @@ The code is the source: the engine writes `product.md`, `rules.md` and `spec/`, 
 
 *Trigger: the workspace has documents and the request asks what drifted.*
 
-Checks the set and compares the map with the code, then reports what drifted since the documents were written.
+Checks the set, compares the map with the code and reads whether the behaviour a built unit states still holds where its code changed, then reports what drifted since the documents were written.
 
 ### Mode C — Project Ventilation (Deep Audit)
 

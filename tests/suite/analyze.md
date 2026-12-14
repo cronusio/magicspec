@@ -372,3 +372,15 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Control:** a calculation whose comment agrees with it is stated with no open line.
 - **Guards tested:** rules with their values; the code decides over a comment; a suspected defect apart.
 - **Regression for:** none yet — new with the rules read from code.
+
+### T478 — A Re-Analysis Reads Changed Behaviour, and First-Time Mode Defers to It
+
+- **Workflow:** `analyze.md` (Modes A and B)
+- **Synthetic State:** a workspace holds `product.md`; since `M1` was built a limit in the code of one of its units changed, with every file of the map still in place.
+- **Action:** first "what drifted since we wrote this?", then `/magicspec analyze first-time`.
+- **Expected:**
+  - [ ] The re-analysis reads the history of the paths of the map row and reports the unit whose stated behaviour no longer holds, naming `/magicspec spec amend`.
+  - [ ] `first-time` writes no document: the re-analysis runs instead.
+- **Control:** a workspace with code and no `product.md` is written from the code.
+- **Guards tested:** the audit writes no document of the set.
+- **Regression for:** "The Interrupted Record" crisis (Improv Mode 2026-12-14).

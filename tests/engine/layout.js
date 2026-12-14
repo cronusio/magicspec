@@ -132,4 +132,20 @@ module.exports = () => {
             'the closing line carries the suite version',
         );
     });
+
+    test('suite vocabulary: no case expects a record or a status the document set no longer has', () => {
+        const retired = /`Verify` line|Blocked \[!\]|`Todo`|`In Progress`|`Attempts`/;
+        const dir = path.join(TESTS_DIR, 'suite');
+        const stale = [];
+        for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.md'))) {
+            const cases = fs.readFileSync(path.join(dir, file), 'utf8').split(/^(?=### T\d+)/m);
+            for (const block of cases) {
+                // The one case that expects the cards to ask for none of them.
+                if (block.startsWith('### T420 ')) continue;
+                const found = retired.exec(block);
+                if (found) stale.push(`${file}: ${block.split('\n')[0]} → ${found[0]}`);
+            }
+        }
+        assert.deepStrictEqual(stale, []);
+    });
 };

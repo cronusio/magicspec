@@ -171,7 +171,7 @@ module.exports = () => {
 
     // ───────────────────────────────────────────────────────────────────────────
     // 1d. generate-checksums.js / update-engine-meta.js — gitignore-aware scan
-    //     (Invariant 7 parity, engine v2.1.87). `detect-communities.js` and
+    //     (Gitignore Safety parity, engine v2.1.87). `detect-communities.js` and
     //     siblings already honor .gitignore (§10/§11 below); the checksum
     //     scanners never did, which is exactly how `.fallow/`'s cache entered
     //     .checksums in the first place.
@@ -221,7 +221,7 @@ module.exports = () => {
         }
     });
 
-    test('generate-checksums.js excludes .gitignored directories from the manifest (Invariant 7)', () => {
+    test('generate-checksums.js excludes .gitignored directories from the manifest (Gitignore Safety)', () => {
         const tempDir = createTempWorkspace();
         try {
             fs.writeFileSync(path.join(tempDir, '.gitignore'), '.foreign-cache/\n');
@@ -246,7 +246,7 @@ module.exports = () => {
         }
     });
 
-    test('update-engine-meta.js --check does not flag a .gitignored file that newly appears inside skills/magicspec/ (Invariant 7)', () => {
+    test('update-engine-meta.js --check does not flag a .gitignored file that newly appears inside skills/magicspec/ (Gitignore Safety)', () => {
         const tempDir = createTempWorkspace();
         try {
             fs.writeFileSync(path.join(tempDir, '.gitignore'), '.foreign-cache/\n');
@@ -287,10 +287,10 @@ module.exports = () => {
     // Real-world regression: a consumer project follows the
     // documented L1 contract and gitignores `skills/magicspec/` wholesale ("installed
     // from a release archive, not committed"). Before this
-    // fix, the Invariant 7 exclusion applied unconditionally, so every single
+    // fix, the Gitignore Safety exclusion applied unconditionally, so every single
     // manifested file read as "disowned" by the consumer's own .gitignore and
     // was reported missing — failing the pre-commit hook on every commit.
-    test('update-engine-meta.js --check still verifies manifested files even when the consumer wholesale-gitignores skills/magicspec/ (Invariant 7 boundary)', () => {
+    test('update-engine-meta.js --check still verifies manifested files even when the consumer wholesale-gitignores skills/magicspec/ (Gitignore Safety boundary)', () => {
         const tempDir = createTempWorkspace();
         try {
             generateChecksums(tempDir);

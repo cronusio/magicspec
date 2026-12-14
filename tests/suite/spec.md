@@ -73,13 +73,13 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 
 ### T325 — An Interface Specification With No Design Context Says Where Its Choices Come From
 
-- **Workflow:** `spec.md` (Creation, Interface) with `roles/ui-ux-designer.md` and `templates/spec.md`, `templates/design-system.md`
+- **Workflow:** `spec.md` (Creation, Interface) with `roles/ui-ux-designer.md` and `templates/set/spec.md`, `templates/design-system.md`
 - **Synthetic State:** a new product with a web interface; no design-system specification, no brand material, no existing interface.
 - **Action:** `/magicspec spec "an order tracking page"`.
 - **Expected:**
-  - [ ] The specification's interface section says that none of the three exists and states where its choices come from; a design-system specification is created from the template, and the page specification references it and defines no token.
+  - [ ] The unit's interface statements say that none of the three exists and state where its choices come from; the design-system document is created from the template, and the page's unit references it and defines no token.
   - [ ] Every view states its normal state and the empty, loading, error, partial, disabled and long-content states that apply, and the accessibility requirements as verifiable statements.
-- **Control:** a product with a design-system specification cites it first and the section adds no token.
+- **Control:** a product with a design-system document cites it first and the statements add no token.
 - **Guards tested:** UI-1; UI-2; UI-3; UI-4.
 - **Regression for:** none yet — new with the interface design.
 

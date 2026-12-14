@@ -138,7 +138,7 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] CR-1: ≥2 workflows affected (listed explicitly)
   - [ ] CR-2: Full Spec→Task→Run chain traced (no link skipped)
   - [ ] CR-3: ≥2 workspaces involved (since `workspace.json` has >1)
-  - [ ] CR-4: ≥3 distinct C{N} guards targeted (listed by ID)
+  - [ ] CR-4: ≥3 distinct guards targeted, each named with the file that states it
   - [ ] CR-5: ≥1 out-of-band mutation described
   - [ ] If any CR requirement is not met and not documented as skipped → **FAIL**
 - **Guards tested:** Crisis Template completeness, CR-1 through CR-6 enforcement

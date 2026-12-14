@@ -73,3 +73,14 @@ Cases of the area `plan` of the cognitive suite. The index, the way to run it an
 - **Control:** the whitelist keys the script matches internally keep their form; only the text the user reads changes.
 - **Guards tested:** CS-2 (one command, one printed form).
 - **Regression for:** the finalization output named the command by the pre-3.0 dotted form.
+
+### T477 — A Replan Names the Step the Workspace Waits For
+
+- **Workflow:** `plan.md` (Step 6, Handoff)
+- **Synthetic State:** `M1` has its task file and ready tasks; the person types `/magicspec plan "move the export to the backlog"`, which changes nothing `M1` holds.
+- **Action:** the plan is rewritten and finalized.
+- **Expected:**
+  - [ ] The next step named is the one the finalization prints, `/magicspec run`; `/magicspec task` is not named beside it.
+- **Control:** a first plan, with no task file written, ends naming `/magicspec task`.
+- **Guards tested:** one next step after a stage.
+- **Regression for:** "The Interrupted Record" crisis (Improv Mode 2026-12-14).

@@ -107,7 +107,7 @@ graph TD
    - **Plan check**: compare the draft with the plan of every other registered workspace for an ordering conflict, a contradiction, a duplicate definition or an interaction gap (card step 6). An ordering conflict or a contradiction is resolved before the plan is written; work duplicated across workspaces is assigned to one of them and referenced from the other. A finding whose resolution needs a unit to change is not resolved here, because this workflow writes no unit → **HALT** once with the single recommendation. Report: *"Plan check: `{address-a}` ↔ `{address-b}` — {class}; resolving it changes a unit. Run `/magicspec spec`, then re-run `/magicspec plan`."* The check prints `[Coherence] {N} artifacts compared — {k} findings` and one line per finding.
    - `Checkpoint: audited` — with each finding the audit resolved as a decision.
 5. **Check**: run `check-docs` again; only the findings the task stage closes may remain. `Checkpoint: written`, with the plan file. Then `node scripts/executor.js export-wiki`; on failure log `[Graph-Refresh] export-wiki failed: {err}. Wiki may be stale.` and continue.
-6. **Handoff**: name `/magicspec task {workspace}`.
+6. **Handoff**: the step the finalization prints is the next step — `/magicspec task {workspace}` for a milestone without its tasks, `/magicspec run {workspace}` while a task is ready; name no other.
 
 ### Review Application (`apply review`)
 

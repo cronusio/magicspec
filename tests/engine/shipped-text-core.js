@@ -698,12 +698,15 @@ module.exports = () => {
         assert.ok(finalization.includes('| `/magicspec plan` | `plan.md`, `changes.md` |'));
         assert.ok(finalization.includes('| `/magicspec task` | `stack/*/tasks/*.md` |'));
 
-        // §5: one visible next step after a run — plan on drift, run when clean.
+        // §5: one visible next step after a run — plan on drift, the finalization's step when clean.
         assert.ok(
             rules.includes(
-                'step: `/magicspec plan` (or `/magicspec run` when clean). Never proactively offer `/magicspec analyze`',
+                'step: `/magicspec plan` (clean: the step the finalization names). Never proactively offer `/magicspec analyze`',
             ),
         );
+        // A milestone that ends clean is not drift: the task stage is named, not the replan.
+        assert.ok(!replan.includes('Milestone complete with nothing to run next'));
+        assert.ok(replan.includes('A milestone that ends clean is no drift'));
         assert.ok(rules.includes('ONE command: `/magicspec plan` (with'));
         assert.ok(replan.includes('collapses to ONE command — `/magicspec plan`'));
         assert.ok(
@@ -713,7 +716,7 @@ module.exports = () => {
         );
         assert.ok(
             replan.includes(
-                'The user sees exactly ONE next step after a phase: `/magicspec plan` (on drift) or `/magicspec run` (clean).',
+                'The user sees exactly ONE next step after a phase: `/magicspec plan` (on drift) or the step the finalization names (clean).',
             ),
         );
         assert.ok(replan.includes('it surfaces ONLY inside `/magicspec plan` on a real HALT'));
@@ -2118,5 +2121,22 @@ module.exports = () => {
             [],
             'a label opens the definition of its case, in a file of the same reach',
         );
+    });
+
+    test('a workflow that cites a Core Invariant by number cites one its own list holds', () => {
+        const dangling = [];
+        for (const { rel, text } of engineBodies()) {
+            if (!text.includes('\n## Core Invariants')) continue;
+            const from = text.indexOf('\n## Core Invariants');
+            const to = text.indexOf('\n## ', from + 1);
+            const own = new Set(
+                [
+                    ...text.slice(from, to).matchAll(/^(\d+)\. /gm),
+                ].map((m) => m[1]),
+            );
+            for (const [cited, number] of text.matchAll(/\bInvariant #?(\d+)/g))
+                if (!own.has(number)) dangling.push(`${rel}: ${cited}`);
+        }
+        assert.deepStrictEqual(dangling, []);
     });
 };

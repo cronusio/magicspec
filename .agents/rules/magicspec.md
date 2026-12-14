@@ -103,7 +103,7 @@ A milestone whose `Observed by` holds on what was built is recorded by
 ## 5. Post-Task Replan
 
 After `/magicspec run` finishes a task or milestone, a drift signal leaves the user exactly ONE visible next
-step: `/magicspec plan` (or `/magicspec run` when clean). Never proactively offer `/magicspec analyze`
+step: `/magicspec plan` (clean: the step the finalization names). Never proactively offer `/magicspec analyze`
 or `/magicspec spec` after a run. Triggers, the chain and exemptions:
 [references/rules/replan.md](references/rules/replan.md) — read it when a run ends a task or milestone.
 The setting `checks.replan` false disables this rule.

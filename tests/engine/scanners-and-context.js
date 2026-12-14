@@ -70,9 +70,9 @@ module.exports = () => {
         );
 
     // ───────────────────────────────────────────────────────────────────────────
-    // 10. detect-communities.js — gitignore-aware scan (Invariant 7 parity)
+    // 10. detect-communities.js — gitignore-aware scan (Gitignore Safety parity)
     // ───────────────────────────────────────────────────────────────────────────
-    test('detect-communities.js excludes .gitignored directories from the scan (Invariant 7)', () => {
+    test('detect-communities.js excludes .gitignored directories from the scan (Gitignore Safety)', () => {
         const tempDir = createTempWorkspace();
         try {
             // Real design content (must always be scanned).
@@ -219,9 +219,9 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // 11. extract-rationale.js — gitignore-aware scan (Invariant 7 parity)
+    // 11. extract-rationale.js — gitignore-aware scan (Gitignore Safety parity)
     // ───────────────────────────────────────────────────────────────────────────
-    test('extract-rationale.js excludes .gitignored build artifacts from the scan (Invariant 7)', () => {
+    test('extract-rationale.js excludes .gitignored build artifacts from the scan (Gitignore Safety)', () => {
         const tempDir = createTempWorkspace();
         try {
             // Real source file — must always be scanned.
@@ -295,7 +295,7 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // 12. utils.loadGitignore — the single shared implementation (Invariant 7)
+    // 12. utils.loadGitignore — the single shared implementation (Gitignore Safety)
     //     Semantics are pinned against real `git check-ignore` behavior.
     // ───────────────────────────────────────────────────────────────────────────
     test('utils.loadGitignore honors ordering, negation, anchoring and path-aware globs', () => {
@@ -406,7 +406,7 @@ module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
     // 13. analyze-coverage.js — gitignore parity via the shared helper
     // ───────────────────────────────────────────────────────────────────────────
-    test('analyze-coverage.js excludes gitignored trees and honors root anchoring (Invariant 7)', () => {
+    test('analyze-coverage.js excludes gitignored trees and honors root anchoring (Gitignore Safety)', () => {
         const tempDir = makeMapProject();
         try {
             const mk = (rel, body) => writeTreeFile(tempDir, rel, body);

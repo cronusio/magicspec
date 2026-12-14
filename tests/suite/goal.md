@@ -58,7 +58,7 @@ Cases of the area `goal` of the cognitive suite. The index, the way to run it an
 ### T375 — A Bare `goal` on a Finished 4.0 Set Follows the Remaining Chain or Asks the Stage to End At
 
 - **Workflow:** `goal.md` (§On a 4.0 Workspace, Steps 1, 3 and 4; GM-1)
-- **Synthetic State:** a 4.0 workspace whose milestones are all done, no goal recorded, and three kinds of work beyond the milestones: a Backlog entry of `plan.md`, a registry counter that `sync --dry-run` reports out of line, and two scenarios whose `Last run` is `never`. A second state has none of these.
+- **Synthetic State:** a 4.0 workspace whose milestones are all done, no goal recorded, and three kinds of work beyond the milestones: a Backlog entry of `plan.md`, a derived value that `sync --dry-run` reports out of line, and two scenarios whose `Last run` is `never`. A second state has none of these.
 - **Action:** `/magicspec goal` in each state.
 - **Expected:**
   - [ ] In the first state the mode does not end on one line: it asks one question at the start, at most three fixed options, each a stage that ends the goal, each holding the ones before it, the whole chain first and marked as the default, free text accepted (GM-1).
