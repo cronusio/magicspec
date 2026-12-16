@@ -222,10 +222,10 @@ The DevOps engineer writes the delivery statements of a unit — one artifact bu
 
 ### roles.31 — An installed copy keeps working
 
-The application engineer writes the statements of an installed application — for one that calls a server of the product the oldest version served and how an older one is told to update, stored data across skipped versions, what survives an interruption, what works with no network, what is asked of the device and when, the identity that cannot change, registered or given to others only with the consent of that act — and checks them on the release build, a task being checked by what the session can run while what only a real device shows waits for such a run; the coder adopts its stance for a task that builds or changes such an application.
+The application engineer writes the statements of an installed application (a program a person opens on a device; a command-line program, a library or a package is the tool engineer's, roles.37) — for one that calls a server of the product the oldest version served and how an older one is told to update, stored data across skipped versions, what survives an interruption, what works with no network, what is asked of the device and when, the identity that cannot change, registered or given to others only with the consent of that act — and checks them on the release build, a task being checked by what the session can run while what only a real device shows waits for such a run; the coder adopts its stance for a task that builds or changes such an application.
 
-- Accept: the card states the copies already out, the stored data, the interruption, the network state, the permissions, the secrets, the identity and the signing key, the store's rules and the build that is looked at, and the coder names the stance for application work
-- Rev: 4 — C70
+- Accept: the card states the copies already out, the stored data, the interruption, the network state, the permissions, the secrets, the identity and the signing key, the store's rules and the build that is looked at, and the coder names the stance for application work; the card says that a command-line program is the tool engineer's
+- Rev: 5 — C86
 
 ### roles.32 — What only people can tell is left to them
 

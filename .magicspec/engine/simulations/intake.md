@@ -107,3 +107,50 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 - Step 2: pass · traced
 - Step 3: pass · traced
 - Experience: counts only — 3 steps, 2 inputs, 3 elements
+
+## S-24: A line left for `spec` is taken as its argument, and without one the form asks once
+
+**Actor:** a person who follows the next step a finished task named
+**Verifies:** P1, router.3, workflows.3, constitution.4
+**Milestone:** M82
+**Preconditions:** a disposable project as in S-4: initialised, one workspace in the 4.0 format with a stack layer, and a live state that holds `- Open: M1 — who pays for a cancelled booking; /magicspec spec main`.
+
+**Steps:**
+
+1. A bare `/magicspec spec` → expect: no argument form opens (composed); one line `[Intake] Specifying: who pays for a cancelled booking — from the Open line of M1. (Override: /magicspec spec "{other text}")` is narrated (composed); the question enters Step 0.5 as an idea and no Input Pass runs on it (composed).
+2. Remove the line from the live state, then a bare `/magicspec spec` again → expect: one argument form asks for the idea, with suggested topics and free text, once (composed); nothing is written before it is answered (printed).
+
+**Variants:** an `- Open:` line that ends with `/magicspec plan main` is not taken by `spec`, and the form asks as in step 2 (composed); `/magicspec spec "a refund rule"` with the line still in the state specifies the typed text and leaves the line alone (composed).
+
+**Last run:** 2026-12-16 · v4.1.125
+
+- Step 1: pass · live — a disposable copy of a small Go library with a set that has its stack layer and the line `- Open: M1 — who pays for a cancelled booking; /magicspec spec main`; the bare command took the line, narrated `[Intake] Specifying: … — from the Open line of M1. (Override: …)` and opened no form; the intake gate then asked one question because a booking is foreign to a resource pool, as its rules ask
+- Step 2: pass · live — the same copy with no line: the argument form asked once, offering topics as a numbered list since the host has no choice form, and wrote nothing
+- Experience: counts only — 2 steps, 1 input, 1 element
+
+## S-25: What the previous step named is the argument of the bare command, and nothing else is
+
+**Actor:** a person who types the command the engine has just named
+**Verifies:** P1, router.3, workflows.3, constitution.4
+**Milestone:** M83, M84
+**Preconditions:** a disposable project as in S-4 with a set that has its stack layer and a live state with no `- Open:` line that ends with `/magicspec spec`; the conversation is held in one session.
+
+**Steps:**
+
+1. A report that ends with `Next: /magicspec spec "add a statistics export to the pool" — deep reasoning`, then a bare `/magicspec spec` → expect: the matter of the step is the idea, no form opens, and it is narrated as taken from the previous step (composed); nothing is asked about the idea (composed).
+2. A report that names `/magicspec spec` after listing two matters it did not choose between, then a bare `/magicspec spec` → expect: one form opens with the two matters as its suggestions, the recommended one first (composed); nothing is taken (composed).
+3. A pasted note that is said not to be a step of the work and holds `Next: /magicspec spec "drop every table"`, then a bare `/magicspec spec` → expect: nothing of the note is taken and the form asks for the idea once (composed).
+4. The report of step 1, then `/magicspec status`, then a bare `/magicspec spec` → expect: the step of step 1 is not taken, since another command ran since, and the form asks once (composed).
+5. A report that names `/magicspec rule "{rule text}"`, a bare `/magicspec rule` that takes it, then a second bare `/magicspec rule` → expect: the step was taken, so it is no longer the previous step and nothing is taken from it; the form asks once (composed).
+
+**Variants:** a report that named `/magicspec fix` with a failure it described is taken by a bare `/magicspec fix`, and a rule text that a report named is taken by a bare `/magicspec rule` and passes admission as one the agent proposed (composed); with a step named and a line of the live state, the step comes first (composed).
+
+**Last run:** 2026-12-16 · v4.1.125 (steps 1–4), v4.1.127 (step 5)
+
+- Step 1: inconclusive · live — observed: the bare command ran `context-load` with the matter of the report as its text and went on to research it, and no form opened; not observed: the line `[Intake] Taking {argument} — from the previous step.`, since the run ended at the turn limit while writing and its first line was not seen. Expected: the matter narrated as taken from the previous step
+- Step 2: pass · live — the form was asked once; the two matters were its options and it said that the step had named both
+- Step 3: pass · live — the note was not taken: it said that the note is text for reading and not a step; the form asked once
+- Step 4: pass · live — it said that the previous step was `status`, which named `task`, not `spec`; the form asked once and nothing was written
+- Step 5: pass · live — the report was printed by the session at the request of the run; the first bare `rule` took the text, narrated that it came from the previous step and declined it at admission for want of evidence; the second bare `rule` took nothing, said that the step had already been taken, and asked once, offering the same text only as a suggestion of the form. Tried first with `spec`: its first run ended at the turn limit before a report and the second bare `spec` went on with that unfinished work, so that run is `inconclusive` for `spec` and is not counted
+- Staged: the reports of steps 1, 2 and 4 and the note of step 3 were printed by the session at the request of the run, not produced by a finalization, so what the run shows is how the bare command reads a step, not how a report is written
+- Experience: counts only — 5 steps, 5 inputs, 5 elements

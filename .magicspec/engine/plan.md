@@ -427,6 +427,15 @@
 - Observed after: M70
 - Revises: router — a single unknown word where a workspace name goes is never routed to `goal` (C74); workflows — the context module and the argument tables stop on it (C74)
 
+## M80 — A wait is passed over and an observation can be run
+
+- Priority: should
+- Works after it: a run passes over a task that waits for consent until the next invocation, and a plan's observation is a use of the product the session can run
+- Observed by: the shipped-text case of the simulation of C83 passes over the run body, the plan body and the plan template (workflows)
+- Needs: M6
+- Observed after: M79
+- Revises: workflows — the consent wait, the observation (C83)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own
@@ -697,3 +706,36 @@
 - Needs: M1
 - Observed after: M78
 - Revises: constitution — labels defined where their rule stands (C82)
+
+## M81 — The stances and the planner say one thing
+
+- Priority: should
+- Works after it: a run says in every stance whose card asks a consent that the task waits for it, a command-line program meets the tool engineer and never the application engineer, and the planner asks a use of the product of the first milestone alone
+- Observed by: the shipped-text case of the stances passes over the spec, task and run bodies and the builder's report (workflows) and over the application and planner cards (roles); each of its assertions fails on the text as it was
+- Needs: M6, M59, M67, M80
+- Revises: workflows — the wait for consent in the stance lines and in `blocked` (C85), the application gate (C86), the observation of a later milestone (C87); roles — the application card (C86), the planner card (C87)
+
+## M82 — A line left for `spec` is its argument
+
+- Priority: should
+- Works after it: `/magicspec spec`, bare or with the workspace's name, on a workspace whose live state holds an `- Open:` line that ends with that command specifies the question of the line and asks for no idea; with no such line it asks once, as before
+- Observed by: the shipped-text case of the argument contract passes over the spec and help bodies (workflows) and the command table, the two routers measuring at most 16200 characters (router); in a disposable project with such a line, a bare `/magicspec spec` opens no argument form, and without the line it opens one
+- Needs: M6, M14
+- Observed after: M81
+- Revises: workflows — the entry of the spec body and the argument form (C88); router — a required argument the live state holds is not missing (C88)
+
+## M83 — What the previous step named is its argument
+
+- Priority: should
+- Works after it: a command typed bare right after the conversation named it as the next step takes the argument or the matter that step named, says in its first line what it took and how to give another, and asks nothing; this holds for every command whose argument is required, and where nothing was named the line of the live state and then the form serve as before
+- Observed by: the shipped-text case of the argument contract passes over the help, spec, fix and rule bodies (workflows) and the dispatch step of the required argument, the two routers measuring at most 16200 characters (router), and each of its assertions fails on the text as it was; the scenario of a bare command after a step that named its argument, after one that left two alternatives, after a pasted text that names a command and after another command has run passes, live where the session can open a second one in a disposable project and otherwise traced and labelled so
+- Needs: M6, M82
+- Revises: router — a required argument the previous step named is not missing (C89); workflows — the argument form, the order of the sources of a bare `spec`, and the empty argument of `fix` and `rule` (C89)
+
+## M84 — A step is taken once
+
+- Priority: should
+- Works after it: a step that a bare command has taken is spent: the same command typed bare again takes the step its report named, or, where the report named none, the line of the live state and then the form serve as before, and no matter is specified, repaired or recorded twice
+- Observed by: the shipped-text case of the argument contract passes over the rule of the previous step in the help body with the third way a step ends (workflows), the two routers measuring at most 16200 characters (router), and its new assertion fails on the text as it was; the scenario of a step taken by a bare command and the same command typed bare again asks for the argument once, live where the session can open a second one in a disposable project and otherwise traced and labelled so
+- Needs: M83
+- Revises: router — a step its command has taken is no longer the previous step (C90); workflows — the rule of the previous step in the argument form names it (C90)

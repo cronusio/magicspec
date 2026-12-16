@@ -24,17 +24,17 @@ Every body that acts on a workspace chooses it through `resolve-workspace` befor
 
 ### workflows.3 — Specifying
 
-`spec` turns an idea into specifications after the input pass and the intake gate — which may ask only for intent, only after the repository is exhausted, and only for a contradictory, doubly readable or under-specified idea — reviews each written specification against the others that share a mechanic, writes the neutral layer, its cross-stack review and the stack layer, and records every later input as a change. A source pass reads the outside material a request names (`from {source}`) before the intake and records it as the specification's source; a wording amendment rewrites many records keeping their meaning, checked by an equal count of statements before and after; `apply review {id}` writes the recommendations of a review that the person accepted. A convention that the router's reading found beside an idea is handed to `rule` before anything is written, and the specification is written to comply with it; typed after `spec` itself, only a convention the person marks as one ("remember that", "project rule:") is split off. A stack is a technical realization and is never asked: the stack layer is always written with the first version, from the stack the input, the repository or the rules name and, where none does, from the one the consequence forecast chooses, kept as a decision line and as an assumption on the profile; a set that has no stack layer gets it from a bare `spec {workspace}`.
+`spec` turns an idea into specifications after the input pass and the intake gate — which may ask only for intent, only after the repository is exhausted, and only for a contradictory, doubly readable or under-specified idea — reviews each written specification against the others that share a mechanic, writes the neutral layer, its cross-stack review and the stack layer, and records every later input as a change. A source pass reads the outside material a request names (`from {source}`) before the intake and records it as the specification's source; a wording amendment rewrites many records keeping their meaning, checked by an equal count of statements before and after; `apply review {id}` writes the recommendations of a review that the person accepted. A convention that the router's reading found beside an idea is handed to `rule` before anything is written, and the specification is written to comply with it; typed after `spec` itself, only a convention the person marks as one ("remember that", "project rule:") is split off. A stack is a technical realization and is never asked: the stack layer is always written with the first version, from the stack the input, the repository or the rules name and, where none does, from the one the consequence forecast chooses, kept as a decision line and as an assumption on the profile; a set that has no stack layer gets it from a bare `spec {workspace}`. The argument of a bare `spec` is what the previous step of the conversation named (router.3) or, where it named nothing, an `- Open:` line of the live state that ends with `/magicspec spec`; the same holds for `spec {workspace}` on a set that has its stack layer. The matter named, or the question the line holds, is the idea, nothing is asked, and the stage that answers a line moves it on.
 
-- Accept: the body states the intake gate's three conditions and that technical realization is never asked, names the source pass, the wording amendment and `apply review`, and hands a convention the router's reading found to `rule` before it writes; a first version written from an idea that names no stack holds a stack layer and the invocation narrates one decision line naming the stack; `spec {workspace}` on a set with `product.md` and no `stack/` writes the layer alone and asks nothing
-- Rev: 5 — C27
+- Accept: the body states the intake gate's three conditions and that technical realization is never asked, names the source pass, the wording amendment and `apply review`, and hands a convention the router's reading found to `rule` before it writes; a first version written from an idea that names no stack holds a stack layer and the invocation narrates one decision line naming the stack; `spec {workspace}` on a set with `product.md` and no `stack/` writes the layer alone and asks nothing; a bare `spec` on a workspace whose live state holds a line ending with `/magicspec spec` takes the question of the line as its idea and opens no argument form, and takes what the previous step named instead when it named something
+- Rev: 7 — C89
 
 ### workflows.4 — Planning and decomposing
 
-`plan` owns the milestones, their order and the backlog, is the replanning command, and writes the accepted recommendations of a plan review (`apply review {id}`); `task` turns a milestone into atomic tasks with their order and observations; a stale or missing plan sends `task` back to `plan`. A replan that extends or revises a milestone not done whose tasks are written records for it an `- Open:` line ending with `/magicspec task`, and `task` writes the tasks that milestone then lacks into its task file.
+`plan` owns the milestones, their order and the backlog, is the replanning command, and writes the accepted recommendations of a plan review (`apply review {id}`); `task` turns a milestone into atomic tasks with their order and observations; a stale or missing plan sends `task` back to `plan`; the first milestone is observed by running the product, a later one by the checks of the components it closes or by a use of the product, and every observation is one the session can run. A replan that extends or revises a milestone not done whose tasks are written records for it an `- Open:` line ending with `/magicspec task`, and `task` writes the tasks that milestone then lacks into its task file.
 
-- Accept: the task body names `/magicspec plan` as the next step when the plan is missing or stale, and the plan body names `apply review`; the plan body's section for the document set names the Open line of a revised milestone, and the task body's selects that milestone
-- Rev: 4 — C27
+- Accept: a milestone's `Observed by` is one the session can run, the first by a use of the product and a later one by the checks of its components or a use of the product, and the planner's card says so; the task body names `/magicspec plan` as the next step when the plan is missing or stale, and the plan body names `apply review`; the plan body's section for the document set names the Open line of a revised milestone, and the task body's selects that milestone
+- Rev: 6 — C87
 
 ### workflows.5 — Running
 
@@ -148,17 +148,17 @@ A statement of a unit or a binding, an interface a task calls and a cause that p
 
 ### workflows.21 — What cannot be undone is seen from the design to the delivery
 
-The bodies carry constitution.8 at their own step. `spec` writes for a choice others will hold on to how it is changed later, or what becomes permanent; the audit of `plan` puts a milestone that makes something permanent after those that can show the choice wrong; `task` makes a step with no way back a task of its own and builds and runs the way back before it where one can be built; `run` carries out no such step before its way back is made or the person said yes, and goes on with the tasks that do not depend on it; `review` reports a change that cannot be taken back once it ships with the form that can; `ship` says before publishing what stays permanent and never replaces a published version. `guard careful` adds a warning to the rule and is not what makes it hold.
+The bodies carry constitution.8 at their own step. `spec` writes for a choice others will hold on to how it is changed later, or what becomes permanent; the audit of `plan` puts a milestone that makes something permanent after those that can show the choice wrong; `task` makes a step with no way back a task of its own and builds and runs the way back before it where one can be built; `run` carries out no such step before its way back is made or the person said yes, and goes on with the tasks that do not depend on it, passing over the waiting task until the next invocation asks again; `review` reports a change that cannot be taken back once it ships with the form that can; `ship` says before publishing what stays permanent and never replaces a published version. `guard careful` adds a warning to the rule and is not what makes it hold.
 
 - Accept: each of those bodies states its part, and the checklists of spec, task, run, review and ship name it
-- Rev: 1 — C48
+- Rev: 2 — C83
 
 ### workflows.22 — A run takes the builder's report, bounds its returns and cuts the work into independent tasks
 
-`run` tells a dispatched builder the role cards it works by, receives its answer as one of the four reports, with what the `Done` line is to name by those cards, takes a `blocked` report to its ladder and never sends the same brief back, and records the task as an open item naming `/magicspec plan` when it has gone back to its builder three times. `task` names in a task's `Creates` the files it writes, the one that joins its work to the product among them, and links two tasks with `After` only when one needs what the other creates or changes, or must run on its result, and leaves independent ones unlinked so that they can run side by side. `fix` diagnoses defects of different causes that share no file at the same time, each by its own debugger where the host has subagents, and builds the repairs one at a time.
+`run` tells a dispatched builder the role cards it works by, receives its answer as one of the four reports, with what the `Done` line is to name by those cards, takes a `blocked` report to its ladder — a consent not yet given is one of its causes, and the task then waits as a one-way step does (workflows.21) — and never sends the same brief back, and records the task as an open item naming `/magicspec plan` when it has gone back to its builder three times. `task` names in a task's `Creates` the files it writes, the one that joins its work to the product among them, and links two tasks with `After` only when one needs what the other creates or changes, or must run on its result, and leaves independent ones unlinked so that they can run side by side. `fix` diagnoses defects of different causes that share no file at the same time, each by its own debugger where the host has subagents, and builds the repairs one at a time.
 
-- Accept: the run body states the reports and the three returns and its checklist names both, the task body states what an `After` is and what `Creates` names, and the fix body states the diagnosis of independent causes
-- Rev: 3 — C69
+- Accept: the run body states the reports, the consent among the causes of `blocked` and the three returns and its checklist names both, the task body states what an `After` is and what `Creates` names, and the fix body states the diagnosis of independent causes
+- Rev: 4 — C85
 
 ### workflows.23 — Where a record and the tree disagree, looking decides
 
@@ -232,10 +232,10 @@ The questions of one round of the idea intake do not depend on one another; wher
 
 ### workflows.33 — The delivery stances are activated at their gates
 
-`spec`, `task` and `run` activate the DevOps engineer for a unit or a task that builds or changes how the product is delivered, and the application engineer for one of an installed application, each once at its gate with a checklist line.
+`spec`, `task` and `run` activate the DevOps engineer for a unit or a task that builds or changes how the product is delivered, and the application engineer for one of an installed application, which a command-line program is not (workflows.38), each once at its gate with a checklist line.
 
-- Accept: each of the three bodies names each role once at its gate and in its checklist
-- Rev: 1 — C59
+- Accept: each of the three bodies names each role once at its gate and in its checklist, and the application gate says that a command-line program is the tool engineer's
+- Rev: 2 — C86
 
 ### workflows.34 — Every ask of an input is accounted for
 
@@ -253,10 +253,10 @@ The questions of one round of the idea intake do not depend on one another; wher
 
 ### workflows.36 — A stance is stated once
 
-A body names each conditional stance as a condition and a role in one list, and what the stance does is stated in its card; a guard on an act that cannot be taken back stays in the body as well.
+A body names each conditional stance as a condition and a role in one list, and what the stance does is stated in its card; a guard on an act that cannot be taken back stays in the body as well, and the task that waits for the consent of such an act waits as workflows.21 states, whichever stance holds the act.
 
-- Accept: the spec, task and run bodies each list the stances and name each role once, and the run body states that no attempt reaches a shared system and no real place or billed thing is touched without consent
-- Rev: 1 — C64
+- Accept: the spec, task and run bodies each list the stances and name each role once, and the run body states that no attempt reaches a shared system and no real place or billed thing is touched without consent and, in each of its Delivery, Tool, Application and Data lines, that the task waiting for such a consent waits as in the one-way step
+- Rev: 2 — C85
 
 ### workflows.37 — Data work is given its stance
 

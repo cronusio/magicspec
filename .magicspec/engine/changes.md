@@ -894,3 +894,91 @@
 - Built by: M79
 - Evidence: 86 of the 154 hyphenated labels of the engine folder, the maintenance skill, the documentation and the maintenance scripts — `IP-5` in every body, `AM-8` and `EF-11` in the scripts, `DA-9` in the constitution — name a requirement of a retired rule set that no text defines, and `finalize` prints `(SC-2)` to the person; most of the others tag a rule only inside the file that states it
 - Why: a label no text defines sends the reader nowhere, and one that tags a rule only where it stands adds a name nobody else uses
+
+## C83 — A wait for consent is passed over, and an observation is one the session can run
+
+- Source: the second cognitive simulation over the five cards of C62 and C65 to C67, 2026-12-16
+- Kind: fix
+- Status: built
+- Affects: workflows.4, workflows.21, workflows.b1
+- Changes: workflows.21 — the task that waits for consent is passed over for the rest of the invocation that asked and asked again by the next (revised); workflows.4 — an observation of a milestone is a use the session can run (revised); workflows.b1 — realizes them (revised)
+- Built by: M80
+- Evidence: workflows.21 and the run body say the run goes on with the tasks that do not depend on a waiting task, while Steps 2 and 6 of the run body pick the next ready task and the waiting one is still ready (finalizer.5 leaves it so); the plan body and the template let an observation name what only a device, a real place or people show, which no session can run and which holds its milestone open
+- Why: a run that asks the same consent again and again never reaches the work beside it, and a milestone nobody present can observe is never recorded
+
+## C84 — A card names only a place its body holds
+
+- Source: the cognitive simulation of `/magicspec-dev:test test` over the 27 role cards, 2026-12-16
+- Kind: fix
+- Status: satisfied
+- Affects: roles.2
+- Changes: none — the eight gate labels were renamed to the places of their bodies and a harness case reads every card's gates against the body it names (engine 4.1.119)
+- Built by: —
+- Evidence: roles.2 — every gate a card names exists in the body it names; the pre-flight's role registry checked that a card is activated and its handoffs land, not the gates, so eight gate labels of six cards named stages no body holds (`Impact Analysis`, `Scenario List (planning)`, `Interface Specification` and `Parallel Mode Dispatch` among them)
+- Why: a card that names a place no body holds is never reached there
+
+## C85 — A task waits for consent wherever its stance asks for it
+
+- Source: the cognitive simulation of `/magicspec-dev:test test` (readers of the consent, the billed query and the publish) and the owner's answer to the poll, 2026-12-16
+- Kind: revision
+- Status: built
+- Affects: workflows.36, workflows.22, workflows.b1
+- Changes: workflows.36 — the task that waits for the consent of an act waits as a one-way step does, in whichever stance holds the act (revised); workflows.22 — a consent not yet given is among the causes of a `blocked` report (revised); workflows.b1 — realizes them (revised)
+- Built by: M81
+- Evidence: the Delivery line of the run body's stance list says the task waits as in the one-way step, while the Tool line asks consent for a published version and says nothing of waiting, and the Application and Data lines name no such act, though their cards ask consent for a registered identifier, a signed copy given to others and a billed query; the words of `blocked` name no wait for consent; two fresh readers judged a billed query by the Delivery line's rule only, both with low confidence
+- Why: a reader who must guess whether a task waits holds it, or builds it, by chance
+
+## C86 — A command-line program is a tool, not an application
+
+- Source: the cognitive simulation of `/magicspec-dev:test test` (six stance items read by fresh readers) and the owner's answer to the poll, 2026-12-16
+- Kind: revision
+- Status: built
+- Affects: roles.31, workflows.33, roles.b1, workflows.b1
+- Changes: roles.31 — an installed application is a program a person opens on a device, and a command-line program, a library or a package is the tool engineer's (revised); workflows.33 — the application engineer is activated for an installed application, which a command-line program is not (revised); roles.b1, workflows.b1 — realize them (revised)
+- Built by: M81
+- Evidence: the Application Design condition of the spec body reads "a product installed on a person's device" and the Tool Design condition reads "a command-line program", and both fit a command-line program installed by a package manager; the readers called the application card borderline for such a program
+- Why: two stances on one program write two sets of statements for it
+
+## C87 — The first milestone is observed by running the product, a later one by its checks or a use of it
+
+- Source: the cognitive simulation of `/magicspec-dev:test test` (readers of `Observed by`) and the owner's answer to the poll, 2026-12-16
+- Kind: revision
+- Status: built
+- Affects: workflows.4, roles.b1, workflows.b1
+- Changes: workflows.4 — the first milestone is observed by running the product, and a later one by the checks of the components it closes or by a use of the product (revised); roles.b1, workflows.b1 — realize it, the planner card among them (revised)
+- Built by: M81
+- Evidence: `skills/magicspec/roles/planner.md` line 32 asks for milestones "each observed by running the product", while the plan form lets a milestone be observed by "which components' checks are run, or which use of the product" and the plan body asks for the running of the product of the first milestone alone; no unit states the difference
+- Why: a card that asks more than the form allows makes a planner write a use of the product for work that only checks can show
+
+## C88 — A line left for `spec` is its argument
+
+- Source: the owner's check of the engine after a bare `/magicspec spec` asked for an idea that the step before had named, 2026-12-16
+- Kind: fix
+- Status: built
+- Affects: workflows.3, router.3, router.b1, workflows.b1
+- Changes: workflows.3 — a bare `spec`, or `spec {workspace}` of a set that has its stack layer, takes the first `- Open:` line of the live state that ends with `/magicspec spec` as its argument and asks nothing (revised); router.3 — a required argument that a line of the live state already holds is not missing (revised); router.b1, workflows.b1 — realize them (revised)
+- Built by: M82
+- Evidence: the run body and the task body name `/magicspec spec {workspace}` for a question the documents leave open and the run body writes the line that ends with it; the plan body reads a line ending with `/magicspec plan` as its argument and the task body selects a milestone whose line ends with `/magicspec task`, while the entry of the spec body has no such row and its blank trigger asks for the idea; router.3 says `/magicspec spec` with no idea asks once
+- Why: a person who follows the step the engine names is asked for what the engine already holds
+
+## C89 — What the previous step named is not missing
+
+- Source: the owner's amendment of `router.3`, 2026-12-16: "a required argument that the previous step of the same conversation named is not missing"
+- Kind: revision
+- Status: built
+- Affects: router.3, workflows.3, router.b1, workflows.b1, workflows.b2
+- Changes: router.3 — a required argument that the previous step of the conversation named is not missing: what counts as that step, its place before a line of the live state, several matters and alternatives, and that it gives no consent (revised); workflows.3 — a bare `spec` takes what the previous step named before an `- Open:` line (revised); router.b1, workflows.b1, workflows.b2 — realize them (revised)
+- Built by: M83
+- Evidence: router.3 excepts only an `- Open:` line of the live state and is silent about the conversation; on 2026-12-16 a report named `/magicspec spec` as the next step for four matters it had listed, and the bare command typed next opened the argument form
+- Why: a person who types the command the engine has just named is asked for what the engine has just said
+
+## C90 — A step that a command has taken is no longer the previous step
+
+- Source: finding F1 of review R4, 2026-12-16
+- Kind: fix
+- Status: built
+- Affects: router.3, workflows.b2
+- Changes: router.3 — the previous step ends also when the command it named has taken it, so a second bare command after a report that named no next step asks as before (revised); workflows.b2 — `help.md` Step 4 names the third way a step ends (revised)
+- Built by: M84
+- Evidence: router.3 ends the previous step only when another command has run or the person has set it aside; the command that took the step is not another command, so after `/magicspec spec` took `Next: /magicspec spec "X"` and its report named no next step, a second bare `/magicspec spec` takes `X` again (`help.md` line 106 says the same)
+- Why: a person who types a bare command twice is not asking for the same matter to be specified twice
