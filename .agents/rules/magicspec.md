@@ -216,7 +216,7 @@ Before finishing any task that involved magicspec workflows, verify §1–§11 w
       printed line verbatim as one informational line and carried on with the user's
       request; said nothing when the script printed nothing.
 - [ ] **§11 Reversibility** — every change can be changed back or deleted, or had a yes to that very
-      act; each trace outside the project was reported.
+      act; a trace that stays was named in one line.
 
 ## 9. Bug Reporting Protocol (Engine Feedback)
 

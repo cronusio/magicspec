@@ -89,6 +89,7 @@ module.exports = () => {
                 'a yes covers only what the question named',
                 'E1 is an act with no way back (§11), E2 an',
                 '- [ ] **§11 Reversibility**',
+                'act; a trace that stays was named in one line.',
             ],
             'skills/magicspec/references/rules/reversibility.md': [
                 'No setting turns it off.',
@@ -102,7 +103,8 @@ module.exports = () => {
                 '**There is none, or it is not known** → do not act.',
                 'a general request ("deal with the findings", "publish it all") is not',
                 '**Name each one.**',
-                '**Report every trace.**',
+                '**Name only a trace that stays.**',
+                'it removes when it is done and does not list',
             ],
             [`${BODIES}spec.md`]: [
                 '- **One-Way Choices (conditional)**',
@@ -133,6 +135,15 @@ module.exports = () => {
                 'Without `careful` an act with no way back still waits for a yes',
             ],
         });
+        for (const file of [
+            'skills/magicspec/CONSTITUTION.md',
+            'skills/magicspec/references/rules/reversibility.md',
+        ])
+            assert.doesNotMatch(
+                readShipped(file),
+                /Report every trace|each trace outside the project was reported/,
+                `${file} no longer asks for a list of every trace`,
+            );
         assert.doesNotMatch(
             readShipped(RELEASE_JOB),
             /--force|--clobber|push -f\b/,

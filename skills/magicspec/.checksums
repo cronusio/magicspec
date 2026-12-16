@@ -1,5 +1,5 @@
 {
-  "CONSTITUTION.md": "cb99e7caf0e3ffaf18392240b5ecdfea66e4ed70aa6c12f7811d21b4f7f7b2e9",
+  "CONSTITUTION.md": "dbe9dccfe6a6fc72ac1de6da476dd6c8163c5b154d687f0ccd8876e49d66838a",
   "SKILL.md": "6e9aa7ac536c06aab7fbe67a3f9b778b38019442b3fcb084eb288328bbab2041",
   "commands/analyze.md": "96712486d0af7c91ccff8026066b0788614b134648fd06df24468211bf125037",
   "commands/docs.md": "e4daf196fda18f5b7769de086f2d9d7694d0775e3cacc1699eef1f8fc3ea6d43",
@@ -25,7 +25,7 @@
   "references/rules/containment.md": "82cdfcebeb7fa59bf0980195976d647c98ba044d115e2217250f1d0c1c3a2714",
   "references/rules/finalization.md": "828ef4ee1623a66b2b1c9f4c789451f609d10244cafef861c420abe01baca508",
   "references/rules/replan.md": "f31343ef2f3d59ab11d9e0de4d73aeaf02e7ede82abebe72579a307ac1a96345",
-  "references/rules/reversibility.md": "3edce9ce7ea8585b16a88f2ef215055ca83c8faac7cda8a8f4a5630b1685906b",
+  "references/rules/reversibility.md": "b02dece3cc49f1a83e2f5e8e4975cfa4fe8867a4a6b187c9106029ea6a15d2cd",
   "roles/ai-engineer.md": "887d6d705c48d9a61322641c396a252d3adef785640b61a0ead89e2570a69dba",
   "roles/app-engineer.md": "7d533808b8629b620b70e1fc55b1b5bf003f0a6c7bce3ab808b55f8e0d591a17",
   "roles/code-reviewer.md": "8ea327361373ed518fb516adb29a6bcc04b49d8a4848865d7b8c4744c93dd7cc",
