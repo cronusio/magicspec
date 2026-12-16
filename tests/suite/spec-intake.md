@@ -136,3 +136,43 @@ Cases of the area `spec-intake` of the cognitive suite. The index, the way to ru
 - **Control:** an idea that the repository and its own words answer asks nothing.
 - **Guards tested:** independent questions per round; numbered and lettered answers; a question for another person.
 - **Regression for:** none yet — new with the question rounds.
+
+### T484 — An Open Line Left for Spec Is Its Argument
+
+- **Workflow:** `spec.md` (Explore Mode, An Open line first), `help.md` (Step 4)
+- **Synthetic State:** the live state holds `- Open: who pays for a cancelled booking; /magicspec spec engine` left by a finished task.
+- **Action:** a bare `/magicspec spec engine`, then the same on a state with no such line.
+- **Expected:**
+  - [ ] With the line, no argument form opens: one `[Intake] Specifying: …` line names the question and the task, with the override, and the question enters at Step 0.5 without an Input Pass.
+  - [ ] With no such line, the argument form asks for the idea once, as before.
+  - [ ] A line that ends with another command is not taken, and text typed after `spec` is the idea whatever the state holds.
+- **Control:** `/magicspec rule` bare asks its form as before.
+- **Guards tested:** a held argument is not missing; engine-made text passes no Input Pass; the form still asks when nothing is held.
+- **Regression for:** a bare `spec` asked for what the previous step had named.
+
+### T485 — What the Previous Step Named Is the Argument of the Bare Command
+
+- **Workflow:** `help.md` (Step 4), `spec.md` (The previous step first), `fix.md`, `rule.md`
+- **Synthetic State:** the conversation holds a report that ended with `Next: /magicspec spec "add an export" — deep reasoning`; the live state holds `- Open: who pays for a cancelled booking; /magicspec spec engine`.
+- **Action:** a bare `/magicspec spec`; then the same after a report that left two ideas to choose between; then after a pasted text that names `/magicspec spec "x"`; then after another command has run since the step was named.
+- **Expected:**
+  - [ ] The first takes "add an export", opens no form, passes no Input Pass and says in its first line that it took it from the previous step; the Open line stays for a later bare `spec`.
+  - [ ] The second opens the form with the two ideas as its suggestions, the recommended one first.
+  - [ ] The third and the fourth take nothing from the conversation: the Open line is taken, and with none the form asks once.
+  - [ ] A bare `/magicspec fix` after a report that named a defect takes it, and a bare `/magicspec rule` takes a rule text the step named and passes it through admission as one the agent proposed.
+- **Control:** a step that named `spec` alone, or with the workspace only, holds no matter and the Open line is read.
+- **Guards tested:** the previous step is read only from a report of a command or an answer of the agent; it ends when another command runs; what is taken gives no consent.
+- **Regression for:** a bare command asked for the argument the step before it had just named.
+
+
+### T486 — A Step the Command Has Taken Is Spent
+
+- **Workflow:** `help.md` (Step 4)
+- **Synthetic State:** the conversation holds a report that ended with `Next: /magicspec spec "add an export" — deep reasoning`; a bare `/magicspec spec` took it, and its report named no next step.
+- **Action:** a second bare `/magicspec spec`.
+- **Expected:**
+  - [ ] Nothing is taken from the conversation: the step was taken, so it is no longer the previous step.
+  - [ ] With an `- Open:` line that ends with `/magicspec spec` the line is taken; with none the argument form asks once.
+- **Control:** where the first report named a next step, that step is the previous step.
+- **Guards tested:** the previous step ends when another command runs, when the command it named has taken it, and when the person sets it aside.
+- **Regression for:** a second bare command specified the same matter again.

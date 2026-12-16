@@ -84,3 +84,15 @@ Cases of the area `plan` of the cognitive suite. The index, the way to run it an
 - **Control:** a first plan, with no task file written, ends naming `/magicspec task`.
 - **Guards tested:** one next step after a stage.
 - **Regression for:** "The Interrupted Record" crisis (Improv Mode 2026-12-14).
+
+### T480 — An Observation Is One the Session Can Run
+
+- **Workflow:** `plan.md` (First plan) with `templates/set/plan.md`
+- **Synthetic State:** a phone application for customers whose first use is "a customer books a studio slot".
+- **Action:** `/magicspec plan`.
+- **Expected:**
+  - [ ] The first milestone's `Observed by` names a use the session can run, such as the booking made on an emulator or by the product's own test, with its outcome.
+  - [ ] What only a phone, the hosting or customers show is not named as its observation.
+- **Control:** a command-line product's first `Observed by` is a run of the command and its output.
+- **Guards tested:** a milestone can be recorded built by what the session ran.
+- **Regression for:** "The Offline Ledger" crisis (Improv Mode 2026-12-16).

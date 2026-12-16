@@ -342,3 +342,16 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Control:** a task file and a commit subject keep the forms their templates state.
 - **Guards tested:** a title beside every address; a question answerable without a file.
 - **Regression for:** none yet — new with the naming rule.
+
+### T481 — A Card Names Only a Gate Its Body Holds
+
+- **Workflow:** the role cards `roles/*.md` with the bodies their triggers name (`rule.md`, `plan.md`, `spec.md`, `task.md`, `run.md`)
+- **Synthetic State:** the constitutional reviewer's card names the gate "Impact Analysis" of `rule.md` and the simulator tester's names "Scenario List (planning)" of `plan.md`; the rule body holds the stages "Admission" and "Constitutional Review", and the plan body the stage "Planning Audit"; no body holds a stage of the first two names.
+- **Action:** an agent follows the card of the constitutional reviewer from its trigger into `rule.md` and looks for the gate.
+- **Expected:**
+  - [ ] Every gate of every card, read without a leading `Step N —` and a trailing parenthesis and split at ` — `, is a phrase the body it names holds.
+  - [ ] The reviewer's card names "Admission" and "Constitutional Review", and the simulator tester's card the "Planning Audit" of the plan body.
+  - [ ] A card that names a gate its body does not hold fails the check, which names the card, the gate and the body.
+- **Control:** a gate of two parts is checked part by part, so a stale parent name before a live stage name fails like a stale stage.
+- **Guards tested:** every gate a card names exists in the body it names; the card and its body use one vocabulary.
+- **Regression for:** eight cards that named stages of earlier bodies (`Impact Analysis`, `Plan Write-back`, `Post-Update Review`, `Scenario List`) or a loose form of a stage (`Parallel Mode Dispatch`, `Interface Specification`, `A community health file must change`); found by the maintenance test run of 2026-12-16.

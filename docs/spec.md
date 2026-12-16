@@ -8,7 +8,7 @@ The Specification Workflow is the entry point of the Magic SDD process. It conve
 
 **Triggers:** *"Create spec"*, *"Update spec"*, *"Explore"*, *"Brainstorm"*, *"Check specs"*, *"Verify specs"*.
 
-**Slash command:** `/magicspec spec`. Text that names no command and states what the product should do runs `goal`, whose first step is this workflow; typed after `spec`, the same text writes the specification only. Text that also states a convention for the work records the convention through `/magicspec rule` first and writes the specification to comply with it; typed after `spec`, only a convention marked "remember that" or "project rule:" is split off.
+**Slash command:** `/magicspec spec`. Text that names no command and states what the product should do runs `goal`, whose first step is this workflow; typed after `spec`, the same text writes the specification only. Text that also states a convention for the work records the convention through `/magicspec rule` first and writes the specification to comply with it; typed after `spec`, only a convention marked "remember that" or "project rule:" is split off. Typed bare, it takes what the step before it in the conversation named, else the question of an `- Open:` line that a finished step left for it, and asks for the idea only when there is none.
 
 > **Full implementation:** `skills/magicspec/workflows/spec.md` — the engine reads this file before executing any steps.
 
@@ -168,7 +168,7 @@ Nothing is deployed, applied or published to a real place without your consent f
 
 ### 5.12 Application Design
 
-When the product is installed on a person's device, the `app-engineer` role writes what stays true once a copy is out of reach:
+When the product is installed on a person's device — a command-line program, a library or a package is not one, and is written as in Tool Design — the `app-engineer` role writes what stays true once a copy is out of reach:
 
 - **Old copies**: the oldest version still served, and a way to require an update in the first release.
 - **Data and interruption**: stored data carried across skipped versions, a draft that survives the system ending the application, what works with no network.

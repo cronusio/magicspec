@@ -4,11 +4,11 @@ name: Simulator-tester
 layer: reviewer
 triggers:
   - workflow: plan.md
-    gate: "Scenario List (planning)"
+    gate: "Planning Audit (scenario list)"
   - workflow: run.md
     gate: "Scenario Upkeep (task completion)"
   - workflow: simulate.md
-    gate: "Scenario Run"
+    gate: "Step 3 — Run"
 outputs:
   - type: scenario-list
     scope: "the scenarios a milestone writes or updates, named in the tasks that change what a person does"

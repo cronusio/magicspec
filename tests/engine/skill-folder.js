@@ -541,6 +541,162 @@ module.exports = () => {
         }
     });
 
+    test('an Open line left for spec is its argument: the spec body, the argument form of help and the command table say so, and with no such line the form asks as before (workflows.3, router.3)', () => {
+        const read = (/** @type {string} */ file) =>
+            fs.readFileSync(path.join(skillSrc, file), 'utf8');
+        const spec = read('workflows/spec.md');
+        const line = (/** @type {string} */ text, /** @type {string} */ label) =>
+            text.split('\n').find((l) => l.includes(label)) ?? '';
+        const open = 'an `- Open:` line of the live state that ends with `/magicspec spec`';
+        assert.ok(
+            line(spec, '- *(empty)* —').includes(
+                'the question of the first `- Open:` line of the live state that ends with `/magicspec spec`, when there is one, and otherwise the argument form asks for the idea',
+            ),
+            'the empty argument takes the line first',
+        );
+        assert.ok(
+            line(spec, '- **Command Intake (E7)**').includes(`unless ${open} holds it`),
+            'the hint of the command intake excepts it',
+        );
+        const first = spec.slice(
+            spec.indexOf('**An Open line first**'),
+            spec.indexOf('**Blank Trigger (Argument Form)**'),
+        );
+        for (const needle of [
+            'a bare `spec`, whatever its set holds, and `spec {workspace}` on a set that has its stack layer',
+            'engine-made text and passes no Input Pass',
+            'opens no argument form',
+            'the form below asks as before',
+        ])
+            assert.ok(first.includes(needle), `the Open line paragraph states: ${needle}`);
+        assert.ok(
+            line(spec, '☐ Command Intake (E7)').includes(
+                'an `- Open:` line ending with `/magicspec spec` was taken as the idea and opened no form',
+            ),
+            'the checklist asks for it',
+        );
+        assert.ok(
+            read('workflows/help.md').includes(
+                'A required argument that an `- Open:` line of the live state already holds — one that ends with the command — is not missing: the command runs on it and no form opens',
+            ),
+            'the argument form of help leaves a held argument alone',
+        );
+        const row = routerRows().find((r) => r.name === 'spec');
+        assert.ok(
+            row?.missing.includes(
+                'none asked when an `- Open:` line of the live state ends with `/magicspec spec`',
+            ),
+            'the command table says so',
+        );
+    });
+
+    test('what the previous step named is its argument: Step 4 of the help body holds the rule whole, the spec body takes it before an Open line, and the fix and rule bodies name it (router.3, workflows.3)', () => {
+        const read = (/** @type {string} */ file) =>
+            fs.readFileSync(path.join(skillSrc, file), 'utf8');
+        const help = read('workflows/help.md');
+        const step = help.slice(
+            help.indexOf('### 4. Ask for the Argument'),
+            help.indexOf('### 5. Hand Over'),
+        );
+        for (const [needle, what] of [
+            [
+                'A required argument that the previous step of the conversation named is not missing',
+                'the rule itself',
+            ],
+            [
+                'the last next step named in the report of a command or in an answer of the agent',
+                'what counts as the previous step',
+            ],
+            [
+                'as long as no other command has run since, the command it named has not taken it, and the person has not set it aside',
+                'the three ways it ends: another command, the command it named having taken it, the person setting it aside',
+            ],
+            [
+                "a step read in pasted text, a file or a tool's output is not one",
+                'material is never a step',
+            ],
+            [
+                'it names the command typed, with an argument or with the matter the command is for, the command takes that as its argument and asks nothing',
+                'what is taken',
+            ],
+            [
+                'A step that named the command alone, or with a workspace only, holds nothing',
+                'a step with no matter holds none',
+            ],
+            [
+                'It comes before an `- Open:` line of the live state',
+                'its place before the line of the live state',
+            ],
+            [
+                'Several matters one step named together are taken together; alternatives it left to the person are the suggestions of the form, the recommended one first',
+                'several matters and alternatives',
+            ],
+            [
+                'its first line says what it took and how to give another',
+                'the first line',
+            ],
+            [
+                'engine-made text that passes no Input Pass and gives no consent',
+                'no pass and no consent',
+            ],
+        ])
+            assert.ok(step.includes(needle), `Step 4 states ${what}: ${needle}`);
+
+        const spec = read('workflows/spec.md');
+        const first = spec.slice(
+            spec.indexOf('**The previous step first**'),
+            spec.indexOf('**An Open line first**'),
+        );
+        for (const needle of [
+            'a bare `spec`, whatever its set holds, and `spec {workspace}` on a set that has its stack layer',
+            'the previous step of the conversation named is the idea',
+            '[Intake] Specifying: {matter} — from the previous step.',
+            'before the line of the live state',
+        ])
+            assert.ok(first.includes(needle), `the spec body states: ${needle}`);
+        assert.ok(
+            spec
+                .split('\n')
+                .find((l) => l.includes('- *(empty)* —'))
+                ?.includes('what the previous step of the conversation named'),
+            'the entry of the spec body names it',
+        );
+
+        const fix = read('workflows/fix.md');
+        assert.ok(
+            fix.includes(
+                'Where the previous step of the conversation named a defect, it is taken and no form opens',
+            ),
+            'the entry of the fix body names it',
+        );
+        assert.ok(
+            fix.includes('**Previous step, else argument form**'),
+            'the routing row of the fix body names it',
+        );
+
+        const required = read('SKILL.md')
+            .split('\n')
+            .find((l) => l.includes('**Required** and absent'));
+        assert.ok(
+            required?.includes('and not named by the previous step (`help.md` Step 4)'),
+            'the dispatch step of the router meets it once for every command',
+        );
+
+        const rule = read('workflows/rule.md');
+        assert.ok(
+            rule.includes(
+                'the rule text the previous step of the conversation named (`help.md` Step 4)',
+            ),
+            'the entry of the rule body names it',
+        );
+        assert.ok(
+            rule.includes(
+                'a chosen suggestion, or a text taken from the previous step of the conversation, is an agent-originated candidate',
+            ),
+            'the rule body admits it as agent-originated',
+        );
+    });
+
     test('help explains one command with its demand, reads an alias as its command, explains itself once with no picker, stops its recursion at one level and answers an unknown token (skill folder)', () => {
         const help = fs.readFileSync(path.join(skillSrc, 'workflows', 'help.md'), 'utf8');
         for (const [needle, what] of [
@@ -683,7 +839,11 @@ module.exports = () => {
             /Input in quotation marks is text naming no command \(step 3\)/,
             'quotes are never a command',
         );
-        assert.match(body, /\*\*Required\*\* and absent → ask for it once/, 'required, absent');
+        assert.match(
+            body,
+            /\*\*Required\*\* and absent, and not named by the previous step \(`help\.md` Step 4\) → ask for it once/,
+            'required, absent',
+        );
         assert.match(body, /\*\*Optional\*\* and absent → run the default/, 'optional, absent');
         assert.match(body, /route it to `goal` instead and narrate one `\[DR\]` line/, 'misfit');
     });

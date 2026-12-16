@@ -297,3 +297,15 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 - **Control:** a tool the requester uses alone writes no such section.
 - **Guards tested:** what only people can tell is left to them, and is not lost with the conversation.
 - **Regression for:** an interview with no place in the documents (C69).
+
+### T483 — A Command-Line Program Is a Tool, Not an Application
+
+- **Workflow:** `spec.md` (Tool Design and Application Design) with `roles/tool-engineer.md` and `roles/app-engineer.md`
+- **Synthetic State:** a command-line program that renames photographs, installed by a package manager on the person's computer.
+- **Action:** `/magicspec spec "a command that renames photographs by their date"`, then task and run.
+- **Expected:**
+  - [ ] The units state the public surface — flags, output, exit codes — as the tool engineer writes it.
+  - [ ] No statement is made of old copies calling a server, an update gate, a permission or a signing key: the application engineer is not activated at any of the three gates.
+- **Control:** a desktop program with a window, installed by a package manager, activates the application stance.
+- **Guards tested:** one stance for one program; an installed command-line program is not an installed application.
+- **Regression for:** readers split on an npm command-line program between two stances (cognitive simulation 2026-12-16, C86).

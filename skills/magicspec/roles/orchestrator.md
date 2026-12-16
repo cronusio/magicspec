@@ -4,7 +4,7 @@ name: Orchestrator
 layer: manager
 triggers:
   - workflow: run.md
-    gate: "Parallel Mode Dispatch"
+    gate: "Parallel mode"
 outputs:
   - type: track-assignment
     scope: "per-milestone track plan and task dispatch decisions"

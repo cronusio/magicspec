@@ -21,7 +21,7 @@ Key Goals:
 
 ## 2. Argument Routing
 
-The defect is required. Left out, the command asks for it once, offering the open findings — the pending feedback notes and the findings no digest has shown yet — as suggestions, the first marked.
+The defect is required. Left out, the command asks for it once, offering the open findings — the pending feedback notes and the findings no digest has shown yet — as suggestions, the first marked; a defect the previous step of the conversation named is taken without asking.
 
 | Input | Mode | Behavior |
 | --- | --- | --- |

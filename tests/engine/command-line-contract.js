@@ -1288,7 +1288,7 @@ module.exports = () => {
         // The trigger, the handoff to the reviewer and the protocol step of the card.
         const lines = [
             '  - workflow: run.md',
-            '    gate: "A community health file must change"',
+            '    gate: "A community health file"',
             '  - to: prompt-engineer',
             '    condition: "a community health file changed; its text is reviewed before the Done transition"',
             'Also triggered when a community health file — the security policy, the contribution guide or an issue form — must change.',

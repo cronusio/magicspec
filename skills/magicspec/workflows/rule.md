@@ -22,7 +22,7 @@ It also keeps **notes**: observations that do not yet justify a convention, whic
 
 **Trigger:** `/magicspec rule <argument>`. The argument is required. Arguments:
 
-- *(empty)* — the argument form asks for the rule text (Missing Rule Text)
+- *(empty)* — the rule text the previous step of the conversation named (`help.md` Step 4); otherwise the argument form asks for the rule text (Missing Rule Text)
 - `{rule text}` — add the convention the text states: quoted text or text of several words
 - `add {rule text}` — the same, with the action named
 - `list` — list the rule units of the workspace and of its stacks
@@ -57,7 +57,7 @@ Examples: `/magicspec rule`, `/magicspec rule "tests are written before the code
 `/magicspec rule` without a rule text: the text is this command's required argument, so it is asked for once (E7, [help.md](help.md) Step 4) and nothing is written before it is given. `amend {id}` and `remove {id}` carry their target and are not missing anything.
 
 1. **Suggestions**: the conventions proposed by the most recent Advisory Report of `analyze` in this conversation (its Action Proposals), at most three, each with the evidence the report cited, ranked by the strength of that evidence with the first marked recommended. No such report, or none that proposes a convention → the argument form is the free-text entry alone.
-2. **Origin**: a chosen suggestion is an agent-originated candidate and passes the Admission step in full; text the requester types is user-stated and is recorded at its stated strength.
+2. **Origin**: a chosen suggestion, or a text taken from the previous step of the conversation, is an agent-originated candidate and passes the Admission step in full; text the requester types is user-stated and is recorded at its stated strength.
 3. **Collected**: the text the person typed passes the Input Pass, then continues at Operational Logic step 2; a chosen suggestion is an engine-made candidate and passes no pass. A dismissed form writes nothing and says so in one line.
 
 ## Rule Tier Routing
@@ -225,7 +225,7 @@ Rule Checklist — {operation}
   ☐ Engine Meta: `update-engine-meta` ONLY if files of this skill folder were modified (not for .magicspec/ changes)
   ☐ Admission (RA): origin recorded; an agent-originated candidate cited an occurrence and passed the with/without comparison, or was declined by one Decision Record; a user-stated rule written at its stated strength and scope; body within 10 non-empty lines
   ☐ Notes: `note` kept one entry (a repeated harm added an occurrence), `notes` listed read-only with the ready ones marked, `prune` removed only stale notes or the one named, each with its reason; none of them wrote a rule, ran a review or finalized, and no note became a convention by itself
-  ☐ Command Intake (E7): a missing rule text was asked for once, through the argument form; a chosen suggestion passed Admission as agent-originated; a dismissed form wrote nothing
+  ☐ Command Intake (E7): a missing rule text was asked for once, through the argument form; a chosen suggestion or a text taken from the previous step passed Admission as agent-originated; a dismissed form wrote nothing
   ☐ Engineer Posture: no clarifying prompts outside the command intake (E7) and consent (E1, E2)
 ```
 

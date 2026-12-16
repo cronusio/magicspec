@@ -1364,7 +1364,7 @@ module.exports = () => {
             '    gate: "Plan Write-back"',
             'Own plan construction in `plan.md`.',
             '1. Read `product.md`, the units the plan holds or the draft places, and the changes they wait on.',
-            '3. Group them into milestones, each observed by running the product, that minimize dependencies between milestones.',
+            '3. Group them into milestones that minimize dependencies between milestones: the first is observed by running the product, each later one by the checks of the components it closes or by a use of the product.',
             '4. Draft `plan.md`: each milestone, what it builds, what it is observed by, the order and the reason for it.',
             '8. Write back to `plan.md` only; the tasks belong to `task.md`.',
             '9. End at the stage boundary: the plan is the record, and `/magicspec task` is named as the next step, never started.',

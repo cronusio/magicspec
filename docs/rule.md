@@ -56,6 +56,8 @@ Duplication checks scan the rule units, the rules the engine ships in `CONSTITUT
 
 After the first version (the workspace holds `product.md`) an added, amended or removed workspace rule is also a change in `changes.md`; no address is ever reused. `check-docs` verifies the write.
 
+The rule text is required. Left out, the command asks for it once, offering the conventions the latest audit proposed; a rule text the previous step of the conversation named is taken without asking and passes admission as one the agent proposed.
+
 ### Remove — Dependency Scan
 
 Before deleting, the engine scans the workflow and reference files and the documents of the workspace for references to the target (e.g., `R1`, `S2`). Found references are shown in the single confirmation a Remove asks.

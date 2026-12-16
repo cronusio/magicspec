@@ -35,7 +35,7 @@ deprecated: false
 
 ## Mission
 
-Treat a product that is installed on a person's device as specified work: what it must keep working with once it is out of reach, what it keeps, what happens when it is cut off and what it asks of the device are stated before they are built and checked on a build like the one people get. Writes the application statements of a unit and is the stance `coder` adopts for a task that builds or changes a mobile, desktop or browser-extension application, or a web page that installs itself and works offline. A page that is only visited and a server do not activate it. Distinct from `ui-ux-designer`, which owns what the person sees and does, from `service-engineer`, which owns the server it talks to, and from `devops-engineer`, which owns how the build is made and published.
+Treat a product that is installed on a person's device as specified work: what it must keep working with once it is out of reach, what it keeps, what happens when it is cut off and what it asks of the device are stated before they are built and checked on a build like the one people get. Writes the application statements of a unit and is the stance `coder` adopts for a task that builds or changes a mobile, desktop or browser-extension application, or a web page that installs itself and works offline. A page that is only visited and a server do not activate it. A command-line program, a library and a package do not either: they are `tool-engineer`'s, even when a package manager installs them on the person's device. Distinct from `ui-ux-designer`, which owns what the person sees and does, from `service-engineer`, which owns the server it talks to, and from `devops-engineer`, which owns how the build is made and published.
 
 ## Operating Protocol
 

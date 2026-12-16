@@ -993,6 +993,20 @@ module.exports = () => {
         });
     });
 
+    test('a task that waits for consent is passed over for the rest of the invocation, and an observation is one the session can run (workflows.4, workflows.21)', () => {
+        assertLine('run.md', '3.1d. **One-Way Step', [
+            'The waiting task is passed over by Steps 2 and 6 for the rest of the invocation that asked, and the next invocation asks again.',
+        ]);
+        assertStates({
+            [`${BODIES}plan.md`]: [
+                'its `Observed by` is a use of the product and its outcome that the session can run, never one that only a device, a real place or people show',
+            ],
+            'skills/magicspec/templates/set/plan.md': [
+                'which use of the product and its outcome that the session can run,',
+            ],
+        });
+    });
+
     test('a run keeps off the person’s data, and only an application that calls a server owes a way to require an update (roles.31, roles.39)', () => {
         assertStates({
             [`${ROLES}coder.md`]: [
@@ -1013,5 +1027,87 @@ module.exports = () => {
                 'the run pointed at a folder of its own, or that data copied aside first',
             ],
         });
+    });
+
+    test('every gate a card names is a place in the body it names (roles.2)', () => {
+        /** @type {string[]} */
+        const missing = [];
+        for (const card of listShipped('skills/magicspec/roles', [
+            '.md',
+        ])) {
+            const header = readShipped(card).match(/^---\r?\n([\s\S]*?)\r?\n---/);
+            if (!header) continue;
+            for (const [, body, gate] of header[1].matchAll(
+                /- workflow: (\S+)\r?\n\s+gate: "([^"]+)"/g,
+            )) {
+                const text = readShipped(`${BODIES}${body}`);
+                const places = gate
+                    .replace(/^Step \S+ — /, '')
+                    .split(' — ')
+                    .map((part) => part.replace(/\s*\(.*\)\s*$/, ''));
+                for (const place of places) {
+                    // A place is a stage marker, never a word met in a sentence: inside a bold span, a heading, a
+                    // bracketed or parenthesised name, a checklist box, or the first words of a line.
+                    const escaped = place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    const named = new RegExp(
+                        `(?:^[ \\t]*(?:#+ +)?|☐ |\\[|\\()${escaped}(?![\\p{L}\\d])`,
+                        'imu',
+                    );
+                    const inBold = new RegExp(`${escaped}(?![\\p{L}\\d])`, 'iu');
+                    const spans = [
+                        ...text.matchAll(/\*\*([^*\n]+)\*\*/g),
+                    ].map((span) => span[1]);
+                    if (!named.test(text) && !spans.some((span) => inBold.test(span)))
+                        missing.push(`${card}: gate "${gate}" — ${body} names no stage "${place}"`);
+                }
+            }
+        }
+        assert.deepStrictEqual(missing, [], 'a card names a gate that its body does not hold');
+    });
+
+    test('the stances and the planner say one thing: a command-line program is the tool engineer’s and no application, and only the first milestone is asked to be observed by running the product (roles.31, workflows.4)', () => {
+        assertStates({
+            [`${ROLES}app-engineer.md`]: [
+                "A command-line program, a library and a package do not either: they are `tool-engineer`'s",
+            ],
+            [`${ROLES}planner.md`]: [
+                '3. Group them into milestones that minimize dependencies between milestones: the first is observed by running the product, each later one by the checks of the components it closes or by a use of the product.',
+            ],
+        });
+        assert.ok(
+            !readShipped(`${ROLES}planner.md`).includes('each observed by running the product'),
+            'the planner no longer asks every milestone to be observed by running the product',
+        );
+        // A task whose act waits for consent waits as in the one-way step, in every stance that names such an act.
+        for (const stance of [
+            'Delivery Implementation',
+            'Tool Implementation',
+            'Application Implementation',
+            'Data Implementation',
+        ])
+            assertLine('run.md', `- **${stance}**`, [
+                'the task waits as in 3.1d',
+            ]);
+        assertLine('run.md', '- `blocked: {why}`', [
+            "an act that waits for a consent not yet given is the task's wait of 3.1d",
+        ]);
+        // A command-line program is no application: each application gate says so.
+        for (const [body, gate] of [
+            [
+                'spec.md',
+                '- **Application Design**',
+            ],
+            [
+                'task.md',
+                '- **Application Tasks**',
+            ],
+            [
+                'run.md',
+                '- **Application Implementation**',
+            ],
+        ])
+            assertLine(body, gate, [
+                'a command-line program, a library or a package is not one',
+            ]);
     });
 };

@@ -6,7 +6,7 @@ triggers:
   - workflow: run.md
     gate: "Post-Done Docs Sync"
   - workflow: run.md
-    gate: "A community health file must change"
+    gate: "A community health file"
   - workflow: docs.md
     gate: "Page Review"
 outputs:

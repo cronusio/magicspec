@@ -4,7 +4,7 @@ name: UI/UX-designer
 layer: executor
 triggers:
   - workflow: spec.md
-    gate: "Interface Specification"
+    gate: "Interface"
   - workflow: task.md
     gate: "Interface Tasks"
   - workflow: run.md

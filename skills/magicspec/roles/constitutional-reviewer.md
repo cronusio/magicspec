@@ -4,7 +4,9 @@ name: Constitutional-reviewer
 layer: reviewer
 triggers:
   - workflow: rule.md
-    gate: "Impact Analysis"
+    gate: "Admission"
+  - workflow: rule.md
+    gate: "Constitutional Review"
 outputs:
   - type: constitutional-review
     scope: "admission verdict (necessity, fidelity, form) and conflict review of a proposed rule"

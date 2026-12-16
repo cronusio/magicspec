@@ -4,11 +4,11 @@ name: Prompt-engineer
 layer: reviewer
 triggers:
   - workflow: spec.md
-    gate: "Post-Update Review — Instruction Quality Pass"
+    gate: "Instruction Quality Pass"
   - workflow: task.md
-    gate: "Plan Write-back — Task Instruction Review"
+    gate: "Task Instruction Review"
   - workflow: rule.md
-    gate: "Impact Analysis — Rule Wording Review"
+    gate: "Rule Wording Review"
   - workflow: analyze.md
     gate: "Mode C — Prompt Quality Audit"
   - workflow: run.md
