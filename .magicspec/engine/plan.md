@@ -739,3 +739,11 @@
 - Observed by: the shipped-text case of the argument contract passes over the rule of the previous step in the help body with the third way a step ends (workflows), the two routers measuring at most 16200 characters (router), and its new assertion fails on the text as it was; the scenario of a step taken by a bare command and the same command typed bare again asks for the argument once, live where the session can open a second one in a disposable project and otherwise traced and labelled so
 - Needs: M83
 - Revises: router — a step its command has taken is no longer the previous step (C90); workflows — the rule of the previous step in the argument form names it (C90)
+
+## M85 — A report names only a trace that stays
+
+- Priority: should
+- Works after it: a report names a trace outside the project only when it stays for other people or cannot be removed — a pushed commit, a published version, a sent message, a number taken — in one line with how it is undone or that it cannot be, while what the work made only for itself is removed when it is done and not listed, and says nothing of traces otherwise; the prohibition, the three cases and the consent for an act with no way back are as they were
+- Observed by: the shipped-text case of the reversibility module passes over the always-on text and the module, which hold the line for a trace that stays and no longer ask for every trace, the two files agreeing with the unit (constitution), and its new assertions fail on the text as it was; the integrity check of the engine folder is clean after the version event
+- Needs: M1
+- Revises: constitution — the report of a trace (C91)

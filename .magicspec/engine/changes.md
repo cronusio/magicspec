@@ -982,3 +982,14 @@
 - Built by: M84
 - Evidence: router.3 ends the previous step only when another command has run or the person has set it aside; the command that took the step is not another command, so after `/magicspec spec` took `Next: /magicspec spec "X"` and its report named no next step, a second bare `/magicspec spec` takes `X` again (`help.md` line 106 says the same)
 - Why: a person who types a bare command twice is not asking for the same matter to be specified twice
+
+## C91 — A report names only a trace that stays
+
+- Source: the owner's request, 2026-12-16: the list of traces outside the project in every report is noise that costs tokens and frightens a person new to the engine
+- Kind: revision
+- Status: built
+- Affects: constitution.8, constitution.b1, constitution.b2
+- Changes: constitution.8 — a report names a trace outside the project only when it stays for other people or cannot be removed, in one line with how it is undone or that it cannot be, while what the work made only for itself is removed when it is done and not listed, and a report says nothing of traces otherwise (revised); constitution.b1, constitution.b2 — the checklist line and the module state it (revised)
+- Built by: M85
+- Evidence: constitution.8 says that whatever was made outside the project is listed in the report with how it is removed; `references/rules/reversibility.md` says "Report every trace" and the checklist of `CONSTITUTION.md` §8 asks that each trace outside the project was reported, so a report lists scratch files, temporary folders and notes beside the one push that matters
+- Why: the prohibition and the consent protect a person; a list of harmless files in every report hides the one trace that does stay, while the files themselves are cleaned up as before

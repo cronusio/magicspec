@@ -14,7 +14,7 @@
 - Visibility: interface
 - Realizes: constitution.1, constitution.2, constitution.4, constitution.6, constitution.7, constitution.8
 - Accept: the heading line carries the marker and the checklist holds one line per section; the constitution harness case passes
-- Rev: 5 — C48
+- Rev: 6 — C91
 
 ### constitution.b2 — The rule modules
 
@@ -24,4 +24,4 @@
 - Visibility: interface
 - Realizes: constitution.3, constitution.5, constitution.8
 - Accept: every link of the constitution into the folder resolves to one of the five files, and `containment.md` states the exception; the harness case of the labels finds no word of the change-address shape outside code in the engine folder, the maintenance skill, the documentation and the maintenance scripts, and every hyphenated label opens the bold name, heading or table row that defines it
-- Rev: 6 — C82
+- Rev: 7 — C91
