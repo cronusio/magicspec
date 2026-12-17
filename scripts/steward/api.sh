@@ -38,7 +38,12 @@ comments)
 permission)
 	login=${2:-}
 	printf '%s' "$login" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9-]{0,38}$' || fail "'$login' is not a GitHub login"
-	gh api "repos/$repo/collaborators/$login/permission" --jq .permission 2>/dev/null | tr -d '\r' || echo none
+	# A refused call prints the error body on the output: only a successful answer is one.
+	if answer=$(gh api "repos/$repo/collaborators/$login/permission" --jq .permission 2>/dev/null); then
+		printf '%s\n' "$answer" | tr -d '\r'
+	else
+		echo none
+	fi
 	;;
 pr-commits)
 	number "${2:-}"
@@ -50,8 +55,11 @@ pr-commits)
 required-checks)
 	branch=${2:-}
 	case "$branch" in -* | *..* | '' | *[!A-Za-z0-9._/-]*) fail "'$branch' is not a branch name" ;; esac
-	gh api "repos/$repo/branches/$branch/protection/required_status_checks" --jq '.checks[].context' 2>/dev/null |
-		tr -d '\r' || true
+	# A branch without protection answers with an error: it requires no check.
+	if answer=$(gh api "repos/$repo/branches/$branch/protection/required_status_checks" --jq '.checks[].context' 2>/dev/null) &&
+		[ -n "$answer" ]; then
+		printf '%s\n' "$answer" | tr -d '\r'
+	fi
 	;;
 released-in)
 	sha=${2:-}

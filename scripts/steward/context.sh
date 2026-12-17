@@ -113,7 +113,9 @@ all() {
 	else
 		gh repo view "$repo" --json visibility,viewerPermission,isFork \
 			--jq '"visibility=\(.visibility)\npermission=\(.viewerPermission)\nis_fork=\(.isFork)"' | strip
-		printf 'owner_type=%s\n' "$(gh api "users/$owner" --jq .type 2>/dev/null | strip || echo unknown)"
+		local owner_type
+		owner_type=$(gh api "users/$owner" --jq .type 2>/dev/null) || owner_type=unknown
+		printf 'owner_type=%s\n' "$owner_type" | strip
 		local have missing=""
 		have=$(scopes)
 		printf 'scopes=%s\n' "$have"
