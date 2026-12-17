@@ -308,6 +308,42 @@ module.exports = () => {
         }
     });
 
+    test('git hook: .git/hooks spelled in another letter case, in core.hooksPath or in the working directory, is not a redirect', (t) => {
+        const repo = makeHookRepo();
+        try {
+            const hooks = path.join(repo, '.git', 'hooks');
+            const upper = path.join(repo, '.GIT', 'HOOKS');
+            if (!fs.existsSync(upper)) {
+                t.skip('this file system tells letter cases apart');
+                return;
+            }
+            const spellings = [
+                {
+                    hooksPath: upper,
+                    cwd: repo,
+                },
+            ];
+            if (process.platform === 'win32') {
+                const drive = repo[0] === repo[0].toUpperCase() ? 'toLowerCase' : 'toUpperCase';
+                spellings.push({
+                    hooksPath: hooks,
+                    cwd: repo[0][drive]() + repo.slice(1),
+                });
+            }
+            for (const { hooksPath, cwd } of spellings) {
+                fs.rmSync(hookFileOf(repo), {
+                    force: true,
+                });
+                gitIn(repo, 'config', 'core.hooksPath', hooksPath);
+                const result = installHookIn(cwd);
+                assert.strictEqual(result.status, 0, outputOf(result));
+                assert.ok(fs.existsSync(hookFileOf(repo)), `${hooksPath} from ${cwd}`);
+            }
+        } finally {
+            cleanup(repo);
+        }
+    });
+
     test('git hook: a symbolic-link pre-commit and a symbolic-link .git/hooks are left untouched and the run fails', (t) => {
         const linkedHook = makeHookRepo();
         const linkedDir = makeHookRepo();

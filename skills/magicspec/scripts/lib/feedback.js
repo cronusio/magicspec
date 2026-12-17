@@ -633,9 +633,9 @@ function pendingBlock({ developer, dryRun = false, root }) {
 
     const fresh = store.notes.filter((note) => !note.offeredAt && !note.draftId);
     const freshDrafts = store.drafts.filter((draft) => !draft.offeredAt);
+    // Each list puts its own blank line in front of itself, so the heading ends with none.
     const lines = [
         '### Feedback notes',
-        '',
     ];
     if (fresh.length + freshDrafts.length > 0) {
         const answers =
@@ -643,6 +643,7 @@ function pendingBlock({ developer, dryRun = false, root }) {
                 ? 'keep as text, or discard (the channel is draft: the agent cannot publish)'
                 : 'submit, keep as text, or discard';
         lines.push(
+            '',
             `${plural(store.notes.length)} pending. Offer each draft once: run \`${executorHint()} feedback draft\`, show the person the complete report it prints and ask: ${answers}.`,
             ...fresh.map(line),
             ...freshDrafts.map(

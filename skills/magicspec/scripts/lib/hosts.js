@@ -529,7 +529,9 @@ function removeProjection(full, kind) {
 }
 
 /**
- * Removes the managed block while preserving the user's text around it.
+ * Removes the managed block while preserving the user's text around it: the blank lines that set
+ * the block apart go with it, blank lines at the end of the file become one line end, and no other
+ * line changes. A file with carriage returns keeps them.
  *
  * @param {string} full - Absolute projection path.
  * @returns {void}
@@ -538,10 +540,15 @@ function removeManagedBlock(full) {
     const text = fs.readFileSync(full, 'utf8');
     const begin = text.indexOf(BLOCK_BEGIN);
     const end = text.indexOf(BLOCK_END) + BLOCK_END.length;
-    let rest = text.slice(0, begin) + text.slice(end);
-    rest = rest.replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '');
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    const rest = [
+        text.slice(0, begin).replace(/(?:\r?\n)+$/, ''),
+        text.slice(end).replace(/^(?:\r?\n)+|(?:\r?\n)+$/g, ''),
+    ]
+        .filter(Boolean)
+        .join(eol + eol);
     if (rest.trim() === '') fs.unlinkSync(full);
-    else fs.writeFileSync(full, rest.endsWith('\n') ? rest : `${rest}\n`);
+    else fs.writeFileSync(full, `${rest}${eol}`);
 }
 
 // ───────────────────────────────────────────────────────────────────────────
