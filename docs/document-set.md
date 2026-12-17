@@ -44,9 +44,9 @@ A workspace keeps its design as a **document set**: small addressed units from w
 
 | Setting | Default | What it changes |
 | --- | --- | --- |
-| `finalization.enabled` | `true` | Whether a command finalizes: version, changelog, live state (`MAGIC_FINALIZE`) |
-| `finalization.autoBump`, `finalization.autoChangelog` | `true` | The version bump and the changelog entry of a finalization |
-| `finalization.versionPath`, `finalization.changelogPath` | `.magicspec/.version`, `CHANGELOG.md` | The files they write |
+| `finalization.enabled` | `true` | Whether a command finalizes: version, live state (`MAGIC_FINALIZE`) |
+| `finalization.autoBump` | `true` | The version bump of a finalization |
+| `finalization.versionPath`, `finalization.changelogPath` | `.magicspec/.version`, `CHANGELOG.md` | The version file, and the project's changelog, whose change alone is not counted as built work |
 | `feedback.channel` | `full` | Feedback about the engine: `full`, `draft` or `off` |
 | `memory.embeddings` | `null` | The embeddings provider of search by meaning |
 | `bloat.spec`, `bloat.task`, `bloat.doc` | lines, lines, KB | The `soft` and `hard` sizes the audit warns at; `0` turns a tier off |

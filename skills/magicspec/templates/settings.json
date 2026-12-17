@@ -2,7 +2,6 @@
   "finalization": {
     "enabled": true,
     "autoBump": true,
-    "autoChangelog": true,
     "versionPath": ".magicspec/.version",
     "changelogPath": "CHANGELOG.md"
   },

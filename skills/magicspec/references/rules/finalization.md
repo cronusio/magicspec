@@ -22,7 +22,7 @@ main steps and **before** their Completion Checklist, run finalize. Skip for
    lost: significance would be judged, and the live memory written, for the wrong one.
 
 2. The script detects significant changes to whitelisted artifacts. On hit, it
-   bumps `.magicspec/.version` and appends a Keep-a-Changelog entry to root `CHANGELOG.md`.
+   bumps `.magicspec/.version`. It writes nothing into the project's `CHANGELOG.md`.
    On no hit, prints `⏭️ No significant changes detected` and exits 0.
 
 3. **Display the entire script stdout verbatim** to the user in a fenced block. A list headed
@@ -34,8 +34,8 @@ main steps and **before** their Completion Checklist, run finalize. Skip for
 ### Opt-Out
 
 `MAGIC_FINALIZE=0` (env, highest precedence) · `finalization.enabled = false` in
-`.magicspec/settings.json` (project-wide) · `--dry-run` (preview) · `--no-bump`,
-`--no-changelog` (per-step disable).
+`.magicspec/settings.json` (project-wide) · `--dry-run` (preview) · `--no-bump`
+(per-step disable).
 
 ### Significance Whitelist
 
@@ -56,4 +56,8 @@ The documents of the set a workflow writes, under `.magicspec/{ws}/`:
 
 ### Channels
 
-Root `CHANGELOG.md` is user-facing release notes — written by this protocol.
+Root `CHANGELOG.md` is user-facing release notes, never written by this protocol: every document
+that makes a run significant is a record of the engine, so a line built from them would name
+nothing a user of the product sees. A task that changes what a user sees adds its line
+(`@role:docs-specialist`), and `/magicspec ship release` releases that section, or writes one from
+the commits where it holds no entry.

@@ -280,10 +280,7 @@ const writeSettings = (tempDir, settings) => {
 // settings with finalization enabled, a starting version, and the
 // paths those tests assert against. Caller supplies the workspace content,
 // then calls commitFixture() to establish a clean baseline.
-const createFinalizeFixture = (
-    tempDir,
-    { workspace = 'main', version = '0.1.0', autoChangelog = false } = {},
-) => {
+const createFinalizeFixture = (tempDir, { workspace = 'main', version = '0.1.0' } = {}) => {
     copyStateTemplate(tempDir);
     const designDir = path.join(tempDir, '.magicspec');
     const wsDir = makeWorkspace(tempDir, workspace);
@@ -302,7 +299,6 @@ const createFinalizeFixture = (
         finalization: {
             enabled: true,
             autoBump: true,
-            autoChangelog,
             versionPath: '.magicspec/.version',
         },
     });

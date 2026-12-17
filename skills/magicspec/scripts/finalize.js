@@ -26,8 +26,6 @@ const { ensureInitialized, bumpPatch, writeVersion } = require('./lib/project-ve
 const { withFileLock } = require('./lib/file-lock');
 const { computeSignificance, gitChangedPaths } = require('./lib/significance');
 const { fileChanges } = require('./lib/git-utils');
-const { createIfMissing, appendBullet } = require('./lib/changelog-writer');
-const { deriveChangelogCategory, buildChangelogBullet } = require('./lib/changelog-bullets');
 const { withNextLine } = require('./lib/doc-set-state');
 const { computeNextAction } = require('./lib/next-action');
 const diagnostics = require('./lib/diagnostics');
@@ -43,8 +41,9 @@ const { setting, settingGroup } = require('./lib/settings');
  * Triggered by `/magicspec spec`, `/magicspec plan`, `/magicspec task`, `/magicspec run`, `/magicspec rule`
  * (and `fix`, `simulate`, `review`, `measure`, `ship` and `docs`) after the workflow's main
  * steps complete and before its Completion Checklist. Detects significant artifact changes, bumps the project's
- * patch version, appends a CHANGELOG entry, and prints a structured stdout
- * block for the calling agent to relay to the user verbatim.
+ * patch version and prints a structured stdout block for the calling agent to relay to the user
+ * verbatim. It writes nothing into the project's changelog: every file that makes a run significant
+ * is a record of the engine, so a line built from them would name nothing a user of the product sees.
  *
  * Hard rule: this script NEVER invokes `git commit`, `git add`, or any
  * write-side git operation. Read-only git probes only.
@@ -96,7 +95,6 @@ const STATE_FILE = 'memory/state.md';
  *   workspace: string|null,
  *   dryRun: boolean,
  *   noBump: boolean,
- *   noChangelog: boolean,
  *   force: boolean,
  * }}
  */
@@ -109,6 +107,7 @@ function parseArgs() {
         boolFlags: [
             '--dry-run',
             '--no-bump',
+            // Accepted and ignored, so that a command line written for an earlier version runs.
             '--no-changelog',
             '--force',
         ],
@@ -134,7 +133,6 @@ function parseArgs() {
         workspace,
         dryRun: Boolean(flags['--dry-run']),
         noBump: Boolean(flags['--no-bump']),
-        noChangelog: Boolean(flags['--no-changelog']),
         force: Boolean(flags['--force']),
     };
 }
@@ -181,7 +179,6 @@ function resolveWorkspace(cliWorkspace) {
  * @returns {{
  *   enabled: boolean,
  *   autoBump: boolean,
- *   autoChangelog: boolean,
  *   changelogPath: string,
  *   versionPath: string,
  * }}
@@ -448,7 +445,6 @@ function successHeaderLines(ctx) {
         omitted = 0,
         whitelistCount,
         gitAvailable,
-        changelogResult,
         stateResult,
         diagnosticsCount,
     } = ctx;
@@ -462,7 +458,6 @@ function successHeaderLines(ctx) {
         `| Project version | ${previous} → ${next} |`,
         `| Detected changes | ${describeChangeCounts(files.length + omitted, whitelistCount)} |`,
     ];
-    appendChangelogStatus(lines, changelogResult);
     lines.push(`| Git mode | ${gitAvailable ? 'git diff' : 'snapshot fallback'} |`);
     appendStateStatus(lines, stateResult);
     appendDiagnosticsStatus(lines, diagnosticsCount);
@@ -470,23 +465,6 @@ function successHeaderLines(ctx) {
     lines.push(`### Changed artifacts`);
     lines.push(``);
     return lines;
-}
-
-/**
- * Appends the CHANGELOG status row when the finalization attempted a write.
- *
- * @param {string[]} lines
- * @param {Object|null} result
- * @returns {void}
- */
-function appendChangelogStatus(lines, result) {
-    if (!result) return;
-    const status = result.deduped
-        ? `skipped (duplicate — run 'release-changelog' to rotate [Unreleased])`
-        : result.formatWarning
-          ? 'prepended with warning (non-standard format)'
-          : `appended to [Unreleased] § ${result.category}`;
-    lines.push(`| CHANGELOG | ${status} |`);
 }
 
 /**
@@ -899,13 +877,12 @@ function finalizeSkipped(context) {
  */
 function finalizeSignificant(context) {
     const { opts, config, workspace, wsDir, designAbs, versionPath, sig } = context;
-    // Raising the version and adding the bullets is one step taken by one run at a time: runs
-    // started together would each raise the version from the value they read before the others
-    // wrote it, and give two finalizations one version.
-    const { previous, next, changelogResult } = withFileLock(`${versionPath}.lock`, () => ({
-        ...updateProjectVersion(config, opts, versionPath),
-        changelogResult: updateProjectChangelog(context),
-    }));
+    // Raising the version is one step taken by one run at a time: runs started together would each
+    // raise it from the value they read before the others wrote it, and give two finalizations one
+    // version.
+    const { previous, next } = withFileLock(`${versionPath}.lock`, () =>
+        updateProjectVersion(config, opts, versionPath),
+    );
     const stateResult = updateSessionState(opts, workspace, wsDir);
     releaseInvocation(opts, designAbs, workspace, stateResult);
     const findings = diagnostics.revalidate(opts.dryRun ? diagnostics.read() : diagnostics.drain());
@@ -920,7 +897,6 @@ function finalizeSignificant(context) {
         omitted: listed.omitted,
         whitelistCount: sig.files.length,
         gitAvailable: sig.gitAvailable,
-        changelogResult,
         stateResult,
         diagnosticsCount,
     });
@@ -960,59 +936,6 @@ function updateProjectVersion(config, opts, versionPath) {
         previous,
         next,
     };
-}
-
-/**
- * Attempts the configured changelog update, recording failures as diagnostics.
- *
- * @param {Object} context - Prepared finalization context.
- * @returns {Object|null}
- */
-function updateProjectChangelog(context) {
-    const { config, opts, changelogPath, workspace, sig } = context;
-    if (!config.autoChangelog || opts.noChangelog) return null;
-    try {
-        createIfMissing(changelogPath);
-        const category = deriveChangelogCategory(opts.workflow, sig.files);
-        const bullet = buildChangelogBullet(opts.workflow, workspace, sig.files);
-        const result = {
-            ...appendBullet(changelogPath, category, bullet),
-            category,
-            bullet,
-        };
-        if (result.formatWarning) reportChangelogFormatWarning();
-        return result;
-    } catch (error) {
-        console.warn(`⚠️  Could not update CHANGELOG.md: ${error.message}`);
-        diagnostics.record({
-            severity: 'error',
-            source: 'finalize',
-            code: 'CHANGELOG_WRITE_FAILED',
-            message: `Could not update CHANGELOG.md: ${error.message}`,
-            locus: 'CHANGELOG.md',
-        });
-        return null;
-    }
-}
-
-/**
- * Reports that a changelog entry was added to a non-standard format.
- *
- * @returns {void}
- */
-function reportChangelogFormatWarning() {
-    console.warn(
-        `⚠️  CHANGELOG.md does not follow Keep-a-Changelog format. Prepended with marker. Consider migrating.`,
-    );
-    diagnostics.record({
-        severity: 'fix',
-        source: 'finalize',
-        code: 'CHANGELOG_FORMAT_NONSTANDARD',
-        message:
-            'CHANGELOG.md does not follow Keep-a-Changelog format; entry prepended with a marker.',
-        locus: 'CHANGELOG.md',
-        remedy: 'Consider migrating CHANGELOG.md to Keep-a-Changelog format.',
-    });
 }
 
 // Exported for the regression harness.

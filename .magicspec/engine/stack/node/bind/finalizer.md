@@ -2,7 +2,7 @@
 
 ## Interface
 
-The subcommands `finalize.js`, `update-state.js` and `release-changelog.js` under `skills/magicspec/scripts/`, with `lib/significance.js`, `lib/changelog-writer.js`, `lib/changelog-bullets.js` and `lib/next-commands.js`.
+The subcommands `finalize.js`, `update-state.js` and `release-changelog.js` under `skills/magicspec/scripts/`, with `lib/significance.js`, `lib/changelog-writer.js` and `lib/next-commands.js`.
 
 ## Units
 
@@ -16,15 +16,15 @@ The subcommands `finalize.js`, `update-state.js` and `release-changelog.js` unde
 - Accept: `biome check skills/magicspec/scripts/lib/significance.js` reports nothing, and a `spec` finalization on a document set whose only change is `changes.md` is significant; the finalize harness case without git lists the task file
 - Rev: 4 — C31
 
-### finalizer.b2 — Version and changelog
+### finalizer.b2 — The version, and releasing the changelog
 
-On a significant run `finalize.js` takes `withFileLock` once for the version and the changelog together, raises the patch of the project version file the settings name — read after the lock is taken — and appends bullets built by `lib/changelog-bullets.js` under `## [Unreleased]` through `lib/changelog-writer.js` (`appendBullet`, Keep a Changelog layout), each step switchable off in the settings. `release-changelog.js` renames `[Unreleased]` to a dated version heading with `releaseUnreleased` and opens a new empty one; it refuses, writing nothing, an unreleased section with no entry, a version already released and a version below the newest (`releaseRefusal`). `lib/changelog-bullets.js` words the `spec` bullet for a document set from its documents.
+On a significant run `finalize.js` takes `withFileLock` once and raises the patch of the project version file the settings name, read after the lock is taken, unless the settings or `--no-bump` switch it off. It writes no changelog; `--no-changelog` is parsed and ignored. `release-changelog.js` renames `[Unreleased]` to a dated version heading with `releaseUnreleased` of `lib/changelog-writer.js` and opens a new empty one; it refuses, writing nothing, an unreleased section with no entry, a version already released and a version below the newest (`releaseRefusal`).
 
-- Defines: appendBullet, releaseUnreleased, buildChangelogBullet
+- Defines: releaseUnreleased
 - Visibility: internal
 - Realizes: finalizer.2, finalizer.3
-- Accept: `biome check` of the four files reports nothing; the bullet of a set spec run names no registry
-- Rev: 4 — C31
+- Accept: `biome check` of the three files reports nothing; the finalize case that writes nothing into a changelog passes
+- Rev: 5 — C93
 
 ### finalizer.b3 — The live memory
 
@@ -38,13 +38,13 @@ On a significant run `finalize.js` takes `withFileLock` once for the version and
 
 ### finalizer.b4 — The next step and the report
 
-`finalize.js --workflow=<name>` runs significance, version and changelog and the live memory, then prints its outcome (a skipped run names the whitelist), the diagnostics digest, the pending feedback notes, the commands beside the next step and last the line `Next: /magicspec {command} {argument} — {demand} reasoning` (`handoffLine`); it clears the record of the command in flight. Exit non-zero is a warning to its caller. The step is `computeNextAction` of `lib/next-action.js`, which the status briefing calls too: `simulationNextAction` first and `nextStep` of `lib/doc-set-state.js` after it, the engine's work queue last, which reads the `Open` lines of `memory/state.md`, names `spec` for a set with no stack layer and, for a milestone without tasks, takes one not done whose `Needs` are done, of the highest priority, ties to the plan order, else names the observation of the first milestone not done whose tasks are written.
+`finalize.js --workflow=<name>` runs significance, the version and the live memory, then prints its outcome (a skipped run names the whitelist), the diagnostics digest, the pending feedback notes, the commands beside the next step and last the line `Next: /magicspec {command} {argument} — {demand} reasoning` (`handoffLine`); it clears the record of the command in flight. Exit non-zero is a warning to its caller. The step is `computeNextAction` of `lib/next-action.js`, which the status briefing calls too: `simulationNextAction` first and `nextStep` of `lib/doc-set-state.js` after it, the engine's work queue last, which reads the `Open` lines of `memory/state.md`, names `spec` for a set with no stack layer and, for a milestone without tasks, takes one not done whose `Needs` are done, of the highest priority, ties to the plan order, else names the observation of the first milestone not done whose tasks are written.
 
 - Defines: handoffLine
 - Visibility: interface
 - Realizes: finalizer.5, finalizer.7
 - Accept: `biome check skills/magicspec/scripts/finalize.js` reports nothing; the harness module of the finalizer passes with the cases of an Open line; the finalize harness cases of a simulation with findings and of a set without a stack layer pass; the finalize harness case of the stage a workspace waits for names the tasks of the milestone of highest priority and the observation of a milestone another one needs
-- Rev: 6 — C75
+- Rev: 7 — C93
 
 ### finalizer.b5 — Phase archival
 

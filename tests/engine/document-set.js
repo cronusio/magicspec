@@ -1916,7 +1916,7 @@ module.exports = () => {
             writeIn(dir, 'src/deep/more.rs', '\n');
             writeIn(dir, 'other/y.rs', '\n');
             assert.strictEqual(report(), `other/y.rs: no map row\n${summary(0, 1)}`);
-            // A test file and the changelog the engine writes need no row of their own.
+            // A test file and the project's changelog need no row of their own.
             writeIn(dir, 'test/y.test.js', '\n');
             writeIn(dir, 'CHANGELOG.md', '\n');
             assert.strictEqual(report(), `other/y.rs: no map row\n${summary(0, 1)}`);

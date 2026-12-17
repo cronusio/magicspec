@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Finishing a command no longer writes into your `CHANGELOG.md`.** The closing step added lines such as "Updated task execution state", which described the engine's own records, not your product. Your changelog now gets a line only from a task that changes what a user sees and from `ship release`. Lines already added stay until you remove them. The setting `finalization.autoChangelog` and the flag `--no-changelog` are still accepted and do nothing.
 - **A command finishes sooner when many files changed.** The closing report asked git about every changed file on its own; it now asks a fixed number of times, however many files changed, and reads the history of the live state once instead of once per built milestone. A moved file is listed under its old name and its new one, a file whose name is not ASCII is listed by its name with its status and line counts, and a project kept in a subfolder of its repository now sees its own changed files.
 
 ### Changed

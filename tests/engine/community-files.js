@@ -755,10 +755,9 @@ module.exports = () => {
                 '0.1.1',
                 'a changed scenario file is a significant change: the version bumps',
             );
-            assert.match(
-                fs.readFileSync(path.join(failing.dir, 'CHANGELOG.md'), 'utf8'),
-                /### Changed\n[\s\S]*Ran the user scenarios \(ws\)/,
-                'the entry names a run of scenarios and no internal identifier',
+            assert.ok(
+                !fs.existsSync(path.join(failing.dir, 'CHANGELOG.md')),
+                'a run of scenarios writes no changelog line',
             );
             assert.match(
                 out,
@@ -835,35 +834,6 @@ module.exports = () => {
             'a missing folder holds no finding',
         );
 
-        // The bullet, the category and the whitelist come from one place each.
-        const bullets = requireFromFixture(
-            path.resolve(TESTS_DIR, '..'),
-            'lib',
-            'changelog-bullets.js',
-        );
-        assert.strictEqual(bullets.deriveChangelogCategory('simulate', []), 'Changed');
-        assert.strictEqual(
-            bullets.buildChangelogBullet('simulate', 'ws', [
-                {
-                    path: '.magicspec/ws/simulations/a.md',
-                    status: 'modified',
-                },
-            ]),
-            'Ran the user scenarios (ws)',
-        );
-        assert.strictEqual(
-            bullets.buildChangelogBullet('simulate', 'ws', [
-                {
-                    path: '.magicspec/ws/simulations/a.md',
-                    status: 'modified',
-                },
-                {
-                    path: '.magicspec/ws/simulations/b.md',
-                    status: 'added',
-                },
-            ]),
-            'Ran the user scenarios of 2 areas (ws)',
-        );
         assert.deepStrictEqual(
             requireFromFixture(path.resolve(TESTS_DIR, '..'), 'lib', 'significance.js').WHITELIST[
                 'magic.simulate'

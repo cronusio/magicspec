@@ -545,7 +545,6 @@ module.exports = () => {
             try {
                 const { versionPath, finalizePath } = createFinalizeFixture(tempDir, {
                     workspace: 'main',
-                    autoChangelog: true,
                 });
                 commitFixture(tempDir);
                 fs.mkdirSync(path.dirname(path.join(tempDir, rulesRel)), {
@@ -574,11 +573,6 @@ module.exports = () => {
                     '0.1.1',
                     `${rulesRel}: the project version is bumped`,
                 );
-                assert.match(
-                    fs.readFileSync(path.join(tempDir, 'CHANGELOG.md'), 'utf8'),
-                    /Updated workspace rules \(main\)/,
-                    `${rulesRel}: a changelog entry describing the rules is written`,
-                );
             } finally {
                 cleanup(tempDir);
             }
@@ -590,7 +584,6 @@ module.exports = () => {
         try {
             const { finalizePath } = createFinalizeFixture(tempDir, {
                 workspace: 'main',
-                autoChangelog: true,
             });
             commitFixture(tempDir);
             const run = (workflow) =>
@@ -690,67 +683,6 @@ module.exports = () => {
                 out,
                 /Auto-commit/i,
                 'SC-3 retired: no auto-commit notice is emitted',
-            );
-        } finally {
-            cleanup(tempDir);
-        }
-    });
-
-    test('buildChangelogBullet keeps spec identifiers out of the product CHANGELOG (RC-11)', () => {
-        const tempDir = createTempWorkspace();
-        try {
-            const { buildChangelogBullet } = requireFromFixture(
-                tempDir,
-                'lib',
-                'changelog-bullets.js',
-            );
-
-            // Asserted against the function's return value, not a written
-            // CHANGELOG.md — only a real invocation touches that file, and this
-            // generator is the only surface where the containment gates cannot
-            // reach: nothing here is authored by a role or reviewed as a diff.
-            const single = buildChangelogBullet('spec', 'main', [
-                {
-                    path: '.magicspec/main/specifications/l1-model-runtime.md',
-                    status: 'modified',
-                },
-            ]);
-            assert.doesNotMatch(
-                single,
-                /model-runtime/,
-                'single-spec branch must not embed the artifact ID',
-            );
-            assert.match(single, /specification/, 'the bullet must still describe what changed');
-            assert.match(
-                single,
-                /\(main\)/,
-                'the workspace stays in the bullet — it is not an SDD identifier',
-            );
-
-            // The branch that was already correct must stay correct.
-            const multi = buildChangelogBullet('spec', 'main', [
-                {
-                    path: '.magicspec/main/specifications/l1-model-runtime.md',
-                    status: 'modified',
-                },
-                {
-                    path: '.magicspec/main/specifications/l2-model-runtime.md',
-                    status: 'modified',
-                },
-            ]);
-            assert.doesNotMatch(multi, /model-runtime/, 'multi-spec branch must stay generic');
-
-            // No other branch may regress into interpolating an identifier.
-            const runBullet = buildChangelogBullet('run', 'main', [
-                {
-                    path: '.magicspec/main/tasks/phase-7.md',
-                    status: 'modified',
-                },
-            ]);
-            assert.doesNotMatch(
-                runBullet,
-                /phase-7/,
-                'run branch must not embed a task-file identifier',
             );
         } finally {
             cleanup(tempDir);

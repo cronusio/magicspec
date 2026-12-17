@@ -990,7 +990,7 @@ module.exports = () => {
         );
     });
 
-    test('finalize --workflow=fix: accepted, a repair writes a Fixed entry, a defect that changed nothing is a no-op, the help and the lists name the workflow (CS-1 finalization list)', () => {
+    test('finalize --workflow=fix: accepted, a repair raises the version and writes no changelog line, a defect that changed nothing is a no-op, the help and the lists name the workflow (CS-1 finalization list)', () => {
         const repaired = makeFinalizeProject();
         const idle = makeFinalizeProject({
             done: false,
@@ -1005,11 +1005,9 @@ module.exports = () => {
                 '0.1.1',
                 'a repair is a significant change: the version bumps',
             );
-            const changelog = fs.readFileSync(path.join(repaired.dir, 'CHANGELOG.md'), 'utf8');
-            assert.match(
-                changelog,
-                /### Fixed\n[\s\S]*Repaired a reported defect \(ws\)/,
-                'the entry is a Fixed entry that names no internal identifier',
+            assert.ok(
+                !fs.existsSync(path.join(repaired.dir, 'CHANGELOG.md')),
+                'a repair writes no changelog line of its own',
             );
             assert.match(out, /Next: /, 'the handoff line follows the step');
 
@@ -1045,35 +1043,6 @@ module.exports = () => {
             cleanup(idle.dir);
         }
 
-        // The bullet and the category come from one place and name a repair, whatever the count.
-        const bullets = requireFromFixture(
-            path.resolve(TESTS_DIR, '..'),
-            'lib',
-            'changelog-bullets.js',
-        );
-        assert.strictEqual(bullets.deriveChangelogCategory('fix', []), 'Fixed');
-        assert.strictEqual(
-            bullets.buildChangelogBullet('fix', 'ws', [
-                {
-                    path: '.magicspec/ws/tasks/phase-1.md',
-                    status: 'modified',
-                },
-            ]),
-            'Repaired a reported defect (ws)',
-        );
-        assert.strictEqual(
-            bullets.buildChangelogBullet('fix', 'ws', [
-                {
-                    path: '.magicspec/ws/tasks/phase-1.md',
-                    status: 'modified',
-                },
-                {
-                    path: '.magicspec/ws/tasks/phase-2.md',
-                    status: 'modified',
-                },
-            ]),
-            'Repaired 2 reported defects (ws)',
-        );
         const whitelist = requireFromFixture(
             path.resolve(TESTS_DIR, '..'),
             'lib',

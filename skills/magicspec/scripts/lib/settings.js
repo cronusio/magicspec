@@ -15,6 +15,11 @@ const { statePath, STATE_DIR_NAME } = require('../utils');
 
 const SETTINGS_FILE = 'settings.json';
 
+// Keys an earlier version wrote into the file. They change nothing and are no unknown key.
+const RETIRED = new Set([
+    'finalization.autoChangelog',
+]);
+
 /**
  * @typedef {object} Setting
  * @property {'boolean' | 'number' | 'string' | 'choice' | 'object'} kind
@@ -55,7 +60,6 @@ function count(value) {
 const SETTINGS = Object.freeze({
     'finalization.enabled': flag(true, 'MAGIC_FINALIZE'),
     'finalization.autoBump': flag(true),
-    'finalization.autoChangelog': flag(true),
     'finalization.versionPath': {
         kind: 'string',
         value: `${STATE_DIR_NAME}/.version`,
@@ -200,7 +204,7 @@ function lookUp(data, key) {
 function checkKeys(data, prefix, out) {
     for (const [name, value] of Object.entries(data)) {
         const key = prefix ? `${prefix}.${name}` : name;
-        if (Object.hasOwn(SETTINGS, key)) continue;
+        if (Object.hasOwn(SETTINGS, key) || RETIRED.has(key)) continue;
         if (!Object.keys(SETTINGS).some((known) => known.startsWith(`${key}.`))) {
             out.unknown.push(key);
             continue;

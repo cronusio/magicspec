@@ -45,6 +45,6 @@ Active role triggered after Test-engineer passes a task whose diff changed publi
 
 - Modifying the documents (`.magicspec/`) directly — that is the `spec.md` workflow's domain.
 - Writing docs for internal changes not visible to users.
-- Updating `CHANGELOG.md` L2 entries (release-level) — those are handled by `run.md` Plan Completion step.
+- Writing the release-level section of `CHANGELOG.md` — `ship release` writes it.
 - Copying a fact onto a second page instead of linking its home.
 - Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

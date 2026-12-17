@@ -12,7 +12,7 @@ A specification-driven development engine for AI coding agents, shipped as one s
 - P4 In (must): engine integrity: one version and a manifest of file fingerprints, verified before every commit → integrity
 - P5 In (must): findings recorded during a run and shown once as a digest; feedback about the engine drafted for its maintainers → diagnostics
 - P6 In (must): resumable sessions: a record of the command in flight, the work in progress and a recorded goal → session
-- P7 In (must): finalization after a workflow: project version, changelog entry, live memory and archival of finished phases → finalizer
+- P7 In (must): finalization after a workflow: project version, live memory and archival of finished phases → finalizer
 - P8 In (must): audits of a project against its specifications: coverage, rationale kept only in code, document size → audit
 - P9 In (must): the specification graph, its wiki and its community analysis → graph
 - P10 In (must): a local ranked index over the project's records, with an optional semantic ranking → memory_index
@@ -48,7 +48,7 @@ A specification-driven development engine for AI coding agents, shipped as one s
 | integrity | code | The engine version, the manifest check, the pre-flight check of a workspace and the version event after an engine change | kernel, bootstrap, diagnostics, doc_set, maintenance? |
 | diagnostics | code | Records findings in one sink, renders them as a digest, and drafts or submits feedback about the engine | kernel |
 | session | code | The record of the command in flight, the resume check, the goal block and the context summary | kernel, diagnostics |
-| finalizer | code | The post-workflow pipeline: significance, project version, changelog, live memory update and the next step | kernel, diagnostics, session, bootstrap, doc_set |
+| finalizer | code | The post-workflow pipeline: significance, project version, live memory update and the next step | kernel, diagnostics, session, bootstrap, doc_set |
 | audit | code | Coverage by confidence, rationale kept only in code and document size advisories | kernel, bootstrap, doc_set |
 | graph | code | Builds the specification graph with its cache, exports the wiki, detects communities, compares snapshots and serves queries | kernel, diagnostics, doc_set, memory_index, audit |
 | memory_index | code | The local ranked index over the state folder's sections and its query | kernel, diagnostics |

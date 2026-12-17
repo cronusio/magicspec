@@ -444,6 +444,14 @@
 - Needs: M3
 - Extends: finalizer — the reads of the working tree and the history (C92)
 
+## M87 — A finalization leaves the product's changelog alone
+
+- Priority: should
+- Works after it: finishing a command raises the project version as before and writes nothing into the project's changelog; a line there comes from a task that changes what a user sees or from a release, and a settings file written for an earlier version raises no warning
+- Observed by: the finalize case that runs every workflow with records of its own over a project with and without a changelog passes, having failed on the written line; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M3, M4
+- Revises: finalizer — no changelog line (C93); kernel — the guarded record and the settings (C93); audit — the changelog in the coverage (C93)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own

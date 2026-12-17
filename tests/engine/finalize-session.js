@@ -23,7 +23,7 @@ const {
 const { readShipped } = require('./lib/sim');
 
 /**
- * A git-backed document-set workspace `main` with finalization and the changelog on, its files
+ * A git-backed document-set workspace `main` with finalization on, its files
  * written and committed, so that what a case changes afterwards is the only change.
  *
  * @param {string} tempDir - The temporary project.
@@ -37,7 +37,6 @@ const { readShipped } = require('./lib/sim');
 const createSetFinalizeFixture = (tempDir, files) => {
     const { versionPath, finalizePath } = createFinalizeFixture(tempDir, {
         workspace: 'main',
-        autoChangelog: true,
     });
     fs.writeFileSync(
         path.join(tempDir, '.magicspec', 'workspace.json'),
@@ -70,11 +69,10 @@ const createSetFinalizeFixture = (tempDir, files) => {
 };
 
 module.exports = () => {
-    test('finalize --workflow=plan is accepted, judges only the plan file as significant, and writes a plan-shaped changelog bullet', () => {
+    test('finalize --workflow=plan is accepted, judges only the plan file as significant, and the task stage does not write the plan', () => {
         const tempDir = createTempWorkspace();
         try {
             const significance = requireFromFixture(tempDir, 'lib', 'significance.js');
-            const bullets = requireFromFixture(tempDir, 'lib', 'changelog-bullets.js');
             const { patterns } = significance.resolveWhitelist('magic.plan', 'engine');
             assert.deepStrictEqual(patterns, [
                 '.magicspec/engine/plan.md',
@@ -86,22 +84,12 @@ module.exports = () => {
                 'the task stage no longer writes the plan',
             );
             assert.ok(taskPatterns.includes('.magicspec/engine/stack/*/tasks/*.md'));
-            assert.strictEqual(
-                bullets.buildChangelogBullet('plan', 'engine', [
-                    {
-                        path: '.magicspec/engine/plan.md',
-                        status: 'modified',
-                    },
-                ]),
-                'Updated implementation plan (engine)',
-            );
-            assert.strictEqual(bullets.deriveChangelogCategory('plan', []), 'Changed');
         } finally {
             cleanup(tempDir);
         }
     });
 
-    test('finalize on a document set counts the documents of the set a workflow writes: a spec run that changed only changes.md raises the version and writes its changelog entry, one that changed a file outside the patterns reports the skip naming them (C6)', () => {
+    test('finalize on a document set counts the documents of the set a workflow writes: a spec run that changed only changes.md raises the version, one that changed a file outside the patterns reports the skip naming them (C6)', () => {
         const tempDir = createTempWorkspace(true);
         try {
             const { put, run, version } = createSetFinalizeFixture(tempDir, {
@@ -127,11 +115,6 @@ module.exports = () => {
             assert.match(counted, /Finalization complete/);
             assert.match(counted, /changes\.md/, 'the changed document is listed');
             assert.strictEqual(version(), '0.1.1', 'the project version is raised');
-            assert.match(
-                fs.readFileSync(path.join(tempDir, 'CHANGELOG.md'), 'utf8'),
-                /\(main\)/,
-                'a changelog entry is written',
-            );
         } finally {
             cleanup(tempDir);
         }
@@ -207,7 +190,7 @@ module.exports = () => {
         }
     });
 
-    test('finalize: runs started together each raise the project version from the value they read when they take the step, so three runs give three versions and three changelog entries (kernel.8, finalizer.2)', async () => {
+    test('finalize: runs started together each raise the project version from the value they read when they take the step, so three runs give three versions (kernel.8, finalizer.2)', async () => {
         const tempDir = createTempWorkspace(true);
         try {
             const { put, version } = createSetFinalizeFixture(tempDir, {
@@ -518,7 +501,6 @@ module.exports = () => {
                 outputs.push(out);
                 return out;
             };
-            const changelog = () => fs.readFileSync(path.join(tempDir, 'CHANGELOG.md'), 'utf8');
 
             // A review record is written and a page is changed: only a review counts the record.
             put('.magicspec/main/reviews/R1.md', '# R1 — A target\n');
@@ -555,11 +537,6 @@ module.exports = () => {
                 '0.1.1',
                 'a review that wrote a record raises the version',
             );
-            assert.match(
-                changelog(),
-                /Recorded a review \(main\)/,
-                'and writes its changelog entry',
-            );
 
             // The reports of a measurement count for a measurement and for no other stage.
             commitFixture(tempDir);
@@ -578,7 +555,10 @@ module.exports = () => {
                 '0.1.2',
                 'a measurement that wrote a report raises the version',
             );
-            assert.match(changelog(), /Measured health \(main\)/, 'and writes its changelog entry');
+            assert.ok(
+                !fs.existsSync(path.join(tempDir, 'CHANGELOG.md')),
+                'no finalization creates a changelog',
+            );
 
             // A file outside the patterns of the stage is no change that counts, and the skip names them.
             commitFixture(tempDir);
@@ -598,52 +578,65 @@ module.exports = () => {
         }
     });
 
-    test('finalize writes the changelog bullet of review, measure, ship and docs in plain words, under Changed, naming no record of the project (C5)', () => {
-        const tempDir = createTempWorkspace();
+    test('a finalization writes nothing into the changelog of the project: its significant files are the records of the engine, so the file keeps its bytes, or stays absent, and the setting and the flag that once switched the line stay accepted (finalizer.2)', () => {
+        const tempDir = createTempWorkspace(true);
         try {
-            const bullets = requireFromFixture(tempDir, 'lib', 'changelog-bullets.js');
-            const file = (rel) => ({
-                path: rel,
-                status: 'added',
+            const { put, run, version } = createSetFinalizeFixture(tempDir, {
+                '.magicspec/main/changes.md': '# Changes\n',
             });
-            assert.strictEqual(
-                bullets.buildChangelogBullet('review', 'engine', [
-                    file('.magicspec/engine/reviews/R1.md'),
-                ]),
-                'Recorded a review (engine)',
+            // The settings file of an earlier installation, which switched the line on.
+            put(
+                '.magicspec/settings.json',
+                JSON.stringify({
+                    finalization: {
+                        enabled: true,
+                        autoChangelog: true,
+                    },
+                }),
             );
-            assert.strictEqual(
-                bullets.buildChangelogBullet('review', 'engine', [
-                    file('.magicspec/engine/reviews/R1.md'),
-                    file('.magicspec/engine/reviews/R2.md'),
-                ]),
-                'Recorded 2 reviews (engine)',
-            );
-            assert.strictEqual(
-                bullets.buildChangelogBullet('measure', 'engine', [
-                    file('.magicspec/engine/measures/health.md'),
-                    file('.magicspec/engine/measures/debt.md'),
-                    file('.magicspec/engine/measures/security.md'),
-                ]),
-                'Measured health, security (engine)',
-            );
-            assert.strictEqual(
-                bullets.buildChangelogBullet('measure', 'engine', [
-                    file('.magicspec/engine/measures/debt.md'),
-                ]),
-                'Measured the project (engine)',
-            );
-            for (const workflow of [
-                'review',
-                'measure',
-                'ship',
-                'docs',
-            ]) {
-                assert.strictEqual(bullets.deriveChangelogCategory(workflow, []), 'Changed');
-                const bullet = bullets.buildChangelogBullet(workflow, 'engine', []);
-                assert.match(bullet, /\(engine\)$/, `${workflow}: the bullet names the workspace`);
-                assert.ok(!/\.md|R\d|\.magicspec/.test(bullet), `${workflow}: no record named`);
+            commitFixture(tempDir);
+            const changelog = path.join(tempDir, 'CHANGELOG.md');
+            const writes = {
+                spec: '.magicspec/main/product.md',
+                plan: '.magicspec/main/plan.md',
+                task: '.magicspec/main/stack/node/tasks/M1.md',
+                run: '.magicspec/main/changes.md',
+                fix: '.magicspec/main/spec/unit.md',
+                rule: '.magicspec/main/rules.md',
+                review: '.magicspec/main/reviews/R1.md',
+                measure: '.magicspec/main/measures/health.md',
+                simulate: '.magicspec/main/simulations/area.md',
+            };
+            let patch = 0;
+            for (const [workflow, rel] of Object.entries(writes)) {
+                put(rel, `# ${workflow}\n`);
+                const out = run(workflow);
+                patch += 1;
+                assert.match(out, /Finalization complete/, `${workflow} is significant`);
+                assert.strictEqual(version(), `0.1.${patch}`, `${workflow} raises the version`);
+                assert.doesNotMatch(out, /CHANGELOG/, `${workflow} reports no changelog`);
+                assert.ok(!fs.existsSync(changelog), `${workflow} creates no changelog`);
             }
+
+            // A changelog the project keeps is left as it is, with or without the old flag.
+            const kept = '# Changelog\n\n## [Unreleased]\n\n### Added\n\n- Export to a file.\n';
+            fs.writeFileSync(changelog, kept);
+            commitFixture(tempDir);
+            put('.magicspec/main/rules.md', '# Rules\n\n- One more.\n');
+            const out = execSync(
+                `node "${path.join(tempDir, 'skills', 'magicspec', 'scripts', 'finalize.js')}" --workflow=rule --workspace=main --no-changelog`,
+                {
+                    cwd: tempDir,
+                    encoding: 'utf8',
+                },
+            );
+            assert.match(out, /Finalization complete/);
+            assert.strictEqual(fs.readFileSync(changelog, 'utf8'), kept);
+
+            const settings = requireFromFixture(tempDir, 'lib', 'settings.js').readSettings(
+                tempDir,
+            );
+            assert.deepStrictEqual(settings.unknown, [], 'the old setting is no unknown key');
         } finally {
             cleanup(tempDir);
         }
