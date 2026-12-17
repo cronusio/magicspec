@@ -93,7 +93,6 @@ Status: {in progress / in review in #{pr}}.
 
 ```text
 Fixed in #{pr} ({one-line summary of the change}). It is on `master` and ships in the next release.
-{When it was also carried to a maintained line: "It will also be in the next release of {line}."}
 ```
 
 ### released — `released`

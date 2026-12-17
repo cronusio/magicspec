@@ -24,7 +24,7 @@ The version is the first line of `release.version_file` (`skills/magicspec/.vers
 
 ## Maintained Lines
 
-The notice has one section per line of `release.lines` (`master`, `v3.0`, `v2.1`): the version its version file holds, its newest tag, and the counted commits on it since that tag — what a release of that line would contain. A line without a tag lists every counted commit.
+The notice has one section per line of `release.lines` (here `master` alone: an earlier release line is not updated): the version its version file holds, its newest tag, and the counted commits on it since that tag — what a release of that line would contain. A line without a tag lists every counted commit.
 
 ## Publishing
 

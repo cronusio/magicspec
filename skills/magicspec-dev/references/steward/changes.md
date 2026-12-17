@@ -49,5 +49,5 @@ Run `bash scripts/steward/context.sh get ecosystem`, `get ecosystem_used` and `g
 Follow `references/steward/pull-requests.md` § 7. Then:
 
 - Post the `fixed` message on the item, with state `unreleased`.
-- A fix the maintained lines `v3.0` and `v2.1` need too is recorded on the item and ported only with the maintainer, as `skills/magicspec-dev/workflows/fix.md` ports a repair.
+- A fix goes to `master` alone: the earlier release lines are not updated, so nothing is ported to them, and a report about one is answered with that.
 - Board: Done, Finished = today.

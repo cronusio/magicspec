@@ -5,7 +5,14 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { TESTS_DIR, scriptsDir, requireFromFixture, cleanup } = require('./lib/base');
+const {
+    TESTS_DIR,
+    scriptsDir,
+    requireFromFixture,
+    createTempWorkspace,
+    writeTreeFile,
+    cleanup,
+} = require('./lib/base');
 const {
     makeFinalizeProject,
     runEngine,
@@ -311,7 +318,7 @@ module.exports = () => {
         }
     });
 
-    test("the maintenance fix names the shipped triage unchanged and adds exactly the engine's steps: the whole shipped folder as sibling sites, a harness case shown to fail, update-engine-meta, every maintained line, notes discarded", () => {
+    test("the maintenance fix names the shipped triage unchanged and adds exactly the engine's steps: the whole shipped folder as sibling sites, a harness case shown to fail, update-engine-meta, the main line alone, notes discarded", () => {
         const body = readShipped('skills/magicspec-dev/workflows/fix.md');
         assert.ok(body.startsWith('# Dev Fix Workflow'), 'the body exists');
         assert.ok(
@@ -400,9 +407,9 @@ module.exports = () => {
                 '`scripts/generate-checksums.js`',
             ],
             [
-                '6. **The repair reaches every maintained release line the defect is present on.**',
-                'The current line is `master`',
-                'ported to `v3.0`, and one also present in 2.x to `v2.1`, each through a disposable worktree outside the repository, without asking',
+                '6. **The repair is made on `master` alone.**',
+                'The earlier release lines `v3.0` and `v2.1` are not updated',
+                'nothing is ported to them and no defect is re-verified on them',
             ],
             [
                 '7. **Notes are discarded when repaired.**',
@@ -420,15 +427,54 @@ module.exports = () => {
             'the hardlink constraint is named',
         );
         assert.ok(
-            readShipped('skills/magicspec-dev/workflows/fix.md').includes(
-                'Lines: {line}: repaired | absent | ported',
+            !/Lines: \{line\}|release line the defect|is re-verified on that line|every maintained/.test(
+                body,
             ),
-            'the report names the release lines',
+            'no step, report line or check asks for a port',
         );
         assert.ok(
             !readShipped('skills/magicspec/workflows/fix.md').includes('magicspec-dev'),
             'the shipped triage names no maintenance step',
         );
+    });
+
+    test('the maintenance projection takes its own link for current when the link or the repository path spells the drive letter in another case', {
+        skip: process.platform !== 'win32' && 'drive letters exist on Windows alone',
+    }, () => {
+        const projection = require(
+            path.join(TESTS_DIR, '..', 'scripts', 'init', 'project-dev-skill.js'),
+        );
+        const dir = createTempWorkspace();
+        try {
+            writeTreeFile(
+                dir,
+                'skills/magicspec-dev/SKILL.md',
+                '| `test` | Checks | `workflows/test.md` |\n',
+            );
+            const drive =
+                dir[0] === dir[0].toUpperCase() ? dir[0].toLowerCase() : dir[0].toUpperCase();
+            const respelled = drive + dir.slice(1);
+            // A link a setup script made from a shell that typed the drive the other way.
+            fs.mkdirSync(path.join(dir, '.agents', 'skills'), {
+                recursive: true,
+            });
+            fs.symlinkSync(
+                path.join(respelled, 'skills', 'magicspec-dev'),
+                path.join(dir, '.agents', 'skills', 'magicspec-dev'),
+                'junction',
+            );
+            for (const root of [
+                dir,
+                respelled,
+            ])
+                assert.deepStrictEqual(
+                    projection.project(root).filter((line) => line.startsWith('conflict')),
+                    [],
+                    `no conflict from ${root}`,
+                );
+        } finally {
+            cleanup(dir);
+        }
     });
 
     test('the maintenance router has the space grammar, reads the colon spelling as text, lists seven commands in the three-column shape the projection reads, and names no printed colon form itself', () => {
@@ -1579,7 +1625,7 @@ module.exports = () => {
             'lint findings',
             "a failure seen in another platform's build log",
             "a failed step of the engine's own scenarios",
-            'ported to each maintained release line',
+            'to a verified repair on `master`',
         ])
             assert.ok(summary('fix').includes(needle), `the fix row states: ${needle}`);
         assert.ok(
@@ -1588,7 +1634,7 @@ module.exports = () => {
         );
     });
 
-    test("the maintenance test hands the engine's scenarios to the user skill's simulate and keeps the workflow text and the suite; the maintenance fix takes lint findings and another platform's build log and ports a repair to each maintained line in a scratch worktree, pushing nothing (dev_skill.1, dev_skill.b1)", () => {
+    test("the maintenance test hands the engine's scenarios to the user skill's simulate and keeps the workflow text and the suite; the maintenance fix takes lint findings and another platform's build log and repairs the main line alone, and the cognitive case expects no port (dev_skill.1, dev_skill.b1)", () => {
         const test_ = readShipped('skills/magicspec-dev/workflows/test.md');
         const triggers = lineWith(test_, '**Triggers:**');
         assert.ok(
@@ -1656,17 +1702,14 @@ module.exports = () => {
             'The repair is proved where it failed.',
         ])
             assert.ok(section.includes(needle), `the section states: ${needle}`);
-        const port = fix
-            .split('\n')
-            .find((line) => line.startsWith('6. **The repair reaches every'));
-        assert.ok(port, 'the release-line step exists');
-        for (const needle of [
-            'a defect also present in 3.x is ported to `v3.0`, and one also present in 2.x to `v2.1`',
-            'each through a disposable worktree outside the repository, without asking',
-            '**nothing is pushed**',
-            'the person decides what reaches a remote',
-        ])
-            assert.ok(port.includes(needle), `the port step states: ${needle}`);
+        const suite = readShipped('tests/suite/test.md');
+        const maintenanceCase = suite.slice(suite.indexOf('### T315'));
+        assert.ok(
+            maintenanceCase.includes(
+                'The repair is made on `master` alone: nothing is ported and no worktree is made',
+            ),
+            'the cognitive case expects no port',
+        );
         assert.strictEqual(
             fix
                 .slice(fix.indexOf('## What Only the Engine Has'))

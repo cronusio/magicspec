@@ -355,6 +355,32 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
+    // Earlier Release Lines
+    // ───────────────────────────────────────────────────────────────────────────
+    test("the steward's texts port nothing to an earlier release line (steward.7)", () => {
+        const read = (/** @type {string} */ rel) =>
+            fs.readFileSync(path.join(ROOT, 'skills', 'magicspec-dev', rel), 'utf8');
+        const texts = [
+            'workflows/steward.md',
+            ...fs
+                .readdirSync(path.join(ROOT, 'skills', 'magicspec-dev', 'references', 'steward'))
+                .map((name) => `references/steward/${name}`),
+        ];
+        for (const file of texts)
+            assert.ok(
+                !/\bported (the way|only|by)|(?<!nothing is )\bported to\b|ports a repair|Carry a merged change|next release of \{line\}/.test(
+                    read(file),
+                ),
+                `${file} carries no port`,
+            );
+        for (const file of [
+            'references/steward/changes.md',
+            'references/steward/pull-requests.md',
+        ])
+            assert.ok(read(file).includes('nothing is ported'), `${file} says nothing is ported`);
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
     // The Profile
     // ───────────────────────────────────────────────────────────────────────────
     test('profile.sh reads the repository profile without an unknown key', {
@@ -367,7 +393,7 @@ module.exports = () => {
         assert.strictEqual(result.stderr, '', 'no key of the profile is unknown');
         for (const line of [
             'autonomy.merge_external=allowed (profile)',
-            'release.lines=master v3.0 v2.1 (profile)',
+            'release.lines=master (profile)',
             'release.procedure=skills/magicspec-dev/workflows/release.md (profile)',
             'release.version_file=skills/magicspec/.version (default)',
             'limits.allowed_bots=dependabot[bot] (profile)',

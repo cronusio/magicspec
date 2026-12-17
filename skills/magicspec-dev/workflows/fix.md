@@ -24,7 +24,7 @@ With no input the open findings are the work: `feedback list` first, then the fa
 
 ## The Triage
 
-Read `skills/magicspec/workflows/fix.md` in full and follow it unchanged, with the engine as the product: re-verify first, reproduce by a named check, test the reported cause, classify by the closed rule and apply the specification test, group by confirmed cause, search the sibling sites, record the repair as a task and pass the gates, leave a lasting check. A report that arrives for a version older than the current one is re-verified against the current tree; one that names a maintained release line is re-verified on that line too.
+Read `skills/magicspec/workflows/fix.md` in full and follow it unchanged, with the engine as the product: re-verify first, reproduce by a named check, test the reported cause, classify by the closed rule and apply the specification test, group by confirmed cause, search the sibling sites, record the repair as a task and pass the gates, leave a lasting check. A report that arrives for a version older than the current one is re-verified against the current tree, whatever release line it names.
 
 ## Lint Findings and Another Platform's Build Log
 
@@ -42,7 +42,7 @@ A failed or inconclusive step of the engine's own scenarios is error feedback ab
 - **The report is the step.** The scenario, the step, its expected outcome and the observed outcome of its `Last run` line are the defect; the scenario's `Verifies` names the specification statement a repair restores.
 - **Reproduce it in a disposable copy of the engine** — a scratch directory outside this repository, holding its own copy of the engine folder and initialised there — never by running the step in this repository's own state folder, whose files are the project's record.
 - **A scenario that no longer matches what its specification states** makes the step `Not a defect` of the engine: the scenario file is repaired and nothing in the shipped folder changes.
-- **Otherwise the repair is made in the shipped folder**, with the engine steps below (the harness case, `update-engine-meta`, every maintained release line). The scenario stays the check from the user's side and is not restated as a case of the cognitive suite.
+- **Otherwise the repair is made in the shipped folder**, with the engine steps below (the harness case, `update-engine-meta`). The scenario stays the check from the user's side and is not restated as a case of the cognitive suite.
 - **The finding is closed by the next `/magicspec simulate` run of its area**, which replaces the scenario's lines; this workflow does not write the `Last run` record. The repair task records the scenario, the step and the date of the `Last run` it was found in, so a later run is told from a new failure.
 
 ## What Only the Engine Has
@@ -54,14 +54,14 @@ These steps come on top of the triage; none of them changes it.
 3. **Code style and static checks.** Changed `*.js` and `*.json` files pass `node_modules/.bin/biome check <files>` and `pnpm run audit`; a finding on code written in the repair is fixed in the repair (reuse the helper that exists, never suppress), a finding on code not touched is reported and left.
 4. **`update-engine-meta` follows every change inside the shipped folder.** After any edit under `skills/magicspec/` run `node skills/magicspec/scripts/executor.js update-engine-meta` at once — before reporting, before running the harness, before the next edit.
 5. **Layer rules hold.** The shipped folder never requires the maintenance folders except through the one graceful-fallback guard; a script that must tell the repository from an installation uses the presence of `scripts/generate-checksums.js` and nothing else.
-6. **The repair reaches every maintained release line the defect is present on.** Re-verify the defect on each line. The current line is `master`; a defect also present in 3.x is ported to `v3.0`, and one also present in 2.x to `v2.1`, each through a disposable worktree outside the repository, without asking. The port is made and verified in that worktree — the repair applied, its case and the checks run there — and **nothing is pushed**: the worktree is removed when the report is written, and the person decides what reaches a remote. A line the defect is absent from is named in the report and left.
+6. **The repair is made on `master` alone.** The earlier release lines `v3.0` and `v2.1` are not updated: nothing is ported to them and no defect is re-verified on them. A report that names such a version is reproduced on the current tree only, and the report says that its line is not updated.
 7. **Notes are discarded when repaired.** A feedback note handled as a fix candidate is removed with `node skills/magicspec/scripts/executor.js feedback discard {id}` once its repair is `Done`; a note the repair did not address stays.
 
 Never edit the AGENTS family (`AGENTS.md` and its links) with a write-replace tool; if an edit is needed, recreate the links with `/magicspec-dev:init` and the hosts in use, and verify with `node scripts/validate-hardlinks.js`.
 
 ## Report and Finalization
 
-The report is the shipped one (`[Fix] {n} reported → …`), with one line more for the release lines: `Lines: {line}: repaired | absent | ported`. Finalization is the shipped one: `node skills/magicspec/scripts/executor.js finalize --workflow=fix --workspace={workspace}`, its output shown verbatim. Nothing is committed unless asked.
+The report is the shipped one (`[Fix] {n} reported → …`). Finalization is the shipped one: `node skills/magicspec/scripts/executor.js finalize --workflow=fix --workspace={workspace}`, its output shown verbatim. Nothing is committed unless asked.
 
 ## Fix Completion Checklist
 
@@ -73,6 +73,6 @@ Dev Fix Checklist — {operation}
   ☐ A harness case written first and seen to fail; `scripts/mutation-check.js` reports the reverting entry `CAUGHT`
   ☐ biome and fallow clean on the code written; `update-engine-meta` run after every change inside the shipped folder
   ☐ A lint finding re-run red then clean with no suppression; a build log of another platform reproduced here or in a disposable container, or recorded `Unreproduced`
-  ☐ Every maintained release line the defect is present on repaired or ported in a disposable worktree; none to `master`, nothing pushed
+  ☐ Repaired on `master` alone; nothing ported to an earlier release line
   ☐ Repaired feedback notes discarded; the report printed; finalization output shown verbatim
 ```

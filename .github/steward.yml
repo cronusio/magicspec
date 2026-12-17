@@ -28,5 +28,5 @@ autonomy:
 release:
   procedure: skills/magicspec-dev/workflows/release.md
   skip_subjects: chore(release)
-  # The main line and the release lines of the 3.x and 2.x engines.
-  lines: master v3.0 v2.1
+  # The maintained lines. The release lines of the 3.x and 2.x engines are no longer updated.
+  lines: master
