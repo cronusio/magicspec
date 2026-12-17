@@ -211,17 +211,21 @@ const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
 
 /**
  * Puts a stub `gh` first on the path: it records each call in `gh.log` and answers from the
- * table `answers` (a substring of the call to its output), else prints `0`.
+ * table `answers` (a substring of the call to its output and its exit status, 0 when left out),
+ * else prints `0`.
  *
  * @param {string} dir - A folder for the stub and its log.
- * @param {Array<[string, string]>} answers - The answers, first match wins.
+ * @param {Array<[string, string, number?]>} answers - The answers, first match wins.
  * @returns {{env: Record<string, string>, calls: () => string[]}} The environment to run with and
  *     a reader of the recorded calls.
  */
 const stubGh = (dir, answers) => {
     const log = path.join(dir, 'gh.log');
     const cases = answers
-        .map(([needle, output]) => `\t*'${needle}'*) printf '%s\\n' '${output}' ;;`)
+        .map(
+            ([needle, output, status = 0]) =>
+                `\t*'${needle}'*) printf '%s\\n' '${output}'; exit ${status} ;;`,
+        )
         .join('\n');
     writeFiles(dir, {
         'bin/gh': `#!/usr/bin/env bash\nprintf '%s\\n' "$*" >> "$STUB_GH_LOG"\ncase "$*" in\n${cases}\n\t*) echo 0 ;;\nesac\n`,
@@ -801,6 +805,81 @@ module.exports = () => {
                 !gh.calls().some((call) => call.startsWith('pr merge')),
                 `nothing may be merged:\n${gh.calls().join('\n')}`,
             );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('a refused GitHub call is no answer: on a base without protection every check of the head counts, and an unreadable permission is none', {
+        skip: NO_BASH,
+    }, () => {
+        const dir = tempDir();
+        try {
+            initRepo(dir);
+            writeFiles(dir, {
+                'README.md': 'fixture\n',
+            });
+            commitAll(dir, 'base');
+            // What `gh api` does for a branch without protection: the error body on its output
+            // and a failing exit status.
+            const green = (state) =>
+                stubGh(dir, [
+                    [
+                        'protection/required_status_checks',
+                        '{"message":"Branch not protected","status":"404"}',
+                        1,
+                    ],
+                    [
+                        'collaborators/',
+                        '{"message":"Not Found","status":"404"}',
+                        1,
+                    ],
+                    [
+                        '--json baseRefName',
+                        'master',
+                    ],
+                    [
+                        '--json statusCheckRollup',
+                        `harness\t${state}`,
+                    ],
+                ]);
+            const run = (script, args, gh) =>
+                runSteward(script, args, {
+                    cwd: dir,
+                    env: gh.env,
+                });
+
+            const gh = green('SUCCESS');
+            const passed = run(
+                'act.sh',
+                [
+                    'checks-green',
+                    '8',
+                ],
+                gh,
+            );
+            assert.strictEqual(passed.status, 0, passed.stdout + passed.stderr);
+
+            const permission = run(
+                'api.sh',
+                [
+                    'permission',
+                    'nobody',
+                ],
+                gh,
+            );
+            assert.strictEqual(permission.stdout, 'none\n');
+
+            const failed = run(
+                'act.sh',
+                [
+                    'checks-green',
+                    '8',
+                ],
+                green('FAILURE'),
+            );
+            assert.strictEqual(failed.status, 1);
+            assert.match(failed.stdout, /check 'harness': FAILURE/);
         } finally {
             cleanup(dir);
         }
