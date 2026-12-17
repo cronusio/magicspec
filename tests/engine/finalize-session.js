@@ -23,7 +23,7 @@ const {
 const { readShipped } = require('./lib/sim');
 
 /**
- * A git-backed document-set workspace `main` with finalization and the changelog on, its files
+ * A git-backed document-set workspace `main` with finalization on, its files
  * written and committed, so that what a case changes afterwards is the only change.
  *
  * @param {string} tempDir - The temporary project.
@@ -37,7 +37,6 @@ const { readShipped } = require('./lib/sim');
 const createSetFinalizeFixture = (tempDir, files) => {
     const { versionPath, finalizePath } = createFinalizeFixture(tempDir, {
         workspace: 'main',
-        autoChangelog: true,
     });
     fs.writeFileSync(
         path.join(tempDir, '.magicspec', 'workspace.json'),
@@ -191,7 +190,7 @@ module.exports = () => {
         }
     });
 
-    test('finalize: runs started together each raise the project version from the value they read when they take the step, so three runs give three versions and three changelog entries (kernel.8, finalizer.2)', async () => {
+    test('finalize: runs started together each raise the project version from the value they read when they take the step, so three runs give three versions (kernel.8, finalizer.2)', async () => {
         const tempDir = createTempWorkspace(true);
         try {
             const { put, version } = createSetFinalizeFixture(tempDir, {
@@ -582,11 +581,20 @@ module.exports = () => {
     test('a finalization writes nothing into the changelog of the project: its significant files are the records of the engine, so the file keeps its bytes, or stays absent, and the setting and the flag that once switched the line stay accepted (finalizer.2)', () => {
         const tempDir = createTempWorkspace(true);
         try {
-            // The fixture leaves `finalization.autoChangelog` on, as the settings file of an
-            // earlier installation does.
             const { put, run, version } = createSetFinalizeFixture(tempDir, {
                 '.magicspec/main/changes.md': '# Changes\n',
             });
+            // The settings file of an earlier installation, which switched the line on.
+            put(
+                '.magicspec/settings.json',
+                JSON.stringify({
+                    finalization: {
+                        enabled: true,
+                        autoChangelog: true,
+                    },
+                }),
+            );
+            commitFixture(tempDir);
             const changelog = path.join(tempDir, 'CHANGELOG.md');
             const writes = {
                 spec: '.magicspec/main/product.md',

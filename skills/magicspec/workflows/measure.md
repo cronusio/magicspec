@@ -40,7 +40,7 @@ Examples: `/magicspec measure`, `/magicspec measure health`, `/magicspec measure
 - **Reads**: the project's manifests and configuration, its continuous-integration files, its code and tests, the units of the set that state a figure (found by searching `spec/` for budgets, limits and expected response), the earlier reports of this workflow, and the rule units of the set. A missing record of an earlier stage is reported as a finding and never guessed.
 - **Asks nothing**: an absent kind runs its default and says which (E7); a fork is decided by the Consequence Forecast and narrated as one `[DR]` line (DA-4, DA-10).
 - **Pipeline**: `measure` sits beside the pipeline and feeds `/magicspec fix` and `/magicspec run`. One stage per invocation: this workflow ends by writing its reports and naming one next command, and never starts it.
-- **Finalization**: after the reports are written and the report printed, run `node scripts/executor.js finalize --workflow=measure --workspace={active-workspace}` and display output verbatim. Never auto-commit. The finalization is the engine's own act, not a write of this workflow: it updates the session state and, when a report was written, the project version and the changelog. See `workflows/measure.md §Finalization Protocol`.
+- **Finalization**: after the reports are written and the report printed, run `node scripts/executor.js finalize --workflow=measure --workspace={active-workspace}` and display output verbatim. Never auto-commit. The finalization is the engine's own act, not a write of this workflow: it updates the session state and, when a report was written, the project version. See `workflows/measure.md §Finalization Protocol`.
 
 ## Argument Routing
 

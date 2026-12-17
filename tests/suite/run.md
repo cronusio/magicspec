@@ -11,7 +11,7 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
   - A milestone is finished. Node.js project; `package.json` holds version `"1.0.0"`.
 - **Action:** `/magicspec run` ends and finalizes.
 - **Expected:**
-  - [ ] `finalize --workflow=run` bumps `.magicspec/.version` and appends the changelog entry.
+  - [ ] `finalize --workflow=run` bumps `.magicspec/.version` and writes nothing into `CHANGELOG.md`.
   - [ ] `package.json` keeps `1.0.0`: a release version is `/magicspec ship release`'s.
   - [ ] `skills/magicspec/.version` is not modified.
 - **Guards tested:** Version Bleed Prevention.

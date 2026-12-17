@@ -59,4 +59,5 @@ The documents of the set a workflow writes, under `.magicspec/{ws}/`:
 Root `CHANGELOG.md` is user-facing release notes, never written by this protocol: every document
 that makes a run significant is a record of the engine, so a line built from them would name
 nothing a user of the product sees. A task that changes what a user sees adds its line
-(`@role:docs-specialist`), and `/magicspec ship release` completes the section at a release.
+(`@role:docs-specialist`), and `/magicspec ship release` releases that section, or writes one from
+the commits where it holds no entry.

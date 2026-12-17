@@ -36,7 +36,7 @@ const PACKAGE_GROUPS = [
  * @property {string} wsDir - Absolute folder of the workspace.
  * @property {string} workflow - The workflow that is finalized.
  * @property {string | null} handoff - The command of the handoff line.
- * @property {string[]} written - Files finalization writes itself, project-relative.
+ * @property {string[]} written - Project-relative files that are no built work: the changelog and the version.
  */
 
 /** @typedef {{ command: string, reason: string }} Suggestion */

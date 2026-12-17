@@ -990,7 +990,7 @@ module.exports = () => {
         );
     });
 
-    test('finalize --workflow=fix: accepted, a repair writes a Fixed entry, a defect that changed nothing is a no-op, the help and the lists name the workflow (CS-1 finalization list)', () => {
+    test('finalize --workflow=fix: accepted, a repair raises the version and writes no changelog line, a defect that changed nothing is a no-op, the help and the lists name the workflow (CS-1 finalization list)', () => {
         const repaired = makeFinalizeProject();
         const idle = makeFinalizeProject({
             done: false,
@@ -1042,5 +1042,26 @@ module.exports = () => {
             cleanup(repaired.dir);
             cleanup(idle.dir);
         }
+
+        const whitelist = requireFromFixture(
+            path.resolve(TESTS_DIR, '..'),
+            'lib',
+            'significance.js',
+        ).WHITELIST['magic.fix'];
+        for (const counted of [
+            '.magicspec/{ws}/plan.md',
+            '.magicspec/{ws}/spec/**/*.md',
+            '.magicspec/{ws}/memory/**/*.md',
+            '.magicspec/{ws}/stack/**/*.md',
+        ]) {
+            assert.ok(whitelist.includes(counted), `a repair counts ${counted}`);
+        }
+        const finalization = readShipped('skills/magicspec/references/rules/finalization.md');
+        assert.ok(
+            finalization.includes(
+                '| `/magicspec fix` | as `run`, and `spec/**/*.md`, `stack/**/*.md` |',
+            ),
+            'the whitelist row is in the rule module',
+        );
     });
 };

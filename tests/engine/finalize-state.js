@@ -545,7 +545,6 @@ module.exports = () => {
             try {
                 const { versionPath, finalizePath } = createFinalizeFixture(tempDir, {
                     workspace: 'main',
-                    autoChangelog: true,
                 });
                 commitFixture(tempDir);
                 fs.mkdirSync(path.dirname(path.join(tempDir, rulesRel)), {
@@ -585,7 +584,6 @@ module.exports = () => {
         try {
             const { finalizePath } = createFinalizeFixture(tempDir, {
                 workspace: 'main',
-                autoChangelog: true,
             });
             commitFixture(tempDir);
             const run = (workflow) =>

@@ -41,7 +41,7 @@ Examples: `/magicspec review "let people share a read-only link to a report"`, `
 - **Reads**: the target, the rules (`rules.md` and `stack/{stack}/rules.md`), the units on the target's topic (found by searching `spec/`, then reading the matching ones) and, for a diff, the changed files with the code around the changes and the tests that cover them. A missing record of an earlier stage is reported as a finding and never guessed.
 - **Asks nothing**: an absent target runs its default and says which (E7); a fork is decided by the Consequence Forecast and narrated as one `[DR]` line (DA-4, DA-10). A taste call is decided here, as its default, and never asked.
 - **Pipeline**: `review` sits beside the pipeline and feeds `/magicspec spec`, `/magicspec plan` and `/magicspec fix`. One stage per invocation: this workflow ends by writing its record and naming one next command, and never starts it.
-- **Finalization**: after the record is written and the report printed, run `node scripts/executor.js finalize --workflow=review --workspace={active-workspace}` and display output verbatim. Never auto-commit. The finalization is the engine's own act, not a write of this workflow: it updates the session state and, when a record was written, the project version and the changelog. See `workflows/review.md §Finalization Protocol`.
+- **Finalization**: after the record is written and the report printed, run `node scripts/executor.js finalize --workflow=review --workspace={active-workspace}` and display output verbatim. Never auto-commit. The finalization is the engine's own act, not a write of this workflow: it updates the session state and, when a record was written, the project version. See `workflows/review.md §Finalization Protocol`.
 
 ## Argument Routing
 

@@ -73,25 +73,6 @@ const WHITELIST = {
     'magic.docs': [],
 };
 
-/**
- * Workflow categories for downstream consumers (changelog/commit). The
- * actual category may be overridden per-file (e.g. spec → Added vs Changed
- * depending on whether the file is new).
- */
-const DEFAULT_CATEGORIES = {
-    'magic.spec': 'Changed', // promoted to 'Added' if all matched files are new
-    'magic.plan': 'Changed',
-    'magic.task': 'Changed',
-    'magic.run': 'Changed',
-    'magic.fix': 'Fixed',
-    'magic.rule': 'Changed',
-    'magic.simulate': 'Changed',
-    'magic.review': 'Changed',
-    'magic.measure': 'Changed',
-    'magic.ship': 'Changed',
-    'magic.docs': 'Changed',
-};
-
 // ───────────────────────────────────────────────────────────────────────────
 // Glob Matcher (Minimal, Dependency-Free)
 // ───────────────────────────────────────────────────────────────────────────
@@ -281,7 +262,6 @@ function diffSnapshots(prev, next) {
  *   significant: boolean,
  *   files: Array<{path: string, status: string, added: number, deleted: number}>,
  *   patterns: string[],
- *   defaultCategory: string,
  *   gitAvailable: boolean,
  *   nextSnapshot: Object.<string, string|null>,
  *   reason?: string
@@ -289,7 +269,6 @@ function diffSnapshots(prev, next) {
  */
 function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
     const { patterns, compiled } = resolveWhitelist(workflow, workspace);
-    const defaultCategory = DEFAULT_CATEGORIES[workflow] || 'Changed';
 
     const probe = gitChangedPaths(cwd);
     // Every file the whitelist names: the literal paths and the files of the state folder that a
@@ -321,7 +300,6 @@ function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
         significant,
         files,
         patterns,
-        defaultCategory,
         gitAvailable: probe.available,
         nextSnapshot,
         reason: significant
@@ -334,7 +312,6 @@ function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
 
 module.exports = {
     WHITELIST,
-    DEFAULT_CATEGORIES,
     compileGlob,
     matchAny,
     resolveWhitelist,
