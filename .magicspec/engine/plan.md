@@ -452,6 +452,14 @@
 - Needs: M3, M4
 - Revises: finalizer — no changelog line (C93); kernel — the guarded record and the settings (C93); audit — the changelog in the coverage (C93)
 
+## M88 — Earlier release lines receive nothing
+
+- Priority: should
+- Works after it: a repair and a steward's change are made on the main line alone, nothing is ported to an earlier release line, and the release readiness reports the maintained lines the profile names, which in this repository is the main line
+- Observed by: the shipped-text cases of the maintenance fix, the maintenance command table, the steward's texts and the cognitive case pass, having failed on the text as it was; the profile case reports the main line alone; the whole regression run passes
+- Needs: M7, M16
+- Revises: dev_skill — a repair goes to the main line alone (C94); steward — no port, and a line no longer updated is not maintained (C94)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own

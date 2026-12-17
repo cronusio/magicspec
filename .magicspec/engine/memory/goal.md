@@ -2,14 +2,15 @@
 
 <!-- Written by update-state only; this section is absent when no goal is recorded. -->
 
-- **Goal:** Finalization reads the version-control state with a number of git processes that does not grow with the changed files or the done milestones, and reports the same as before
+- **Goal:** earlier release lines v3.0 and v2.1 are no longer updated: the maintenance workflows port nothing to them
 - **Without progress:** 0
-- **Tasks done:** 1
+- **Tasks done:** 2
 - **Iterations:** 4
 - **Phases done:** 1
 - **Started:** 2026-12-17
-- [met] a finalizer unit states it and its change is built — mark-built M86; check-docs 0 findings
-- [met] finalize starts as many git processes with one changed file as with many, and reads the day of the done milestones once — the case passes; mutation driver 2 CAUGHT
-- [met] the listed status and line counts are what one git call per file gave, for added, modified, deleted, renamed and untracked files and for a project in a subfolder of its repository — the listing case passes
-- [met] the engine is whole after the change — harness 580/580; update-engine-meta --check clean
-- [premise] where the old per-file reading was wrong (a moved file listed under its new name only, a non-ASCII name unread, a project in a subfolder) the report now gives what is true instead of the same as before - if wrong: the old listing is restored for that case — /magicspec spec amend spec/finalizer.md "the listing stays as it was"
+- [met] The maintenance fix repairs on master alone and the command table says so — harness cases over fix.md and SKILL.md
+- [met] The steward ports nothing and the release readiness lists master alone — harness cases over the steward texts and the profile
+- [met] The cognitive suite case and the guides expect no port — harness case over the suite case
+- [met] The units state it and are built — mark-built M88, check-docs 0 findings
+- [met] The whole regression run passes — node --test tests/engine.js: 582 of 582
+- [premise] A line that is no longer updated is not a maintained line: release.lines holds master alone — /magicspec spec amend spec/steward.md "the release readiness still reports v3.0 and v2.1"

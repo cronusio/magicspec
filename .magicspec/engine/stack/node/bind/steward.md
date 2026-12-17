@@ -44,9 +44,10 @@ The bash scripts under `scripts/steward/`, run as `bash scripts/steward/{name}.s
 
 ### steward.b5 — The board, the readiness and the cleanup
 
-`scripts/steward/board.sh` keeps a GitHub Projects board (`ensure`, `ids`, `set`, a queue applied by `apply` that takes only this repository's items and the known fields); `scripts/steward/readiness.sh` computes the readiness of steward.8 — the version read from `skills/magicspec/.version` on the default branch, the maintained lines from the profile (`master`, `v3.0`, `v2.1`), commits under `.magicspec/` alone and `chore(release)` subjects left out — and keeps the `release-readiness` issue with `--publish`; `scripts/steward/prune-branches.sh` lists and deletes the finished branches of merged pull requests, never `master`, a `v*` line, a protected branch or one with open or unmerged work, and only prints with `DRY_RUN=true`.
+`scripts/steward/board.sh` keeps a GitHub Projects board (`ensure`, `ids`, `set`, a queue applied by `apply` that takes only this repository's items and the known fields); `scripts/steward/readiness.sh` computes the readiness of steward.8 — the version read from `skills/magicspec/.version` on the default branch, the maintained lines from the profile (`master` alone: an earlier release line is not updated), commits under `.magicspec/` alone and `chore(release)` subjects left out — and keeps the `release-readiness` issue with `--publish`; `scripts/steward/prune-branches.sh` lists and deletes the finished branches of merged pull requests, never `master`, a `v*` line, a protected branch or one with open or unmerged work, and only prints with `DRY_RUN=true`.
 
 - Defines: —
 - Visibility: interface
 - Realizes: steward.5, steward.8, steward.9
 - Accept: `bash -n` passes on the three scripts
+- Rev: 2 — C94
