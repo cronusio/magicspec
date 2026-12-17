@@ -172,7 +172,7 @@ For a diff the second line is `Passes: security {s}, correctness {c}, scope {p},
 
 After the report and **before** the Completion Checklist:
 
-1. Run `node scripts/executor.js finalize --workflow=review --workspace={active-workspace}`. Output is either `✅ Finalization complete` (with version bump + CHANGELOG entry) or `⏭️ No significant changes detected`. A review that wrote a record is significant; one that wrote nothing (an empty diff, a target that matched nothing) is not.
+1. Run `node scripts/executor.js finalize --workflow=review --workspace={active-workspace}`. Output is either `✅ Finalization complete` (with the version bump) or `⏭️ No significant changes detected`. A review that wrote a record is significant; one that wrote nothing (an empty diff, a target that matched nothing) is not.
 2. **Display the entire script output verbatim** in a fenced block. It ends with the handoff line of the pipeline state — advice for whoever chooses the model, never a warning and never a condition of running. The report's own `Next:` line stays the command this stage names; where the two differ, follow the report's. The finalization commits nothing.
 3. Script exit non-zero → emit WARNING, do NOT block the Completion Checklist.
 

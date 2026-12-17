@@ -166,7 +166,7 @@ Next: {one command}
 
 After the report and **before** the Completion Checklist:
 
-1. Run `node scripts/executor.js finalize --workflow=fix --workspace={active-workspace}`. Output is either `✅ Finalization complete` (with version bump + CHANGELOG entry) or `⏭️ No significant changes detected`.
+1. Run `node scripts/executor.js finalize --workflow=fix --workspace={active-workspace}`. Output is either `✅ Finalization complete` (with the version bump) or `⏭️ No significant changes detected`.
 2. **Display the entire script output verbatim** in a fenced block. It ends with the handoff line — `Next: /magicspec {command} {argument} — {demand} reasoning` — printed once by the script. The demand is advice for whoever chooses the model: never a warning and never a condition of running.
 3. Script exit non-zero → emit WARNING, do NOT block the Completion Checklist.
 

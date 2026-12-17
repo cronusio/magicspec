@@ -5,14 +5,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { execSync, spawnSync } = require('child_process');
-const {
-    createTempWorkspace,
-    requireFromFixture,
-    cleanup,
-    loadChangelogWriter,
-    createFinalizeFixture,
-    commitFixture,
-} = require('./lib/base');
+const { createTempWorkspace, cleanup, loadChangelogWriter } = require('./lib/base');
 
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
@@ -251,61 +244,16 @@ module.exports = () => {
         }
     });
 
-    test('release-changelog.js rotation restores per-window bullet distinguishability (R11 §4.1/§4.2)', () => {
-        const tempDir = createTempWorkspace();
-        try {
-            const { appendBullet, releaseUnreleased } = requireFromFixture(
-                tempDir,
-                'lib',
-                'changelog-writer.js',
-            );
-            const changelogPath = path.join(tempDir, 'CHANGELOG.md');
-
-            const bullet = 'Updated task plan and task index (engine)';
-            const r1 = appendBullet(changelogPath, 'Changed', bullet);
-            assert.strictEqual(r1.written, true, 'first cycle writes the bullet');
-
-            // Same bullet, no rotation yet — the closed-vocabulary suppression §4.1 documents.
-            const r2 = appendBullet(changelogPath, 'Changed', bullet);
-            assert.strictEqual(
-                r2.deduped,
-                true,
-                'identical bullet within the same window is correctly deduped',
-            );
-
-            const rot = releaseUnreleased(changelogPath, '1.0.0', '2026-02-01');
-            assert.strictEqual(rot.written, true, 'rotation must actually write');
-
-            // Same bullet, new window — must be writable again, not permanently suppressed.
-            const r3 = appendBullet(changelogPath, 'Changed', bullet);
-            assert.strictEqual(
-                r3.written,
-                true,
-                'the same real-work bullet must be writable again after rotation',
-            );
-
-            const escaped = bullet.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const occurrences = (
-                fs.readFileSync(changelogPath, 'utf8').match(new RegExp(escaped, 'g')) || []
-            ).length;
-            assert.strictEqual(
-                occurrences,
-                2,
-                'the bullet must appear once in the released section and once in the fresh Unreleased',
-            );
-        } finally {
-            cleanup(tempDir);
-        }
-    });
-
     test('release-changelog.js rotation keeps a blank line under the renamed version heading', () => {
         const tempDir = createTempWorkspace();
         try {
-            const { appendBullet, releaseUnreleased } = loadChangelogWriter(tempDir);
+            const { releaseUnreleased } = loadChangelogWriter(tempDir);
             const changelogPath = path.join(tempDir, 'CHANGELOG.md');
-            appendBullet(changelogPath, 'Added', 'first');
+            fs.writeFileSync(
+                changelogPath,
+                '# Changelog\n\n## [Unreleased]\n\n### Added\n\n- first\n',
+            );
             releaseUnreleased(changelogPath, '1.0.0', '2026-02-01');
-            appendBullet(changelogPath, 'Added', 'second');
 
             const text = fs.readFileSync(changelogPath, 'utf8');
             assert.ok(
@@ -417,59 +365,6 @@ module.exports = () => {
                 src,
                 /releaseUnreleased/,
                 'finalize.js must not import or call releaseUnreleased',
-            );
-        } finally {
-            cleanup(tempDir);
-        }
-    });
-
-    test("finalize.js's deduped CHANGELOG row names release-changelog as the remedy (§4.5)", () => {
-        const tempDir = createTempWorkspace(true);
-        try {
-            const { wsDir, finalizePath } = createFinalizeFixture(tempDir, {
-                workspace: 'main',
-                autoChangelog: true,
-            });
-            const live = path.join(wsDir, 'memory', 'state.md');
-            commitFixture(tempDir);
-
-            // First run: the bullet is genuinely new — must append normally,
-            // no hint. Control case for the second assertion below.
-            fs.appendFileSync(live, '- Done: M1.T1 — done\n');
-            const firstOut = execSync(`node "${finalizePath}" --workflow=run --workspace=main`, {
-                cwd: tempDir,
-                encoding: 'utf8',
-            });
-            const firstRow = firstOut.split('\n').find((l) => l.startsWith('| CHANGELOG |'));
-            assert.match(
-                firstRow,
-                /appended to \[Unreleased\] § Changed/,
-                'first run: bullet is new, must append normally',
-            );
-            assert.doesNotMatch(
-                firstRow,
-                /release-changelog/,
-                'first run: no hint when nothing was deduped',
-            );
-
-            // Second run: another change of the live memory reproduces the identical bullet —
-            // the exact §4.1 vocabulary-exhaustion scenario the field report reproduced.
-            commitFixture(tempDir);
-            fs.appendFileSync(live, '- Done: M1.T2 — done\n');
-            const secondOut = execSync(`node "${finalizePath}" --workflow=run --workspace=main`, {
-                cwd: tempDir,
-                encoding: 'utf8',
-            });
-            const secondRow = secondOut.split('\n').find((l) => l.startsWith('| CHANGELOG |'));
-            assert.match(
-                secondRow,
-                /skipped \(duplicate/,
-                'second run: identical bullet shape must dedupe exactly as §4.1 documents',
-            );
-            assert.match(
-                secondRow,
-                /release-changelog/,
-                'second run: the deduped row must name the remedy (§4.5)',
             );
         } finally {
             cleanup(tempDir);

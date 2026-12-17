@@ -1005,11 +1005,9 @@ module.exports = () => {
                 '0.1.1',
                 'a repair is a significant change: the version bumps',
             );
-            const changelog = fs.readFileSync(path.join(repaired.dir, 'CHANGELOG.md'), 'utf8');
-            assert.match(
-                changelog,
-                /### Fixed\n[\s\S]*Repaired a reported defect \(ws\)/,
-                'the entry is a Fixed entry that names no internal identifier',
+            assert.ok(
+                !fs.existsSync(path.join(repaired.dir, 'CHANGELOG.md')),
+                'a repair writes no changelog line of its own',
             );
             assert.match(out, /Next: /, 'the handoff line follows the step');
 
@@ -1044,55 +1042,5 @@ module.exports = () => {
             cleanup(repaired.dir);
             cleanup(idle.dir);
         }
-
-        // The bullet and the category come from one place and name a repair, whatever the count.
-        const bullets = requireFromFixture(
-            path.resolve(TESTS_DIR, '..'),
-            'lib',
-            'changelog-bullets.js',
-        );
-        assert.strictEqual(bullets.deriveChangelogCategory('fix', []), 'Fixed');
-        assert.strictEqual(
-            bullets.buildChangelogBullet('fix', 'ws', [
-                {
-                    path: '.magicspec/ws/tasks/phase-1.md',
-                    status: 'modified',
-                },
-            ]),
-            'Repaired a reported defect (ws)',
-        );
-        assert.strictEqual(
-            bullets.buildChangelogBullet('fix', 'ws', [
-                {
-                    path: '.magicspec/ws/tasks/phase-1.md',
-                    status: 'modified',
-                },
-                {
-                    path: '.magicspec/ws/tasks/phase-2.md',
-                    status: 'modified',
-                },
-            ]),
-            'Repaired 2 reported defects (ws)',
-        );
-        const whitelist = requireFromFixture(
-            path.resolve(TESTS_DIR, '..'),
-            'lib',
-            'significance.js',
-        ).WHITELIST['magic.fix'];
-        for (const counted of [
-            '.magicspec/{ws}/plan.md',
-            '.magicspec/{ws}/spec/**/*.md',
-            '.magicspec/{ws}/memory/**/*.md',
-            '.magicspec/{ws}/stack/**/*.md',
-        ]) {
-            assert.ok(whitelist.includes(counted), `a repair counts ${counted}`);
-        }
-        const finalization = readShipped('skills/magicspec/references/rules/finalization.md');
-        assert.ok(
-            finalization.includes(
-                '| `/magicspec fix` | as `run`, and `spec/**/*.md`, `stack/**/*.md` |',
-            ),
-            'the whitelist row is in the rule module',
-        );
     });
 };

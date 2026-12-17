@@ -108,7 +108,7 @@ When every `must` and `should` task is done and the milestone's `Observed by` ho
 
 ## 7. One Stage per Command
 
-After the tasks, `finalize` raises the project's version and writes the changelog entry when the run changed the documents of the set, and prints the next command with its reasoning demand. The run does not start it. Because state is checkpointed as it goes, you may open a new chat or switch the model at any point and lose nothing. `/magicspec goal` runs the stages without pausing.
+After the tasks, `finalize` raises the project's version when the run changed the documents of the set, and prints the next command with its reasoning demand. The run does not start it. Because state is checkpointed as it goes, you may open a new chat or switch the model at any point and lose nothing. `/magicspec goal` runs the stages without pausing.
 
 Above the next command, a list headed `Also useful now:` may name up to three optional commands that fit the moment — committing and reviewing uncommitted work, running scenarios built since their last run, measuring health after a milestone, updating the documentation the project keeps, a security measure after a dependency change, or `goal` when several milestones remain. They are suggestions: the next command is still the step to take. `nextSteps.beside` in `.magicspec/settings.json` switches the list off.
 

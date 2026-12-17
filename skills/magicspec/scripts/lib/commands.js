@@ -345,7 +345,7 @@ const COMMANDS = {
         },
     },
     finalize: {
-        summary: 'Post-workflow: version bump, changelog entry and checkpoint.',
+        summary: 'Post-workflow: version bump and checkpoint.',
         provisions: true,
         options: {
             '--workflow': {
@@ -362,7 +362,7 @@ const COMMANDS = {
             },
             '--no-changelog': {
                 kind: 'bool',
-                help: 'Skip the changelog entry',
+                help: 'Accepted and ignored: no changelog line is written',
             },
             '--force': {
                 kind: 'bool',
