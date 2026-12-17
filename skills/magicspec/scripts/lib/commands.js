@@ -431,7 +431,7 @@ const COMMANDS = {
     },
     'mark-built': {
         summary:
-            'Record a milestone of a workspace as built: its Done line, its map rows and revisions, its changes built, Was lines removed.',
+            'Record a milestone of a workspace as built: its Done line, its map rows and revisions, the changes it completes built, Was lines removed.',
         positional: [
             '<milestone>',
         ],

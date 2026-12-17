@@ -159,7 +159,7 @@ The budget is for the units the pack computes. A task over it is split. The pack
 
 ## Recording a milestone as built
 
-When every `must` and `should` task of a milestone is done and its `Observed by` holds on what was built, `/magicspec run` records it with `mark-built`: the `Done` line in `memory/state.md`, a row of `memory/map.md` for each new component, and the status `built` for the changes the milestone builds.
+When every `must` and `should` task of a milestone is done and its `Observed by` holds on what was built, `/magicspec run` records it with `mark-built`: the `Done` line in `memory/state.md`, a row of `memory/map.md` for each new component, and the status `built` for each change whose milestones under `Built by` are now all done.
 
 ```plaintext
 M2 built: map 1 rows, 0 changes built, 0 Was lines removed
@@ -186,7 +186,7 @@ graph LR
 
 1. **Record.** `spec` compares the end state the input asks for with the units. When they already state it, the change is `satisfied` and no work follows. Otherwise it is recorded `open` before any unit is touched; an input that fits several places stays `open` with a question.
 2. **Place.** `spec` edits the units at a new revision (`Rev`), keeps the text of the built revision beside it (`Was`) until the change is built, and sets the status `placed`. `plan` adds the milestone that builds it, `task` writes that milestone's tasks.
-3. **Build.** `run` builds the milestone, and `mark-built` sets the change `built`, records the new revisions in the map and removes the `Was` lines.
+3. **Build.** `run` builds the milestone, and `mark-built` records the new revisions in the map, removes the `Was` lines of the units it built and, with the last milestone under the change's `Built by`, sets the change `built`.
 
 A `clarification` describes what the code already does, so it is `built` at once. A status never goes back. `check-log` checks that over the committed history of `changes.md`:
 
