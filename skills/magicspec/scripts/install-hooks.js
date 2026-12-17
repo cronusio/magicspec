@@ -141,8 +141,9 @@ function redirectedHooksPath() {
     const configured = result.stdout.trim();
     if (configured === '') return null;
     try {
-        const resolved = fs.realpathSync(path.resolve(projectRoot, configured));
-        if (resolved === fs.realpathSync(gitHooksDir)) return null;
+        // Native: it spells a path as the disk does, so letter case never tells two apart.
+        const resolved = fs.realpathSync.native(path.resolve(projectRoot, configured));
+        if (resolved === fs.realpathSync.native(gitHooksDir)) return null;
     } catch {
         // The configured directory does not exist: git is still pointed elsewhere.
     }

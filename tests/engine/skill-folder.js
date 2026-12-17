@@ -6,7 +6,14 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { spawnSync } = require('child_process');
-const { scriptsDir, devScriptsDir, cleanup, removeLink } = require('./lib/base');
+const {
+    scriptsDir,
+    devScriptsDir,
+    cleanup,
+    removeLink,
+    createTempWorkspace,
+    requireFromFixture,
+} = require('./lib/base');
 const {
     skillSrc,
     makeConsumer,
@@ -1205,9 +1212,9 @@ module.exports = () => {
                 'the readme of the state folder stays byte-identical',
             );
             assert.strictEqual(
-                fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8').trim(),
-                '# Mine',
-                'the block goes, the text stays',
+                fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'),
+                '# Mine\n',
+                'the block goes with the blank line that set it apart, the text stays',
             );
             assert.ok(
                 !left.some(
@@ -1225,6 +1232,38 @@ module.exports = () => {
             );
         } finally {
             removeLink(path.join(dir, '.claude', 'skills', 'magicspec'));
+            cleanup(dir);
+        }
+    });
+
+    test('removing the managed block keeps the carriage returns of the file and every other line (skill folder)', () => {
+        const dir = createTempWorkspace();
+        try {
+            const hosts = requireFromFixture(dir, 'lib', 'hosts.js');
+            const file = path.join(dir, 'AGENTS.md');
+            const block = [
+                hosts.BLOCK_BEGIN,
+                'pointer',
+                hosts.BLOCK_END,
+            ].join('\r\n');
+            const cases = [
+                [
+                    `# Mine\r\n\r\n${block}\r\n`,
+                    '# Mine\r\n',
+                ],
+                [
+                    `# Mine\r\n\r\n${block}\r\n\r\n## After\r\n\r\n\r\nlast\r\n\r\n\r\n`,
+                    '# Mine\r\n\r\n## After\r\n\r\n\r\nlast\r\n',
+                ],
+            ];
+            for (const [before, after] of cases) {
+                fs.writeFileSync(file, before);
+                assert.deepStrictEqual(hosts.removeProjections(dir), [
+                    'AGENTS.md',
+                ]);
+                assert.strictEqual(fs.readFileSync(file, 'utf8'), after);
+            }
+        } finally {
             cleanup(dir);
         }
     });

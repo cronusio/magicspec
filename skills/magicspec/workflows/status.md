@@ -57,7 +57,6 @@ Examples: `/magicspec status`, `/magicspec status {workspace}`, `/magicspec stat
 
 The sections `status-brief` prints, in its order; what each holds:
 
-
 1. **Header** — the workspace.
 2. **Position** — the `Now` and `Next` lines and the resume line. When `memory/goal.md` records a goal, one more line follows: `Goal: {scope} — {met} met, {open} open, {blocked} blocked`, with `, {k} consent(s) queued` appended when consents wait, or `Goal: {scope} — done` when every criterion is `met`. The scope is spelled as the commands spell it (`"{statement}"`, `M{n}`, `M{n}..M{m}`, `5 tasks`). The briefing shows what the record holds and re-checks nothing; with no recorded goal there is no line.
 3. **Progress** — the milestones of `plan.md` that have a `- Done:` line, of all of them.

@@ -461,9 +461,6 @@ function successHeaderLines(ctx) {
     lines.push(`| Git mode | ${gitAvailable ? 'git diff' : 'snapshot fallback'} |`);
     appendStateStatus(lines, stateResult);
     appendDiagnosticsStatus(lines, diagnosticsCount);
-    lines.push(``);
-    lines.push(`### Changed artifacts`);
-    lines.push(``);
     return lines;
 }
 
@@ -503,7 +500,8 @@ function appendDiagnosticsStatus(lines, count) {
 }
 
 /**
- * Appends the changed-file listing and omitted-count note.
+ * Appends the changed-file listing under its heading, with the omitted-count note; with no file
+ * to name it appends nothing, so no heading stands over an empty list.
  *
  * @param {string[]} lines
  * @param {Array<Object>} files
@@ -511,6 +509,8 @@ function appendDiagnosticsStatus(lines, count) {
  * @returns {void}
  */
 function appendChangedArtifacts(lines, files, omitted) {
+    if (files.length === 0 && omitted === 0) return;
+    lines.push('', '### Changed artifacts', '');
     for (const f of files) {
         const numstat = f.added || f.deleted ? ` (+${f.added} -${f.deleted})` : '';
         lines.push(`- \`${f.path}\` [${f.status}]${numstat}`);

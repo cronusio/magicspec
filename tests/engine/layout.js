@@ -5,7 +5,13 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { TESTS_DIR } = require('./lib/base');
+const {
+    TESTS_DIR,
+    createTempWorkspace,
+    requireFromFixture,
+    cleanup,
+    writeTreeFile,
+} = require('./lib/base');
 
 /** The most lines a domain module may hold (the layout's soft bound). */
 const MODULE_LINE_BOUND = 2500;
@@ -131,6 +137,92 @@ module.exports = () => {
             /\*\*Version:\*\* ([\d.]+)/.exec(index)[1],
             'the closing line carries the suite version',
         );
+    });
+
+    test('output layout: the block of pending notes holds no doubled blank line, with offered notes alone or beside new ones', () => {
+        const dir = createTempWorkspace();
+        try {
+            const feedback = requireFromFixture(dir, 'lib', 'feedback.js');
+            const add = (summary) =>
+                feedback.addNote(
+                    {
+                        kind: 'bug',
+                        summary,
+                        tried: 't',
+                        happened: 'h',
+                    },
+                    {},
+                    dir,
+                );
+            const block = () =>
+                feedback.pendingBlock({
+                    developer: false,
+                    root: dir,
+                }) ?? '';
+            writeTreeFile(dir, '.magicspec/workspace.json', '{}\n');
+            add('first problem');
+            block();
+            assert.match(block(), /^### Feedback notes\n\nOffered before and not answered/);
+            add('second problem');
+            const both = block();
+            assert.match(both, /first problem|second problem/);
+            assert.doesNotMatch(both, /\n\n\n/);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('output layout: a finalization with no changed file prints no artifact heading over nothing', () => {
+        const dir = createTempWorkspace();
+        const raw = process.stdout.write;
+        try {
+            const { emitSuccess } = requireFromFixture(dir, 'finalize.js');
+            let out = '';
+            process.stdout.write = (chunk) => {
+                out += chunk;
+                return true;
+            };
+            emitSuccess({
+                workflow: 'run',
+                workspace: 'main',
+                previous: '0.0.1',
+                next: '0.0.2',
+                files: [],
+                gitAvailable: true,
+            });
+            process.stdout.write = raw;
+            assert.doesNotMatch(out, /Changed artifacts|\n\n\n/);
+            assert.ok(
+                out.endsWith('|\n'),
+                'the table ends the block, the next one adds its own gap',
+            );
+        } finally {
+            process.stdout.write = raw;
+            cleanup(dir);
+        }
+    });
+
+    test('output layout: no instruction file of either skill holds a doubled blank line outside a code fence', () => {
+        const doubled = [];
+        const walk = (folder) => {
+            for (const entry of fs.readdirSync(folder, {
+                withFileTypes: true,
+            })) {
+                const full = path.join(folder, entry.name);
+                if (entry.isDirectory()) walk(full);
+                else if (entry.name.endsWith('.md')) {
+                    let fence = false;
+                    const lines = fs.readFileSync(full, 'utf8').split(/\r?\n/);
+                    lines.forEach((line, i) => {
+                        if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+                        if (!fence && line === '' && lines[i + 1] === '' && i + 2 < lines.length)
+                            doubled.push(`${path.relative(TESTS_DIR, full)}:${i + 2}`);
+                    });
+                }
+            }
+        };
+        walk(path.join(TESTS_DIR, '..', 'skills'));
+        assert.deepStrictEqual(doubled, []);
     });
 
     test('suite vocabulary: no case expects a record or a status the document set no longer has', () => {
