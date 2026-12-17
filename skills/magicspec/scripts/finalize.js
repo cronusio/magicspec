@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 'use strict';
 
 // Help and unknown options are answered before this script reads or writes anything.
@@ -23,12 +24,8 @@ const {
 } = require('./utils');
 const { ensureInitialized, bumpPatch, writeVersion } = require('./lib/project-version');
 const { withFileLock } = require('./lib/file-lock');
-const {
-    computeSignificance,
-    gitChangedPaths,
-    gitFileStatus,
-    gitFileNumstat,
-} = require('./lib/significance');
+const { computeSignificance, gitChangedPaths } = require('./lib/significance');
+const { fileChanges } = require('./lib/git-utils');
 const { createIfMissing, appendBullet } = require('./lib/changelog-writer');
 const { deriveChangelogCategory, buildChangelogBullet } = require('./lib/changelog-bullets');
 const { withNextLine } = require('./lib/doc-set-state');
@@ -352,11 +349,7 @@ function collectChangedFiles(fallbackFiles) {
         };
     const capped = paths.slice(0, MAX_LISTED_FILES);
     return {
-        files: capped.map((p) => ({
-            path: p,
-            status: gitFileStatus(projectRoot, p),
-            ...gitFileNumstat(projectRoot, p),
-        })),
+        files: fileChanges(projectRoot, capped),
         omitted: paths.length - capped.length,
     };
 }

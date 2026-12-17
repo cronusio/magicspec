@@ -4,9 +4,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
-const { hashFileSafe, normalizePath, STATE_DIR_NAME } = require('../utils');
-const { QUIET, fileStatus, fileNumstat: gitFileNumstat } = require('./git-utils');
+const { hashFileSafe, STATE_DIR_NAME } = require('../utils');
+const { isGitRepo, changedPaths, fileChanges } = require('./git-utils');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SIGNIFICANCE DETECTOR (Whitelist × Git Diff)
@@ -159,85 +158,23 @@ function resolveWhitelist(workflow, workspace) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Lists changed paths in the working tree (vs HEAD) plus untracked files.
- * Returns POSIX-style relative paths.
+ * Lists changed paths in the working tree (vs HEAD) plus untracked files, relative to `cwd`.
  *
  * @param {string} cwd - Project root.
  * @returns {{available: boolean, paths: string[], error?: string}}
  *   `available=false` when git is not usable (no repo, no binary, etc.).
  */
 function gitChangedPaths(cwd) {
-    try {
-        execSync('git rev-parse --is-inside-work-tree', {
-            cwd,
-            stdio: 'ignore',
-        });
-    } catch {
+    if (!isGitRepo(cwd))
         return {
             available: false,
             paths: [],
             error: 'not-a-git-repo',
         };
-    }
-
-    let tracked = '';
-    let untracked = '';
-    try {
-        // `git diff --name-only HEAD` covers staged + unstaged vs HEAD; on a
-        // brand-new repo without HEAD, this throws — handle below.
-        tracked = execSync('git diff --name-only HEAD', {
-            cwd,
-            ...QUIET,
-        });
-    } catch {
-        // No HEAD yet (initial commit not made) — fall back to all tracked
-        // and untracked as "changed".
-        try {
-            tracked = execSync('git ls-files', {
-                cwd,
-                ...QUIET,
-            });
-        } catch (e) {
-            return {
-                available: false,
-                paths: [],
-                error: e.message,
-            };
-        }
-    }
-    try {
-        untracked = execSync('git ls-files --others --exclude-standard', {
-            cwd,
-            ...QUIET,
-        });
-    } catch {
-        // Non-fatal — proceed with tracked only.
-    }
-
-    const all = (tracked + '\n' + untracked)
-        .split(/\r?\n/)
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .map(normalizePath);
-
     return {
         available: true,
-        paths: Array.from(new Set(all)),
+        paths: changedPaths(cwd),
     };
-}
-
-/**
- * Returns the file's status relative to HEAD: `added`, `modified`, `deleted`,
- * or `unknown`. Uses porcelain status for reliability.
- *
- * @param {string} cwd - Project root.
- * @param {string} relPath - Relative path.
- * @returns {string}
- */
-function gitFileStatus(cwd, relPath) {
-    const status = fileStatus(cwd, relPath);
-    // A renamed file is a modified one here: the changelog has no category of its own for it.
-    return status === 'renamed' ? 'modified' : status;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -369,16 +306,14 @@ function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
         ? probe.paths.filter((p) => matchAny(p, compiled))
         : diffSnapshots(lastSnapshot || {}, nextSnapshot);
 
-    const files = candidates.map((p) => ({
-        path: p,
-        status: probe.available ? gitFileStatus(cwd, p) : 'unknown',
-        ...(probe.available
-            ? gitFileNumstat(cwd, p)
-            : {
-                  added: 0,
-                  deleted: 0,
-              }),
-    }));
+    const files = probe.available
+        ? fileChanges(cwd, candidates)
+        : candidates.map((p) => ({
+              path: p,
+              status: 'unknown',
+              added: 0,
+              deleted: 0,
+          }));
 
     const significant = files.length > 0;
 
@@ -404,8 +339,6 @@ module.exports = {
     matchAny,
     resolveWhitelist,
     gitChangedPaths,
-    gitFileStatus,
-    gitFileNumstat,
     snapshotHashes,
     diffSnapshots,
     computeSignificance,

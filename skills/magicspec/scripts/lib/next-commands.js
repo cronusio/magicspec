@@ -158,16 +158,14 @@ function scenarioRun(context, done) {
         path.relative(context.projectRoot, path.join(context.wsDir, 'memory', 'state.md')),
     );
     const today = localDay(new Date());
-    /** @type {Map<string, string>} */
-    const recorded = new Map();
+    // One read of the live state's history serves every milestone, and none where no scenario asks.
+    /** @type {Map<string, string> | undefined} */
+    let history;
     const builtOn = (/** @type {string} */ milestone) => {
         if (!done.has(milestone)) return null;
-        let day = recorded.get(milestone);
-        if (day === undefined) {
-            day = git.firstAdded(context.projectRoot, state, `- Done: ${milestone} `) ?? today;
-            recorded.set(milestone, day);
-        }
-        return day;
+        history ??= git.addedDays(context.projectRoot, state);
+        for (const [line, day] of history) if (line.includes(`- Done: ${milestone} `)) return day;
+        return today;
     };
     for (const { area, file } of scenarioFiles(context.wsDir)) {
         const milestone = staleMilestone(textOf(file), builtOn);

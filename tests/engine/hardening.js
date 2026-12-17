@@ -159,24 +159,31 @@ module.exports = () => {
             // Valid on every platform: spaces, &, $, parentheses, ;, quotes and %.
             const name = 'weird & $(touch ' + marker + "); 'q' %PATH%.md";
             fs.writeFileSync(path.join(tempDir, name), 'one\n');
-            const significance = requireFromFixture(tempDir, 'lib', 'significance.js');
-            const gitUtils = requireFromFixture(tempDir, 'lib', 'git-utils.js');
+            const { fileChanges } = requireFromFixture(tempDir, 'lib', 'git-utils.js');
 
-            assert.strictEqual(significance.gitFileStatus(tempDir, name), 'added');
-            assert.strictEqual(gitUtils.fileStatus(tempDir, name), 'added');
+            assert.strictEqual(
+                fileChanges(tempDir, [
+                    name,
+                ])[0].status,
+                'added',
+            );
 
             gitIn(tempDir, 'add', '-A');
             gitIn(tempDir, 'commit', '-m', 'add the odd file');
             fs.appendFileSync(path.join(tempDir, name), 'two\n');
-            assert.strictEqual(significance.gitFileStatus(tempDir, name), 'modified');
-            assert.deepStrictEqual(significance.gitFileNumstat(tempDir, name), {
-                added: 1,
-                deleted: 0,
-            });
-            assert.deepStrictEqual(gitUtils.fileNumstat(tempDir, name), {
-                added: 1,
-                deleted: 0,
-            });
+            assert.deepStrictEqual(
+                fileChanges(tempDir, [
+                    name,
+                ]),
+                [
+                    {
+                        path: name,
+                        status: 'modified',
+                        added: 1,
+                        deleted: 0,
+                    },
+                ],
+            );
             assert.ok(
                 !fs.existsSync(path.join(tempDir, marker)),
                 'the command inside the name was not run',

@@ -756,4 +756,144 @@ module.exports = () => {
             cleanup(tempDir);
         }
     });
+
+    test('a finalization reads the changed files in a fixed number of version-control processes, and the days of the done milestones in one history read (finalizer.9)', () => {
+        const tempDir = createTempWorkspace(true);
+        try {
+            const { wsDir, finalizePath } = createFinalizeFixture(tempDir);
+            const put = (/** @type {string} */ rel, /** @type {string} */ body) => {
+                fs.mkdirSync(path.dirname(path.join(wsDir, rel)), {
+                    recursive: true,
+                });
+                fs.writeFileSync(path.join(wsDir, rel), body);
+            };
+            const units = [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+            ].map((n) => `spec/u${n}.md`);
+            for (const unit of units) put(unit, 'one\n');
+            const milestones = [
+                'M1',
+                'M2',
+                'M3',
+            ];
+            put('plan.md', `# Plan\n${milestones.map((m) => `\n## ${m} — Part\n`).join('')}`);
+            put(
+                'memory/state.md',
+                `# State\n\n${milestones.map((m) => `- Done: ${m} — built\n`).join('')}`,
+            );
+            // Every scenario ran after its milestone, so the day of each of the three is looked up.
+            put(
+                'simulations/area.md',
+                milestones
+                    .map(
+                        (m, i) =>
+                            `## S-${i + 1}: Part\n\n**Milestone:** ${m}\n\n**Last run:** 2999-01-01\n`,
+                    )
+                    .join('\n'),
+            );
+            commitFixture(tempDir);
+
+            const gitCommands = (/** @type {string[]} */ changed) => {
+                for (const unit of changed) fs.appendFileSync(path.join(wsDir, unit), 'more\n');
+                const trace = path.join(tempDir, '.git', `trace-${changed.length}.log`);
+                execSync(`node "${finalizePath}" --workflow=spec --workspace=main`, {
+                    cwd: tempDir,
+                    env: {
+                        ...process.env,
+                        GIT_TRACE: trace,
+                    },
+                    stdio: 'ignore',
+                });
+                commitFixture(tempDir);
+                return [
+                    ...fs.readFileSync(trace, 'utf8').matchAll(/trace: built-in: git (\S+)/g),
+                ]
+                    .map((match) => match[1])
+                    .sort();
+            };
+            const one = gitCommands(units.slice(0, 1));
+            const eight = gitCommands(units);
+            assert.ok(one.length > 0, 'the trace holds the processes of the finalization');
+            assert.deepStrictEqual(eight, one, 'eight changed files start what one starts');
+            assert.strictEqual(
+                eight.filter((command) => command === 'log').length,
+                1,
+                'one history read for the days of three milestones',
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('a finalization lists each changed file with the status and line counts of that file alone, also where the project is a subfolder of its repository (finalizer.9)', () => {
+        for (const folder of [
+            '',
+            'app',
+        ]) {
+            const repository = createTempWorkspace(true);
+            try {
+                const project = path.join(repository, folder);
+                if (folder) {
+                    fs.cpSync(path.join(repository, 'skills'), path.join(project, 'skills'), {
+                        recursive: true,
+                    });
+                }
+                const { wsDir, finalizePath } = createFinalizeFixture(project);
+                const spec = path.join(wsDir, 'spec');
+                fs.mkdirSync(spec, {
+                    recursive: true,
+                });
+                for (const name of [
+                    'kept',
+                    'gone',
+                    'from',
+                    'ключ',
+                ]) {
+                    fs.writeFileSync(path.join(spec, `${name}.md`), 'one\ntwo\n');
+                }
+                commitFixture(repository);
+
+                fs.writeFileSync(path.join(spec, 'kept.md'), 'one\nTWO\n');
+                fs.writeFileSync(path.join(spec, 'ключ.md'), 'one\ntwo\nthree\n');
+                fs.rmSync(path.join(spec, 'gone.md'));
+                execSync('git mv from.md to.md', {
+                    cwd: spec,
+                    stdio: 'ignore',
+                });
+                fs.mkdirSync(path.join(spec, 'new'));
+                fs.writeFileSync(path.join(spec, 'new', 'file.md'), 'one\n');
+
+                const out = execSync(`node "${finalizePath}" --workflow=spec --workspace=main`, {
+                    cwd: project,
+                    encoding: 'utf8',
+                });
+                const listed = out
+                    .split('\n')
+                    .filter((line) => line.includes('.magicspec/main/spec/'))
+                    .map((line) => line.trim().replace('.magicspec/main/spec/', ''))
+                    .sort();
+                assert.deepStrictEqual(
+                    listed,
+                    [
+                        '- `from.md` [deleted] (+0 -2)',
+                        '- `gone.md` [deleted] (+0 -2)',
+                        '- `kept.md` [modified] (+1 -1)',
+                        '- `new/file.md` [added]',
+                        '- `to.md` [added] (+2 -0)',
+                        '- `ключ.md` [modified] (+1 -0)',
+                    ],
+                    `project in '${folder || '.'}':\n${out}`,
+                );
+            } finally {
+                cleanup(repository);
+            }
+        }
+    });
 };

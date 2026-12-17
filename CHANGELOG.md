@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A command finishes sooner when many files changed.** The closing report asked git about every changed file on its own; it now asks a fixed number of times, however many files changed, and reads the history of the live state once instead of once per built milestone. A moved file is listed under its old name and its new one, a file whose name is not ASCII is listed by its name with its status and line counts, and a project kept in a subfolder of its repository now sees its own changed files.
+
 ### Changed
 
 - **A report names only a trace that stays.** The closing report of a command no longer lists scratch files, temporary folders, logs or notes it left outside the project. It names a trace only when it stays for other people or cannot be removed — a pushed commit, a published version, a sent message — in one line with how it is undone, and says nothing of traces otherwise. What a command made only for itself — scratch files, temporary folders, disposable copies — it still removes when it is done, it just does not list it. The ban on a change that cannot be undone, and the consent asked before one, are as they were.
