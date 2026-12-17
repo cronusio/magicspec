@@ -51,11 +51,13 @@ function readCommands(root) {
  */
 function project(root) {
     const report = [];
-    const target = fs.realpathSync(path.join(root, SKILL_REL));
+    // The native form spells the drive letter as the disk does, so a root typed in another case
+    // still matches the link made earlier.
+    const target = fs.realpathSync.native(path.join(root, SKILL_REL));
     const link = path.join(root, LINK_REL);
     let existing = null;
     try {
-        existing = fs.realpathSync(link);
+        existing = fs.realpathSync.native(link);
     } catch {
         /* absent */
     }

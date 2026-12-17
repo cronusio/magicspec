@@ -303,3 +303,10 @@
 - Done: M86 — a finalization asks the version control about the changed files in a number of reads that does not grow with their number and reads the history of the live state once for the days of all milestones, reporting for each file the status and line counts a read of that file alone gave
 - Done: M87.T1 — finalization writes no changelog line; the bullet builder and the appending writer removed; the old setting and flag accepted; the new case seen red on the written line, mutation-check 2/2 CAUGHT, harness 577/577; biome, typecheck and fallow audit clean; engine 4.1.134
 - Done: M87 — finishing a command raises the project version as before and writes nothing into the project's changelog; a line there comes from a task that changes what a user sees or from a release, and a settings file written for an earlier version raises no warning
+- Done: M88.T1 — replayed: the maintenance fix cases pass, having failed on the text as it was, and the three mutations are caught
+- Done: M88.T2 — replayed: the steward cases pass, both mutations are caught and the whole regression run passes 582 of 582
+- Done: M88 — a repair and a steward's change are made on the main line alone, nothing is ported to an earlier release line, and the release readiness reports the maintained lines the profile names, which in this repository is the main line
+- Done: fix: R5.F1 — regenerated the maintenance command entry, seven of seven current; the generator's false conflict on a drive letter typed in another case repaired, its case seen to fail and two mutations caught
+- Done: fix: R5.F2 — the steward case takes a port to a version line, which it let pass before; one mutation caught
+- Done: fix: n9 — install-hooks takes .git/hooks spelled in another letter case for itself; reproduced in a disposable repository, its case seen to fail, two mutations caught, full harness 584/584, biome, typecheck and fallow audit clean; engine 4.1.138
+- Done: fix: R5 — F3 comma restored, F4 carriage-return case added and one mutation caught, F5 comment states the blank lines at the end of a file; F6 goes to the commit split; engine 4.1.139

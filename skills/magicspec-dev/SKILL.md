@@ -21,7 +21,7 @@ The grammar is `/magicspec-dev <command> [argument]`. The colon spelling `/magic
 | `test` | Validates the engine by cognitive simulation and the regression suite; not for running the engine's scenarios, which are `/magicspec simulate` | `workflows/test.md` |
 | `sync` | Runs `/magicspec sync`, then the engine-only stages: engine metadata, version anchors, links and documentation | `workflows/sync.md` |
 | `release` | Validates, versions and triggers a GitHub Release | `workflows/release.md` |
-| `fix` | Carries error feedback about the engine — a pasted engine bug report, a pending feedback note, a failing harness case, lint findings, a failure seen in another platform's build log, a failed step of the engine's own scenarios — to a verified repair, ported to each maintained release line | `workflows/fix.md` |
+| `fix` | Carries error feedback about the engine — a pasted engine bug report, a pending feedback note, a failing harness case, lint findings, a failure seen in another platform's build log, a failed step of the engine's own scenarios — to a verified repair on `master` | `workflows/fix.md` |
 | `reverse` | Perfects an area of the engine by experiment: baseline, references studied in reverse, criteria first, clean-context replay, a held-out gate, a specification input | `workflows/reverse.md` |
 | `steward` | Works the issues and pull requests: triage, replies, reviews, merges, the board, the release readiness | `workflows/steward.md` |
 

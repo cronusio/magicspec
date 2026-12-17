@@ -18,7 +18,7 @@
 | Step | Where |
 | --- | --- |
 | A ruleset for `master`: block force pushes and deletion; the owner keeps pushing directly (bypass for the admin role); require the `test.yml` checks for pull requests | Settings → Rules → Rulesets |
-| The same ruleset for the maintained lines `v3.0` and `v2.1` | Settings → Rules → Rulesets |
+| The same ruleset for the earlier release lines `v3.0` and `v2.1` | Settings → Rules → Rulesets |
 | Delete head branches after merge | Settings → General → Pull Requests → Automatically delete head branches |
 | Keep approval required for workflow runs from first-time contributors | Settings → Actions → General |
 | A trusted contributor who may merge: the maintain role | Settings → Collaborators and teams |

@@ -1015,3 +1015,14 @@
 - Built by: M87
 - Evidence: finalizer.2 prescribes the reported behaviour, so this is a specification defect; reproduced by the finalize cases, which fail on the code as it was: every list of significant files holds records of the engine alone, so every line names the engine's bookkeeping, against constitution §6, which keeps the records out of a product's changelog. A line for what a user sees is already written by `@role:docs-specialist` from a task, and `ship release` releases that section, or writes one from the commits where it holds no entry
 - Why: a changelog is what a project tells its users, and a line about task files tells them nothing and has to be removed by hand
+
+## C94 — Earlier release lines are not updated
+
+- Source: the owner's words, 2026-12-17: earlier versions are not updated; restated as the goal that the maintenance workflows port nothing to them
+- Kind: revision
+- Status: built
+- Affects: dev_skill.1, dev_skill.b1, steward.7, steward.8, steward.b5, asset:skills/magicspec-dev/workflows/steward.md, asset:skills/magicspec-dev/references/steward/, asset:.github/steward.yml, asset:docs/development.md, asset:tests/suite/test.md
+- Changes: dev_skill.1, dev_skill.b1 — a repair is made on the main line alone and nothing is ported (revised); steward.7 — a change goes to the main line alone (revised); steward.8, steward.b5 — a line no longer updated is not a maintained line, so the readiness of this repository reports the main line alone (revised); the listed assets carry no port step
+- Built by: M88
+- Evidence: dev_skill.1 says a repair is "ported to each maintained release line" and steward.8 counts "each release line" among the maintained ones
+- Why: a port to a line nobody updates costs a run its time and leaves work that is never released

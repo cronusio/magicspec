@@ -47,16 +47,18 @@ Each open pull request that changed since the steward's newest marker on it is c
 
 ### steward.7 — Work through the planning ecosystem
 
-An item the steward changes itself is planned through the repository's planning ecosystem when the repository uses one and it is available: here the document set of the state folder with the engine folder, driven by `/magicspec goal` for a change to behaviour. The change is made on a branch of the steward's own from the main line, its test written first, every check of the guides run, product and planning files committed apart, opened as a pull request, reviewed in a fresh context that has not seen the steward's reasoning, and merged by the rules above. A contributor's merged change that alters specified behaviour keeps the planning-owed label until its record is written through the ecosystem. When the ecosystem is used but not available — the engine folder is missing — the item stays Ready and the report says why.
+An item the steward changes itself is planned through the repository's planning ecosystem when the repository uses one and it is available: here the document set of the state folder with the engine folder, driven by `/magicspec goal` for a change to behaviour. An earlier release line is not updated, so nothing is ported to it. The change is made on a branch of the steward's own from the main line, its test written first, every check of the guides run, product and planning files committed apart, opened as a pull request, reviewed in a fresh context that has not seen the steward's reasoning, and merged by the rules above. A contributor's merged change that alters specified behaviour keeps the planning-owed label until its record is written through the ecosystem. When the ecosystem is used but not available — the engine folder is missing — the item stays Ready and the report says why.
 
 - Accept: in this repository the context script reports the planning ecosystem as used and available, with the state folder as its planning path; in a copy without the engine folder it reports it as used and not available
+- Rev: 2 — C94
 
 ### steward.8 — Release readiness
 
-One open issue keeps the release readiness current: the changes on the main line since its newest release tag, the user-facing ones among them (a feature, a fix, a performance change, a breaking change), the `P0` and `P1` issues closed since, a state — now, due, accumulating or none — and the version, which is the engine version on the main line, since every engine change raises it; and, for each maintained line — the main line and each release line —, the commits on it since its own newest tag. Commits that touch only the state folder, and release commits, are not counted. The readiness is refreshed on a push to the main line, weekly and after a published release, by an automation that holds no agent; it never tags or publishes.
+One open issue keeps the release readiness current: the changes on the main line since its newest release tag, the user-facing ones among them (a feature, a fix, a performance change, a breaking change), the `P0` and `P1` issues closed since, a state — now, due, accumulating or none — and the version, which is the engine version on the main line, since every engine change raises it; and, for each maintained line — the main line and every release line the profile names, a line that is no longer updated not being one —, the commits on it since its own newest tag. Commits that touch only the state folder, and release commits, are not counted. The readiness is refreshed on a push to the main line, weekly and after a published release, by an automation that holds no agent; it never tags or publishes.
 
 - Accept: on a fixture repository with a release tag and later commits, the readiness prints its state with the engine version and one section per maintained line, and leaves out a commit that touches only the state folder
 - Assumption: the readiness version is the engine version as it stands on the main line — if wrong: the version is computed from the types of the commits and the release raises the engine version to it
+- Rev: 2 — C94
 
 ### steward.9 — Setup
 
