@@ -56,10 +56,10 @@ Reading the project's version-control state — whether it is a repository, the 
 
 ### kernel.8 — One writer at a time
 
-A record that several runs read, change and write back at the same time — the live memory of a workspace, the project version with its changelog — is written by one run at a time behind a lock, and a lock left by a run that died is judged stale by its age and taken over.
+A record that several runs read, change and write back at the same time — the live memory of a workspace, the project version — is written by one run at a time behind a lock, and a lock left by a run that died is judged stale by its age and taken over.
 
 - Accept: two concurrent writers of one guarded record both keep their change, and a lock older than its limit is taken over
-- Rev: 2 — C18
+- Rev: 3 — C93
 
 ### kernel.9 — One answer to whether a folder is a workspace
 
@@ -77,8 +77,8 @@ A scan that matches tokens in text first takes out code spans, fenced blocks and
 
 ### kernel.11 — One file of settings
 
-Every setting a person may change to fit the engine to the project lives in one file of the state folder, `.magicspec/settings.json`: finalization (whether it runs, the version bump, the changelog entry, the version and changelog paths), the feedback channel, the semantic ranking of the memory index, the size thresholds of the audit, the switches of the always-on rules (the drift line, the cold-context resume check, the decision posture, the replan after a run), the record of the command in flight and its checkpoints, the refresh of the graph after a change of the state folder, and the commands shown beside the next step. A key that is absent takes its default; the environment variable of a setting, where one exists, outranks the file for one session; a key the engine does not know, and a value of the wrong kind, are each a pre-flight warning, the default standing for the wrong value. `settings` prints every setting in force, its value and where it came from — the file, the environment or the default —, and writes nothing. The registry of workspaces holds no setting, and none is read from it.
+Every setting a person may change to fit the engine to the project lives in one file of the state folder, `.magicspec/settings.json`: finalization (whether it runs, the version bump, the version and changelog paths), the feedback channel, the semantic ranking of the memory index, the size thresholds of the audit, the switches of the always-on rules (the drift line, the cold-context resume check, the decision posture, the replan after a run), the record of the command in flight and its checkpoints, the refresh of the graph after a change of the state folder, and the commands shown beside the next step. A key that is absent takes its default; the environment variable of a setting, where one exists, outranks the file for one session; a key the engine does not know, and a value of the wrong kind, are each a pre-flight warning, the default standing for the wrong value. `settings` prints every setting in force, its value and where it came from — the file, the environment or the default —, and writes nothing. The registry of workspaces holds no setting, and none is read from it.
 
 - Accept: a fixture whose settings file turns the record of the command in flight off makes `checkpoint --start` write nothing and exit 0; `MAGIC_FINALIZE=0` beside `"finalization": {"enabled": true}` makes `settings` print the value off from the environment; an unknown key and a string where a boolean belongs each yield one pre-flight warning naming the key; a `finalization` key in the registry of workspaces changes nothing
 - Assumption: the state snapshots the request names are the record of the command in flight and its checkpoints — if wrong: the setting is given to the step the request meant, and the record keeps its present behaviour
-- Rev: 2 — C32
+- Rev: 3 — C93

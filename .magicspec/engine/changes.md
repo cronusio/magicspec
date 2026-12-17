@@ -1004,3 +1004,14 @@
 - Built by: M86
 - Evidence: finalizer.1, finalizer.7 and finalizer.8 state what a finalization reports and are silent about what reading it costs; `lib/significance.js` and `finalize.js` start two processes for every changed file, twice, and `lib/next-commands.js` one history search for every done milestone
 - Why: every mutating command ends with a finalization, so the person waits for it, and it is a third of the regression run
+
+## C93 — A finalization writes nothing into the product's changelog
+
+- Source: issue #7 of the repository, an agent feedback report of 2026-12-17: finalization adds lines such as "Updated task execution state" to the product's `CHANGELOG.md`
+- Kind: fix
+- Status: built
+- Affects: finalizer.1, finalizer.2, finalizer.7, kernel.8, kernel.11, audit.2, finalizer.b2, finalizer.b4, kernel.b7
+- Changes: finalizer.2 — a significant run raises the project version and writes nothing into the project's changelog, the old setting and flag being accepted without effect (revised); finalizer.1, finalizer.7, kernel.8, kernel.11 — the changelog is no longer part of a finalization (revised); audit.2 — the changelog needs no map row because it is the project's, not because the engine writes it (revised); finalizer.b2, finalizer.b4, kernel.b7 — the bindings follow (revised)
+- Built by: M87
+- Evidence: finalizer.2 prescribes the reported behaviour, so this is a specification defect; reproduced by the finalize cases, which fail on the code as it was: every list of significant files holds records of the engine alone, so every line names the engine's bookkeeping, against constitution §6, which keeps the records out of a product's changelog. A line for what a user sees is already written by `@role:docs-specialist` from a task, and `ship release` completes the section
+- Why: a changelog is what a project tells its users, and a line about task files tells them nothing and has to be removed by hand

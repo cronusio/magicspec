@@ -17,10 +17,10 @@ Gives the audit its measurements: which requirements nothing observes and which 
 
 ### audit.2 — Coverage on a document set
 
-`analyze-coverage` reports each requirement no task observes, each one no check observes, a map row whose path is missing and a file no map row holds. A test file and the changelog the engine writes need no map row. On a folder that is no registered workspace it says so and reads nothing of it.
+`analyze-coverage` reports each requirement no task observes, each one no check observes, a map row whose path is missing and a file no map row holds. A test file and the project's changelog need no map row. On a folder that is no registered workspace it says so and reads nothing of it.
 
 - Accept: a fixture set whose map names a missing path yields the line naming the row and the path; a test file outside every row's folder is not reported
-- Rev: 4 — C32
+- Rev: 5 — C93
 
 ### audit.3 — Rationale kept only in code
 

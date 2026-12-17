@@ -4,23 +4,23 @@ Depends on: kernel, diagnostics, session, bootstrap, doc_set
 
 ## Purpose
 
-Closes every mutating command the same way: decides whether what it changed is significant, raises the project version and writes a changelog entry when it is, records the next step in the workspace's live memory, and prints one report ending with the next step.
+Closes every mutating command the same way: decides whether what it changed is significant, raises the project version when it is, records the next step in the workspace's live memory, and prints one report ending with the next step.
 
 ## Requirements
 
 ### finalizer.1 — Significance by a fixed list
 
-`finalize --workflow=<name>` counts a run as significant only when the files it changed — the changes in the working tree since the last finalization, by content fingerprint — match the list of path patterns fixed for that workflow, where `*` matches within one folder or file name, `**` matches across folders and `?` matches one character other than `/`; no other judgement is applied. Each mutating workflow has its list: the documents of the set that workflow writes. A run that is not significant skips the version and the changelog and says why. Without version control the fingerprints are taken over every file the patterns match, folder patterns included, and the state files of the engine itself are never counted as changed artifacts; the significant files come first in the list.
+`finalize --workflow=<name>` counts a run as significant only when the files it changed — the changes in the working tree since the last finalization, by content fingerprint — match the list of path patterns fixed for that workflow, where `*` matches within one folder or file name, `**` matches across folders and `?` matches one character other than `/`; no other judgement is applied. Each mutating workflow has its list: the documents of the set that workflow writes. A run that is not significant skips the version and says why. Without version control the fingerprints are taken over every file the patterns match, folder patterns included, and the state files of the engine itself are never counted as changed artifacts; the significant files come first in the list.
 
 - Accept: a `spec` run that changed only a file outside its patterns reports a skip naming the patterns; one that changed a specification is significant, and so is one that changed only a unit or `changes.md` of a document set; in a project that is no repository a `task` run that wrote `stack/node/tasks/M1.md` is significant and lists that file, not the plan
-- Rev: 4 — C31
+- Rev: 5 — C93
 
-### finalizer.2 — Project version and changelog
+### finalizer.2 — Project version, and no changelog line
 
-A significant run raises the patch number of the project version — the file at the configured path holds the version alone, as major.minor.patch — and adds bullets describing the change to the open unreleased section of the configured changelog, each switchable off in the settings file; the engine's own version is never touched here. Raising the version and adding the bullets is one step that one run at a time takes, which reads the version it raises when it takes the step. The bullet of a `spec` run on a document set names its documents and no registry.
+A significant run raises the patch number of the project version — the file at the configured path holds the version alone, as major.minor.patch —, which the settings file can switch off; the engine's own version is never touched here. Raising it is one step that one run at a time takes, which reads the version it raises when it takes the step. A finalization writes nothing into the project's changelog: every file that makes a run significant is a record of the engine, so a line built from those files would name nothing a user of the product sees. The changelog is written from the product, by the task that changes what a user sees and by `ship release`. The setting and the flag with which an earlier version switched the line off are accepted and change nothing.
 
-- Accept: a significant run in a fixture raises the project version by one patch and adds a bullet under the unreleased heading; with the automatic bump switched off the version is unchanged; three significant runs started at the same time raise it by three; the bullet of a `spec` run on a document set names `product.md` and the specifications it wrote
-- Rev: 4 — C31
+- Accept: a significant run in a fixture raises the project version by one patch; with the old setting on, a changelog the project keeps stays byte-identical and none is created where there is none, for every workflow that has records of its own; with the automatic bump switched off the version is unchanged; three significant runs started at the same time raise it by three; a settings file that still holds the old key yields no unknown key
+- Rev: 5 — C93
 
 ### finalizer.3 — Releasing the changelog is an explicit act
 
@@ -52,10 +52,10 @@ After a `run`, every phase workbook whose status is done and whose checklist hol
 
 ### finalizer.7 — One report, then the next step
 
-Finalization prints its outcome — version, changelog, live memory, changed artifacts — then the digest of `diagnostics`, then the pending feedback notes, and last the handoff line; it releases the record of the command in flight; and a non-zero exit is a warning to its caller, never a block.
+Finalization prints its outcome — version, live memory, changed artifacts — then the digest of `diagnostics`, then the pending feedback notes, and last the handoff line; it releases the record of the command in flight; and a non-zero exit is a warning to its caller, never a block.
 
 - Accept: the output ends with the handoff line and the digest stands before it; after finalization no record of the command in flight remains
-- Rev: 2 — C27
+- Rev: 3 — C93
 
 ### finalizer.8 — The commands beside the next step
 
