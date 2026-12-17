@@ -436,6 +436,14 @@
 - Observed after: M79
 - Revises: workflows — the consent wait, the observation (C83)
 
+## M86 — Reading the changes costs a fixed number of reads
+
+- Priority: should
+- Works after it: a finalization asks the version control about the changed files in a number of reads that does not grow with their number and reads the history of the live state once for the days of all milestones, reporting for each file the status and line counts a read of that file alone gave
+- Observed by: the finalize case that counts the version-control processes passes with the same count for one changed file and for eight, having failed on the reads per file; the case of the listed statuses and counts passes; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M3
+- Extends: finalizer — the reads of the working tree and the history (C92)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own

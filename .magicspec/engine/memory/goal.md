@@ -2,13 +2,14 @@
 
 <!-- Written by update-state only; this section is absent when no goal is recorded. -->
 
-- **Goal:** A report names a trace outside the project only when it stays for other people or cannot be removed, in one line; what the work made only for itself is removed and not listed
+- **Goal:** Finalization reads the version-control state with a number of git processes that does not grow with the changed files or the done milestones, and reports the same as before
 - **Without progress:** 0
 - **Tasks done:** 1
 - **Iterations:** 4
 - **Phases done:** 1
-- **Started:** 2026-12-16
-- [met] constitution.8 and the change C91 state it and M85 is built — mark-built M85; check-docs 0 findings
-- [met] the always-on text and the reversibility module no longer ask for every trace and say what the work removes — the harness case passes, 2 mutations CAUGHT
-- [met] the engine is whole after the change — harness 578/578; update-engine-meta --check clean
-- [premise] the owner's note concerns the closing report, not the cleanup, so the cleanup of the work's own leftovers stays - if wrong: the sentence on removal is dropped from constitution.8 — /magicspec spec amend spec/constitution.md "the work does not remove its leftovers"
+- **Started:** 2026-12-17
+- [met] a finalizer unit states it and its change is built — mark-built M86; check-docs 0 findings
+- [met] finalize starts as many git processes with one changed file as with many, and reads the day of the done milestones once — the case passes; mutation driver 2 CAUGHT
+- [met] the listed status and line counts are what one git call per file gave, for added, modified, deleted, renamed and untracked files and for a project in a subfolder of its repository — the listing case passes
+- [met] the engine is whole after the change — harness 580/580; update-engine-meta --check clean
+- [premise] where the old per-file reading was wrong (a moved file listed under its new name only, a non-ASCII name unread, a project in a subfolder) the report now gives what is true instead of the same as before - if wrong: the old listing is restored for that case — /magicspec spec amend spec/finalizer.md "the listing stays as it was"

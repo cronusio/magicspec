@@ -65,3 +65,13 @@ On a significant run `finalize.js` takes `withFileLock` once for the version and
 - Realizes: finalizer.8
 - Accept: `biome check` of the file reports nothing; the finalize case with a milestone recorded done and an uncommitted change prints `ship commit` and `measure health` before the handoff line
 - Rev: 2 — C35
+
+### finalizer.b7 — The reads of the working tree and the history
+
+`lib/git-utils.js` exports `fileChanges(cwd, relPaths)`, which returns the status and the line counts of the named files from one `git status --porcelain -z --no-renames --untracked-files=all` and one `git diff --numstat -z --no-renames --relative HEAD`, the paths of the status taken against the prefix of `cwd` in the repository; `computeSignificance` and the changed artifacts of `finalize.js` call it once each. The day of a `Done` line in `lib/next-commands.js` comes from `addedDays(cwd, relPath)`, one `git log -p` of the live state that gives for every added line the day of the first commit that added it.
+
+- Defines: fileChanges, addedDays
+- Visibility: internal
+- Realizes: finalizer.9
+- Accept: `biome check` of the four files reports nothing; the finalize case that counts the version-control processes passes, and the case of the listed statuses and counts passes
+- Rev: 1 — C92

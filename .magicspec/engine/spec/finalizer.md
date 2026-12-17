@@ -64,3 +64,10 @@ Between the pending feedback notes and the handoff line, finalization prints, un
 - Accept: after a `run` that records a milestone done in a repository with uncommitted changes, the output holds the heading, `ship commit` and `measure health` with their reasons, then the handoff line last; after a `spec` run on a fresh set no heading is printed; with the list switched off in the settings file no heading is printed in either case
 - Assumption: the documentation was not touched is read as a change newly recorded built, in a project that holds a `docs/` folder or a readme, while no page under `docs/` and no readme changed, and "a milestone was recorded done" as a `Done` line of a milestone not yet committed — if wrong: the condition of that one suggestion is narrowed
 - Rev: 2 — C35
+
+### finalizer.9 — Reading the changes costs a fixed number of reads
+
+A finalization asks the version control about the changed files of the working tree in a number of reads that does not grow with their number, and reads the history of the live state once for the days on which milestones were recorded done. The status and the counts of lines added and removed that it reports for a file are those a read of that file alone gives: a renamed file reads as one added and one deleted, and a file in a new folder is listed by its own path.
+
+- Accept: in a project under version control, a finalization with one changed file and one with eight start the same number of version-control processes; an added, a modified, a deleted, a moved and an untracked file in a new folder are listed with their status and line counts, also when the project is a subfolder of its repository
+- Rev: 1 — C92

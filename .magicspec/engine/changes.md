@@ -993,3 +993,14 @@
 - Built by: M85
 - Evidence: constitution.8 says that whatever was made outside the project is listed in the report with how it is removed; `references/rules/reversibility.md` says "Report every trace" and the checklist of `CONSTITUTION.md` §8 asks that each trace outside the project was reported, so a report lists scratch files, temporary folders and notes beside the one push that matters
 - Why: the prohibition and the consent protect a person; a list of harmless files in every report hides the one trace that does stay, while the files themselves are cleaned up as before
+
+## C92 — A finalization reads the history in a fixed number of reads
+
+- Source: the measurement of 2026-12-16, taken when the owner asked why the regression run is slow: a finalization takes about three seconds, spent waiting on one version-control process per changed file
+- Kind: addition
+- Status: built
+- Affects: finalizer.9, finalizer.b7
+- Changes: finalizer.9 — a finalization asks the version control about the changed files in a number of reads that does not grow with their number, reads the history of the live state once for the days of all milestones, and reports each file as a read of that file alone would (added); finalizer.b7 — realizes it (added)
+- Built by: M86
+- Evidence: finalizer.1, finalizer.7 and finalizer.8 state what a finalization reports and are silent about what reading it costs; `lib/significance.js` and `finalize.js` start two processes for every changed file, twice, and `lib/next-commands.js` one history search for every done milestone
+- Why: every mutating command ends with a finalization, so the person waits for it, and it is a third of the regression run
