@@ -500,6 +500,14 @@
 - Needs: M92
 - Revises: session — the fingerprint of an allowance covers the whole scripts folder (C100); community — the guide says what an allowance holds for (C100)
 
+## M94 — A place is allowed only at the person's terminal
+
+- Priority: should
+- Works after it: `project-scripts --allow` records an allowance only when it runs at a terminal and the person types the script's name after being shown the script and the files its fingerprint covers, so a command that the agent runs, or that an instruction in a header or an output leads it to run, gives no place; the agent names the command for the person's own terminal and never runs it
+- Observed by: the harness cases of the allowance pass with the configuration folder pointed at a temporary one — `--allow` run through the command with input and output piped exits 1, names the terminal and writes nothing while `--withdraw` run the same way works, a confirmation that refuses or a name other than the script's writes nothing, the script's name records the fingerprint that was shown even when the folder changed meanwhile, and the line of a place not allowed names the terminal (session); the shipped-text cases of the shared context, the module and the guide pass (workflows, community); each new assertion having failed on the code and the text as they were; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M93
+- Revises: session — `--allow` needs a terminal and the person's typed answer (C101); workflows — the agent never runs `--allow` (C101); community — the guide says that a place is allowed at the person's own terminal (C101)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own

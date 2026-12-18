@@ -1091,3 +1091,14 @@
 - Changes: session.11, session.b9 — the fingerprint of an allowance covers every file of the scripts folder, the folders inside it included, by its name and content, so a script given another kind and a changed, added or removed file of the folder each lose the place, and a link in the folder gives no place and makes `--allow` refuse; what a script reads from outside the folder is named as not covered (revised); asset:docs/project-scripts.md — the guide says what the allowance holds for
 - Evidence: session.11 and session.b9 bind the allowance to the SHA-256 of the script file's bytes and its name only. Reproduction: in a fresh project, `prepare.mjs` with `@with before run` that imports `./lib/helper.mjs`, allowed with `project-scripts --allow prepare`; a changed `lib/helper.mjs` keeps the place in force, and so does `prepare.mjs` renamed to `prepare.sh` with the same bytes, whose command line becomes `bash .magicspec/.scripts/prepare.sh`
 - Why: a file of the repository that the allowed script imports, or the same bytes started by another interpreter, would otherwise run a program the person never allowed
+
+## C101 — A place is allowed only at the person's terminal
+
+- Source: the automated security review of the push that carried C98, 2026-12-18 — `--allow` rests on the agent keeping the rule not to run it, so an instruction that reaches the agent from a header or an output can give a place; then the owner's words, 2026-12-18 (translated): close the loophole in `--allow` with a required terminal
+- Kind: fix
+- Status: built
+- Affects: session.11, session.b5, session.b9, workflows.41, workflows.b3, asset:docs/project-scripts.md
+- Changes: session.11, session.b9 — `--allow` refuses unless standard input and output are a terminal, shows the script, the files its fingerprint covers and the fingerprint, and records only after the person types the script's name, the fingerprint recorded being the one shown; `--withdraw` needs no terminal (revised); session.b5 — the line of a place not allowed says it is allowed at a terminal (revised); workflows.41, workflows.b3 — the agent never runs `--allow` and names the command for the person's own terminal (revised); asset:docs/project-scripts.md — the guide says that the person allows a place at their own terminal
+- Built by: M94
+- Evidence: session.11 and session.b9 let `--allow` record an allowance for any caller, and workflows.41 forbids the agent to record one on a header's request, a rule the agent keeps and nothing in the engine enforces. Reproduction: in a fresh project with `prepare.mjs` whose header says `@with before run`, a child process with piped standard input and output runs `project-scripts --allow prepare`; it exits 0, writes the allowance and the listing shows the place as allowed
+- Why: an allowance that a command anyone can run gives does not separate the person's word from the agent's; a terminal is the least the engine can ask of a caller that is a person
