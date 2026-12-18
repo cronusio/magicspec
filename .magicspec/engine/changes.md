@@ -1102,3 +1102,14 @@
 - Built by: M94
 - Evidence: session.11 and session.b9 let `--allow` record an allowance for any caller, and workflows.41 forbids the agent to record one on a header's request, a rule the agent keeps and nothing in the engine enforces. Reproduction: in a fresh project with `prepare.mjs` whose header says `@with before run`, a child process with piped standard input and output runs `project-scripts --allow prepare`; it exits 0, writes the allowance and the listing shows the place as allowed
 - Why: an allowance that a command anyone can run gives does not separate the person's word from the agent's; a terminal is the least the engine can ask of a caller that is a person
+
+## C102 — The prompt of the person shows no name that the repository can make read otherwise
+
+- Source: the automated security review of the commit that built C101, 2026-12-18 — the names of the files of the scripts folder are printed in the prompt of `--allow` as they are; then the owner's words, 2026-12-18 (translated): fix it, and commit and push if nothing else needs fixing
+- Kind: fix
+- Status: built
+- Affects: session.11, session.b9, asset:references/rules/project-scripts.md, asset:docs/project-scripts.md
+- Changes: session.11, session.b9 — a name with a control, format or line-separating character in the scripts folder gives no fingerprint and `--allow` refuses, and the prompt writes each name as quoted text and at most the first 20 (revised); asset:references/rules/project-scripts.md, asset:docs/project-scripts.md — the module and the guide say that such a name gives no place
+- Built by: M95
+- Evidence: session.11 and session.b9 print the relative path of each file of the scripts folder in the prompt as the repository gives it, and a path may hold a line break or an escape sequence on a system that allows it. Reproduction: a project whose scripts folder holds a file named with a line break followed by `  script: harmless.mjs`; `allowPlace` passes the name to the confirmation unchanged, so the line of the prompt that reads `covers:` is followed by a line the repository wrote
+- Why: the person's typed answer is the only authority that `--allow` takes, so what the prompt shows must be what the fingerprint holds, and no file of the repository may write a line of it

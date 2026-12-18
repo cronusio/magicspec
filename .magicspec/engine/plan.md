@@ -508,6 +508,14 @@
 - Needs: M93
 - Revises: session — `--allow` needs a terminal and the person's typed answer (C101); workflows — the agent never runs `--allow` (C101); community — the guide says that a place is allowed at the person's own terminal (C101)
 
+## M95 — The prompt of the person shows no name that the repository can make read otherwise
+
+- Priority: should
+- Works after it: a file of the scripts folder whose name holds a line break, an escape or another character that changes how a line is drawn gives no place and makes `--allow` refuse, and the prompt of the person shows each name as quoted text, at most twenty of them, so that no file of the repository writes a line of what the person is asked to answer
+- Observed by: the harness cases of the allowance pass with the configuration folder pointed at a temporary one — a file named with a line break or an escape character makes the listing show the place as not allowed and `--allow` refuse, the prompt quotes each name and counts the files past twenty (session); the shipped-text cases of the module and the guide pass (workflows, community); each new assertion having failed on the code and the text as they were; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M94
+- Revises: session — a name that can alter the prompt gives no place and the prompt quotes names (C102); workflows — the module says such a name gives no place (C102); community — the guide says the same (C102)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own
