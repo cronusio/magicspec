@@ -256,6 +256,15 @@ function readProjectScripts(projectRoot) {
 
 const PLACES_FILE = 'script-places.json';
 
+/** The files the person is shown in the prompt of `--allow`; the count of the rest follows. */
+const SHOWN_FILES = 20;
+
+/**
+ * A name with a control, format, line-separating or paragraph-separating character can change how
+ * a line of the prompt is drawn: a line break, an escape sequence, a right-to-left override.
+ */
+const UNSAFE_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+
 /**
  * @typedef {object} PlaceAllowance
  * @property {string} root - The real path of the project's root.
@@ -361,14 +370,14 @@ function readAllowances(file) {
  * Feeds every entry under a folder into a hash, in the byte order of its relative path: a file by
  * its path, its length and its bytes, a folder by its path and then its own entries. A link is not
  * followed and gives no hash: what it points at can change without anything in the folder
- * changing.
+ * changing. Nor does a name that could change how a line of the prompt is drawn.
  *
  * @param {import('node:crypto').Hash} hash
  * @param {string} folder
  * @param {string} prefix - The folder's path relative to the scripts folder, with `/`.
  * @param {string[]} files - Receives the relative path of each file, in the order hashed.
  * @returns {void}
- * @throws {Error} When an entry cannot be read or is a link.
+ * @throws {Error} When an entry cannot be read, is a link or has an unsafe name.
  */
 function hashTree(hash, folder, prefix, files) {
     const names = fs
@@ -377,6 +386,8 @@ function hashTree(hash, folder, prefix, files) {
     for (const name of names) {
         const full = path.join(folder, name);
         const relative = `${prefix}${name}`;
+        if (UNSAFE_NAME.test(name))
+            throw new Error(`${JSON.stringify(relative)} has an unsafe name`);
         const stat = fs.lstatSync(full);
         if (stat.isSymbolicLink()) throw new Error(`${relative} is a link`);
         if (stat.isDirectory()) {
@@ -398,7 +409,7 @@ function hashTree(hash, folder, prefix, files) {
  *
  * @param {string} projectRoot
  * @returns {{sha256: string, files: string[]} | null} The fingerprint and the relative paths of the
- *   files it covers; null when the folder cannot be read whole or holds a link.
+ *   files it covers; null when the folder cannot be read whole or holds a link or an unsafe name.
  */
 function readFolder(projectRoot) {
     const hash = crypto.createHash('sha256');
@@ -419,7 +430,8 @@ function readFolder(projectRoot) {
  * The fingerprint of the scripts folder.
  *
  * @param {string} projectRoot
- * @returns {string | null} Null when the folder cannot be read whole or holds a link.
+ * @returns {string | null} Null when the folder cannot be read whole or holds a link or an unsafe
+ *   name.
  */
 function fingerprint(projectRoot) {
     return readFolder(projectRoot)?.sha256 ?? null;
@@ -580,7 +592,7 @@ function allowPlace(projectRoot, name, confirm, env = process.env) {
             return {
                 ok: false,
                 places: null,
-                message: `the scripts folder cannot be read whole or holds a link, so nothing was allowed for ${script.name}`,
+                message: `the scripts folder cannot be read whole or holds a link or a name with an unsafe character, so nothing was allowed for ${script.name}`,
             };
         const verdict = confirm({
             name: script.name,
@@ -615,6 +627,19 @@ function allowPlace(projectRoot, name, confirm, env = process.env) {
 }
 
 /**
+ * The files of the prompt as quoted text on one line, the first `SHOWN_FILES` and the count of the
+ * rest.
+ *
+ * @param {string[]} files
+ * @returns {string}
+ */
+function coveredFiles(files) {
+    const shown = files.slice(0, SHOWN_FILES).map((file) => JSON.stringify(file));
+    const rest = files.length - shown.length;
+    return `${shown.join(', ')}${rest > 0 ? `, and ${rest} more` : ''}`;
+}
+
+/**
  * The confirmation of the command: it refuses unless a person can answer at a terminal, shows what
  * is recorded and accepts only the script's name.
  *
@@ -630,7 +655,7 @@ function terminalConfirm(io) {
                 `Allow ${summary.name} to run ${summary.place} ${summary.command} on this machine?`,
                 `  script:      ${summary.file} (${summary.run})`,
                 `  fingerprint: ${summary.sha256}`,
-                `  covers:      every file of ${STATE_DIR_NAME}/${SCRIPTS_DIR_NAME}/, by name and content: ${summary.files.join(', ')}`,
+                `  covers:      every file of ${STATE_DIR_NAME}/${SCRIPTS_DIR_NAME}/, by name and content: ${coveredFiles(summary.files)}`,
                 `  writes:      ${summary.writes}`,
                 "Type the script's name to allow it, anything else to stop:",
             ].join('\n'),
