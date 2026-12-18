@@ -16,7 +16,7 @@ Run `bash scripts/steward/context.sh get ecosystem`, `get ecosystem_used` and `g
 | Adapter | Used when | Available when | Plan and tasks |
 | --- | --- | --- | --- |
 | Guide-declared | a guide names its planning commands or plan location | the named command or path exists | the guide's commands; this row wins over the others |
-| `magicspec` | `.magicspec/workspace.json` exists | `skills/magicspec/SKILL.md` exists too | a defect of the engine: `/magicspec-dev fix` with the issue's report as its input; a change to behaviour: `/magicspec goal {the item's requirement and its link}` on the workspace the item belongs to (`engine` for the engine); a change that alters no specified behaviour: `/magicspec run "{change}"` |
+| `magicspec` | `.magicspec/workspace.json` exists | `skills/magicspec/SKILL.md` exists too | a defect of the engine, with the issue's report as the text, and a change to behaviour, with the item's requirement and its link: `/magicspec goal {text}` on the workspace the item belongs to (`engine` for the engine); a change that alters no specified behaviour: `/magicspec run "{change}"` |
 | `none` | nothing above | — | the steps in your `plan` message |
 
 - **Used but not available**: do not change code in this run. Leave the item Ready and report "ecosystem unavailable".

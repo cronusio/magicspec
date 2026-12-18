@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseFlags, resolveDesignRoot, resolveProjectRoot } = require('./utils');
 const { RoutingError } = require('./lib/workspace-routing');
+const { FINALIZING_COMMANDS } = require('./lib/commands');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CONTEXT LOAD (what a body does before its first step, in one call)
@@ -17,9 +18,10 @@ const { RoutingError } = require('./lib/workspace-routing');
 /**
  * Chooses the workspace as `resolve-workspace` does and prints, for it, what a body otherwise
  * gathers by separate calls: the engine drift line, the resume line, the guard and `Open` lines
- * of the live state, the findings of the document set checker with the stage that owns each, and
- * the start of the record of a command that records itself. A refused route stops it as it stops
- * `resolve-workspace`; any other part that fails prints one line naming the part, and the rest runs.
+ * of the live state, the project scripts, the findings of the document set checker with the stage
+ * that owns each, and the start of the record of a command that records itself. A refused route
+ * stops it as it stops `resolve-workspace`; any other part that fails prints one line naming the
+ * part, and the rest runs.
  *
  * Usage:
  *   node skills/magicspec/scripts/executor.js context-load --command <name> [--text <request>]
@@ -45,6 +47,9 @@ const RECORDING = new Set([
     'rule',
     'goal',
 ]);
+
+/** How many project scripts are printed before their count stands for the rest. */
+const SCRIPTS_SHOWN = 10;
 
 // ───────────────────────────────────────────────────────────────────────────
 // The Parts
@@ -108,6 +113,31 @@ function stateLines(dir) {
         .split(/\r?\n/)
         .filter((line) => /^- (Guard|Open):/.test(line))
         .map((line) => line.trimEnd());
+}
+
+/**
+ * The project scripts of a command that finalizes: one line each for the first ten by name, their
+ * count when there are more, and the place of each one that accompanies the command.
+ *
+ * @param {string} projectRoot
+ * @param {string} command
+ * @returns {string[]} Empty for any other command and for a project with no script.
+ * @throws {Error} When the scripts folder is there and cannot be read.
+ */
+function scriptLines(projectRoot, command) {
+    if (!FINALIZING_COMMANDS.has(command)) return [];
+    const { scripts } = require('./lib/project-scripts').readProjectScripts(projectRoot);
+    const lines = scripts
+        .slice(0, SCRIPTS_SHOWN)
+        .map((script) => `Script: ${script.name} — ${script.use} — ${script.run}`);
+    if (scripts.length > SCRIPTS_SHOWN)
+        lines.push(
+            `Scripts: ${scripts.length} in all; node scripts/executor.js project-scripts lists them`,
+        );
+    for (const script of scripts)
+        if (script.with?.command === command)
+            lines.push(`Script ${script.with.place} ${command}: ${script.run}`);
+    return lines;
 }
 
 /**
@@ -205,6 +235,9 @@ function main() {
     });
     part('state', () => {
         for (const line of stateLines(dir)) console.log(line);
+    });
+    part('scripts', () => {
+        for (const line of scriptLines(projectRoot, command)) console.log(line);
     });
     part('doc set', () => {
         for (const line of docSetLines(dir, workspace)) console.log(line);

@@ -201,6 +201,8 @@ Every command is typed as `/magicspec <command> [argument]` (`$magicspec <comman
 
 The pipeline `spec` → `plan` → `task` → `run` runs one stage per command; each stage writes what the next needs into your project and names the next command. The [documentation](./docs/README.md) covers the workflows, the [SDD philosophy](./docs/conception.md) and the [document set](./docs/document-set.md).
 
+Work on your project that keeps coming back becomes a small script of your own: the agent writes it the second time and uses it from then on. See [Project Scripts](./docs/project-scripts.md).
+
 ## 🤝 Support and Contributing
 
 Questions and bugs: open an [issue](https://github.com/cronusio/magicspec/issues). To work on the engine, see [Developing the Engine](./docs/development.md) and the [Contributing Guide](./CONTRIBUTING.md).

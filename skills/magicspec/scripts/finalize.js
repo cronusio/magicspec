@@ -32,6 +32,7 @@ const diagnostics = require('./lib/diagnostics');
 const feedback = require('./lib/feedback');
 const { readInvocation, reenteredCommand, clearInvocation } = require('./lib/invocation');
 const { setting, settingGroup } = require('./lib/settings');
+const { FINALIZING_COMMANDS } = require('./lib/commands');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // FINALIZATION PROTOCOL (Post-Workflow Orchestrator)
@@ -56,20 +57,6 @@ const { setting, settingGroup } = require('./lib/settings');
 const projectRoot = resolveProjectRoot();
 const designCacheDir = statePath(projectRoot, '.cache');
 const stateFile = path.join(designCacheDir, 'finalize-state.json');
-
-const VALID_WORKFLOWS = new Set([
-    'spec',
-    'plan',
-    'task',
-    'run',
-    'rule',
-    'fix',
-    'simulate',
-    'review',
-    'measure',
-    'ship',
-    'docs',
-]);
 
 /**
  * The words finalize uses to tell the user that the state update was
@@ -696,10 +683,10 @@ function isFinalizationDisabled() {
  * @returns {boolean}
  */
 function validateWorkflow(workflow) {
-    if (workflow && VALID_WORKFLOWS.has(workflow)) return true;
+    if (workflow && FINALIZING_COMMANDS.has(workflow)) return true;
     console.error(
         `❌ Invalid or missing --workflow. Expected one of: ${[
-            ...VALID_WORKFLOWS,
+            ...FINALIZING_COMMANDS,
         ].join(', ')} (for example --workflow=run).`,
     );
     return false;

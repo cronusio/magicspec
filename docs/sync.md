@@ -34,6 +34,8 @@ They run in this order, the graph last, so that the wiki sees what the others wr
 
 `sync` does not finalize: it bumps no project version and writes no changelog entry. What it wrote is its own report.
 
+In the engine's own repository, the one that holds `scripts/generate-checksums.js`, a run that names no area and no workspace is the repository's own synchronization: `scripts/sync.js` raises the engine version after a change of the engine folder, brings the files that carry the version, the links and the documentation in line, and runs this pass as one of its stages. `/magicspec sync --dry-run` previews it, and an area or a workspace runs the pass alone, as everywhere.
+
 ## 3. Arguments
 
 | Input | Result |

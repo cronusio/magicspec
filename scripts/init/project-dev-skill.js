@@ -16,6 +16,7 @@ const { repoRoot } = require('../engine-path');
 // subfolder is the colon namespace, so the entry for `test` is `/magicspec-dev:test`).
 // The engine's own generator does not do this: the maintenance skill is not part of
 // the engine archive. Every entry carries a marker, and a file without one is left alone.
+// The marked entry of a command the router no longer lists is removed.
 
 const SKILL_REL = path.join('skills', 'magicspec-dev');
 const LINK_REL = path.join('.agents', 'skills', 'magicspec-dev');
@@ -41,6 +42,28 @@ function readCommands(root) {
     }
     if (commands.length === 0) throw new Error('No command rows in the maintenance router.');
     return commands;
+}
+
+/**
+ * Removes the entries this tool wrote for commands the router no longer lists.
+ *
+ * @param {string} root - Repository root.
+ * @param {Set<string>} present - The names of the commands the router lists.
+ * @returns {string[]} One line per entry removed.
+ */
+function removeStaleEntries(root, present) {
+    const folder = path.join(root, COMMANDS_REL);
+    const report = [];
+    for (const name of fs.readdirSync(folder).sort()) {
+        const command = path.basename(name, '.md');
+        if (!name.endsWith('.md') || present.has(command)) continue;
+        const file = path.join(folder, name);
+        if (!fs.statSync(file).isFile()) continue;
+        if (!fs.readFileSync(file, 'utf8').includes(MARKER(command))) continue;
+        fs.unlinkSync(file);
+        report.push(`removed ${path.relative(root, file).split(path.sep).join('/')}`);
+    }
+    return report;
 }
 
 /**
@@ -71,7 +94,8 @@ function project(root) {
         report.push(`conflict: ${LINK_REL.split(path.sep).join('/')} leads elsewhere`);
     }
 
-    for (const command of readCommands(root)) {
+    const commands = readCommands(root);
+    for (const command of commands) {
         const file = path.join(root, COMMANDS_REL, `${command.name}.md`);
         const content = [
             '---',
@@ -97,6 +121,7 @@ function project(root) {
             report.push(`wrote ${path.relative(root, file).split(path.sep).join('/')}`);
         }
     }
+    report.push(...removeStaleEntries(root, new Set(commands.map((command) => command.name))));
     return report;
 }
 

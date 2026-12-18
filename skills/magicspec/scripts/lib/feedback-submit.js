@@ -201,7 +201,7 @@ function submitDraft(id, options = {}) {
             reason: 'the client reported success but its answer carried no issue address; check the tracker before retrying',
             lookup,
         };
-    drafts.closeDraft(id, options.root);
+    drafts.closeDraft(id, 'submitted', options.root);
     return {
         outcome: 'created',
         url,

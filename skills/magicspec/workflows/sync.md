@@ -41,7 +41,7 @@ A set's map is written by `mark-built` alone and is not recomputed here.
 
 ## Core Invariants (Mandatory)
 
-1. **Derived state only**: the script writes only what is fully computed from other files; It never writes a requirement, a rule, a task's state, a plan, a decision or the `engineVersion` snapshot, and it never writes inside the skill folder.
+1. **Derived state only**: the script writes only what is fully computed from other files; It never writes a requirement, a rule, a task's state, a plan, a decision or the `engineVersion` snapshot, and it never writes inside the skill folder. The one other program this body may run, the repository's own synchronization (Step 1), is the engine's own repository's and writes the version and the manifest of the skill folder as the repository's version event.
 2. **Disagreement is reported, not settled**: a checker finding of a set, a registered block whose source is missing, a failed engine integrity check — each is listed with its place and the one command that resolves it. The run continues with the rest and changes nothing at that place.
 3. **Idempotent and previewable**: a value is rewritten only when its recomputed content differs, and `--dry-run` lists every write without making one.
 4. **No deletion**: a derived file that no source produces any more is listed with the command that removes it; this workflow removes nothing.
@@ -52,6 +52,7 @@ A set's map is written by `mark-built` alone and is not recomputed here.
 ## Steps
 
 1. **Run**: `node scripts/executor.js sync [{area} | {workspace}] [--dry-run]`.
+   - **In the engine's own repository** — the project root holds `scripts/generate-checksums.js` and nothing else decides it — a run that names neither an area nor a workspace is the repository's own synchronization: run `node scripts/sync.js [--dry-run]` instead. That program raises the engine version after a change of the skill folder, brings the files that carry the version, the links and the documentation in line, and runs the pass below as one of its stages; the preview is passed on to it, and its report, with that of the pass in it, is relayed as the pass's own. An area or a workspace named runs the pass alone, there as everywhere, and a project that installed the engine has the pass only.
    - A word that is an area runs that area; a word that is a registered workspace limits the run to it; any other word exits 1 listing the areas and the workspaces. A workspace named like an area is reached with `--workspace {name}`.
    - The areas run in the order state, projections, versions, docs, graph, so that the wiki and the index see what the others wrote.
    - A failed engine integrity check skips `projections` only and is listed with the restore command.
@@ -63,6 +64,7 @@ A set's map is written by `mark-built` alone and is not recomputed here.
 ```
 Sync Checklist
   ☐ The pass ran as one script call; the body computed nothing and wrote nothing itself
+  ☐ In the engine's own repository a run with no area and no workspace ran the repository's program, and an area or a workspace ran the pass alone
   ☐ The report was relayed verbatim, once; a clean run printed one line
   ☐ A disagreement or a stale file was reported with its command and left as it was; nothing was deleted
   ☐ No finalize, no project version bump, no changelog entry; the engine-version snapshot untouched

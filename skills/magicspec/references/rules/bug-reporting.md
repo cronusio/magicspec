@@ -4,7 +4,7 @@ Loaded on demand from `CONSTITUTION.md` (section 9). Paths are relative to the `
 
 **Contents:**
 
-- 9. Bug Reporting Protocol (Engine Feedback): Trigger, Action, Recording (Diagnostics Digest), Feedback Notes (Engine Feedback Channel) with Offering the drafts and A report the person asks for, Report Template
+- 9. Bug Reporting Protocol (Engine Feedback): Trigger, Action, Recording (Diagnostics Digest), Feedback Notes (Engine Feedback Channel) with An improvement the work shows, Offering the drafts and A report the person asks for, Report Template
 
 ## 9. Bug Reporting Protocol (Engine Feedback)
 
@@ -47,6 +47,22 @@ node scripts/executor.js feedback note --kind={bug|missing-capability|improvemen
 - **Not worth a note:** a defect of the user's product, of the host, or of the user's environment. Those are not the engine's.
 - **A note carries no project content:** no code, file contents, task text, plan, secret or personal name. The engine scrubs what it drafts, but the text you write is the first gate.
 - **The channel** is the setting `feedback.channel` of `.magicspec/settings.json`: `full` (the default: copy, link, submission), `draft` (text and link only; you can never publish) or `off` (no notes, no offer). An unrecognized value means `draft`. The command always exits 0; recording a note never changes a workflow's result.
+
+#### An improvement the work shows
+
+Beside a fault, record a note on your own, without being asked, when the work in hand has shown what the engine could do better:
+
+- you had to work around a step of the engine;
+- an instruction misled you or could be read in two ways;
+- the work needed something the engine lacks;
+- a step cost an effort the engine could have spared.
+
+How it is recorded:
+
+- **Cite the case**: what you were doing in `--tried` and what happened in `--happened`, with the kind that fits and the engine file concerned. An idea without a case in the work, and a wish about the product, the host or the environment, is not recorded.
+- **Name the matter by a code** (`--code`): one matter is one note, and the code is what keeps two matters met in one command apart and recognizes the same one met again.
+- **Interrupt nothing**: go on with the work and show no report block, which belongs to a fault. The person meets the note where every pending note is offered.
+- **What the engine answers with**: a matter that a pending note or a draft holds is not recorded again, and an answered matter is not offered again — one line says which answer it had. Leave it at that; do not record it under another code.
 
 #### Offering the drafts
 

@@ -1665,7 +1665,7 @@ module.exports = () => {
             path.join(devScriptsDir, 'init', 'project-dev-skill.js'),
         ).readCommands(path.resolve(skillSrc, '..', '..'));
         assert.strictEqual(rows.length, 18);
-        assert.strictEqual(devCommands.length, 7);
+        assert.strictEqual(devCommands.length, 5);
         assert.ok(
             rows.length + devCommands.length <= 26,
             'at most 26 commands, an alias not counted',

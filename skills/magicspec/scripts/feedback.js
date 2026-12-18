@@ -70,7 +70,7 @@ function runKeep(target) {
         return;
     }
     console.log(drafts.renderDraft(shown.draft));
-    const closed = drafts.closeDraft(target);
+    const closed = drafts.closeDraft(target, 'kept as text');
     console.log(
         `[feedback] ${closed.closed ? `Draft ${target} closed as text; its notes are delivered.` : `Draft ${target} not closed (dry run).`}`,
     );
@@ -84,7 +84,7 @@ function runKeep(target) {
  */
 function runDiscard(target) {
     if (target?.startsWith('d')) {
-        const closed = drafts.closeDraft(target);
+        const closed = drafts.closeDraft(target, 'discarded');
         console.log(
             `[feedback] ${closed.draft ? `Discarded draft ${target} and its ${closed.draft.noteIds.length} note${closed.draft.noteIds.length === 1 ? '' : 's'}.` : `No draft ${target}.`}`,
         );
@@ -139,6 +139,7 @@ function runCli(argv = process.argv.slice(2)) {
             console.log(
                 [
                     feedback.formatNotes(feedback.listNotes()),
+                    feedback.formatAnswered(),
                     feedback.formatOpenFindings(),
                 ]
                     .filter(Boolean)

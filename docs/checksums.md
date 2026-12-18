@@ -73,7 +73,7 @@ node scripts/generate-checksums.js
 - Whenever a file inside `skills/magicspec/` is intentionally modified: the manifest covers the whole folder, so every edit is a version event.
 - Before committing changes to the project repository.
 - After manually editing `skills/magicspec/` artifacts to resolve integrity errors or `MD012` lint warnings.
-- After a global project synchronization (`/magicspec-dev:sync`).
+- After a global project synchronization (`/magicspec sync` in this repository).
 
 ## 5. Security Note
 

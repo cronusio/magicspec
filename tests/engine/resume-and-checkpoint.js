@@ -1025,6 +1025,72 @@ module.exports = () => {
         }
     });
 
+    test('context-load prints the project scripts of a command that finalizes, the first ten and then their count, and the place of one that accompanies the command (session.7)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            drifting(tempDir);
+            const folder = path.join(tempDir, '.magicspec', '.scripts');
+            const scriptsOf = (command) =>
+                contextLoad(tempDir, [
+                    '--command',
+                    command,
+                ])
+                    .stdout.split('\n')
+                    .filter((line) => /script/i.test(line));
+            const write = (name, place = '') =>
+                fs.writeFileSync(
+                    path.join(folder, `${name}.mjs`),
+                    `// @does One thing.\n// @use ${name} changed\n// @args none\n// @changes nothing\n${place}`,
+                );
+            assert.deepStrictEqual(scriptsOf('run'), [], 'no script, no word about scripts');
+
+            fs.mkdirSync(folder);
+            write('icons', '// @with after run\n');
+            const line = 'Script: icons — icons changed — node .magicspec/.scripts/icons.mjs';
+            assert.deepStrictEqual(scriptsOf('run'), [
+                line,
+                'Script after run: node .magicspec/.scripts/icons.mjs',
+            ]);
+            assert.deepStrictEqual(scriptsOf('plan'), [
+                line,
+            ]);
+            assert.deepStrictEqual(scriptsOf('status'), []);
+
+            for (let n = 10; n < 20; n++) write(`a${n}`);
+            const many = scriptsOf('run');
+            assert.deepStrictEqual(
+                many.slice(0, 10).map((text) => text.slice(0, 11)),
+                Array.from(
+                    {
+                        length: 10,
+                    },
+                    (_, i) => `Script: a${10 + i}`,
+                ),
+            );
+            assert.deepStrictEqual(many.slice(10), [
+                'Scripts: 11 in all; node scripts/executor.js project-scripts lists them',
+                'Script after run: node .magicspec/.scripts/icons.mjs',
+            ]);
+
+            fs.rmSync(folder, {
+                recursive: true,
+            });
+            fs.writeFileSync(folder, 'a file where the folder goes\n');
+            const broken = contextLoad(tempDir, [
+                '--command',
+                'run',
+            ]);
+            assert.strictEqual(broken.status, 0, broken.stderr);
+            assert.match(
+                broken.stdout,
+                /^\[context-load\] scripts: \.magicspec\/\.scripts is no folder$/m,
+            );
+            assert.match(broken.stdout, /^Doc set: /m, 'the other parts run');
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
     test('context-load --nested names the command inside the open record of goal (session.7)', () => {
         const tempDir = createTempWorkspace();
         try {

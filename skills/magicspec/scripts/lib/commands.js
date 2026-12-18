@@ -35,6 +35,26 @@ const EXECUTOR_OPTIONS = Object.freeze([
     ],
 ]);
 
+/**
+ * The commands of the skill that finalize. `finalize` accepts these, and a project script
+ * accompanies one of them.
+ *
+ * @type {ReadonlySet<string>}
+ */
+const FINALIZING_COMMANDS = new Set([
+    'spec',
+    'plan',
+    'task',
+    'run',
+    'rule',
+    'fix',
+    'simulate',
+    'review',
+    'measure',
+    'ship',
+    'docs',
+]);
+
 /** @type {Record<string, {summary: string, options?: Record<string, {kind: string, help: string, required?: boolean}>, positional?: string[], overflowHint?: string, provisions?: boolean, usesSqlite?: boolean}>} */
 const COMMANDS = {
     'analyze-coverage': {
@@ -280,7 +300,7 @@ const COMMANDS = {
     },
     feedback: {
         summary:
-            'Engine feedback notes: note records one, list shows the pending ones, draft turns them into reports, submit publishes a draft the person approved, keep delivers a draft as text, discard removes a note or a draft. Always exits 0.',
+            'Engine feedback notes: note records one, list shows the pending ones and the answered matters, draft turns them into reports, submit publishes a draft the person approved, keep delivers a draft as text, discard removes a note or a draft. Always exits 0.',
         positional: [
             '<action>',
             '<id>',
@@ -320,7 +340,7 @@ const COMMANDS = {
             },
             '--code': {
                 kind: 'value',
-                help: 'note: the finding code concerned, UPPER_SNAKE_CASE (optional)',
+                help: 'note: a code that names the matter, UPPER_SNAKE_CASE; with one, a matter already held or answered is not recorded again (optional)',
             },
             '--workflow': {
                 kind: 'value',
@@ -446,6 +466,16 @@ const COMMANDS = {
             '--include': {
                 kind: 'value',
                 help: 'A file the task changes but did not write, added as built (repeatable)',
+            },
+        },
+    },
+    'project-scripts': {
+        summary:
+            "List the project's own scripts in the scripts folder of the state folder, each with the command line that starts it, and what keeps a file from being one. Starts none.",
+        options: {
+            '--json': {
+                kind: 'bool',
+                help: 'Print machine-readable JSON',
             },
         },
     },
@@ -1118,6 +1148,7 @@ function runtimeFlags(entry, allowedFlags = process.allowedNodeEnvironmentFlags)
 module.exports = {
     COMMANDS,
     EXECUTOR_OPTIONS,
+    FINALIZING_COMMANDS,
     runtimeFlags,
     commandNames,
     isCommand,

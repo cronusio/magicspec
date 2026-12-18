@@ -380,6 +380,30 @@ module.exports = () => {
             assert.ok(read(file).includes('nothing is ported'), `${file} says nothing is ported`);
     });
 
+    test('the steward sends a defect through goal with the report as its text, as it sends a change to behaviour, and a change that alters no specified behaviour through run (steward.7, steward.b2)', () => {
+        const read = (/** @type {string} */ rel) =>
+            fs.readFileSync(path.join(ROOT, 'skills', 'magicspec-dev', rel), 'utf8');
+        const row = read('references/steward/changes.md')
+            .split('\n')
+            .find((line) => line.startsWith('| `magicspec` |'));
+        assert.ok(row, 'the planning table has the row of the document set');
+        for (const needle of [
+            "a defect of the engine, with the issue's report as the text, and a change to behaviour, with the item's requirement and its link: `/magicspec goal {text}`",
+            'a change that alters no specified behaviour: `/magicspec run "{change}"`',
+        ])
+            assert.ok(row.includes(needle), `the row states: ${needle}`);
+        for (const file of [
+            'workflows/steward.md',
+            ...fs
+                .readdirSync(path.join(ROOT, 'skills', 'magicspec-dev', 'references', 'steward'))
+                .map((name) => `references/steward/${name}`),
+        ])
+            assert.ok(
+                !/magicspec-dev[ :]fix/.test(read(file)),
+                `${file} names no repair command of the maintenance skill`,
+            );
+    });
+
     // ───────────────────────────────────────────────────────────────────────────
     // The Profile
     // ───────────────────────────────────────────────────────────────────────────

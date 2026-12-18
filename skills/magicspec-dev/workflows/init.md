@@ -102,7 +102,7 @@ When removing from git index, list **specific file paths** rather than directori
 
 ```bash
 # Safe — specific files only
-git rm --cached --ignore-unmatch skills/magicspec-dev/workflows/sync.md
+git rm --cached --ignore-unmatch skills/magicspec-dev/workflows/test.md
 
 # Dangerous — git will traverse the junction into parent/source directories
 git rm -r --cached .claude/commands

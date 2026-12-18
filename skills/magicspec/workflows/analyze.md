@@ -190,7 +190,7 @@ The Shared Pre-flight, then steps 3 to 5 of Mode C (the set, the map against the
     - Check the community health files: `SECURITY.md` states the supported versions as a table, names the repository's private reporting place and links no channel the repository does not have (an issue template or a discussions page that is absent); `CONTRIBUTING.md` keeps its five sections in the contract order — report or propose, set up and checks, pull request, conventions, conduct — and its generated blocks (version, commands, workspaces) match their sources; `.github/ISSUE_TEMPLATE/` holds the bug report, change proposal and agent-feedback forms and a chooser with blank issues disabled. A mismatch is documentation drift: name the file and the section, and leave the repair to `@role:docs-specialist`.
     - Verify `README.md` version badge matches `.version`.
     - Verify `CONSTITUTION.md` points users to GitHub Releases and the current manual update folders.
-    - Report drift as `DOC_SYNC` warning: *"Documentation/version drift detected. Recommend running `/magicspec-dev:sync`."*
+    - Report drift as `DOC_SYNC` warning: *"Documentation/version drift detected. Recommend running `/magicspec sync`."*
 11. **Scope Blind-Spot Check** (multi-workspace projects): compare the union of all workspace `scope` arrays against top-level project directories. Report any directories not covered by any workspace as `UNSCOPED` warnings.
 12. **Rule Validation**: the code is checked against the rule units of the workspace's `rules.md` and of `stack/{stack}/rules.md`.
     - **Rule Retirement**: report read-only advisories — `RULE_RETIRE_CANDIDATE {id}: {a|b|c}`: (a) the file or component named in an agent-originated rule's cited evidence no longer exists; (b) superseded: duplicated by a higher tier, a rule shipped in `CONSTITUTION.md` or a unit; (c) deadlock: an `- Open:` line names the rule as a condition the agent cannot satisfy with the tools, access and artifacts it has. And `RULE_BLOAT {id}` for a rule body over 10 non-empty lines. Next step: `→ /magicspec rule remove {id}`, or for RULE_BLOAT `→ /magicspec rule amend {id}`.
@@ -248,7 +248,7 @@ Only after this pass, proceed to generate the Advisory Report categories below.
 
 ## Engine Snapshot Update (Mandatory, All Modes)
 
-After every successful `/magicspec analyze` run (Modes A, B, C, and D — including read-only audits), set the `engineVersion` key of the registry of workspaces, `.magicspec/workspace.json`, to the current value of `.version`, by `node scripts/executor.js record-engine-snapshot`: it adds the key if missing, changes no other key of the file and writes nothing when the snapshot already holds the version.
+After every successful `/magicspec analyze` run (Modes A, B, C, and D — including read-only audits), set the `engineVersion` key of the registry of workspaces, `.magicspec/workspace.json`, to the current value of `.version`, by `node scripts/executor.js record-engine-snapshot`: it adds the key if missing, changes no other key of the file and writes nothing when the snapshot already holds the version. This command is the key's only writer and manual edits must not touch it, except that in this engine's own repository `update-engine-meta` also sets it on every version bump.
 
 This is the contract consumed by [`CONSTITUTION.md` §1](../CONSTITUTION.md): the rule **narrates one informational drift line** recommending `/magicspec analyze` whenever the `engineVersion` snapshot diverges from `.version` (it never emits a `[y/n]` prompt). Skipping this step causes that drift line to re-narrate every session — by design, until `/magicspec analyze` runs.
 
@@ -329,7 +329,7 @@ Run the full extract, build, analyze and export pipeline over the documents of e
 node scripts/executor.js build-spec-graph
 ```
 
-Every unit of a set is a node `unit:{workspace}:{address}`, contained by its workspace, with a `references` edge to each unit it names. Report the graph size, the count of units and the god nodes (top 5 by degree): architectural hotspots whose units deserve the closest checks. `node scripts/executor.js export-wiki` writes an article per document of a set, with the references each of its units makes and receives.
+Every unit of a set is a node `unit:{workspace}:{address}`, contained by its workspace, with a `references` edge to each unit it names. Report the graph size, the count of units and the god nodes (top 5 by degree): architectural hotspots whose units deserve the closest checks. For structured traversal add `--json --out`: it writes `.magicspec/.graph/query.json` and prints one line, and you read only the part you need. Plain `--json` prints the whole graph. `node scripts/executor.js export-wiki` writes an article per document of a set, with the references each of its units makes and receives.
 
 ### Graph Step 2: Community Detection (Workspace Boundary Analysis)
 

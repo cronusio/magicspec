@@ -866,6 +866,31 @@ module.exports = () => {
         }
     });
 
+    test('the finalizing commands are one set, held by the command table and read by finalize (session.11)', () => {
+        const { FINALIZING_COMMANDS } = require(path.join(scriptsDir, 'lib', 'commands.js'));
+        assert.deepStrictEqual(
+            [
+                ...FINALIZING_COMMANDS,
+            ],
+            [
+                'spec',
+                'plan',
+                'task',
+                'run',
+                'rule',
+                'fix',
+                'simulate',
+                'review',
+                'measure',
+                'ship',
+                'docs',
+            ],
+        );
+        const finalize = fs.readFileSync(path.join(scriptsDir, 'finalize.js'), 'utf8');
+        assert.ok(finalize.includes('FINALIZING_COMMANDS.has(workflow)'), 'finalize reads the set');
+        assert.doesNotMatch(finalize, /'simulate',\s+'review'/, 'and keeps no list of its own');
+    });
+
     test('the graph server names a missing tool argument instead of searching for "undefined"', () => {
         const dir = makeSimConsumer();
         try {

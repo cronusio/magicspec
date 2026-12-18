@@ -152,10 +152,6 @@ module.exports = () => {
                 '## Arguments',
                 '## Agent Map',
             ],
-            'skills/magicspec-dev/workflows/fix.md': [
-                '**Command:**',
-                '## Inputs',
-            ],
             'skills/magicspec-dev/workflows/test.md': [
                 '**Scope:**',
                 '## Core Invariants (Mandatory)',
@@ -167,10 +163,6 @@ module.exports = () => {
             'skills/magicspec-dev/workflows/release.md': [
                 '# Release Workflow',
                 '## Agent Guidelines',
-            ],
-            'skills/magicspec-dev/workflows/sync.md': [
-                '# Sync Workflow',
-                'Pipeline (orchestrated by',
             ],
         };
         for (const [rel, [before, after]] of Object.entries(placement)) {
@@ -290,7 +282,6 @@ module.exports = () => {
         for (const rel of [
             'skills/magicspec/workflows/spec.md',
             'skills/magicspec/workflows/fix.md',
-            'skills/magicspec-dev/workflows/fix.md',
         ]) {
             const text = readShipped(rel);
             assert.ok(text.includes(bounded), `${rel} states the boundary: ${bounded}`);

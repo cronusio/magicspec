@@ -306,7 +306,7 @@ module.exports = () => {
         assert.match(rules, /MAGIC_RESUME_CHECK=0/, 'the rule states its opt-out');
         assert.match(
             rules,
-            /verify §1–§11 were honored/,
+            /verify §1–§12 were honored/,
             'the completion protocol counts every section',
         );
         assert.match(

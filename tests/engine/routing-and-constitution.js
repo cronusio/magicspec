@@ -318,120 +318,39 @@ module.exports = () => {
         }
     });
 
-    test("the maintenance fix names the shipped triage unchanged and adds exactly the engine's steps: the whole shipped folder as sibling sites, a harness case shown to fail, update-engine-meta, the main line alone, notes discarded", () => {
-        const body = readShipped('skills/magicspec-dev/workflows/fix.md');
-        assert.ok(body.startsWith('# Dev Fix Workflow'), 'the body exists');
-        assert.ok(
-            body.includes('**Command:** `/magicspec-dev fix {report}`'),
-            'it states its command line',
-        );
-        for (const input of [
-            'A pasted engine bug report',
-            'A pending feedback note',
-            'A failing harness case',
-            'A finding of the maintenance test command',
-            "A failed or inconclusive step of the engine's own scenarios",
-        ]) {
-            assert.ok(body.includes(`| ${input} |`), `an input: ${input}`);
-        }
-        assert.ok(
-            !body.includes('| A finding of an engine simulation |'),
-            'the one row for the report of the maintenance test command and for the scenarios is split in two',
-        );
-        assert.ok(
-            body.includes(
-                "then the failing cases, then the failed steps of the engine's own scenarios",
-            ),
-            'the open findings end with the scenario steps',
-        );
-        assert.ok(
-            !body.includes('tests/suite.md'),
-            'the lasting check for behaviour a person sees is the engine scenario, not a case of the cognitive suite',
-        );
-        const scenarioSection = body.slice(
-            body.indexOf('## A Failed Scenario Step'),
-            body.indexOf('## What Only the Engine Has'),
-        );
-        assert.ok(
-            scenarioSection.length > 0,
-            'the section on a failed scenario step exists before the engine steps',
-        );
+    test("what the maintenance router's removed repair and synchronization bodies alone said stands in the development guide: the siblings over the whole shipped folder, a harness case shown to fail, the main line alone, a scenario step in a disposable copy, the stages of the repository's program (dev_skill.1)", () => {
+        const guide = readShipped('docs/development.md');
+        const part = (/** @type {string} */ heading, /** @type {string} */ next) =>
+            guide.slice(guide.indexOf(heading), guide.indexOf(next));
+        const repair = part('## Repairing the engine', '## Synchronizing the repository');
         for (const needle of [
-            'Reproduce it in a disposable copy of the engine',
-            "never by running the step in this repository's own state folder",
-            '`Not a defect` of the engine',
-            'closed by the next `/magicspec simulate` run of its area',
-            'does not write the `Last run` record',
-            'the date of the `Last run` it was found in',
-        ]) {
-            assert.ok(scenarioSection.includes(needle), `the scenario section says: ${needle}`);
-        }
-        assert.ok(
-            body.includes('node skills/magicspec/scripts/executor.js feedback list'),
-            'pending notes are read through the channel',
-        );
-        assert.ok(
-            body.includes(
-                'Read `skills/magicspec/workflows/fix.md` in full and follow it unchanged, with the engine as the product',
-            ),
-            'the triage is the shipped one',
-        );
-        const extra = body.slice(
-            body.indexOf('## What Only the Engine Has'),
-            body.indexOf('## Report and Finalization'),
-        );
-        const steps = extra.split('\n').filter((line) => /^\d+\. \*\*/.test(line));
-        assert.strictEqual(steps.length, 7, 'seven engine steps and no more');
-        const expected = [
-            [
-                '1. **The sibling search covers the whole shipped folder.**',
-                'role cards, references, templates and scripts',
-                'A role card and the specification that mirrors it are one site',
-            ],
-            [
-                '2. **The lasting check is a harness case that fails without the repair.**',
-                'Write the case in `tests/engine.js` first and run it red',
-                '`node scripts/mutation-check.js {list.json}`',
-                'must be reported `CAUGHT`',
-            ],
-            [
-                '3. **Code style and static checks.**',
-                '`node_modules/.bin/biome check <files>` and `pnpm run audit`',
-            ],
-            [
-                '4. **`update-engine-meta` follows every change inside the shipped folder.**',
-                '`node skills/magicspec/scripts/executor.js update-engine-meta` at once',
-            ],
-            [
-                '5. **Layer rules hold.**',
-                '`scripts/generate-checksums.js`',
-            ],
-            [
-                '6. **The repair is made on `master` alone.**',
-                'The earlier release lines `v3.0` and `v2.1` are not updated',
-                'nothing is ported to them and no defect is re-verified on them',
-            ],
-            [
-                '7. **Notes are discarded when repaired.**',
-                'feedback discard {id}',
-            ],
-        ];
-        expected.forEach((needles, i) => {
-            const text = extra.slice(extra.indexOf(steps[i]));
-            for (const needle of needles)
-                assert.ok(text.includes(needle), `step ${i + 1} states: ${needle}`);
-        });
-        assert.ok(
-            body.includes('recreate the links with `/magicspec-dev:init`') &&
-                body.includes('node scripts/validate-hardlinks.js'),
-            'the hardlink constraint is named',
-        );
-        assert.ok(
-            !/Lines: \{line\}|release line the defect|is re-verified on that line|every maintained/.test(
-                body,
-            ),
-            'no step, report line or check asks for a port',
-        );
+            'all of `skills/magicspec/` — workflow bodies, role cards, references, templates and scripts',
+            '**Write the harness case first and run it red.**',
+            'must report an entry that reverts it as `CAUGHT`',
+            '**Run `update-engine-meta` at once**',
+            'The earlier release lines `v3.0` and `v2.1` are not updated: nothing is ported to them',
+            'with the checkout under `/home`, not `/tmp`',
+            "never in this repository's own state folder",
+            'the repair does not write the `Last run` record',
+            '`node scripts/validate-hardlinks.js`',
+        ])
+            assert.ok(repair.includes(needle), `the repair section states: ${needle}`);
+        const sync = part('## Synchronizing the repository', '## Releasing');
+        for (const needle of [
+            '`/magicspec sync` with no area and no workspace runs `node scripts/sync.js` here',
+            'A second run with no change of the sources writes nothing',
+            '**Engine metadata**',
+            '**Version anchor**',
+            '**Links**',
+            '**Project state**',
+            '**Documentation**',
+            '`/magicspec sync {area}` runs the pass of stage 4 alone',
+        ])
+            assert.ok(sync.includes(needle), `the synchronization section states: ${needle}`);
+        // The flags the guide names are the ones the program reads.
+        const program = fs.readFileSync(path.join(TESTS_DIR, '..', 'scripts', 'sync.js'), 'utf8');
+        for (const flag of sync.match(/--[a-z-]+/g) ?? [])
+            assert.ok(program.includes(`'${flag}'`), `scripts/sync.js reads ${flag}`);
         assert.ok(
             !readShipped('skills/magicspec/workflows/fix.md').includes('magicspec-dev'),
             'the shipped triage names no maintenance step',
@@ -477,7 +396,52 @@ module.exports = () => {
         }
     });
 
-    test('the maintenance router has the space grammar, reads the colon spelling as text, lists seven commands in the three-column shape the projection reads, and names no printed colon form itself', () => {
+    test('the entry of a command the maintenance skill no longer has is removed, and an unmarked file, the entry of a command it has and the entry of another tool stay (maintenance.6, maintenance.b1)', () => {
+        const projection = require(
+            path.join(TESTS_DIR, '..', 'scripts', 'init', 'project-dev-skill.js'),
+        );
+        const dir = createTempWorkspace();
+        const folder = '.agents/workflows/magicspec-dev';
+        const at = (name) => path.join(dir, folder, name);
+        try {
+            writeTreeFile(
+                dir,
+                'skills/magicspec-dev/SKILL.md',
+                '| `test` | Checks | `workflows/test.md` |\n',
+            );
+            writeTreeFile(dir, `${folder}/test.md`, '<!-- magicspec-dev-command test -->\n');
+            writeTreeFile(dir, `${folder}/fix.md`, '<!-- magicspec-dev-command fix -->\n');
+            writeTreeFile(dir, `${folder}/mine.md`, 'A command of my own.\n');
+            writeTreeFile(dir, `${folder}/sync.md`, '<!-- magicspec-command sync -->\n');
+            const report = projection.project(dir);
+            assert.deepStrictEqual(
+                fs.readdirSync(path.join(dir, folder)).sort(),
+                [
+                    'mine.md',
+                    'sync.md',
+                    'test.md',
+                ],
+                'the removed command alone lost its entry',
+            );
+            assert.deepStrictEqual(
+                report.filter((line) => line.startsWith('removed')),
+                [
+                    `removed ${folder}/fix.md`,
+                ],
+                'one line for it',
+            );
+            assert.strictEqual(fs.readFileSync(at('mine.md'), 'utf8'), 'A command of my own.\n');
+            assert.strictEqual(
+                fs.readFileSync(at('sync.md'), 'utf8'),
+                '<!-- magicspec-command sync -->\n',
+            );
+            assert.deepStrictEqual(projection.project(dir), [], 'a second run reports nothing');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('the maintenance router has the space grammar, reads the colon spelling as text, lists five commands in the three-column shape the projection reads, with a body for each and none beside them, and names no printed colon form itself', () => {
         const router = readShipped('skills/magicspec-dev/SKILL.md');
         const projection = require(
             path.join(TESTS_DIR, '..', 'scripts', 'init', 'project-dev-skill.js'),
@@ -487,15 +451,13 @@ module.exports = () => {
             [
                 'init',
                 'test',
-                'sync',
                 'release',
-                'fix',
                 'reverse',
                 'steward',
             ],
-            'the projection reads the seven rows in table order',
+            'the projection reads the five rows in table order',
         );
-        assert.ok(router.includes('One skill, seven commands, for the developer repository only.'));
+        assert.ok(router.includes('One skill, five commands, for the developer repository only.'));
         assert.ok(
             router.includes(
                 'The grammar is `/magicspec-dev <command> [argument]`. The colon spelling `/magicspec-dev:<command>`, typed as text, is read as that command too and is never printed by this router.',
@@ -512,15 +474,28 @@ module.exports = () => {
         for (const command of [
             'init',
             'test',
-            'sync',
             'release',
-            'fix',
             'reverse',
             'steward',
         ])
             assert.ok(description.includes(`\`${command}\``), `the description names ${command}`);
         const rows = router.split('\n').filter((line) => /^\| `[a-z]+` \|/.test(line));
-        assert.strictEqual(rows.length, 7, 'seven rows');
+        assert.ok(
+            !/`(?:fix|sync)`/.test(description),
+            "the description names no command of the user's skill",
+        );
+        assert.strictEqual(rows.length, 5, 'five rows');
+        assert.deepStrictEqual(
+            fs.readdirSync(path.join(shippedRoot, 'skills', 'magicspec-dev', 'workflows')).sort(),
+            [
+                'init.md',
+                'release.md',
+                'reverse.md',
+                'steward.md',
+                'test.md',
+            ],
+            'the bodies are those of the five commands',
+        );
         for (const row of rows) {
             const name = /^\| `([a-z]+)`/.exec(row)[1];
             assert.ok(
@@ -543,32 +518,19 @@ module.exports = () => {
         const development = readShipped('docs/development.md');
         assert.ok(
             development.includes('## Maintenance commands') &&
-                development.includes('| `fix` | Carries error feedback about the engine'),
-            'the development guide lists it',
+                !/^\| `(?:fix|sync)` \|/m.test(development),
+            'the development guide lists the commands, without a repair or a synchronization of its own',
         );
-        // The one route for a failed step of the engine's own scenarios, in the router, the guide and the contributor page.
-        const scenarioStep = "a failed step of the engine's own scenarios";
-        const fixRow = (text) => text.split('\n').find((line) => line.startsWith('| `fix` |'));
-        assert.ok(fixRow(router)?.includes(scenarioStep), 'the router row names the scenario step');
-        assert.ok(
-            fixRow(development)?.includes(scenarioStep),
-            'the development guide row names the scenario step',
-        );
+        // The one route for a failed step of the engine's own scenarios.
         assert.ok(
             readShipped('docs/dev-test.md').includes(
-                'in this repository the person repairs it through `/magicspec-dev fix`',
+                'ends the `simulate` run with `/magicspec fix` as its one next step, as in every project; in this repository that command repairs the engine itself',
             ),
             'the contributor page names the one route',
         );
         assert.ok(
-            !readShipped('docs/dev-test.md').includes(
-                'the entry for error feedback about the engine is `/magicspec-dev fix`.',
-            ),
-            'and no longer leaves the two routes side by side',
-        );
-        assert.ok(
             readShipped('docs/distribution.md').includes(
-                'the maintenance commands `init`, `test`, `sync`, `release`, `fix`, `reverse` and `steward`',
+                'the maintenance commands `init`, `test`, `release`, `reverse` and `steward`',
             ),
             'the distribution page lists the set',
         );
@@ -1386,8 +1348,8 @@ module.exports = () => {
         assert.match(step2, /treat as `fresh`/, 'no snapshot is fresh');
         assert.match(
             section,
-            /the `engineVersion` key updates \*\*only\*\* when/,
-            'the snapshot contract names the key',
+            /never write the `engineVersion` key by hand; `\/magicspec analyze` does/,
+            'the snapshot contract names the key and its writer',
         );
         assert.ok(
             !/the `\*\*Engine Version:\*\*` field updates/.test(section),
@@ -1407,7 +1369,9 @@ module.exports = () => {
         assert.ok(
             snapshot.includes(
                 '`engineVersion` key of the registry of workspaces, `.magicspec/workspace.json`',
-            ) && snapshot.includes('changes no other key'),
+            ) &&
+                snapshot.includes('changes no other key') &&
+                snapshot.includes("This command is the key's only writer"),
             'the analyze snapshot step writes the key of the registry of workspaces and nothing else',
         );
         assert.ok(
@@ -1571,7 +1535,7 @@ module.exports = () => {
         );
     });
 
-    test("the maintenance router holds the precedence for the engine's own repository — a defect is fix, the scenarios run through simulate, a feature is never reverse — and its test and fix rows state what they take (dev_skill.1, dev_skill.b1)", () => {
+    test("the maintenance router holds the precedence for the engine's own repository — a defect is the user's fix, a synchronization the user's sync, the scenarios run through simulate, a feature is never reverse — and its test row states what it takes (dev_skill.1, dev_skill.b1)", () => {
         const router = readShipped('skills/magicspec-dev/SKILL.md');
         const at = router.indexOf('## Precedence');
         assert.ok(at !== -1, 'the router has its precedence section');
@@ -1581,21 +1545,29 @@ module.exports = () => {
         );
         const section = router.slice(at, router.indexOf('## Dispatch'));
         const rules = section.split('\n').filter((line) => /^\d\. \*\*/.test(line));
-        assert.strictEqual(rules.length, 3, 'three rules: defect, scenario, feature');
+        assert.strictEqual(
+            rules.length,
+            4,
+            'four rules: defect, synchronization, scenario, feature',
+        );
         const expected = [
             [
-                '1. **An engine defect is `fix`.**',
+                '1. **An engine defect is `/magicspec fix`.**',
                 "a failing harness case, lint findings, a failure in another platform's build log",
-                'is `fix` of this skill, including when it was typed as `/magicspec fix`',
+                '`/magicspec-dev fix {report}` runs `/magicspec fix {report}`',
             ],
             [
-                "2. **The engine's scenarios run through `/magicspec simulate`.**",
+                '2. **A synchronization is `/magicspec sync`.**',
+                '`/magicspec-dev sync {argument}` runs `/magicspec sync {argument}`',
+            ],
+            [
+                "3. **The engine's scenarios run through `/magicspec simulate`.**",
                 "the user skill's `simulate`",
                 'never runs scenarios',
-                'A failed step goes on to `fix` of this skill.',
+                'A failed step goes on to `/magicspec fix`.',
             ],
             [
-                '3. **A new feature is never `reverse`.**',
+                '4. **A new feature is never `reverse`.**',
                 '`/magicspec goal` or `/magicspec spec`',
                 'changes no file',
             ],
@@ -1609,32 +1581,35 @@ module.exports = () => {
             'the rules hold whatever was typed',
         );
 
+        // The dispatch carries the same two words, for an agent that reads no further than it.
+        assert.ok(
+            router
+                .slice(router.indexOf('## Dispatch'))
+                .includes(
+                    '`fix` and `sync` are commands of the user skill (Precedence 1 and 2): run them there with that argument, whole and unchanged',
+                ),
+            'the dispatch hands the two words over with their argument',
+        );
+
         // The rows keep the table shape the projection reads and say what each command takes.
         const projection = require(
             path.join(TESTS_DIR, '..', 'scripts', 'init', 'project-dev-skill.js'),
         );
         const commands = projection.readCommands(path.resolve(TESTS_DIR, '..'));
-        assert.strictEqual(commands.length, 7, 'seven commands');
+        assert.strictEqual(commands.length, 5, 'five commands');
         const summary = (name) => commands.find((c) => c.name === name)?.summary ?? '';
         assert.ok(
             summary('test').includes("not for running the engine's scenarios") &&
                 summary('test').includes('`/magicspec simulate`'),
             'the test row sends the scenarios to simulate',
         );
-        for (const needle of [
-            'lint findings',
-            "a failure seen in another platform's build log",
-            "a failed step of the engine's own scenarios",
-            'to a verified repair on `master`',
-        ])
-            assert.ok(summary('fix').includes(needle), `the fix row states: ${needle}`);
         assert.ok(
-            !summary('fix').includes('|') && !summary('test').includes('|'),
+            !summary('test').includes('|'),
             'a row summary holds no pipe, which would split the table',
         );
     });
 
-    test("the maintenance test hands the engine's scenarios to the user skill's simulate and keeps the workflow text and the suite; the maintenance fix takes lint findings and another platform's build log and repairs the main line alone, and the cognitive case expects no port (dev_skill.1, dev_skill.b1)", () => {
+    test("the maintenance test hands the engine's scenarios to the user skill's simulate and keeps the workflow text and the suite, and the cognitive case expects no port (dev_skill.1, dev_skill.b1)", () => {
         const test_ = readShipped('skills/magicspec-dev/workflows/test.md');
         const triggers = lineWith(test_, '**Triggers:**');
         assert.ok(
@@ -1647,7 +1622,7 @@ module.exports = () => {
             '`.magicspec/{workspace}/simulations/`',
             "the user skill's `/magicspec simulate`",
             '`/magicspec simulate explore`',
-            'returns here through `/magicspec-dev fix`',
+            'a failed step it finds goes on to `/magicspec fix`',
             'the object does',
         ])
             assert.ok(scope.includes(needle), `test.md states: ${needle}`);
@@ -1665,43 +1640,6 @@ module.exports = () => {
         ])
             assert.ok(test_.includes(kept), `test.md keeps: ${kept}`);
 
-        const fix = readShipped('skills/magicspec-dev/workflows/fix.md');
-        for (const input of [
-            'Lint findings',
-            "A failure seen in another platform's build log",
-        ])
-            assert.ok(fix.includes(`| ${input} |`), `an input: ${input}`);
-        const manifest = JSON.parse(
-            fs.readFileSync(path.join(TESTS_DIR, '..', 'package.json'), 'utf8'),
-        );
-        for (const script of [
-            'lint',
-            'typecheck',
-            'audit',
-        ]) {
-            assert.ok(manifest.scripts[script], `the repository has the script ${script}`);
-            assert.ok(
-                fix.includes(`pnpm run ${script}`),
-                `the lint input names pnpm run ${script}`,
-            );
-        }
-        const section = fix.slice(
-            fix.indexOf("## Lint Findings and Another Platform's Build Log"),
-            fix.indexOf('## A Failed Scenario Step'),
-        );
-        assert.ok(section.length > 0, 'the section sits between the triage and the scenario step');
-        for (const needle of [
-            'reproduced by running the tool that reported it',
-            'without a suppression',
-            'is reproduced on this platform where it can be',
-            'a Linux job in Docker with the checkout under `/home`, not `/tmp`',
-            'path separators, line endings, letter case of a path, the Node.js release',
-            'The log is material, quoted unchanged',
-            '`Unreproduced`',
-            'no code is changed on a guess',
-            'The repair is proved where it failed.',
-        ])
-            assert.ok(section.includes(needle), `the section states: ${needle}`);
         const suite = readShipped('tests/suite/test.md');
         const maintenanceCase = suite.slice(suite.indexOf('### T315'));
         assert.ok(
@@ -1709,14 +1647,6 @@ module.exports = () => {
                 'The repair is made on `master` alone: nothing is ported and no worktree is made',
             ),
             'the cognitive case expects no port',
-        );
-        assert.strictEqual(
-            fix
-                .slice(fix.indexOf('## What Only the Engine Has'))
-                .split('\n')
-                .filter((l) => /^\d+\. \*\*/.test(l)).length,
-            7,
-            'the seven engine steps are unchanged in number',
         );
     });
 

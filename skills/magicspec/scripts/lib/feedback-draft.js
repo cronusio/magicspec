@@ -1,6 +1,5 @@
 'use strict';
 
-const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -226,31 +225,8 @@ function scrubText(text, names = []) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// Fingerprint and Grouping
+// Grouping
 // ───────────────────────────────────────────────────────────────────────────
-
-/**
- * The fingerprint of a note's problem: derived from the facts that stay put — kind, engine
- * file, finding code and workflow — never from wording. A note that states none of the three
- * facts has no problem to be recognized by and stands alone.
- *
- * @param {Object} note - A pending note.
- * @returns {string} Twelve hexadecimal characters.
- */
-function fingerprint(note) {
-    const facts = [
-        note.kind,
-        note.engineFile || '',
-        note.code || '',
-        note.workflow || '',
-    ];
-    if (!facts[1] && !facts[2] && !facts[3]) facts.push(note.id);
-    return crypto
-        .createHash('sha256')
-        .update(facts.join('|').toLowerCase())
-        .digest('hex')
-        .slice(0, 12);
-}
 
 /**
  * @param {Object[]} notes - Pending notes.
@@ -259,7 +235,7 @@ function fingerprint(note) {
 function groupNotes(notes) {
     const groups = new Map();
     for (const note of notes) {
-        const key = fingerprint(note);
+        const key = feedback.fingerprint(note);
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(note);
     }
@@ -350,7 +326,7 @@ function buildReport(notes, names) {
             note.suggestion && `- Suggestion: ${clean(note.suggestion)}`,
         ])
         .filter(Boolean);
-    const print = fingerprint(first);
+    const print = feedback.fingerprint(first);
     const parts = [
         [
             'Summary',
@@ -520,8 +496,8 @@ function createDrafts(noteId, root) {
                 drafts: [],
                 message: `No pending note ${noteId}.`,
             };
-        const key = fingerprint(wanted);
-        pending = pending.filter((note) => fingerprint(note) === key);
+        const key = feedback.fingerprint(wanted);
+        pending = pending.filter((note) => feedback.fingerprint(note) === key);
     }
     if (pending.length === 0)
         return {
@@ -571,13 +547,14 @@ function showDraft(id, root) {
 
 /**
  * Closes a draft: the draft and the notes it holds leave the store, because they are delivered
- * (kept as text, submitted) or discarded.
+ * (kept as text, submitted) or discarded, and the answer is remembered for their matter.
  *
  * @param {string} id - A draft identifier.
+ * @param {string} answer - What the person chose: `submitted`, `kept as text` or `discarded`.
  * @param {string} [root] - Project root.
  * @returns {{closed: boolean, draft: Object|null}} Whether it was closed, and the draft as it was.
  */
-function closeDraft(id, root) {
+function closeDraft(id, answer, root) {
     const store = feedback.loadStore(root);
     const index = store.drafts.findIndex((entry) => entry.id === id);
     if (index === -1)
@@ -586,6 +563,11 @@ function closeDraft(id, root) {
             draft: null,
         };
     const [draft] = store.drafts.splice(index, 1);
+    feedback.rememberAnswer(
+        store,
+        store.notes.filter((note) => note.draftId === id),
+        answer,
+    );
     store.notes = store.notes.filter((note) => note.draftId !== id);
     const { saved } = feedback.saveStore(store, root);
     return {
@@ -600,7 +582,6 @@ module.exports = {
     LINK_MAX,
     scrubText,
     projectNames,
-    fingerprint,
     groupNotes,
     buildReport,
     buildLink,

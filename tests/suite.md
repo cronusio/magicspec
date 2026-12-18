@@ -1,6 +1,6 @@
 # Workflow Test Suite
 
-**Version:** 1.9.127
+**Version:** 1.9.128
 **Purpose:** Regression testing for Magic SDD engine workflows.
 **Trigger:** `/magicspec-dev:test test`
 
@@ -65,4 +65,4 @@ The cases are kept in one file per area, by the workflow or module each case tar
 
 `spec-intake` holds the cases of the idea-intake gate (Step 0.5) of the `spec` workflow; `scripts` the cases whose target is a script; `engine-text` the cases whose target is the constitution, a role card, a template, a reference, or the status and sync workflows.
 
-**Test Suite Finalized** - v1.9.127 (Last: T486)
+**Test Suite Finalized** - v1.9.128 (Last: T486)

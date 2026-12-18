@@ -639,10 +639,6 @@ module.exports = () => {
             'docs/README.md': [
                 'orphaned files',
             ],
-            'skills/magicspec-dev/workflows/sync.md': [
-                'registry counts',
-                'history row',
-            ],
             'scripts/sync.js': [
                 'registry counts',
                 'history row',
@@ -927,6 +923,124 @@ module.exports = () => {
         assert.ok(
             !body('run').includes('With none, name `/magicspec task'),
             'a run with nothing to select does not name the task stage for every state',
+        );
+    });
+
+    // ───────────────────────────────────────────────────────────────────────
+    // One Home for sync and fix (C95)
+    // ───────────────────────────────────────────────────────────────────────
+
+    test("the sync and fix in the engine's own repository: the sign, the program with its preview, the pass alone for an area or a workspace, the folder as the product and the discarded note (workflows.9, workflows.6)", () => {
+        const sync = readShipped('skills/magicspec/workflows/sync.md');
+        const run = sectionOf(sync, '## Steps');
+        for (const needle of [
+            "**In the engine's own repository**",
+            'holds `scripts/generate-checksums.js`',
+            'run `node scripts/sync.js [--dry-run]` instead',
+            'runs the pass below as one of its stages',
+            'the preview is passed on to it',
+            'An area or a workspace named runs the pass alone, there as everywhere',
+            'a project that installed the engine has the pass only',
+        ])
+            assert.ok(run.includes(needle), `the sync steps state: ${needle}`);
+        assert.ok(
+            sync.includes(
+                "In the engine's own repository a run with no area and no workspace ran the repository's program",
+            ),
+            'the checklist holds the line',
+        );
+        assert.ok(
+            readShipped('skills/magicspec/workflows/analyze.md').includes(
+                'Recommend running `/magicspec sync`.',
+            ) &&
+                !readShipped('skills/magicspec/workflows/analyze.md').includes(
+                    '/magicspec-dev:sync',
+                ),
+            'the audit recommends the user command and not the maintenance one',
+        );
+
+        const fix = readShipped('skills/magicspec/workflows/fix.md');
+        const own = lineWith(fix, "**The engine's own repository**");
+        assert.ok(own, "the fix body states the engine's own repository");
+        for (const needle of [
+            'where `scripts/generate-checksums.js` stands at the project root, the skill folder is the product',
+            'a feedback note is a report like any other',
+            'node scripts/executor.js feedback discard {id}',
+            'once the change that records it holds what the note said',
+            'stands in the rules of the set and is not repeated here',
+        ])
+            assert.ok(own.includes(needle), `the line states: ${needle}`);
+        assert.ok(
+            fix.includes("the product itself in the engine's own repository, Core Invariant 4"),
+            'the class External excepts it',
+        );
+    });
+
+    test("a wish is recorded as an addition in the engine's own repository: a note of the two kinds becomes a change, placed or left open for spec, and is discarded after it (workflows.6, workflows.b2)", () => {
+        const fix = readShipped('skills/magicspec/workflows/fix.md');
+        const own = lineWith(fix, '**A wish is no defect there**');
+        assert.ok(own, 'the fix body states what a wish becomes');
+        for (const needle of [
+            '`missing-capability` or `improvement`',
+            'asks for something the engine does not do',
+            'as a change of the kind `addition` or `revision`, never `fix`',
+            '`placed` when the note names one place for it',
+            'otherwise left `open`',
+            '`/magicspec spec`',
+            'then discard the note',
+        ])
+            assert.ok(own.includes(needle), `the line states: ${needle}`);
+        assert.ok(
+            fix.includes('a wish recorded as an addition or a revision'),
+            'the checklist holds the line',
+        );
+        assert.ok(
+            fix.includes('never an entry of its `Answered matters`'),
+            'an answered matter is no open finding',
+        );
+        const guide = readShipped('docs/fix.md').replace(/\s+/g, ' ');
+        for (const needle of [
+            '## 6. What the Agent Notes About the Engine',
+            'on its own',
+            'Nothing is published without your yes',
+            'is not offered again',
+            '`feedback.channel`',
+        ])
+            assert.ok(guide.includes(needle), `the guide states: ${needle}`);
+        assert.ok(
+            readShipped('docs/development.md').includes('becomes a change of the kind `addition`'),
+            'the development guide says what a wish becomes',
+        );
+    });
+
+    test("a checker's finding and another platform's failure are reports of the fix body: reproduced by the checker that reported it, never silenced, on a disposable copy of the platform, or unreproduced (workflows.6)", () => {
+        const fix = readShipped('skills/magicspec/workflows/fix.md');
+        const section = sectionOf(
+            fix,
+            "### A Static Checker's Finding and a Failure of Another Platform",
+        );
+        for (const needle of [
+            'reproduced by running the checker that reported it',
+            'red before the repair',
+            'without a suppression',
+            'never silenced',
+            'A finding on code the repair did not touch is inherited',
+            'reproduced on a disposable copy of that platform where one can be had',
+            'path separators, line endings, letter case of a path, the runtime release',
+            'quoted unchanged',
+            'is `Unreproduced`',
+            'no code is changed on a guess',
+            'The repair is proved where it failed',
+        ])
+            assert.ok(section.includes(needle), `the section states: ${needle}`);
+        assert.ok(
+            fix.indexOf('### A Static Checker') > fix.indexOf('## Reports Taken From Elsewhere') &&
+                fix.indexOf('### A Static Checker') < fix.indexOf('### Review Findings'),
+            'it stands among the reports taken from elsewhere',
+        );
+        assert.ok(
+            fix.includes("☐ A checker's finding was reproduced by the checker that reported it"),
+            'the checklist holds the line',
         );
     });
 };

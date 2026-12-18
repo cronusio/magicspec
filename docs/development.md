@@ -68,13 +68,37 @@ The repository has a second command, `/magicspec-dev <command> [argument]` (the 
 | --- | --- |
 | `init` | Rebuilds the agent-facing links and the projections of the engine skill, per agent. Name every agent you use: a bare run removes the managed links it does not recreate |
 | `test` | Validates the engine by cognitive simulation and the regression suite; not for running the engine's scenarios, which are `/magicspec simulate` |
-| `sync` | Runs `/magicspec sync`, then the engine-only stages: engine metadata, version anchors, links and documentation |
 | `release` | Validates, versions and triggers a GitHub Release |
-| `fix` | Carries error feedback about the engine — a pasted engine bug report, a pending feedback note, a failing harness case, lint findings, a failure seen in another platform's build log, a failed step of the engine's own scenarios — from report to a verified repair: the shipped `fix` triage with the engine as the product, a harness case shown to fail without the repair, and `update-engine-meta`, all on `master`: earlier release lines are not updated |
 | `reverse` | Perfects one area of the engine by experiment: measures it as it is, studies reference projects in reverse, writes the pass criteria before any agent runs, replays the candidate with clean-context agents against a ground truth, gates it on a case never seen, and ends with a report and an input for the specification workflow. It changes no file of this repository; its studies live in the laboratory folder beside it. Not for a new feature |
 | `steward` | Works the repository's GitHub issues and pull requests for its maintainer: triage, replies, reviews and merges within the autonomy its profile `.github/steward.yml` sets, the board and the release readiness, through the bash scripts under `scripts/steward/` (the harness module `tests/engine/steward.js` checks their refusals). A contributor's change to the engine folder is merged only with its version event; the steward never tags or publishes a release. Setup and operation: [Repository Steward](repository-steward.md) |
 
-Both skills are loaded here, so the maintenance router states a precedence that holds whichever skill or command was typed: an engine defect is `/magicspec-dev fix` (also when typed as `/magicspec fix`); the engine's own scenarios run through `/magicspec simulate`, and a failed step comes back to `/magicspec-dev fix`; a new feature goes through `/magicspec goal` or `/magicspec spec`, never `reverse`.
+Repairing the engine and synchronizing the repository are not maintenance commands: they are the user's `/magicspec fix` and `/magicspec sync`, which act on the engine when they run here. The sign they go by is `scripts/generate-checksums.js` at the project root, which no installed project has.
+
+Both skills are loaded here, so the maintenance router states a precedence that holds whichever skill or command was typed: an engine defect is `/magicspec fix`, and a synchronization is `/magicspec sync`; either word typed after `magicspec-dev` runs the user's command with the same argument. The engine's own scenarios run through `/magicspec simulate`, and a failed step goes on to `/magicspec fix`; a new feature goes through `/magicspec goal` or `/magicspec spec`, never `reverse`.
+
+## Repairing the engine
+
+`/magicspec fix {report}` takes a pasted engine bug report, a pending feedback note (`node skills/magicspec/scripts/executor.js feedback list`), a failing harness case, a finding of `pnpm run lint`, `pnpm run typecheck` or `pnpm run audit`, a failure in another platform's build log (`gh run view {id} --log-failed`), a finding of `/magicspec-dev test` or a failed step of the engine's own scenarios. The triage is the one every project gets. A note that asks for something the engine does not do — the kinds `missing-capability` and `improvement` — is no defect: it becomes a change of the kind `addition` or `revision`, placed when the note names one place for it and otherwise left open for `/magicspec spec`, and the note is discarded once the change holds it. That discard is no answer of a person, so the same matter can be noted again. A repair of the engine owes more:
+
+- **Search the whole shipped folder for siblings.** The same guard, parser, path computation, rule or wording is searched in all of `skills/magicspec/` — workflow bodies, role cards, references, templates and scripts, with the always-on rules — and in the maintenance scripts and cases that pin it.
+- **Write the harness case first and run it red.** After the repair, `node scripts/mutation-check.js {list.json}` must report an entry that reverts it as `CAUGHT`. For a defect of shipped prose the case pins the sentence the agent obeys. Behaviour a person sees also gets its scenario under `.magicspec/{workspace}/simulations/`; the cognitive suite is not extended to restate it.
+- **Run `update-engine-meta` at once** after any change inside `skills/magicspec/`, then the static checks on the files you changed.
+- **Repair on `master` alone.** The earlier release lines `v3.0` and `v2.1` are not updated: nothing is ported to them, and a report that names such a version is reproduced on the current tree.
+- **A failure of Linux on a Windows machine** is reproduced in a disposable container with the checkout under `/home`, not `/tmp`.
+- **A failed scenario step** is reproduced in a disposable copy of the engine outside this repository, never in this repository's own state folder. A scenario that no longer matches its specification is itself repaired, and nothing in the shipped folder changes. The next `/magicspec simulate` run of the area closes the finding; the repair does not write the `Last run` record.
+- **`AGENTS.md` and its links** are written in place; an editor that replaces the file breaks them. `node scripts/validate-hardlinks.js` checks them and `/magicspec-dev init` with the hosts you use restores them.
+
+## Synchronizing the repository
+
+`/magicspec sync` with no area and no workspace runs `node scripts/sync.js` here. A second run with no change of the sources writes nothing. Its stages, in order:
+
+1. **Engine metadata** — after a change in `skills/magicspec/`, the version, the manifest and the host projections that exist.
+2. **Version anchor** — the `**Active Development** (vX.Y.Z)` line of `README.md`; no other mention of a version is touched.
+3. **Links** — the linked copies of `AGENTS.md` are one file with it. A difference is reported; `--strict-links` makes it a failure.
+4. **Project state** — the `sync` pass every project has.
+5. **Documentation** — the marked blocks of `CONTRIBUTING.md`, and in each page of `docs/` named like a workflow the `**Triggers:**` and `**Slash command:**` lines and the `## Sync Note`.
+
+`--dry-run` previews every stage; `--skip-meta`, `--skip-links` and `--skip-docs` leave one out. `/magicspec sync {area}` runs the pass of stage 4 alone. Two files are kept by the program and not edited by hand: `skills/magicspec/.checksums` and `.magicspec/.cache/docs-state.json`.
 
 ## Releasing
 

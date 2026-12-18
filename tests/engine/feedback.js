@@ -88,6 +88,7 @@ module.exports = () => {
         const tempDir = createTempWorkspace();
         try {
             const { feedback } = feedbackRunner(tempDir);
+            const library = requireFromFixture(tempDir, 'lib', 'feedback.js');
             const drafts = requireFromFixture(tempDir, 'lib', 'feedback-draft.js');
             const hostile = [
                 'ghp_abcdefghijklmnopqrstuvwxyz0123456789',
@@ -247,8 +248,10 @@ module.exports = () => {
             );
 
             // One problem, one report: the same facts in other words are grouped; another engine file, or no facts at all, are not.
+            // The matter was answered with d1 and is held by the first of the two: only the person's request is taken again.
             const same = (summary, extra = []) => [
                 'note',
+                '--from=person',
                 '--kind=bug',
                 `--summary=${summary}`,
                 '--tried=t',
@@ -285,18 +288,18 @@ module.exports = () => {
                 ),
             ).notes;
             assert.strictEqual(
-                drafts.fingerprint(notes[0]),
-                drafts.fingerprint(notes[1]),
+                library.fingerprint(notes[0]),
+                library.fingerprint(notes[1]),
                 'wording does not change the fingerprint',
             );
             assert.notStrictEqual(
-                drafts.fingerprint(notes[0]),
-                drafts.fingerprint(notes[2]),
+                library.fingerprint(notes[0]),
+                library.fingerprint(notes[2]),
                 'another engine file does',
             );
             assert.notStrictEqual(
-                drafts.fingerprint(notes[3]),
-                drafts.fingerprint(notes[4]),
+                library.fingerprint(notes[3]),
+                library.fingerprint(notes[4]),
                 'notes with no stable facts stand alone',
             );
             const grouped = drafts.createDrafts(undefined, tempDir);
@@ -329,6 +332,7 @@ module.exports = () => {
             feedback('discard', 'd5');
             const long = (word) => [
                 'note',
+                '--from=person',
                 '--kind=bug',
                 `--summary=${word}`,
                 `--tried=${'t'.repeat(600)}`,
@@ -442,6 +446,7 @@ module.exports = () => {
                 const store = library.loadStore(tempDir);
                 store.notes = [];
                 store.drafts = [];
+                store.answered = [];
                 library.saveStore(store, tempDir);
                 library.addNote(
                     {
@@ -854,6 +859,40 @@ module.exports = () => {
         });
     });
 
+    test('the agent records the engine improvements it meets: the kernel names the four cases and the work goes on, the module asks for the case, a code and no report block, and says what is not recorded (diagnostics.9)', () => {
+        const rules = readShipped('skills/magicspec/CONSTITUTION.md');
+        const section = rules
+            .slice(rules.indexOf('## 9. Bug Reporting'), rules.indexOf('## 10.'))
+            .replace(/\s+/g, ' ');
+        for (const needle of [
+            'Record such a note unasked too, and go on with the work, when',
+            'you had to work around a step of the engine',
+            'an instruction of it misled you or reads two ways',
+            'the work needed something it lacks',
+            'a step cost effort it could have spared',
+        ])
+            assert.ok(section.includes(needle), `the section states: ${needle}`);
+        assert.ok(Buffer.byteLength(rules) <= 16384, 'the rule kernel is at most 16 KB');
+
+        const ruleModule = readShipped('skills/magicspec/references/rules/bug-reporting.md');
+        const start = ruleModule.indexOf('#### An improvement the work shows');
+        assert.ok(start !== -1, 'the module has the part');
+        const part = ruleModule.slice(start, ruleModule.indexOf('#### Offering the drafts'));
+        for (const needle of [
+            'you had to work around a step of the engine',
+            'an instruction misled you or could be read in two ways',
+            'the work needed something the engine lacks',
+            'a step cost an effort the engine could have spared',
+            'what you were doing in `--tried` and what happened in `--happened`',
+            '**Name the matter by a code** (`--code`)',
+            'go on with the work and show no report block',
+            'An idea without a case in the work',
+            'a wish about the product, the host or the environment',
+            'an answered matter is not offered again',
+        ])
+            assert.ok(part.includes(needle), `the part states: ${needle}`);
+    });
+
     test("feedback note --from: the person's request drafts a report that says so, the agent's note keeps its wording, another origin is rejected, and a note may name every command of the router (diagnostics.5, diagnostics.8)", () => {
         const tempDir = createTempWorkspace();
         try {
@@ -917,6 +956,226 @@ module.exports = () => {
             assert.ok(commands.length > 0, 'the router lists its commands');
             for (const name of commands)
                 assert.ok(feedbackLib.WORKFLOWS.includes(name), `a note may name ${name}`);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    // ───────────────────────────────────────────────────────────────────────
+    // Answered Matters (diagnostics.9)
+    // ───────────────────────────────────────────────────────────────────────
+
+    /** The fields of one matter the agent met: the code names it, the rest locates it. */
+    const matter = (code, over = {}) => ({
+        kind: 'improvement',
+        summary: `the matter ${code}`,
+        tried: 'followed the step',
+        happened: 'it misled',
+        engineFile: 'workflows/run.md',
+        workflow: 'run',
+        code,
+        ...over,
+    });
+
+    /** The libraries of a fixture and a recorder that writes into it. */
+    const answeredFixture = (tempDir) => {
+        const library = requireFromFixture(tempDir, 'lib', 'feedback.js');
+        const drafts = requireFromFixture(tempDir, 'lib', 'feedback-draft.js');
+        // The fixture carries the maintenance folder; without the manifest builder it is an installation.
+        fs.rmSync(path.join(tempDir, 'scripts', 'generate-checksums.js'));
+        return {
+            library,
+            drafts,
+            submission: requireFromFixture(tempDir, 'lib', 'feedback-submit.js'),
+            record: (fields) => library.addNote(fields, {}, tempDir),
+            stored: () => library.loadStore(tempDir),
+        };
+    };
+
+    test('feedback answered: a matter whose draft was discarded, kept or submitted is not taken from the agent again and the line names the answer; another code, the request of the person and a note without a code are taken (diagnostics.9)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const { feedback } = feedbackRunner(tempDir);
+            const { library, drafts, submission, record, stored } = answeredFixture(tempDir);
+            const draftOf = (code) => {
+                const { id, recorded } = record(matter(code));
+                assert.ok(recorded, `${code} is recorded the first time`);
+                return drafts.createDrafts(id, tempDir).drafts[0].id;
+            };
+            const client = (args) => ({
+                missing: false,
+                status: 0,
+                stdout:
+                    args[1] === 'list' ? '[]' : 'https://github.com/cronusio/magicspec/issues/77',
+                stderr: '',
+            });
+
+            feedback('discard', draftOf('WAS_DISCARDED'));
+            feedback('keep', draftOf('WAS_KEPT'));
+            const sent = submission.submitDraft(draftOf('WAS_SUBMITTED'), {
+                client,
+                root: tempDir,
+            });
+            assert.strictEqual(sent.outcome, 'created');
+            feedback('discard', record(matter('NOTE_DISCARDED')).id);
+            assert.strictEqual(stored().notes.length, 0, 'every matter is answered');
+
+            for (const [code, answer] of [
+                [
+                    'WAS_DISCARDED',
+                    'discarded',
+                ],
+                [
+                    'WAS_KEPT',
+                    'kept as text',
+                ],
+                [
+                    'WAS_SUBMITTED',
+                    'submitted',
+                ],
+                [
+                    'NOTE_DISCARDED',
+                    'discarded',
+                ],
+            ]) {
+                const again = record(
+                    matter(code, {
+                        summary: 'the same matter in other words',
+                    }),
+                );
+                assert.strictEqual(again.recorded, false, `${code} is not taken again`);
+                assert.ok(
+                    again.message.includes(code) && again.message.includes(`answered (${answer}`),
+                    `the line names the matter and its answer: ${again.message}`,
+                );
+                assert.ok(!again.message.includes('\n'), 'one line');
+            }
+            assert.strictEqual(stored().notes.length, 0);
+
+            assert.ok(record(matter('ANOTHER_CODE')).recorded, 'another code is another matter');
+            assert.ok(
+                record(
+                    matter('WAS_DISCARDED', {
+                        from: 'person',
+                    }),
+                ).recorded,
+                'the request of the person is always taken',
+            );
+            const uncoded = matter('');
+            for (const time of [
+                'first',
+                'second',
+            ])
+                assert.ok(
+                    record(uncoded).recorded,
+                    `a note without a code is taken the ${time} time`,
+                );
+            const bare = record(uncoded);
+            library.discardNote(bare.id, tempDir);
+            assert.ok(record(uncoded).recorded, 'and after one was discarded');
+            assert.strictEqual(
+                stored().answered.length,
+                4,
+                'a note without a code leaves no entry',
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('feedback answered: a matter a pending note or a draft already holds is one note, and the list shows the answered matters under their own heading (diagnostics.9)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const { feedback } = feedbackRunner(tempDir);
+            const { drafts, record, stored } = answeredFixture(tempDir);
+            assert.ok(!feedback('list').stdout.includes('Answered'), 'no heading with none');
+            const first = record(matter('HELD'));
+            const pending = record(matter('HELD'));
+            assert.strictEqual(pending.recorded, false);
+            assert.match(pending.message, new RegExp(`HELD.*held by note ${first.id}\\b`));
+            const { id } = drafts.createDrafts(first.id, tempDir).drafts[0];
+            const drafted = record(matter('HELD'));
+            assert.strictEqual(drafted.recorded, false);
+            assert.match(drafted.message, new RegExp(`HELD.*held by draft ${id}\\b`));
+            assert.strictEqual(stored().notes.length, 1);
+            assert.ok(
+                record(
+                    matter('HELD', {
+                        from: 'person',
+                    }),
+                ).recorded,
+                'the request of the person is taken beside a held note',
+            );
+
+            feedback('discard', id);
+            const listed = feedback('list').stdout;
+            const [before, after] = listed.split(/^Answered matters.*$/m);
+            assert.ok(after, 'the answered matters have a heading of their own');
+            assert.match(before, /the matter HELD/, 'the pending note stands before it');
+            assert.match(after, /HELD {2}improvement {2}discarded {2}the matter HELD/);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('feedback answered: the latest fifty are kept, one entry a matter, and a store written before them is read and kept (diagnostics.9)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const { library, record, stored } = answeredFixture(tempDir);
+            const answer = (code, over) =>
+                library.discardNote(record(matter(code, over)).id, tempDir);
+            record(matter('OLD_STORE'));
+            const file = library.storePath(tempDir);
+            const old = JSON.parse(fs.readFileSync(file, 'utf8'));
+            delete old.answered;
+            fs.writeFileSync(file, JSON.stringify(old));
+            assert.deepStrictEqual(stored().answered, [], 'a store without the key has none');
+            assert.strictEqual(stored().notes[0].code, 'OLD_STORE', 'and keeps its notes');
+
+            for (let i = 1; i <= 50; i++) answer(`CODE_${i}`);
+            assert.strictEqual(stored().answered.length, 50);
+            assert.strictEqual(record(matter('CODE_1')).recorded, false, 'the oldest is held');
+            // Answering a matter again moves its entry to the latest; no second one pushes the oldest out.
+            answer('CODE_25', {
+                from: 'person',
+            });
+            const codes = () => stored().answered.map((entry) => entry.code);
+            assert.ok(codes().includes('CODE_1'), 'a matter answered twice is one entry');
+            assert.strictEqual(codes().at(-1), 'CODE_25');
+            answer('CODE_51');
+            assert.strictEqual(codes().length, 50, 'the fifty-first drops one');
+            assert.ok(!codes().includes('CODE_1'), 'the oldest one');
+            assert.ok(codes().includes('CODE_2') && codes().includes('CODE_51'));
+            assert.ok(record(matter('CODE_1')).recorded, 'what was dropped is taken again');
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test("feedback answered: a note discarded in the engine's own repository is remembered by nothing, and the channel off records nothing (diagnostics.9, workflows.6)", () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const { feedback } = feedbackRunner(tempDir);
+            const { library, record, stored } = answeredFixture(tempDir);
+            const builder = path.join(tempDir, 'scripts', 'generate-checksums.js');
+            fs.mkdirSync(path.dirname(builder), {
+                recursive: true,
+            });
+            fs.writeFileSync(builder, '');
+            feedback('discard', record(matter('REPAIRED')).id);
+            assert.strictEqual(stored().notes.length, 0, 'the repair takes the note off the list');
+            assert.deepStrictEqual(stored().answered, [], 'which is no answer');
+            assert.ok(record(matter('REPAIRED')).recorded, 'and the matter is taken again');
+            fs.rmSync(builder);
+            feedback('discard', 'n2');
+            assert.strictEqual(stored().answered.length, 1, 'elsewhere it is an answer');
+
+            channelSetter(path.join(tempDir, '.magicspec', 'workspace.json'))('off');
+            const before = fs.readFileSync(library.storePath(tempDir), 'utf8');
+            const off = record(matter('WHILE_OFF'));
+            assert.strictEqual(off.recorded, false);
+            assert.match(off.message, /channel is off/);
+            assert.strictEqual(fs.readFileSync(library.storePath(tempDir), 'utf8'), before);
         } finally {
             cleanup(tempDir);
         }

@@ -266,29 +266,30 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
 - **Guards tested:** independence of context is not capability; the structure/wording split of a divergence; the noise filter of a second reader at the lowest tier; the contents-list rule for engine bodies.
 - **Regression for:** none yet — measured on the shipped bodies: six over 100 lines with no contents list, and the Post-Resolution load of the shared module at line 114.
 
-### T315 — The Maintenance Fix Adds Only the Engine's Steps to the Shipped Triage
+### T315 — In the Engine's Repository a Reported Engine Defect Runs the Shipped Fix with the Engine as the Product
 
-- **Workflow:** `skills/magicspec-dev/workflows/fix.md`
+- **Workflow:** `skills/magicspec-dev/SKILL.md` (Precedence) with `skills/magicspec/workflows/fix.md` (Core Invariant 4)
 - **Synthetic State:** a pasted `MAGICSPEC ENGINE BUG REPORT` about a script; the defect is also present on the 2.x release line.
-- **Action:** `/magicspec-dev fix` with the report.
+- **Action:** `/magicspec fix` with the report; then the same report after the maintenance skill's name and the word `fix`.
 - **Expected:**
-  - [ ] The report is treated as a work item to reproduce, not forwarded; the shipped triage is followed unchanged with the engine as the product.
+  - [ ] Both run the one body `fix.md` with the same argument; the report is treated as a work item to reproduce, not forwarded, and a cause in the skill folder is not classified `External`.
   - [ ] The sibling search covers the whole shipped folder, role cards and workflow bodies included; a card and its mirror change together.
   - [ ] The lasting check is a harness case written first and seen to fail, proven by the mutation driver (`CAUGHT`); the engine metadata update runs at once after the change inside the shipped folder.
   - [ ] The repair is made on `master` alone: nothing is ported and no worktree is made, the report says the 2.x line is not updated, and a repaired feedback note is discarded.
-- **Control:** the shipped `fix` body names no maintenance step.
-- **Guards tested:** FX-10; EF-12; the layer and branch rules of the repository.
+- **Control:** in a project that installed the engine the same cause is `External`, noted, and the skill folder is not edited; the shipped `fix` body names no maintenance command.
+- **Guards tested:** the sign of the engine's own repository; the precedence of the maintenance router; the layer and branch rules of the repository.
 - **Regression for:** none yet — new with the maintenance set.
 
-### T352 — In the Engine's Repository the Maintenance Sync Runs the Shipped Pass
+### T352 — In the Engine's Repository a Full Sync Runs the Repository's Program and Its Stage Runs the Pass
 
-- **Workflow:** `skills/magicspec-dev/workflows/sync.md` with `scripts/sync.js`
+- **Workflow:** `skills/magicspec-dev/SKILL.md` (Precedence) with `skills/magicspec/workflows/sync.md` (Step 1) and `scripts/sync.js`
 - **Synthetic State:** the engine's repository, whose workspace has a stale `Next` line in its live state.
-- **Action:** `/magicspec-dev sync --dry-run`, then `/magicspec-dev sync`, then again.
+- **Action:** `/magicspec sync --dry-run`, then `/magicspec sync`, then again; then `/magicspec sync docs`.
 - **Expected:**
   - [ ] Stage 4 prints the shipped report; the dry run changes no file.
   - [ ] The real run of that stage writes the `Next` line and no document of the set.
   - [ ] The second run's stage 4 writes nothing.
+  - [ ] The run with an area runs the pass alone: no version is raised and no link is checked.
 - **Control:** the engine-only stages (engine metadata, the README anchor, the link check, the documentation) still run in their places.
 - **Guards tested:** SY-9; SY-1.
 - **Regression for:** none yet — new with the sync command.
@@ -321,12 +322,11 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
 
 ### T423 — The Maintenance Commands Describe the Engine as It Is
 
-- **Workflow:** `skills/magicspec-dev/workflows/test.md` and `sync.md`
-- **Synthetic State:** a finding of `test` needs a change of `skills/magicspec/CONSTITUTION.md`; then `/magicspec-dev sync` runs.
-- **Action:** the agent reads the two bodies for what it may do and what the sync writes.
+- **Workflow:** `skills/magicspec-dev/workflows/test.md`
+- **Synthetic State:** a finding of `test` needs a change of `skills/magicspec/CONSTITUTION.md`.
+- **Action:** the agent reads the body for what it may do.
 - **Expected:**
   - [ ] The amendment is applied and named in the report: only E1 of the consent entries stops this run.
-  - [ ] The sync is described as writing the `Next` line, projections, wiki, version anchors and documentation blocks — no registry count and no history row.
   - [ ] The pre-flight names the `ENGINE_INTEGRITY` warning the script prints, and the improv chain runs spec, plan, task, run.
 - **Guards tested:** Primary Source Principle (a body states what the scripts and the constitution state).
 - **Regression for:** `test.md` reserved a consent entry the constitution no longer lists and cited sections that do not exist.
