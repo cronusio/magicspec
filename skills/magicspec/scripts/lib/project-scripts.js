@@ -2,8 +2,9 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
-const { STATE_DIR_NAME } = require('../utils');
+const { STATE_DIR_NAME, hashFile, isDryRun } = require('../utils');
 const { FINALIZING_COMMANDS } = require('./commands');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -243,8 +244,313 @@ function readProjectScripts(projectRoot) {
     };
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// PLACES BESIDE A COMMAND (allowed by the person, kept outside every project)
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// A header that names a place asks for it; the place is in force only where the person allowed
+// it. The allowance lives in the person's own configuration folder, never in the project, so no
+// file a clone or a push brings can give a script a place, and it is bound to the script's
+// content, so a script changed since has lost its place.
+
+const PLACES_FILE = 'script-places.json';
+
+/**
+ * @typedef {object} PlaceAllowance
+ * @property {string} root - The real path of the project's root.
+ * @property {string} name - The script's name.
+ * @property {'before' | 'after'} place
+ * @property {string} command
+ * @property {string} sha256 - The SHA-256 of the script file's bytes.
+ */
+
+/** @typedef {{ok: boolean, message: string}} PlaceResult */
+
+/**
+ * The engine's folder of the person's own configuration.
+ *
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {string} `$XDG_CONFIG_HOME/magicspec`, else `%APPDATA%\magicspec` on Windows and
+ *   `~/.config/magicspec` elsewhere.
+ */
+function placesFolder(env = process.env) {
+    if (env.XDG_CONFIG_HOME) return path.resolve(env.XDG_CONFIG_HOME, 'magicspec');
+    if (process.platform === 'win32' && env.APPDATA) return path.resolve(env.APPDATA, 'magicspec');
+    return path.resolve(os.homedir(), '.config', 'magicspec');
+}
+
+/**
+ * @param {string} target
+ * @returns {string} The real path, or the resolved path of what does not exist yet.
+ */
+function realOrResolved(target) {
+    try {
+        return fs.realpathSync.native(target);
+    } catch {
+        return path.resolve(target);
+    }
+}
+
+/**
+ * Compares two real paths as the file system does: without letter case on Windows.
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
+function samePath(a, b) {
+    return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
+}
+
+/**
+ * The file of the allowances for a project, unless the configuration folder lies inside it.
+ *
+ * @param {string} projectRoot
+ * @param {NodeJS.ProcessEnv} env
+ * @returns {{root: string, folder: string, file: string | null}} `file` is null when the folder
+ *   lies inside the project's root, where a file of the repository could stand.
+ */
+function placesFile(projectRoot, env) {
+    const root = realOrResolved(projectRoot);
+    const folder = placesFolder(env);
+    const within = (/** @type {string} */ base, /** @type {string} */ target) => {
+        const relative = path.relative(base, target);
+        return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+    };
+    const inside =
+        within(root, realOrResolved(folder)) || within(path.resolve(projectRoot), folder);
+    return {
+        root,
+        folder,
+        file: inside ? null : path.join(folder, PLACES_FILE),
+    };
+}
+
+/**
+ * Reads the allowances; a missing, unreadable or malformed file holds none.
+ *
+ * @param {string} file
+ * @returns {PlaceAllowance[]}
+ */
+function readAllowances(file) {
+    let data;
+    try {
+        data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+        return [];
+    }
+    if (!data || !Array.isArray(data.places)) return [];
+    return data.places.filter(
+        (/** @type {unknown} */ entry) =>
+            entry !== null &&
+            typeof entry === 'object' &&
+            [
+                'root',
+                'name',
+                'place',
+                'command',
+                'sha256',
+            ].every(
+                (key) => typeof (/** @type {Record<string, unknown>} */ (entry)[key]) === 'string',
+            ),
+    );
+}
+
+/**
+ * The fingerprint of a script's content.
+ *
+ * @param {string} projectRoot
+ * @param {ProjectScript} script
+ * @returns {string | null} Null when the file cannot be read.
+ */
+function fingerprint(projectRoot, script) {
+    try {
+        return hashFile(path.join(projectRoot, script.file));
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Whether an allowance is the one for this script of this project as it is now.
+ *
+ * @param {PlaceAllowance} entry
+ * @param {string} root
+ * @param {ProjectScript} script
+ * @param {string | null} sha256
+ * @returns {boolean}
+ */
+function matches(entry, root, script, sha256) {
+    return (
+        sha256 !== null &&
+        script.with !== null &&
+        samePath(entry.root, root) &&
+        entry.name === script.name &&
+        entry.place === script.with.place &&
+        entry.command === script.with.command &&
+        entry.sha256 === sha256
+    );
+}
+
+/**
+ * Whether the place a script's header asks for is in force: the person allowed this script, at
+ * this place, with this content, for this project. Nothing is read from the project's folder.
+ *
+ * @param {string} projectRoot
+ * @param {ProjectScript} script
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {boolean}
+ */
+function placeInForce(projectRoot, script, env = process.env) {
+    if (script.with === null) return false;
+    const { root, file } = placesFile(projectRoot, env);
+    if (file === null) return false;
+    const sha256 = fingerprint(projectRoot, script);
+    return readAllowances(file).some((entry) => matches(entry, root, script, sha256));
+}
+
+/**
+ * Finds the script whose place is allowed or withdrawn.
+ *
+ * @param {string} projectRoot
+ * @param {string} name
+ * @returns {ProjectScript | string} The script, or why the name names none with a place.
+ */
+function scriptWithPlace(projectRoot, name) {
+    const script = readProjectScripts(projectRoot).scripts.find((each) => each.name === name);
+    if (script === undefined)
+        return `'${oneLine(name)}' is no valid script of ${STATE_DIR_NAME}/${SCRIPTS_DIR_NAME}/; project-scripts lists them`;
+    if (script.with === null) return `'${script.name}' names no place: its header has no @with`;
+    return script;
+}
+
+/**
+ * Writes the allowances through a temporary file and a rename.
+ *
+ * @param {string} folder
+ * @param {string} file
+ * @param {PlaceAllowance[]} places
+ * @returns {void}
+ * @throws {Error} When the folder or the file cannot be written.
+ */
+function writeAllowances(folder, file, places) {
+    if (isDryRun()) {
+        console.log(`  🧪 [dry-run] would write: ${file}`);
+        return;
+    }
+    fs.mkdirSync(folder, {
+        recursive: true,
+    });
+    const temporary = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(
+        temporary,
+        `${JSON.stringify(
+            {
+                places,
+            },
+            null,
+            2,
+        )}\n`,
+    );
+    fs.renameSync(temporary, file);
+}
+
+/**
+ * Changes the allowance of one script: the shared steps of allowing and withdrawing.
+ *
+ * @param {string} projectRoot
+ * @param {string} name
+ * @param {NodeJS.ProcessEnv} env
+ * @param {(script: ProjectScript, root: string, kept: PlaceAllowance[], had: boolean) => {places: PlaceAllowance[] | null, message: string}} change
+ *   The allowances to write (null for none) and the line to print.
+ * @returns {PlaceResult}
+ */
+function changeAllowance(projectRoot, name, env, change) {
+    const script = scriptWithPlace(projectRoot, name);
+    if (typeof script === 'string')
+        return {
+            ok: false,
+            message: script,
+        };
+    const { root, folder, file } = placesFile(projectRoot, env);
+    if (file === null)
+        return {
+            ok: false,
+            message: `the configuration folder ${folder} lies inside the project, so no allowance is written`,
+        };
+    const all = readAllowances(file);
+    const kept = all.filter((entry) => !(samePath(entry.root, root) && entry.name === script.name));
+    const { places, message } = change(script, root, kept, kept.length < all.length);
+    if (places !== null) writeAllowances(folder, file, places);
+    return {
+        ok: true,
+        message: message.replace('{file}', file),
+    };
+}
+
+/**
+ * Records the person's allowance of the place a script's header asks for.
+ *
+ * @param {string} projectRoot
+ * @param {string} name
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {PlaceResult}
+ * @throws {Error} When the allowance cannot be written.
+ */
+function allowPlace(projectRoot, name, env = process.env) {
+    return changeAllowance(projectRoot, name, env, (script, root, kept) => {
+        const place = /** @type {NonNullable<ProjectScript['with']>} */ (script.with);
+        const sha256 = fingerprint(projectRoot, script);
+        if (sha256 === null)
+            return {
+                places: null,
+                message: `'${script.name}' cannot be read, so nothing was allowed`,
+            };
+        return {
+            places: [
+                ...kept,
+                {
+                    root,
+                    name: script.name,
+                    place: place.place,
+                    command: place.command,
+                    sha256,
+                },
+            ],
+            message: `Allowed ${script.name} to run ${place.place} ${place.command} on this machine, recorded in {file}. Way back: project-scripts --withdraw ${script.name}`,
+        };
+    });
+}
+
+/**
+ * Removes the person's allowance of a script's place.
+ *
+ * @param {string} projectRoot
+ * @param {string} name
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {PlaceResult}
+ * @throws {Error} When the allowances cannot be written.
+ */
+function withdrawPlace(projectRoot, name, env = process.env) {
+    return changeAllowance(projectRoot, name, env, (script, _root, kept, had) =>
+        had
+            ? {
+                  places: kept,
+                  message: `Withdrew the place of ${script.name}, recorded in {file}`,
+              }
+            : {
+                  places: null,
+                  message: `${script.name} had no allowance on this machine; nothing was written`,
+              },
+    );
+}
+
 module.exports = {
     SCRIPTS_DIR_NAME,
     SCRIPT_RUNNERS,
     readProjectScripts,
+    placesFolder,
+    placeInForce,
+    allowPlace,
+    withdrawPlace,
 };

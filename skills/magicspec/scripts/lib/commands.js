@@ -471,11 +471,19 @@ const COMMANDS = {
     },
     'project-scripts': {
         summary:
-            "List the project's own scripts in the scripts folder of the state folder, each with the command line that starts it, and what keeps a file from being one. Starts none.",
+            "List the project's own scripts in the scripts folder of the state folder, each with the command line that starts it and the place it asks for beside a command, allowed or not on this machine, and what keeps a file from being one. Starts none.",
         options: {
             '--json': {
                 kind: 'bool',
                 help: 'Print machine-readable JSON',
+            },
+            '--allow': {
+                kind: 'value',
+                help: "Allow on this machine the place a script's header asks for; only on the person's word",
+            },
+            '--withdraw': {
+                kind: 'value',
+                help: 'Take back the place a script was allowed on this machine',
             },
         },
     },

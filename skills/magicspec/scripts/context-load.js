@@ -117,7 +117,8 @@ function stateLines(dir) {
 
 /**
  * The project scripts of a command that finalizes: one line each for the first ten by name, their
- * count when there are more, and the place of each one that accompanies the command.
+ * count when there are more, and for each one whose header asks for a place beside the command
+ * either that place, when the person allowed it on this machine, or that it is not run.
  *
  * @param {string} projectRoot
  * @param {string} command
@@ -126,7 +127,8 @@ function stateLines(dir) {
  */
 function scriptLines(projectRoot, command) {
     if (!FINALIZING_COMMANDS.has(command)) return [];
-    const { scripts } = require('./lib/project-scripts').readProjectScripts(projectRoot);
+    const { readProjectScripts, placeInForce } = require('./lib/project-scripts');
+    const { scripts } = readProjectScripts(projectRoot);
     const lines = scripts
         .slice(0, SCRIPTS_SHOWN)
         .map((script) => `Script: ${script.name} — ${script.use} — ${script.run}`);
@@ -134,9 +136,14 @@ function scriptLines(projectRoot, command) {
         lines.push(
             `Scripts: ${scripts.length} in all; node scripts/executor.js project-scripts lists them`,
         );
-    for (const script of scripts)
-        if (script.with?.command === command)
-            lines.push(`Script ${script.with.place} ${command}: ${script.run}`);
+    for (const script of scripts) {
+        if (script.with?.command !== command) continue;
+        lines.push(
+            placeInForce(projectRoot, script)
+                ? `Script ${script.with.place} ${command}: ${script.run}`
+                : `Script not allowed: ${script.name} asks to run ${script.with.place} ${command} — not run; the person allows it with project-scripts --allow ${script.name}`,
+        );
+    }
     return lines;
 }
 

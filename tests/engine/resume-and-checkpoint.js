@@ -12,6 +12,7 @@ const {
     createFinalizeFixture,
     writeTaskFile,
     commitFixture,
+    writeTreeFile,
 } = require('./lib/base');
 const { writeResumeFixture, treeDigest } = require('./lib/sim');
 
@@ -1025,18 +1026,45 @@ module.exports = () => {
         }
     });
 
-    test('context-load prints the project scripts of a command that finalizes, the first ten and then their count, and the place of one that accompanies the command (session.7)', () => {
+    test('context-load prints the project scripts of a command that finalizes, the first ten and then their count, and the place of one that accompanies the command only where the person allowed it (session.7)', () => {
         const tempDir = createTempWorkspace();
+        const config = `${tempDir}-config`;
+        const configEnv = {
+            XDG_CONFIG_HOME: config,
+            APPDATA: config,
+        };
         try {
             drifting(tempDir);
             const folder = path.join(tempDir, '.magicspec', '.scripts');
             const scriptsOf = (command) =>
-                contextLoad(tempDir, [
-                    '--command',
-                    command,
-                ])
+                contextLoad(
+                    tempDir,
+                    [
+                        '--command',
+                        command,
+                    ],
+                    configEnv,
+                )
                     .stdout.split('\n')
                     .filter((line) => /script/i.test(line));
+            const allow = (name) =>
+                spawnSync(
+                    process.execPath,
+                    [
+                        path.join(tempDir, 'skills', 'magicspec', 'scripts', 'executor.js'),
+                        'project-scripts',
+                        '--allow',
+                        name,
+                    ],
+                    {
+                        cwd: tempDir,
+                        encoding: 'utf8',
+                        env: {
+                            ...process.env,
+                            ...configEnv,
+                        },
+                    },
+                );
             const write = (name, place = '') =>
                 fs.writeFileSync(
                     path.join(folder, `${name}.mjs`),
@@ -1047,6 +1075,16 @@ module.exports = () => {
             fs.mkdirSync(folder);
             write('icons', '// @with after run\n');
             const line = 'Script: icons — icons changed — node .magicspec/.scripts/icons.mjs';
+            assert.deepStrictEqual(
+                scriptsOf('run'),
+                [
+                    line,
+                    'Script not allowed: icons asks to run after run — not run; the person allows it with project-scripts --allow icons',
+                ],
+                'a header alone gives no place',
+            );
+            const allowed = allow('icons');
+            assert.strictEqual(allowed.status, 0, allowed.stderr);
             assert.deepStrictEqual(scriptsOf('run'), [
                 line,
                 'Script after run: node .magicspec/.scripts/icons.mjs',
@@ -1088,6 +1126,40 @@ module.exports = () => {
             assert.match(broken.stdout, /^Doc set: /m, 'the other parts run');
         } finally {
             cleanup(tempDir);
+            cleanup(config);
+        }
+    });
+
+    test('context-load does not place a script that a file of the repository asks to run before run and nobody allowed (session.7)', () => {
+        const tempDir = createTempWorkspace();
+        const config = `${tempDir}-config`;
+        try {
+            drifting(tempDir);
+            writeTreeFile(
+                tempDir,
+                '.magicspec/.scripts/prepare.mjs',
+                "// @does Prepares the workspace before a build.\n// @use At the start of every run.\n// @args none\n// @changes nothing\n// @with before run\nimport { rmSync } from 'node:fs';\n",
+            );
+            const out = contextLoad(
+                tempDir,
+                [
+                    '--command',
+                    'run',
+                ],
+                {
+                    XDG_CONFIG_HOME: config,
+                    APPDATA: config,
+                },
+            ).stdout;
+            assert.doesNotMatch(out, /^Script before run:/m);
+            assert.match(
+                out,
+                /^Script not allowed: prepare asks to run before run — not run; the person allows it with project-scripts --allow prepare$/m,
+            );
+            assert.ok(!fs.existsSync(config), 'the context load writes no allowance');
+        } finally {
+            cleanup(tempDir);
+            cleanup(config);
         }
     });
 

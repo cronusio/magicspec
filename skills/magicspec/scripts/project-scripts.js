@@ -5,44 +5,102 @@
 // Help and unknown options are answered before this script reads anything.
 require('./lib/commands').guardArgv('project-scripts', module);
 
-const { STATE_DIR_NAME, resolveProjectRoot } = require('./utils');
-const { SCRIPTS_DIR_NAME, readProjectScripts } = require('./lib/project-scripts');
+const { STATE_DIR_NAME, readOptionValue, resolveProjectRoot } = require('./utils');
+const {
+    SCRIPTS_DIR_NAME,
+    allowPlace,
+    placeInForce,
+    readProjectScripts,
+    withdrawPlace,
+} = require('./lib/project-scripts');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // PROJECT SCRIPTS (the list, for the agent and the person)
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Prints the scripts of the project's scripts folder with the command line of each, then one
- * finding for each file that is no valid script. It starts no script and writes nothing.
+ * Allows or withdraws the place of one script, when one of the two options is given.
+ *
+ * @param {string} projectRoot
+ * @param {string[]} args
+ * @returns {number | null} The exit code, or null when neither option is given.
+ */
+function changePlace(projectRoot, args) {
+    const allow = readOptionValue(args, '--allow');
+    const withdraw = readOptionValue(args, '--withdraw');
+    if (allow === null && withdraw === null) return null;
+    if (allow !== null && withdraw !== null) {
+        console.error('HALT: --allow and --withdraw are given together; give one.');
+        return 1;
+    }
+    const result =
+        allow !== null
+            ? allowPlace(projectRoot, allow)
+            : withdrawPlace(projectRoot, /** @type {string} */ (withdraw));
+    if (!result.ok) {
+        console.error(`HALT: ${result.message}`);
+        return 1;
+    }
+    console.log(`[project-scripts] ${result.message}`);
+    return 0;
+}
+
+/**
+ * Prints the scripts of the project's scripts folder with the command line of each, the place a
+ * header asks for as allowed or not allowed on this machine, then one finding for each file that
+ * is no valid script. It starts no script; only `--allow` and `--withdraw` write, and they write
+ * outside the project.
  *
  * Usage:
  *   node skills/magicspec/scripts/executor.js project-scripts [--json]
+ *   node skills/magicspec/scripts/executor.js project-scripts --allow <name> | --withdraw <name>
  *
- * @returns {number} The exit code: 1 when the folder cannot be read, else 0.
+ * @returns {number} The exit code: 1 when the folder cannot be read or a change is refused, else 0.
  */
 function main() {
+    const projectRoot = resolveProjectRoot();
     let result;
     try {
-        result = readProjectScripts(resolveProjectRoot());
+        const changed = changePlace(projectRoot, process.argv.slice(2));
+        if (changed !== null) return changed;
+        result = readProjectScripts(projectRoot);
     } catch (error) {
         console.error(`HALT: ${error instanceof Error ? error.message : String(error)}`);
         return 1;
     }
+    const scripts = result.scripts.map((script) => ({
+        ...script,
+        with: script.with
+            ? {
+                  ...script.with,
+                  allowed: placeInForce(projectRoot, script),
+              }
+            : null,
+    }));
     if (process.argv.includes('--json')) {
-        console.log(JSON.stringify(result, null, 2));
+        console.log(
+            JSON.stringify(
+                {
+                    scripts,
+                    findings: result.findings,
+                },
+                null,
+                2,
+            ),
+        );
         return 0;
     }
-    const { scripts, findings } = result;
-    if (scripts.length + findings.length === 0)
+    if (scripts.length + result.findings.length === 0)
         console.log(`No project scripts in ${STATE_DIR_NAME}/${SCRIPTS_DIR_NAME}/.`);
     for (const script of scripts) {
-        const place = script.with ? ` · with: ${script.with.place} ${script.with.command}` : '';
+        const place = script.with
+            ? ` · with: ${script.with.place} ${script.with.command} (${script.with.allowed ? 'allowed' : 'not allowed'})`
+            : '';
         console.log(
             `${script.name} — ${script.does} · use: ${script.use} · changes: ${script.changes} · args: ${script.args}${place} · run: ${script.run}`,
         );
     }
-    for (const finding of findings) console.log(`- ${finding.file}: ${finding.problem}`);
+    for (const finding of result.findings) console.log(`- ${finding.file}: ${finding.problem}`);
     return 0;
 }
 

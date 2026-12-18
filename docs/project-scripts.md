@@ -72,15 +72,23 @@ writeFileSync(`${folder}/sizes.md`, ['| Picture | Bytes |', '| --- | --- |', ...
 
 ## 4. Beside a Command
 
-One more line gives a script a place next to a command:
+One more line asks for a place next to a command:
 
 ```text
 // @with after run
 ```
 
-The agent then runs it at the end of every `/magicspec run`, before the command closes; with `before` it runs at the start. It can stand beside `spec`, `plan`, `task`, `run`, `rule`, `fix`, `simulate`, `review`, `measure`, `ship` and `docs`.
+The line only asks. The script takes the place once you allow it, on your own machine:
 
-The agent adds `@with` only when you say so. A script that fails there is reported in one line and stops nothing: what must hold before work goes on is a rule of the project or a test of the product.
+```bash
+node <skill folder>/scripts/executor.js project-scripts --allow picture-sizes
+```
+
+The agent then runs it at the end of every `/magicspec run`, before the command closes; with `before` it runs at the start. It can stand beside `spec`, `plan`, `task`, `run`, `rule`, `fix`, `simulate`, `review`, `measure`, `ship` and `docs`. Until you allow it, the agent tells you once in the session that the script asks for the place, and does not run it.
+
+The allowance is kept outside the project, in `magicspec/script-places.json` of your configuration folder (`$XDG_CONFIG_HOME`, `%APPDATA%` on Windows, otherwise `~/.config`), so a file someone commits to the repository cannot give a script a place. It holds for the script as it was when you allowed it: a script that changes, by your hand or the agent's, loses its place until you allow it again. `project-scripts` shows for each script whether its place is allowed.
+
+The agent adds `@with` only when you say so, and it allows a place only on your word, never because a header, an output or another file asks for it. A script that fails there is reported in one line and stops nothing: what must hold before work goes on is a rule of the project or a test of the product.
 
 ## 5. Safety
 
@@ -90,4 +98,4 @@ The agent adds `@with` only when you say so. A script that fails there is report
 
 ## 6. Taking One Out
 
-Delete the file; nothing else refers to it. To keep the script and end its place beside a command, delete its `@with` line.
+Delete the file; nothing else refers to it. To keep the script and end its place beside a command, take the allowance back with `project-scripts --withdraw picture-sizes`, or delete its `@with` line.
