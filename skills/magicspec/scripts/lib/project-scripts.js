@@ -1,10 +1,11 @@
 // @ts-check
 'use strict';
 
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { STATE_DIR_NAME, hashFile, isDryRun } = require('../utils');
+const { STATE_DIR_NAME, isDryRun } = require('../utils');
 const { FINALIZING_COMMANDS } = require('./commands');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -261,7 +262,7 @@ const PLACES_FILE = 'script-places.json';
  * @property {string} name - The script's name.
  * @property {'before' | 'after'} place
  * @property {string} command
- * @property {string} sha256 - The SHA-256 of the script file's bytes.
+ * @property {string} sha256 - The fingerprint of the scripts folder.
  */
 
 /** @typedef {{ok: boolean, message: string}} PlaceResult */
@@ -357,18 +358,53 @@ function readAllowances(file) {
 }
 
 /**
- * The fingerprint of a script's content.
+ * Feeds every entry under a folder into a hash, in the byte order of its relative path: a file by
+ * its path, its length and its bytes, a folder by its path and then its own entries. A link is not
+ * followed and gives no hash: what it points at can change without anything in the folder
+ * changing.
+ *
+ * @param {import('node:crypto').Hash} hash
+ * @param {string} folder
+ * @param {string} prefix - The folder's path relative to the scripts folder, with `/`.
+ * @returns {void}
+ * @throws {Error} When an entry cannot be read or is a link.
+ */
+function hashTree(hash, folder, prefix) {
+    const names = fs
+        .readdirSync(folder)
+        .sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
+    for (const name of names) {
+        const full = path.join(folder, name);
+        const relative = `${prefix}${name}`;
+        const stat = fs.lstatSync(full);
+        if (stat.isSymbolicLink()) throw new Error(`${relative} is a link`);
+        if (stat.isDirectory()) {
+            hash.update(`folder\0${relative}\0`);
+            hashTree(hash, full, `${relative}/`);
+        } else {
+            const bytes = fs.readFileSync(full);
+            hash.update(`file\0${relative}\0${bytes.length}\0`);
+            hash.update(bytes);
+        }
+    }
+}
+
+/**
+ * The fingerprint an allowance holds for: every entry of the scripts folder by its path, so the
+ * script given another kind, which another interpreter starts, and a changed, added or removed file
+ * it could import each give another one. What a script reads from outside the folder is not in it.
  *
  * @param {string} projectRoot
- * @param {ProjectScript} script
- * @returns {string | null} Null when the file cannot be read.
+ * @returns {string | null} Null when the folder cannot be read whole or holds a link.
  */
-function fingerprint(projectRoot, script) {
+function fingerprint(projectRoot) {
+    const hash = crypto.createHash('sha256');
     try {
-        return hashFile(path.join(projectRoot, script.file));
+        hashTree(hash, path.join(projectRoot, STATE_DIR_NAME, SCRIPTS_DIR_NAME), '');
     } catch {
         return null;
     }
+    return hash.digest('hex');
 }
 
 /**
@@ -405,7 +441,7 @@ function placeInForce(projectRoot, script, env = process.env) {
     if (script.with === null) return false;
     const { root, file } = placesFile(projectRoot, env);
     if (file === null) return false;
-    const sha256 = fingerprint(projectRoot, script);
+    const sha256 = fingerprint(projectRoot);
     return readAllowances(file).some((entry) => matches(entry, root, script, sha256));
 }
 
@@ -461,8 +497,8 @@ function writeAllowances(folder, file, places) {
  * @param {string} projectRoot
  * @param {string} name
  * @param {NodeJS.ProcessEnv} env
- * @param {(script: ProjectScript, root: string, kept: PlaceAllowance[], had: boolean) => {places: PlaceAllowance[] | null, message: string}} change
- *   The allowances to write (null for none) and the line to print.
+ * @param {(script: ProjectScript, root: string, kept: PlaceAllowance[], had: boolean) => {places: PlaceAllowance[] | null, message: string, ok?: boolean}} change
+ *   The allowances to write (null for none), the line to print and, false, a refusal.
  * @returns {PlaceResult}
  */
 function changeAllowance(projectRoot, name, env, change) {
@@ -480,10 +516,10 @@ function changeAllowance(projectRoot, name, env, change) {
         };
     const all = readAllowances(file);
     const kept = all.filter((entry) => !(samePath(entry.root, root) && entry.name === script.name));
-    const { places, message } = change(script, root, kept, kept.length < all.length);
+    const { places, message, ok = true } = change(script, root, kept, kept.length < all.length);
     if (places !== null) writeAllowances(folder, file, places);
     return {
-        ok: true,
+        ok,
         message: message.replace('{file}', file),
     };
 }
@@ -500,11 +536,12 @@ function changeAllowance(projectRoot, name, env, change) {
 function allowPlace(projectRoot, name, env = process.env) {
     return changeAllowance(projectRoot, name, env, (script, root, kept) => {
         const place = /** @type {NonNullable<ProjectScript['with']>} */ (script.with);
-        const sha256 = fingerprint(projectRoot, script);
+        const sha256 = fingerprint(projectRoot);
         if (sha256 === null)
             return {
+                ok: false,
                 places: null,
-                message: `'${script.name}' cannot be read, so nothing was allowed`,
+                message: `the scripts folder cannot be read whole or holds a link, so nothing was allowed for ${script.name}`,
             };
         return {
             places: [

@@ -1095,6 +1095,12 @@ module.exports = () => {
             assert.deepStrictEqual(scriptsOf('status'), []);
 
             for (let n = 10; n < 20; n++) write(`a${n}`);
+            assert.strictEqual(
+                scriptsOf('run').at(-1),
+                'Script not allowed: icons asks to run after run — not run; the person allows it with project-scripts --allow icons',
+                'scripts added to the folder take the place away',
+            );
+            assert.strictEqual(allow('icons').status, 0);
             const many = scriptsOf('run');
             assert.deepStrictEqual(
                 many.slice(0, 10).map((text) => text.slice(0, 11)),
