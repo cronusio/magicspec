@@ -8,12 +8,13 @@ The maintenance scripts under `scripts/`, run directly or through `scripts/execu
 
 ### maintenance.b1 — The guard and the engine path
 
-`scripts/cli-guard.js` holds `MAINTENANCE_COMMANDS`, the usage and options of every maintenance script, and `guardCli`, which every script calls first to answer `--help` and refuse an unknown option before any effect. `scripts/engine-path.js` holds the one place of the engine folder in the repository (`ENGINE_DIR`, `enginePath`). `scripts/executor.js` routes a maintenance command to its script with `process.execPath`; `scripts/init/` (`project-dev-skill.js`, `agents.json`, `setup_unix.sh`, `setup_windows.ps1`) makes the maintenance skill reachable for the hosts named.
+`scripts/cli-guard.js` holds `MAINTENANCE_COMMANDS`, the usage and options of every maintenance script, and `guardCli`, which every script calls first to answer `--help` and refuse an unknown option before any effect. `scripts/engine-path.js` holds the one place of the engine folder in the repository (`ENGINE_DIR`, `enginePath`). `scripts/executor.js` routes a maintenance command to its script with `process.execPath`; `scripts/init/` (`project-dev-skill.js`, `agents.json`, `setup_unix.sh`, `setup_windows.ps1`) makes the maintenance skill reachable for the hosts named; `project-dev-skill.js` deletes an entry of `.agents/workflows/magicspec-dev/` that holds its marker `<!-- magicspec-dev-command {name} -->` and whose name is in the table no more.
 
 - Defines: MAINTENANCE_COMMANDS, guardCli, ENGINE_DIR, enginePath
 - Visibility: interface
 - Realizes: maintenance.6
 - Accept: `biome check scripts` reports nothing
+- Rev: 2 — C95
 
 ### maintenance.b2 — The manifest builder
 

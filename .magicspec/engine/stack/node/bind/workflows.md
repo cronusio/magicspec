@@ -8,30 +8,30 @@ One Markdown body per command under `skills/magicspec/workflows/` and the shared
 
 ### workflows.b1 — The pipeline bodies
 
-`spec.md`, `plan.md`, `task.md` and `run.md` under `skills/magicspec/workflows/`, each opening with a YAML header holding its `description`, then its section list, its invariants, its steps — the subcommands it runs written as `node scripts/executor.js {name}` — its section `On a 4.0 Workspace`, its finalization step and its checklist; each ends naming the next command with its demand. `spec.md` writes the stack layer always and decides it by the forecast, takes what the previous step named before an Open line and before its form, `run.md` goes on with the written tasks when only the plan's findings remain, `status.md` computes the step from the state, its row of a milestone without tasks taking one whose `Needs` are done, and renders a note of the owner's words verbatim, and `help.md` runs the default of an optional argument from the picker.
+`spec.md`, `plan.md`, `task.md` and `run.md` under `skills/magicspec/workflows/`, each opening with a YAML header holding its `description`, then its section list, its invariants, its steps — the subcommands it runs written as `node scripts/executor.js {name}` — its section `On a 4.0 Workspace`, its finalization step and its checklist; each ends naming the next command with its demand. `spec.md` writes the stack layer always and decides it by the forecast, takes what the previous step named before an Open line and before its form, `run.md` goes on with the written tasks when only the plan's findings remain, `status.md` computes the step from the state, its row of a milestone without tasks taking one whose `Needs` are done, and renders a note of the owner's words verbatim, and `help.md` runs the default of an optional argument from the picker. Step 1 of the Chore Lane of `run.md`, whose `memory-query` reads the live state, names `references/rules/project-scripts.md` for a chore whose like stands there as `Done`.
 
 - Defines: —
 - Visibility: interface
-- Realizes: workflows.1, workflows.3, workflows.4, workflows.5, workflows.10, workflows.11, workflows.17, workflows.19, workflows.21, workflows.22, workflows.24, workflows.26, workflows.28, workflows.29, workflows.30, workflows.32, workflows.33, workflows.34, workflows.35, workflows.36, workflows.37, workflows.38
+- Realizes: workflows.1, workflows.3, workflows.4, workflows.5, workflows.10, workflows.11, workflows.17, workflows.19, workflows.21, workflows.22, workflows.24, workflows.26, workflows.28, workflows.29, workflows.30, workflows.32, workflows.33, workflows.34, workflows.35, workflows.36, workflows.37, workflows.38, workflows.40
 - Accept: every `executor.js {name}` the bodies name is a subcommand of the command table; the shipped-text cases that pin those sentences pass
-- Rev: 23 — C89
+- Rev: 24 — C96
 
 ### workflows.b2 — The other bodies
 
-`fix.md`, `simulate.md`, `goal.md`, `resume.md`, `review.md`, `measure.md`, `ship.md`, `docs.md`, `guard.md`, `analyze.md` (its graph mode included), `rule.md`, `status.md`, `sync.md` and `help.md` under `skills/magicspec/workflows/`, in the same shape; the graph body is a section of `analyze.md`. `goal.md` asks once what to build on a project with nothing written, and `help.md` recommends `goal` for the pipeline stage the project waits for. `help.md` Step 4 holds the rule of the previous step whole — what counts as one and what ends it — another command, the command it named having taken it, the person setting it aside — the order before an Open line, several matters and alternatives, the first line — and the empty-argument rows of `fix.md` and `rule.md` name it; `rule.md` admits a convention taken this way as an agent-originated one.
+`fix.md`, `simulate.md`, `goal.md`, `resume.md`, `review.md`, `measure.md`, `ship.md`, `docs.md`, `guard.md`, `analyze.md` (its graph mode included), `rule.md`, `status.md`, `sync.md` and `help.md` under `skills/magicspec/workflows/`, in the same shape; the graph body is a section of `analyze.md`. `goal.md` asks once what to build on a project with nothing written, and `help.md` recommends `goal` for the pipeline stage the project waits for. `help.md` Step 4 holds the rule of the previous step whole — what counts as one and what ends it — another command, the command it named having taken it, the person setting it aside — the order before an Open line, several matters and alternatives, the first line — and the empty-argument rows of `fix.md` and `rule.md` name it; `rule.md` admits a convention taken this way as an agent-originated one. The sign of the engine's own repository is the file `scripts/generate-checksums.js` at the project root, as in step 10 of the audit of `analyze.md`: with it, `sync.md` runs `node scripts/sync.js [--dry-run]` when no area and no workspace is named, and `fix.md` takes the skill folder for the product and runs `feedback discard {id}` after the change of a note is recorded, a note of the kind `missing-capability` or `improvement` becoming a change of the kind `addition` or `revision`; what a repair owes there beyond that — the harness case, its negative control, the static checks, the version event — stands in the rules of the set and is not repeated in the body. `analyze.md` recommends `/magicspec sync` for a drift of the repository's documentation.
 
 - Defines: —
 - Visibility: interface
 - Realizes: workflows.6, workflows.7, workflows.8, workflows.9, workflows.10, workflows.11, workflows.12, workflows.13, workflows.14, workflows.15, workflows.16, workflows.18, workflows.20, workflows.21, workflows.22, workflows.23, workflows.25, workflows.27
 - Accept: every link between bodies and modules resolves to a file of the skill folder, and no body exists without a row of the router; the shipped-text case of the idea taken to the built product passes
-- Rev: 12 — C90
+- Rev: 14 — C97
 
 ### workflows.b3 — The shared modules
 
-`skills/magicspec/references/context.md` (workspace resolution, the context load, the memory fence) and `init.md` (silent initialization), which the bodies read where they say so. `context.md` §Workspace Resolution Chain states when a bare word stops a command, with the line `HALT: Unknown workspace '{x}'. Available: [{list}].` and the line that says to quote the word, and each argument table of a body that reads unmatched text says that it means quoted text or text of several words.
+`skills/magicspec/references/context.md` (workspace resolution, the context load, the memory fence) and `init.md` (silent initialization), which the bodies read where they say so. `context.md` §Workspace Resolution Chain states when a bare word stops a command, with the line `HALT: Unknown workspace '{x}'. Available: [{list}].` and the line that says to quote the word, and each argument table of a body that reads unmatched text says that it means quoted text or text of several words. `context.md` §Post-Resolution says once, for every body, what the `Script` lines of `context-load` mean: they are for the agent and are not relayed, they are looked at before a routine is done by hand, and a `before` or `after` line names a script to run at that place. `references/rules/project-scripts.md` is the one text of the conditions, the boundary with the product, the header with an example, the writing of a script and its use.
 
 - Defines: —
 - Visibility: interface
-- Realizes: workflows.2, workflows.23, workflows.31, workflows.39
+- Realizes: workflows.2, workflows.23, workflows.31, workflows.39, workflows.40, workflows.41
 - Accept: each module is named by at least one body; the shipped-text case of the bare unknown word passes
-- Rev: 5 — C74
+- Rev: 6 — C96

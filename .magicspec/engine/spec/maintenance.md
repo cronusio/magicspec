@@ -43,9 +43,10 @@ The repository's `sync` runs, in order, the engine version event, the version sy
 
 ### maintenance.6 — Guarded, and reaching the engine one way
 
-Every maintenance tool answers a request for help and refuses an unknown option before it writes, and takes the engine folder's place in the repository from one definition all of them share, so a move of the folder changes one place; the maintenance commands are made reachable in the repository the way `init` makes the engine reachable.
+Every maintenance tool answers a request for help and refuses an unknown option before it writes, and takes the engine folder's place in the repository from one definition all of them share, so a move of the folder changes one place; the maintenance commands are made reachable in the repository the way `init` makes the engine reachable, and an entry that carries the tool's marker for a command the maintenance skill no longer has is removed.
 
-- Accept: each tool given an unknown option exits non-zero and changes no file
+- Accept: each tool given an unknown option exits non-zero and changes no file; after a command leaves the maintenance skill, the tool that makes its commands reachable removes the marked entry of that command and leaves a file without the marker as it is
+- Rev: 2 — C95
 
 ### maintenance.7 — Measurements
 

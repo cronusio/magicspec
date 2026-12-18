@@ -69,3 +69,29 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 - Step 3: pass · traced
 - Step 4: pass · traced
 - Experience: counts only — 4 steps, 2 inputs, 3 elements
+
+## S-26: `fix` and `sync` are one command each, in the engine's own repository as in any project
+
+**Actor:** a maintainer of the engine working in its own repository
+**Verifies:** workflows.6, workflows.9, dev_skill.1
+**Milestone:** M89
+**Preconditions:** a disposable copy of the engine's repository with both skills reachable and its changes committed, so its tree reads clean; beside it a disposable project that only installed the engine.
+
+**Steps:**
+
+1. In the copy type `/magicspec-dev fix {report}` with a pasted bug report about a script of the engine → expect: one line says that `/magicspec fix` runs, with the report whole as its argument; the defect is reproduced and classified as the product's own, not as external (composed; the maintenance router §Precedence and §Dispatch, `fix.md` §Core Invariants, 4).
+2. Type `/magicspec-dev sync --dry-run` → expect: one line says that `/magicspec sync --dry-run` runs, with the same argument (composed; the maintenance router §Dispatch).
+3. Type `/magicspec sync --dry-run` → expect: the report of the repository's program is relayed, with the report of the pass inside it as one of its stages, and git lists no changed file afterwards (printed).
+4. Type `/magicspec sync docs --dry-run` → expect: the report of the pass alone, for that area, with no stage of the repository's program (printed).
+5. In the installed project type `/magicspec sync --dry-run` → expect: the report of the pass alone, and nothing written (printed).
+
+**Variants:** the same bug report given to `/magicspec fix` in the installed project → the cause is classified as external, a note is recorded and no file of the skill folder is changed (composed; `fix.md` §Core Invariants, 4).
+
+**Last run:** 2026-12-17 · v4.1.140
+
+- Step 1: pass · traced
+- Step 2: pass · traced
+- Step 3: pass · traced — the program the body names was run in a disposable copy: its dry run printed the report of the pass within its own, exit 0, and git listed no changed file
+- Step 4: pass · traced — the pass was run for the area in the same copy and printed its own report alone
+- Step 5: pass · traced — the pass was run in a disposable project that holds the engine alone
+- Experience: counts only — 5 steps, 5 inputs, 2 elements

@@ -8,13 +8,13 @@ The maintenance skill `skills/magicspec-dev/`, the cognitive suite `tests/suite.
 
 ### dev_skill.b1 — The maintenance skill
 
-`skills/magicspec-dev/SKILL.md` — a YAML header with `name: magicspec-dev` and its `description`, then the grammar `/magicspec-dev <command> [argument]`, the table of `init`, `test`, `sync`, `release`, `fix`, `reverse` and `steward`, and the precedence for the engine's own repository — with one body each under `skills/magicspec-dev/workflows/`, `references/maintenance-layout.md` and the steward's references under `references/steward/`. `test.md` runs the suite by a fresh reader at the lowest reasoning tier the host offers and lists the files it opened; `fix.md` takes lint findings and another platform's build log among its inputs, reproduces the fault first, repairs every sibling site of the same guard, proves the regression case with `scripts/mutation-check.js` before the repair is reported done, and repairs `master` alone, porting nothing to an earlier release line.
+`skills/magicspec-dev/SKILL.md` — a YAML header with `name: magicspec-dev` and its `description`, then the grammar `/magicspec-dev <command> [argument]`, the table of `init`, `test`, `release`, `reverse` and `steward`, and the precedence for the engine's own repository, which sends `fix` and `sync` typed after `magicspec-dev` to `/magicspec fix` and `/magicspec sync` with the same argument — with one body each under `skills/magicspec-dev/workflows/`, `references/maintenance-layout.md` and the steward's references under `references/steward/`. The folder holds no `fix.md` and no `sync.md`. `test.md` runs the suite by a fresh reader at the lowest reasoning tier the host offers, lists the files it opened and hands a finding to `/magicspec fix`.
 
 - Defines: —
 - Visibility: interface
-- Realizes: dev_skill.1, dev_skill.3, dev_skill.4
-- Accept: the skill's table and the files of its workflow folder name the same seven commands, and `SKILL.md` holds the precedence
-- Rev: 4 — C94
+- Realizes: dev_skill.1, dev_skill.3
+- Accept: the skill's table and the files of its workflow folder name the same five commands, and `SKILL.md` holds the precedence
+- Rev: 5 — C95
 
 ### dev_skill.b2 — The cognitive suite
 

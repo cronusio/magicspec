@@ -59,3 +59,15 @@ When the person asks to report a problem with the engine or to send it a wish �
 
 - Accept: the bug-reporting rule states the request path with its trigger, the note marked as the person's request, the draft at once and the offer in the same turn, and the behaviour of the `draft` and `off` channels; the constitution's bug-reporting section names the person's request as a reason to read it
 - Rev: 1 — C13
+
+### diagnostics.9 — An improvement the agent meets is recorded without being asked
+
+Beside an engine fault, the agent records on its own what the engine could do better, when the work in hand has shown it: it had to work around a step of the engine, an instruction misled it or could be read in two ways, the work needed something the engine lacks, or a step cost an effort the engine could have spared. The note has the kind that fits and cites the case — what was being done and what happened —, without project content. An idea with no such case, and a wish about the project, the host or the person's environment, is not recorded. One matter is one note, and the note names its matter by a code (diagnostics.1), so that two matters met in one command are never taken for one and the same matter met again is recognized: what a pending note or a draft already holds is not recorded again.
+
+Recording interrupts nothing: the agent goes on with the work and shows no report block, which belongs to a fault. The person meets the note where every pending note is offered, at the end of a command that finalizes, and nothing is published without their yes (diagnostics.6); with the channel `off` nothing is recorded.
+
+A matter the person has answered — submitted, kept as text or discarded — is remembered with its answer, the latest 50, and a note the agent records on its own about the same matter — the same kind, code, engine file and command — is not taken: one line says that it was answered and how, and it is not offered again. A note without a code is always taken. `feedback list` shows the answered matters with their codes after the pending notes. A note recorded as the person's request is always taken. In the engine's own repository a note is taken off the list by the repair that records it (workflows.6), which is no answer and is not remembered.
+
+- Accept: the always-on bug-reporting section names the four cases as a reason to record a note, and its module says that a case is cited, that an idea without one is not recorded and that the work goes on; a reader given work in which an instruction of the engine misled it records one note citing that and no report block, and one given work with no such case records none; after a draft is discarded, the same note recorded again by the agent is not taken and the line names the answer, one of the same kind, file and command with another code is taken, the same note as the person's request is taken, and `feedback list` shows the answered matter
+- Assumption: the report stays the person's to send, since it is public and made in their name — if wrong: a setting of the feedback channel lets the agent submit without asking
+- Rev: 1 — C97

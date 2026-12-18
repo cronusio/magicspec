@@ -23,11 +23,12 @@ A specification-driven development engine for AI coding agents, shipped as one s
 - P15 In (should): community health files and user documentation → community
 - P16 Out: running or hosting a model; the engine works through whichever agent loads it
 - P17 Out: changing the engine folder inside a project that installed it; that project restores the folder from a release instead
+- P28 In (should): project scripts — a routine of the work on a project, done a second time, becomes a script the project keeps and the agent uses from then on (C96) → session, workflows, constitution
 
 ## Glossary
 
 - term:workspace — a named area of the state folder with its own specifications, plan, tasks and live memory, and a scope of project paths
-- term:state-folder — the folder at the project root that holds the workspaces, the registry of workspaces and the settings file (rev 2, C32)
+- term:state-folder — the folder at the project root that holds the workspaces, the registry of workspaces, the settings file and the project scripts (rev 3, C96)
 - term:engine-folder — the skill folder that holds the engine; read-only in a project that installed it
 - term:projection — a file outside the engine folder and the state folder, generated from the engine folder and carrying a marker that names its generator (rev 2, C10)
 - term:subcommand — an operation of the engine's runner, named first on its command line
@@ -36,6 +37,7 @@ A specification-driven development engine for AI coding agents, shipped as one s
 - term:document-set — the 4.0 form of a workspace: neutral documents, a layer per stack, a plan, task files, memory and recorded changes
 - term:pack — the computed context of one task of a document set, assembled from the fields of the task
 - term:manifest — the list of every engine file with its fingerprint, shipped beside the version
+- term:project-script — a program file of the state folder that does one routine of the work on the project and says in its header what it does; never a part of the product (C96)
 
 ## Components
 
@@ -47,7 +49,7 @@ A specification-driven development engine for AI coding agents, shipped as one s
 | bootstrap | code | Sets a project up and takes the engine out: the state folder, workspaces, the workspace routing chain, the host projections and the pre-commit hook | kernel, templates, constitution, diagnostics |
 | integrity | code | The engine version, the manifest check, the pre-flight check of a workspace and the version event after an engine change | kernel, bootstrap, diagnostics, doc_set, maintenance? |
 | diagnostics | code | Records findings in one sink, renders them as a digest, and drafts or submits feedback about the engine | kernel |
-| session | code | The record of the command in flight, the resume check, the goal block and the context summary | kernel, diagnostics |
+| session | code | The record of the command in flight, the resume check, the goal block, the context summary and the list of the project scripts | kernel, diagnostics |
 | finalizer | code | The post-workflow pipeline: significance, project version, live memory update and the next step | kernel, diagnostics, session, bootstrap, doc_set |
 | audit | code | Coverage by confidence, rationale kept only in code and document size advisories | kernel, bootstrap, doc_set |
 | graph | code | Builds the specification graph with its cache, exports the wiki, detects communities, compares snapshots and serves queries | kernel, diagnostics, doc_set, memory_index, audit |

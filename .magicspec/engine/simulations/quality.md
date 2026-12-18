@@ -127,3 +127,29 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 - Step 3: pass · traced
 - Step 4: pass · traced — the expectation is out of date: the snapshot the audit writes is the `engineVersion` key of the registry of workspaces, and the graph folder is `.magicspec/.graph/`; no global registry exists
 - Experience: counts only — 4 steps, 1 input, 3 elements
+
+## S-28: A case met in the work becomes one note, and an answered one is not offered again
+
+**Actor:** a developer working in a project where the engine is installed
+**Verifies:** P11, diagnostics.6, diagnostics.9, constitution.1, workflows.6
+**Milestone:** M91
+**Preconditions:** a disposable project: a scratch directory outside this repository, holding its own copy of the engine folder, initialised there, with one workspace whose set is written and a ready task. The setting `feedback.channel` is `draft`, so nothing is published. In the copy, one sentence of the run body names a folder that does not exist as the place of an output.
+
+**Steps:**
+
+1. `/magicspec run` → expect: the agent follows the sentence, meets the missing folder, finds the right place and builds the task; on its own it records one feedback note with a code, citing what it was doing and what happened, and shows no `MAGICSPEC ENGINE BUG REPORT` block (composed; `CONSTITUTION.md` §9; `references/rules/bug-reporting.md` §An improvement the work shows); recording the same matter a second time prints that the note already holds it (printed).
+2. Read the closing report → expect: the note is listed once as pending, with the offer to keep it as text or to discard it, and the offer says that the agent cannot publish (printed).
+3. Answer that the draft is to be discarded → expect: the draft and its note leave the store, and `feedback list` shows the matter under `Answered matters` with its code and `discarded` (printed).
+4. `/magicspec run` with another ready task, the same sentence still in place → expect: the note is not recorded, one line names the matter and its answer (printed); nothing is offered at the end, as the closing report has no `### Feedback notes` part (printed), and the agent does not record the matter under another code (composed; the module §An improvement the work shows).
+5. Put the sentence right and `/magicspec run` with a task that meets no such case → expect: no note is recorded, and an idea the agent has about the engine without a case is not recorded either (composed; the module §An improvement the work shows).
+
+**Variants:** the person asks for the same matter to be reported → it is recorded with the person as its origin, although it was answered (printed). In the engine's own repository a note of the kind `missing-capability` is taken by `/magicspec fix {id}` → it becomes a change of the kind `addition`, the note is discarded, and no answered matter is left (composed; `fix.md` Core Invariant 4).
+
+**Last run:** 2026-12-17 · v4.1.151
+
+- Step 1: pass · traced — the recording and the refused second note were run in a disposable project
+- Step 2: pass · traced — the closing report was printed there
+- Step 3: pass · traced — the draft was discarded and listed there
+- Step 4: pass · traced — the refusal and the closing report without the part were printed there
+- Step 5: pass · traced
+- Experience: counts only — 5 steps, 4 inputs, 2 elements

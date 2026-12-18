@@ -80,3 +80,13 @@ A label the project's text gives a case of a rule (`E1`, `DA-10`) never takes th
 - From: M78
 - Checked by: the regression run
 - Why: a label shaped like an address reads as a record of the reader's own set, and the containment scan can only set it apart for judgement
+
+## R10 — Work goes to the main line alone
+
+Every repair and every change is made on the main line. Nothing is ported to an earlier release line, no defect is checked again on one, and a report that names an earlier version is reproduced on the current tree only, with the answer that its line is not updated.
+
+- Applies to: an action: repairing or changing the engine
+- From: M89
+- Checked by: review
+- Why: the owner does not update earlier lines, and a port to one is work that is never released
+- Rev: 1 — C95

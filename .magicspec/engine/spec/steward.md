@@ -47,10 +47,10 @@ Each open pull request that changed since the steward's newest marker on it is c
 
 ### steward.7 — Work through the planning ecosystem
 
-An item the steward changes itself is planned through the repository's planning ecosystem when the repository uses one and it is available: here the document set of the state folder with the engine folder, driven by `/magicspec goal` for a change to behaviour. An earlier release line is not updated, so nothing is ported to it. The change is made on a branch of the steward's own from the main line, its test written first, every check of the guides run, product and planning files committed apart, opened as a pull request, reviewed in a fresh context that has not seen the steward's reasoning, and merged by the rules above. A contributor's merged change that alters specified behaviour keeps the planning-owed label until its record is written through the ecosystem. When the ecosystem is used but not available — the engine folder is missing — the item stays Ready and the report says why.
+An item the steward changes itself is planned through the repository's planning ecosystem when the repository uses one and it is available: here the document set of the state folder with the engine folder, driven by `/magicspec goal` for a change to behaviour and for a defect, whose report it carries from `fix` to the verified repair. An earlier release line is not updated, so nothing is ported to it. The change is made on a branch of the steward's own from the main line, its test written first, every check of the guides run, product and planning files committed apart, opened as a pull request, reviewed in a fresh context that has not seen the steward's reasoning, and merged by the rules above. A contributor's merged change that alters specified behaviour keeps the planning-owed label until its record is written through the ecosystem. When the ecosystem is used but not available — the engine folder is missing — the item stays Ready and the report says why.
 
 - Accept: in this repository the context script reports the planning ecosystem as used and available, with the state folder as its planning path; in a copy without the engine folder it reports it as used and not available
-- Rev: 2 — C94
+- Rev: 3 — C95
 
 ### steward.8 — Release readiness
 

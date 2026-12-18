@@ -1026,3 +1026,36 @@
 - Built by: M88
 - Evidence: dev_skill.1 says a repair is "ported to each maintained release line" and steward.8 counts "each release line" among the maintained ones
 - Why: a port to a line nobody updates costs a run its time and leaves work that is never released
+
+## C95 — One home for `sync` and `fix`
+
+- Source: the owner's request, 2026-12-17 (translated): check whether `/magicspec sync` and `/magicspec fix` can stay as user commands alone and the maintenance commands of the same names be removed, so that no command is duplicated, and work out how to unify them
+- Kind: revision
+- Status: built
+- Affects: dev_skill.1, dev_skill.4, dev_skill.b1, workflows.6, workflows.9, workflows.b2, maintenance.6, maintenance.b1, steward.7, R10, asset:skills/magicspec-dev/references/steward/changes.md, asset:docs/development.md, asset:docs/checksums.md, asset:docs/dev-test.md, asset:tests/suite/test.md
+- Changes: dev_skill.1, dev_skill.b1 — the maintenance skill has five commands, and `sync` and `fix` typed after its name are the user's commands (revised); dev_skill.4 — a proven repair is what workflows.6, R4 and S7 already ask (withdrawn); workflows.9 — in the engine's own repository a full `sync` is the repository's synchronization, which holds the engine's pass as a stage (revised); workflows.6 — in that repository the engine folder is the product and a feedback note a report, a checker's finding and another platform's failure are reports everywhere, and the text says what the body does: `fix` records the repair, the stages after it build it (revised); workflows.b2 — realizes both (revised); maintenance.6, maintenance.b1 — the entry of a removed command is removed (revised); steward.7 — a defect goes through `goal` (revised); R10 — the main line alone, until now a sentence of dev_skill.1 (added); the listed assets name the user's commands
+- Built by: M89
+- Evidence: dev_skill.1 routes `sync` and `fix` beside workflows.9 and workflows.6; the maintenance `sync` runs the user's pass as its fourth stage, and the maintenance `fix` says to follow the user's body unchanged; the next step the engine computes in its own repository names `/magicspec fix`, and the maintenance router then sends it to its own `fix`; workflows.6 says that `fix` "repairs it and leaves a regression check", while its body writes no product code and no task
+- Why: two commands of one name for one act make a person choose between them, and the repository's extra duties already stand in the rules that `fix` reads first
+
+## C96 — Project scripts for routines that repeat
+
+- Source: the owner's request, 2026-12-17 (translated): think through a system for the user's `.magicspec/` folder that is more than workflows — when routine, repeated tasks appear in the user's work and can be done by scripts, make them as the user's own plugin-scripts in `.magicspec/.scripts/`
+- Kind: addition
+- Status: built
+- Affects: term:state-folder, session.7, session.11, session.b5, session.b9, workflows.40, workflows.41, workflows.b1, workflows.b3, constitution.9, constitution.b1, constitution.b2, community.b1
+- Changes: session.11, session.b9 — the form of a project script, the subcommand that lists them, and that the engine starts none (added); session.7, session.b5 — the context of a command holds the scripts and those that accompany it (revised); workflows.40 — when a routine becomes a script, what belongs in the product instead, and how a script is written (added); workflows.41 — a script is used before the routine is done by hand, read before its first run, and may accompany a command on the person's word (added); workflows.b1, workflows.b3 — the chore lane, the shared context and the module realize them (revised); constitution.9 — the rule holds between commands too (added); constitution.b1, constitution.b2, community.b1 — the section, the module and the guide (revised)
+- Built by: M90
+- Evidence: none of the units names a script of the project; workflows.5 carries a repeated chore by hand each time, and the `Done` lines of the live state, which workflows.5 writes, already show which chore returns
+- Why: a routine done by hand costs the same time and the same chance of a slip each time, and a script outlives the session that worked it out
+
+## C97 — The agent records the engine improvements it meets
+
+- Source: the owner's words, 2026-12-17 (translated): what is meant is the engine at work in a user's project, where the AI itself sees faults of the engine or has advice on improving it; then `/magicspec spec "the agent records engine improvements it notices itself, each from a real case met in the work"`
+- Kind: addition
+- Status: built
+- Affects: diagnostics.9, diagnostics.b2, workflows.6, workflows.b2, constitution.b1, constitution.b2
+- Changes: diagnostics.9 — the agent records, unasked and without stopping, an improvement a real case of the work has shown, and a matter the person has answered is not offered again (added); diagnostics.b2 — the store remembers the answered matters (revised); workflows.6, workflows.b2 — in the engine's own repository a note that asks for something new is recorded as an addition instead of staying on the list (revised); constitution.b1, constitution.b2 — the always-on section and its module name the cases (revised)
+- Built by: M91
+- Evidence: diagnostics.5 knows notes the agent met while working, and the kinds `improvement`, `missing-capability` and `docs` exist, but the always-on text names only an error, a template mismatch, a crash and the person's request as reasons to read the module that lists them; both reports that reached the tracker through the channel, #7 and #10, are of the kind `bug`; a closed draft leaves the store with no trace, so the same matter would be offered again after a no
+- Why: the one who works with the engine all day sees where it costs effort, and the maintainers learn of it only when it breaks

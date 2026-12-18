@@ -61,3 +61,10 @@ The rules forbid a change that cannot be changed again or deleted. They hold in 
 
 - Accept: the section states the prohibition, that creating counts like deleting, the three cases, that an unknown way back and one only someone else has count as none, that a yes covers what the question named and that no setting turns it off; its module states the look-up, the naming of each act, the one line for a trace that stays and the removal of what the work made for itself; the posture section names it as the first kind of consent; the closing checklist holds its line
 - Rev: 3 — C91
+
+### constitution.9 — A routine between commands
+
+A short section of the rules holds between commands as within them: before a routine is done by hand the project scripts are looked at, a routine done a second time becomes one, and the module that states how is read before a script is made, changed or run. The always-on text stays within its size limit: what the section adds is taken from detail that moves to a module, and no rule is lost by it.
+
+- Accept: the section names its trigger, the scripts folder and the module, and the closing checklist holds its line; the always-on text holds at most 16384 bytes, and every section that gave up text still names its trigger and its module
+- Rev: 1 — C96
