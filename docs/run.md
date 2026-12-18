@@ -98,7 +98,7 @@ Every `Observe` of the task's `Done when` is run and compared with the expected 
 
 ### 5.4 Milestone End
 
-When every `must` and `should` task is done and the milestone's `Observed by` holds on what was built, unfinished `could` tasks go to the Backlog of `plan.md`, and `mark-built` records the milestone, adds the components to `memory/map.md` and sets its changes `built`. An `Observed by` that does not hold is recorded as an open item with the command that resolves it.
+When every `must` and `should` task is done and the milestone's `Observed by` holds on what was built, unfinished `could` tasks go to the Backlog of `plan.md`, and `mark-built` records the milestone, adds the components to `memory/map.md` and sets a change `built` once every milestone under its `Built by` is done. An `Observed by` that does not hold is recorded as an open item with the command that resolves it.
 
 ## 6. Chore Lane and Scope Path
 

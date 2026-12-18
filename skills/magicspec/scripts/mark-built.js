@@ -20,10 +20,10 @@ const { runMain } = require('./utils');
 // `memory/state.md` gains its Done line and loses the Open lines of the milestone and of its tasks,
 // `memory/map.md` gains a row for each component it builds
 // that has none and the current revision of every unit of the components it closes, extends or
-// revises, every change it builds goes from `placed` to `built`, and a unit now built at its
-// revision loses its `Was` lines. A second run on the same milestone writes nothing. A milestone
-// with a task of priority must or should that has no Done line is not recorded: nothing is
-// written, the tasks are named and the exit status is 1.
+// revises, every change whose last milestone it is goes from `placed` to `built`, and a unit now
+// built at its revision loses its `Was` lines. A second run on the same milestone writes nothing.
+// A milestone with a task of priority must or should that has no Done line is not recorded:
+// nothing is written, the tasks are named and the exit status is 1.
 //
 // Usage:
 //   node skills/magicspec/scripts/executor.js mark-built <milestone>
@@ -75,10 +75,10 @@ function withoutOpenLines(text, milestone) {
 }
 
 /**
- * Sets every change the milestone builds from `placed` to `built`.
+ * Sets every change whose milestones are all done from `placed` to `built`.
  *
  * @param {string} text - `changes.md`.
- * @param {string[]} built - The changes the milestone builds.
+ * @param {string[]} built - The changes with every milestone under Built by done.
  * @returns {{ text: string, count: number }}
  */
 function withChangesBuilt(text, built) {
@@ -104,19 +104,123 @@ function withChangesBuilt(text, built) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * The units a placed change names that the milestone does not build: their present revision is
- * written but not built, so the map keeps the revision before it and the `Was` line stays.
+ * The units whose present revision is written but not built, so the map keeps the revision before
+ * it and the `Was` line stays. A unit the map already records at its present revision is built.
  *
  * @param {ReturnType<typeof loadDocSet>} set
  * @param {string} milestone
+ * @param {Set<string>} done - The addresses with a Done line, the milestone's own included.
  * @returns {Set<string>}
  */
-function unbuiltUnits(set, milestone) {
-    return new Set(
-        set.changes
-            .filter((c) => c.status === 'placed' && !c.builtBy.includes(milestone))
-            .flatMap((c) => c.affects),
+function unbuiltUnits(set, milestone, done) {
+    const own = unitsBuiltBy(set, milestone);
+    const held = new Set();
+    for (const [a, units] of set.units) {
+        const r = revisionOf(units[0].text);
+        if ((set.mapRevs.get(a) ?? 0) >= (r?.rev ?? 1)) continue;
+        if (isNamedByWorkToDo(set, a, done) || isCarriedUnbuilt(set, a, r, milestone, done, own))
+            held.add(a);
+    }
+    return held;
+}
+
+/**
+ * The milestones under a change's Built by that are done, or those still to do.
+ *
+ * @param {ReturnType<typeof loadDocSet>} set
+ * @param {ReturnType<typeof loadDocSet>['changes'][number]} change
+ * @param {Set<string>} done
+ * @param {boolean} isDone
+ * @returns {ReturnType<typeof loadDocSet>['milestones']}
+ */
+function buildersOf(set, change, done, isDone) {
+    return set.milestones.filter(
+        (m) => change.builtBy.includes(m.address) && done.has(m.address) === isDone,
     );
+}
+
+/**
+ * Whether a milestone still to do of any placed change that names a unit, itself or through its
+ * component, has a task that builds the unit: that task still needs the `Was` line.
+ *
+ * @param {ReturnType<typeof loadDocSet>} set
+ * @param {string} unit
+ * @param {Set<string>} done
+ * @returns {boolean}
+ */
+function isNamedByWorkToDo(set, unit, done) {
+    return set.changes.some(
+        (c) =>
+            c.status === 'placed' &&
+            (c.affects.includes(unit) || c.affects.includes(unit.split('.')[0])) &&
+            buildersOf(set, c, done, false).some((m) => buildsUnit(set, m, unit, true)),
+    );
+}
+
+/**
+ * Whether the placed change that a unit's present revision carries has not built it yet: no done
+ * milestone of the change names the unit, and the milestone being recorded is not of the change or
+ * leaves the unit to a later one.
+ *
+ * @param {ReturnType<typeof loadDocSet>} set
+ * @param {string} unit
+ * @param {ReturnType<typeof revisionOf>} r - The revision mark of the unit.
+ * @param {string} milestone
+ * @param {Set<string>} done
+ * @param {Set<string>} own - The units the milestone builds.
+ * @returns {boolean}
+ */
+function isCarriedUnbuilt(set, unit, r, milestone, done, own) {
+    const change = set.changes.find(
+        (c) =>
+            c.status === 'placed' &&
+            (r ? r.change === c.address || r.withdrawn === c.address : c.affects.includes(unit)),
+    );
+    if (!change) return false;
+    const before = buildersOf(set, change, done, true).filter((m) => m.address !== milestone);
+    if (before.some((m) => buildsUnit(set, m, unit, true))) return false;
+    return (
+        !change.builtBy.includes(milestone) ||
+        buildersOf(set, change, done, false).some((m) => buildsUnit(set, m, unit, own.has(unit)))
+    );
+}
+
+/**
+ * Whether a milestone builds a unit: it changes the unit's component, and one of its tasks lists
+ * the unit under `Context`, or no other milestone builds the unit. A unit that tasks of two
+ * milestones list there counts as built with the later one, because a task may list a unit it only
+ * reads, and a revision recorded too early is lost. A unit under `Consumes` comes from earlier
+ * work, so the milestone does not build it.
+ *
+ * @param {ReturnType<typeof loadDocSet>} set
+ * @param {ReturnType<typeof loadDocSet>['milestones'][number]} milestone
+ * @param {string} unit
+ * @param {boolean} elsewhere - Whether another milestone, the one being recorded, builds the unit.
+ * @returns {boolean}
+ */
+function buildsUnit(set, milestone, unit, elsewhere) {
+    if (!componentsOf(milestone).includes(unit.split('.')[0])) return false;
+    return (
+        !elsewhere ||
+        set.tasks.some(
+            (t) =>
+                t.address.startsWith(`${milestone.address}.`) && (t.context ?? []).includes(unit),
+        )
+    );
+}
+
+/**
+ * The components a milestone closes, extends or revises.
+ *
+ * @param {ReturnType<typeof loadDocSet>['milestones'][number]} milestone
+ * @returns {string[]}
+ */
+function componentsOf(milestone) {
+    return [
+        ...milestone.closes,
+        ...milestone.extends,
+        ...milestone.revises,
+    ];
 }
 
 /**
@@ -257,10 +361,11 @@ function newRow(header, key, created, provides) {
  * @param {ReturnType<typeof loadDocSet>} set
  * @param {string} text - `memory/map.md`.
  * @param {string} milestone
+ * @param {Set<string>} done - The addresses with a Done line, the milestone's own included.
  * @returns {{ text: string, count: number }}
  */
-function withMap(set, text, milestone) {
-    const held = unbuiltUnits(set, milestone);
+function withMap(set, text, milestone, done) {
+    const held = unbuiltUnits(set, milestone, done);
     const built = unitsBuiltBy(set, milestone);
     // The units of a component the milestone builds: its tasks' units, and what the row already lists.
     const wantedFor = (/** @type {string} */ key, /** @type {string} */ listed) => {
@@ -274,15 +379,7 @@ function withMap(set, text, milestone) {
         ]);
     };
     const m = set.milestones.find((x) => x.address === milestone);
-    const keys = new Set(
-        m
-            ? [
-                  ...m.closes,
-                  ...m.extends,
-                  ...m.revises,
-              ]
-            : [],
-    );
+    const keys = new Set(m ? componentsOf(m) : []);
     const lines = text.split('\n');
     const cellsOf = (/** @type {string} */ line) =>
         line
@@ -425,6 +522,7 @@ function markBuilt(dir, milestone) {
         );
         return 1;
     }
+    done.add(milestone);
     fs.mkdirSync(path.dirname(statePath), {
         recursive: true,
     });
@@ -439,7 +537,7 @@ function markBuilt(dir, milestone) {
     if (fs.existsSync(changesPath)) {
         const before = fs.readFileSync(changesPath, 'utf8');
         const built = set.changes
-            .filter((c) => c.builtBy.includes(milestone))
+            .filter((c) => c.builtBy.includes(milestone) && c.builtBy.every((b) => done.has(b)))
             .map((c) => c.address);
         const result = withChangesBuilt(before, built);
         changes = result.count;
@@ -451,7 +549,7 @@ function markBuilt(dir, milestone) {
     if (!fs.existsSync(mapPath)) writeEmptyMap(mapPath);
     if (fs.existsSync(mapPath)) {
         const before = fs.readFileSync(mapPath, 'utf8');
-        const result = withMap(set, before, milestone);
+        const result = withMap(set, before, milestone, done);
         rows = result.count;
         writeIfChanged(mapPath, before, result.text);
     }
