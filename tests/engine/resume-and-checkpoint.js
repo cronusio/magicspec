@@ -1047,24 +1047,19 @@ module.exports = () => {
                 )
                     .stdout.split('\n')
                     .filter((line) => /script/i.test(line));
+            // The command asks for a terminal, which this case has not; the place is given through
+            // the library with a confirmation of the case, as the person's terminal would.
             const allow = (name) =>
-                spawnSync(
-                    process.execPath,
-                    [
-                        path.join(tempDir, 'skills', 'magicspec', 'scripts', 'executor.js'),
-                        'project-scripts',
-                        '--allow',
-                        name,
-                    ],
-                    {
-                        cwd: tempDir,
-                        encoding: 'utf8',
-                        env: {
-                            ...process.env,
-                            ...configEnv,
-                        },
-                    },
-                );
+                require(
+                    path.join(
+                        tempDir,
+                        'skills',
+                        'magicspec',
+                        'scripts',
+                        'lib',
+                        'project-scripts.js',
+                    ),
+                ).allowPlace(tempDir, name, () => true, configEnv);
             const write = (name, place = '') =>
                 fs.writeFileSync(
                     path.join(folder, `${name}.mjs`),
@@ -1079,12 +1074,12 @@ module.exports = () => {
                 scriptsOf('run'),
                 [
                     line,
-                    'Script not allowed: icons asks to run after run — not run; the person allows it with project-scripts --allow icons',
+                    'Script not allowed: icons asks to run after run — not run; the person allows it at a terminal with project-scripts --allow icons',
                 ],
                 'a header alone gives no place',
             );
             const allowed = allow('icons');
-            assert.strictEqual(allowed.status, 0, allowed.stderr);
+            assert.strictEqual(allowed.ok, true, allowed.message);
             assert.deepStrictEqual(scriptsOf('run'), [
                 line,
                 'Script after run: node .magicspec/.scripts/icons.mjs',
@@ -1097,10 +1092,10 @@ module.exports = () => {
             for (let n = 10; n < 20; n++) write(`a${n}`);
             assert.strictEqual(
                 scriptsOf('run').at(-1),
-                'Script not allowed: icons asks to run after run — not run; the person allows it with project-scripts --allow icons',
+                'Script not allowed: icons asks to run after run — not run; the person allows it at a terminal with project-scripts --allow icons',
                 'scripts added to the folder take the place away',
             );
-            assert.strictEqual(allow('icons').status, 0);
+            assert.strictEqual(allow('icons').ok, true);
             const many = scriptsOf('run');
             assert.deepStrictEqual(
                 many.slice(0, 10).map((text) => text.slice(0, 11)),
@@ -1160,7 +1155,7 @@ module.exports = () => {
             assert.doesNotMatch(out, /^Script before run:/m);
             assert.match(
                 out,
-                /^Script not allowed: prepare asks to run before run — not run; the person allows it with project-scripts --allow prepare$/m,
+                /^Script not allowed: prepare asks to run before run — not run; the person allows it at a terminal with project-scripts --allow prepare$/m,
             );
             assert.ok(!fs.existsSync(config), 'the context load writes no allowance');
         } finally {

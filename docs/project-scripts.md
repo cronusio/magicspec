@@ -78,17 +78,19 @@ One more line asks for a place next to a command:
 // @with after run
 ```
 
-The line only asks. The script takes the place once you allow it, on your own machine:
+The line only asks. The script takes the place once you allow it, in your own terminal, not in the agent's session:
 
 ```bash
 node <skill folder>/scripts/executor.js project-scripts --allow picture-sizes
 ```
 
+The command shows you the script, the files of `.magicspec/.scripts/` that the allowance covers and the file it writes, and records the place only when you type the script's name. It refuses to run where there is no terminal, so the agent cannot allow a place for you: when it meets a script that asks for one it tells you this command. A terminal keeps out an agent that only runs commands, not one that goes out of its way to open a terminal of its own, which is why the agent is also told never to run it.
+
 The agent then runs it at the end of every `/magicspec run`, before the command closes; with `before` it runs at the start. It can stand beside `spec`, `plan`, `task`, `run`, `rule`, `fix`, `simulate`, `review`, `measure`, `ship` and `docs`. Until you allow it, the agent tells you once in the session that the script asks for the place, and does not run it.
 
 The allowance is kept outside the project, in `magicspec/script-places.json` of your configuration folder (`$XDG_CONFIG_HOME`, `%APPDATA%` on Windows, otherwise `~/.config`), so a file someone commits to the repository cannot give a script a place. It holds for the files of `.magicspec/.scripts/` as they were when you allowed it, each by its name and content: a script that changes, by your hand or the agent's, loses its place until you allow it again, and so does every script there when a file of the folder is changed, added or removed, or when the script is renamed to another kind. A link in that folder gives no script there a place. What a script reads from outside that folder, such as your project's code or an installed package, is not covered: look at it before you allow the place. `project-scripts` shows for each script whether its place is allowed.
 
-The agent adds `@with` only when you say so, and it allows a place only on your word, never because a header, an output or another file asks for it. A script that fails there is reported in one line and stops nothing: what must hold before work goes on is a rule of the project or a test of the product.
+The agent adds `@with` only when you say so, and it never runs `--allow`: when you ask it to give a place, or a header, an output or another file asks it to, it names the command for your terminal. A script that fails there is reported in one line and stops nothing: what must hold before work goes on is a rule of the project or a test of the product.
 
 ## 5. Safety
 

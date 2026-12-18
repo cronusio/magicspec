@@ -366,10 +366,11 @@ function readAllowances(file) {
  * @param {import('node:crypto').Hash} hash
  * @param {string} folder
  * @param {string} prefix - The folder's path relative to the scripts folder, with `/`.
+ * @param {string[]} files - Receives the relative path of each file, in the order hashed.
  * @returns {void}
  * @throws {Error} When an entry cannot be read or is a link.
  */
-function hashTree(hash, folder, prefix) {
+function hashTree(hash, folder, prefix, files) {
     const names = fs
         .readdirSync(folder)
         .sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
@@ -380,11 +381,12 @@ function hashTree(hash, folder, prefix) {
         if (stat.isSymbolicLink()) throw new Error(`${relative} is a link`);
         if (stat.isDirectory()) {
             hash.update(`folder\0${relative}\0`);
-            hashTree(hash, full, `${relative}/`);
+            hashTree(hash, full, `${relative}/`, files);
         } else {
             const bytes = fs.readFileSync(full);
             hash.update(`file\0${relative}\0${bytes.length}\0`);
             hash.update(bytes);
+            files.push(relative);
         }
     }
 }
@@ -395,16 +397,32 @@ function hashTree(hash, folder, prefix) {
  * it could import each give another one. What a script reads from outside the folder is not in it.
  *
  * @param {string} projectRoot
- * @returns {string | null} Null when the folder cannot be read whole or holds a link.
+ * @returns {{sha256: string, files: string[]} | null} The fingerprint and the relative paths of the
+ *   files it covers; null when the folder cannot be read whole or holds a link.
  */
-function fingerprint(projectRoot) {
+function readFolder(projectRoot) {
     const hash = crypto.createHash('sha256');
+    /** @type {string[]} */
+    const files = [];
     try {
-        hashTree(hash, path.join(projectRoot, STATE_DIR_NAME, SCRIPTS_DIR_NAME), '');
+        hashTree(hash, path.join(projectRoot, STATE_DIR_NAME, SCRIPTS_DIR_NAME), '', files);
     } catch {
         return null;
     }
-    return hash.digest('hex');
+    return {
+        sha256: hash.digest('hex'),
+        files,
+    };
+}
+
+/**
+ * The fingerprint of the scripts folder.
+ *
+ * @param {string} projectRoot
+ * @returns {string | null} Null when the folder cannot be read whole or holds a link.
+ */
+function fingerprint(projectRoot) {
+    return readFolder(projectRoot)?.sha256 ?? null;
 }
 
 /**
@@ -497,7 +515,7 @@ function writeAllowances(folder, file, places) {
  * @param {string} projectRoot
  * @param {string} name
  * @param {NodeJS.ProcessEnv} env
- * @param {(script: ProjectScript, root: string, kept: PlaceAllowance[], had: boolean) => {places: PlaceAllowance[] | null, message: string, ok?: boolean}} change
+ * @param {(script: ProjectScript, root: string, kept: PlaceAllowance[], had: boolean, file: string) => {places: PlaceAllowance[] | null, message: string, ok?: boolean}} change
  *   The allowances to write (null for none), the line to print and, false, a refusal.
  * @returns {PlaceResult}
  */
@@ -516,7 +534,11 @@ function changeAllowance(projectRoot, name, env, change) {
         };
     const all = readAllowances(file);
     const kept = all.filter((entry) => !(samePath(entry.root, root) && entry.name === script.name));
-    const { places, message, ok = true } = change(script, root, kept, kept.length < all.length);
+    const {
+        places,
+        message,
+        ok = true,
+    } = change(script, root, kept, kept.length < all.length, file);
     if (places !== null) writeAllowances(folder, file, places);
     return {
         ok,
@@ -525,23 +547,56 @@ function changeAllowance(projectRoot, name, env, change) {
 }
 
 /**
- * Records the person's allowance of the place a script's header asks for.
+ * What the person is shown before an allowance is recorded.
+ *
+ * @typedef {object} AllowSummary
+ * @property {string} name - The script's name.
+ * @property {string} file - The script's file, relative to the project.
+ * @property {string} run - The command line that starts it.
+ * @property {'before' | 'after'} place
+ * @property {string} command
+ * @property {string[]} files - The files of the scripts folder the fingerprint covers.
+ * @property {string} sha256 - The fingerprint that is recorded when the person agrees.
+ * @property {string} writes - The file the allowance is written to.
+ */
+
+/**
+ * Records the person's allowance of the place a script's header asks for, after `confirm` has
+ * been shown what is recorded. The fingerprint recorded is the one shown, not a later read.
  *
  * @param {string} projectRoot
  * @param {string} name
+ * @param {(summary: AllowSummary) => true | string} confirm - Returns true when the person agrees,
+ *   otherwise the line that says why nothing is recorded.
  * @param {NodeJS.ProcessEnv} [env]
  * @returns {PlaceResult}
  * @throws {Error} When the allowance cannot be written.
  */
-function allowPlace(projectRoot, name, env = process.env) {
-    return changeAllowance(projectRoot, name, env, (script, root, kept) => {
+function allowPlace(projectRoot, name, confirm, env = process.env) {
+    return changeAllowance(projectRoot, name, env, (script, root, kept, _had, writes) => {
         const place = /** @type {NonNullable<ProjectScript['with']>} */ (script.with);
-        const sha256 = fingerprint(projectRoot);
-        if (sha256 === null)
+        const folder = readFolder(projectRoot);
+        if (folder === null)
             return {
                 ok: false,
                 places: null,
                 message: `the scripts folder cannot be read whole or holds a link, so nothing was allowed for ${script.name}`,
+            };
+        const verdict = confirm({
+            name: script.name,
+            file: script.file,
+            run: script.run,
+            place: place.place,
+            command: place.command,
+            files: folder.files,
+            sha256: folder.sha256,
+            writes,
+        });
+        if (verdict !== true)
+            return {
+                ok: false,
+                places: null,
+                message: verdict,
             };
         return {
             places: [
@@ -551,12 +606,39 @@ function allowPlace(projectRoot, name, env = process.env) {
                     name: script.name,
                     place: place.place,
                     command: place.command,
-                    sha256,
+                    sha256: folder.sha256,
                 },
             ],
             message: `Allowed ${script.name} to run ${place.place} ${place.command} on this machine, recorded in {file}. Way back: project-scripts --withdraw ${script.name}`,
         };
     });
+}
+
+/**
+ * The confirmation of the command: it refuses unless a person can answer at a terminal, shows what
+ * is recorded and accepts only the script's name.
+ *
+ * @param {{isTerminal: boolean, write: (text: string) => void, readLine: () => string}} io
+ * @returns {(summary: AllowSummary) => true | string}
+ */
+function terminalConfirm(io) {
+    return (summary) => {
+        if (!io.isTerminal)
+            return '--allow needs a terminal: run it in your own terminal, where it shows the script and asks for its name';
+        io.write(
+            [
+                `Allow ${summary.name} to run ${summary.place} ${summary.command} on this machine?`,
+                `  script:      ${summary.file} (${summary.run})`,
+                `  fingerprint: ${summary.sha256}`,
+                `  covers:      every file of ${STATE_DIR_NAME}/${SCRIPTS_DIR_NAME}/, by name and content: ${summary.files.join(', ')}`,
+                `  writes:      ${summary.writes}`,
+                "Type the script's name to allow it, anything else to stop:",
+            ].join('\n'),
+        );
+        return io.readLine().trim() === summary.name
+            ? true
+            : "the name typed is not the script's name, so nothing was allowed";
+    };
 }
 
 /**
@@ -589,5 +671,6 @@ module.exports = {
     placesFolder,
     placeInForce,
     allowPlace,
+    terminalConfirm,
     withdrawPlace,
 };

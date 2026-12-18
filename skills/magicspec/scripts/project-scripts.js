@@ -5,12 +5,14 @@
 // Help and unknown options are answered before this script reads anything.
 require('./lib/commands').guardArgv('project-scripts', module);
 
+const fs = require('node:fs');
 const { STATE_DIR_NAME, readOptionValue, resolveProjectRoot } = require('./utils');
 const {
     SCRIPTS_DIR_NAME,
     allowPlace,
     placeInForce,
     readProjectScripts,
+    terminalConfirm,
     withdrawPlace,
 } = require('./lib/project-scripts');
 
@@ -19,7 +21,36 @@ const {
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Allows or withdraws the place of one script, when one of the two options is given.
+ * Reads one line from standard input, byte by byte, so that nothing after it is consumed.
+ *
+ * @returns {string} The line without its end; empty at the end of the input.
+ */
+function readLine() {
+    const chunk = Buffer.alloc(1);
+    /** @type {number[]} */
+    const bytes = [];
+    for (;;) {
+        let count = 0;
+        try {
+            count = fs.readSync(0, chunk, 0, 1, null);
+        } catch (error) {
+            const code = /** @type {NodeJS.ErrnoException} */ (error).code;
+            if (code === 'EAGAIN') {
+                Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+                continue;
+            }
+            if (code === 'EOF') break;
+            throw error;
+        }
+        if (count === 0 || chunk[0] === 10) break;
+        bytes.push(chunk[0]);
+    }
+    return Buffer.from(bytes).toString('utf8');
+}
+
+/**
+ * Allows or withdraws the place of one script, when one of the two options is given. A place is
+ * allowed only where a person can answer: standard input and output are both a terminal.
  *
  * @param {string} projectRoot
  * @param {string[]} args
@@ -35,7 +66,15 @@ function changePlace(projectRoot, args) {
     }
     const result =
         allow !== null
-            ? allowPlace(projectRoot, allow)
+            ? allowPlace(
+                  projectRoot,
+                  allow,
+                  terminalConfirm({
+                      isTerminal: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+                      write: (text) => console.log(text),
+                      readLine,
+                  }),
+              )
             : withdrawPlace(projectRoot, /** @type {string} */ (withdraw));
     if (!result.ok) {
         console.error(`HALT: ${result.message}`);

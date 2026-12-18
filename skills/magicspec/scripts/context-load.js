@@ -141,7 +141,7 @@ function scriptLines(projectRoot, command) {
         lines.push(
             placeInForce(projectRoot, script)
                 ? `Script ${script.with.place} ${command}: ${script.run}`
-                : `Script not allowed: ${script.name} asks to run ${script.with.place} ${command} — not run; the person allows it with project-scripts --allow ${script.name}`,
+                : `Script not allowed: ${script.name} asks to run ${script.with.place} ${command} — not run; the person allows it at a terminal with project-scripts --allow ${script.name}`,
         );
     }
     return lines;
