@@ -1080,3 +1080,14 @@
 - Changes: session.8 — `--done … --correct` replaces the one `Done` line an address already has, in its place, and refuses with a `Now` line, with none or with more than one; `--done` alone is unchanged (revised); session.b6 — `correctDone` in the state writer and the flag in `update-state` (revised)
 - Evidence: session.8 states only that `--done` replaces the address's `Now` line; with no `Now` line it adds the `Done` line after the last one. Seen: `setDone` called twice for M1.T1, with `ran 8/8` and then `ran 7/7`, leaves two `Done` lines of M1.T1, the wrong one first
 - Why: the live state is written by one writer under a lock; a correction by hand bypasses that lock, and a second line beside the wrong one leaves two outcomes for one task
+
+## C100 — A script's allowance holds for its whole folder
+
+- Source: the automated security review of the commit that built C98, 2026-12-18 — the allowance is not bound to the file and its interpreter, and its fingerprint covers only the entry file; then the owner's words, 2026-12-18 (translated): fix both through fix and push; then the review of that repair, 2026-12-18 — a link in the scripts folder was hashed by its target's name, not by what it points at
+- Kind: fix
+- Status: built
+- Affects: session.11, session.b9, asset:docs/project-scripts.md
+- Built by: M93
+- Changes: session.11, session.b9 — the fingerprint of an allowance covers every file of the scripts folder, the folders inside it included, by its name and content, so a script given another kind and a changed, added or removed file of the folder each lose the place, and a link in the folder gives no place and makes `--allow` refuse; what a script reads from outside the folder is named as not covered (revised); asset:docs/project-scripts.md — the guide says what the allowance holds for
+- Evidence: session.11 and session.b9 bind the allowance to the SHA-256 of the script file's bytes and its name only. Reproduction: in a fresh project, `prepare.mjs` with `@with before run` that imports `./lib/helper.mjs`, allowed with `project-scripts --allow prepare`; a changed `lib/helper.mjs` keeps the place in force, and so does `prepare.mjs` renamed to `prepare.sh` with the same bytes, whose command line becomes `bash .magicspec/.scripts/prepare.sh`
+- Why: a file of the repository that the allowed script imports, or the same bytes started by another interpreter, would otherwise run a program the person never allowed

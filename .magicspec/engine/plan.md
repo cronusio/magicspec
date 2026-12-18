@@ -492,6 +492,14 @@
 - Needs: M90
 - Revises: session — a place beside a command in force only where the person allowed it (C98); workflows — the person's word recorded and a place not allowed told and not run (C98); community — the guide says how a place is given and taken back (C98)
 
+## M93 — A script's allowance holds for its whole folder
+
+- Priority: should
+- Works after it: the place a person allowed for a project script stays in force only while every file of the scripts folder is, by name and content, as it was when it was allowed, so a file the script imports and the same bytes started by another interpreter can no longer run under an allowance given to something else
+- Observed by: the harness case of the allowance passes with the configuration folder pointed at a temporary one — the allowed script renamed to another kind with the same bytes, a byte changed in a file of a folder inside the scripts folder and a script added beside it each list the place as not allowed, and allowing again restores it (session); the shipped-text cases of the module and the guide pass (community); each new assertion having failed on the code and the text as they were; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M92
+- Revises: session — the fingerprint of an allowance covers the whole scripts folder (C100); community — the guide says what an allowance holds for (C100)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own
