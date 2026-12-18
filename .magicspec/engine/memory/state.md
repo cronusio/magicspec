@@ -284,7 +284,7 @@
 - Done: M79 — every hyphenated label of the engine folder, the maintenance skill, the documentation and the maintenance scripts opens the bold name, heading or table row of the case it names, and every other case is cited by its words; `finalize` prints no label
 - Done: M80.T1 — the run body passes over a task that waits for consent; the plan body and its template name an observation the session can run; suite cases T479 and T480
 - Done: M80 — a run passes over a task that waits for consent until the next invocation, and an observation of a milestone is one the session can run
-- Next: none
+- Next: M96.T1
 - Done: M81.T1 — ran and passed: the stances case and the planner pin pass; mutation-check 2 CAUGHT, 0 SURVIVED; biome clean; update-engine-meta 4.1.120 and --check clean; not run: the full harness (M81.T2 runs it)
 - Done: M81.T2 — ran and passed: the stances case with its 8 body assertions; mutation-check 8 CAUGHT, 0 SURVIVED; full harness 576/576; biome, typecheck and fallow clean; update-engine-meta 4.1.121; not run: a fresh-reader simulation of the new sentences
 - Done: M81 — a run says in every stance whose card asks a consent that the task waits for it, a command-line program meets the tool engineer and never the application engineer, and the planner asks a use of the product of the first milestone alone

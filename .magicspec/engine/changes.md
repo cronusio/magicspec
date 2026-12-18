@@ -1077,6 +1077,7 @@
 - Kind: revision
 - Status: placed
 - Affects: session.8, session.b6
+- Built by: M96
 - Changes: session.8 — `--done … --correct` replaces the one `Done` line an address already has, in its place, and refuses with a `Now` line, with none or with more than one; `--done` alone is unchanged (revised); session.b6 — `correctDone` in the state writer and the flag in `update-state` (revised)
 - Evidence: session.8 states only that `--done` replaces the address's `Now` line; with no `Now` line it adds the `Done` line after the last one. Seen: `setDone` called twice for M1.T1, with `ran 8/8` and then `ran 7/7`, leaves two `Done` lines of M1.T1, the wrong one first
 - Why: the live state is written by one writer under a lock; a correction by hand bypasses that lock, and a second line beside the wrong one leaves two outcomes for one task

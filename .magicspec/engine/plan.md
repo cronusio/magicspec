@@ -516,6 +516,15 @@
 - Needs: M94
 - Revises: session — a name that can alter the prompt gives no place and the prompt quotes names (C102); workflows — the module says such a name gives no place (C102); community — the guide says the same (C102)
 
+## M96 — A wrong outcome is corrected in its own line
+
+- Priority: should
+- Works after it: an outcome recorded wrong for a finished task, milestone or chore is corrected by one `update-state` call that replaces its `Done` line where it stands, under the same lock as every other write of the live state, and an agent that runs a task is told so and edits no line by hand
+- Observed by: the harness case of session.8 passes — a second `--done` of an address with `--correct` leaves one `Done` line of it, reading the second outcome, where the first stood; `--correct` with a `Now` line, with no `Done` line or with more than one exits non-zero and leaves the file byte for byte as it was; `--done` without it behaves as before (session); the shipped-text case of the run body naming the correction passes (workflows); each new assertion having failed on the code and the text as they were; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M74
+- Extends: workflows — the run body names the correction beside the line it writes (C99)
+- Revises: session — a `Done` line is corrected in its place by the one writer (C99)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own
