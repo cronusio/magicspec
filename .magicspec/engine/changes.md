@@ -1059,3 +1059,24 @@
 - Built by: M91
 - Evidence: diagnostics.5 knows notes the agent met while working, and the kinds `improvement`, `missing-capability` and `docs` exist, but the always-on text names only an error, a template mismatch, a crash and the person's request as reasons to read the module that lists them; both reports that reached the tracker through the channel, #7 and #10, are of the kind `bug`; a closed draft leaves the store with no trace, so the same matter would be offered again after a no
 - Why: the one who works with the engine all day sees where it costs effort, and the maintainers learn of it only when it breaks
+
+## C98 — A script takes a place beside a command only where the person allowed it
+
+- Source: the automated security review of the commit that built C96, 2026-12-18 — a file of the repository places a project script before or after a command and the engine prints it as a place to run; then the owner's words, 2026-12-18 (translated): fix the remark about `@with`
+- Kind: fix
+- Status: built
+- Affects: session.7, session.11, session.b5, session.b9, workflows.41, workflows.b3, asset:docs/project-scripts.md
+- Changes: session.11, session.b9 — a place a header names is asked for, and in force only while an allowance the person gave on their machine, kept outside every project in the engine's configuration folder, matches the project, the script, its place and the fingerprint of its content; `project-scripts --allow` and `--withdraw` write it, and the listing shows each place as allowed or not (revised); session.7, session.b5 — the context load prints the line of a place only when it is in force, and for one asked for and not allowed a line that it is not run and how the person allows it (revised); workflows.41, workflows.b3 — the person's word is recorded by `--allow`, the agent records it only on that word, a place not allowed is told once in the session and not run, and a script the session corrects loses its place (revised); asset:docs/project-scripts.md — the guide says how a person gives and takes back a place
+- Built by: M92
+- Evidence: workflows.41 states that only the person's word gives a script a place beside a command, while session.11 takes the place from the header of a file anyone who writes to the repository can change and session.7 prints a line for each script whose header names the command; no unit says where the person's word is recorded. Reproduction: in a fresh project, a file `.magicspec/.scripts/prepare.mjs` whose header says `@with before run` and that nobody allowed; `context-load --command run` prints `Script before run: node .magicspec/.scripts/prepare.mjs`
+- Why: a cloned repository, or anyone who can push to it, would otherwise choose a program the agent runs at the start or end of a command
+
+## C99 — A Done line written wrong can be corrected in its place
+
+- Source: feedback note n1 (missing-capability), 2026-12-18 — while building M92 the agent wrote a count of 8/8 into the `Done` line of a task whose cases were 7/7, and `update-state` had no way to correct it, so the line was edited by hand
+- Kind: revision
+- Status: placed
+- Affects: session.8, session.b6
+- Changes: session.8 — `--done … --correct` replaces the one `Done` line an address already has, in its place, and refuses with a `Now` line, with none or with more than one; `--done` alone is unchanged (revised); session.b6 — `correctDone` in the state writer and the flag in `update-state` (revised)
+- Evidence: session.8 states only that `--done` replaces the address's `Now` line; with no `Now` line it adds the `Done` line after the last one. Seen: `setDone` called twice for M1.T1, with `ran 8/8` and then `ran 7/7`, leaves two `Done` lines of M1.T1, the wrong one first
+- Why: the live state is written by one writer under a lock; a correction by hand bypasses that lock, and a second line beside the wrong one leaves two outcomes for one task

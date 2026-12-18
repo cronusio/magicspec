@@ -484,6 +484,14 @@
 - Needs: M1, M6, M89, M90
 - Extends: diagnostics — the improvement recorded unasked, and the memory of the answered matters (C97); workflows — a wish recorded as an addition in the engine's own repository (C97); constitution — the four cases in the bug-reporting section and its module (C97)
 
+## M92 — A script takes a place beside a command only where the person allowed it
+
+- Priority: should
+- Works after it: a project script whose header asks for a place before or after a command runs there only on a machine where the person allowed it, an allowance kept outside every project and bound to the script's content, so that a file a clone or a push brings chooses no program the agent runs; a place asked for and not allowed is told to the person and not run, and the person gives and takes back a place with one command each
+- Observed by: the harness cases of the listing and the context load pass with the configuration folder pointed at a temporary one — a script that asks to run before `run` is listed as not allowed and gives no `Script before run:` line but a `Script not allowed` line, `--allow` writes the allowance into that folder alone and gives the place, one changed byte of the script and `--withdraw` each take it away, and an allowance put inside the state folder gives none (session); the shipped-text cases of the shared context, the module and the guide pass (workflows, community); each new assertion having failed on the code and the text as they were; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M90
+- Revises: session — a place beside a command in force only where the person allowed it (C98); workflows — the person's word recorded and a place not allowed told and not run (C98); community — the guide says how a place is given and taken back (C98)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own

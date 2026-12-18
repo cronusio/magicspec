@@ -47,23 +47,24 @@ The subcommands `checkpoint.js`, `resume-state.js`, `generate-context.js`, `cont
 
 ### session.b5 — The context load
 
-`context-load.js` takes `--command`, `--workspace`, `--text`, `--paths`, `--argument` and `--nested`; it calls the routing of `lib/workspace-routing.js` and prints its `Workspace:` and `Narration:` lines, compares `.version` with `engineVersion` of the registry (exempt: `analyze`, `status`, `help`, `sync`; off by `MAGIC_DRIFT_CHECK=0` or `checks.drift` false), prints the lines `resume-state` would print, the `Guard:` and `Open:` lines of `memory/state.md`, for a command `finalize` accepts the lines `Script: {name} — {use} — {command line}` and `Script {before|after} {command}: {command line}` from `readProjectScripts` (session.b9), and the findings of `loadDocSet` and its checks with their owning stage, then calls `startInvocation`, with `nested` from `--nested`, for `spec`, `plan`, `task`, `run`, `fix`, `simulate`, `rule` and `goal`; `resolve-workspace.js` exports its chain as `route` and `resume-state.js` its `countModifiedFiles`, so the lines are theirs. Each part is wrapped so its failure prints `[context-load] {part}: {reason}` and the rest runs.
+`context-load.js` takes `--command`, `--workspace`, `--text`, `--paths`, `--argument` and `--nested`; it calls the routing of `lib/workspace-routing.js` and prints its `Workspace:` and `Narration:` lines, compares `.version` with `engineVersion` of the registry (exempt: `analyze`, `status`, `help`, `sync`; off by `MAGIC_DRIFT_CHECK=0` or `checks.drift` false), prints the lines `resume-state` would print, the `Guard:` and `Open:` lines of `memory/state.md`, for a command `finalize` accepts the lines `Script: {name} — {use} — {command line}` from `readProjectScripts` (session.b9), `Script {before|after} {command}: {command line}` for a script whose place `placeInForce` finds allowed, and `Script not allowed: {name} asks to run {before|after} {command} — not run; the person allows it with project-scripts --allow {name}` for one whose header names the command without that allowance, and the findings of `loadDocSet` and its checks with their owning stage, then calls `startInvocation`, with `nested` from `--nested`, for `spec`, `plan`, `task`, `run`, `fix`, `simulate`, `rule` and `goal`; `resolve-workspace.js` exports its chain as `route` and `resume-state.js` its `countModifiedFiles`, so the lines are theirs. Each part is wrapped so its failure prints `[context-load] {part}: {reason}` and the rest runs.
 
 - Defines: —
 - Visibility: interface
 - Realizes: session.7
 - Accept: `biome check skills/magicspec/scripts/context-load.js` reports nothing; the harness case of session.7 passes
-- Rev: 2 — C96
+- Rev: 3 — C98
 
 ### session.b6 — The state writer
 
-`lib/state-lines.js` exports `setNow`, `setDone`, `addOpen`, `addDeadEnd` and `setGuard`, each a pure function from the text of `memory/state.md` to the new text, keeping the lines it does not own; `update-state.js` maps `--now`, `--done` with `--outcome`, `--open` with `--text` and `--command`, `--dead-end` with `--text` and `--guard` with `--path` onto them, building the change before the lock so a refused value writes nothing and writes under `withFileLock`, beside its goal options.
+`lib/state-lines.js` exports `setNow`, `setDone`, `correctDone`, `addOpen`, `addDeadEnd` and `setGuard`, each a pure function from the text of `memory/state.md` to the new text, keeping the lines it does not own; `update-state.js` maps `--now`, `--done` with `--outcome` and, with `--correct`, onto `correctDone`, which throws on an address with a `Now` line, no `Done` line or more than one, `--open` with `--text` and `--command`, `--dead-end` with `--text` and `--guard` with `--path` onto them, building the change before the lock so a refused value writes nothing and writes under `withFileLock`, beside its goal options.
 
-- Defines: setNow, setDone, addOpen, addDeadEnd, setGuard
+- Defines: setNow, setDone, correctDone, addOpen, addDeadEnd, setGuard
 - Visibility: interface
 - Realizes: session.8
 - Accept: `biome check` of the two files reports nothing; the harness case of session.8 passes, two writers in parallel included
-- Rev: 1 — C77
+- Rev: 2 — C99
+- Was (rev 1): `lib/state-lines.js` exports `setNow`, `setDone`, `addOpen`, `addDeadEnd` and `setGuard`, each a pure function from the text of `memory/state.md` to the new text, keeping the lines it does not own; `update-state.js` maps `--now`, `--done` with `--outcome`, `--open` with `--text` and `--command`, `--dead-end` with `--text` and `--guard` with `--path` onto them, building the change before the lock so a refused value writes nothing and writes under `withFileLock`, beside its goal options.
 
 ### session.b7 — The briefing
 
@@ -89,8 +90,10 @@ The subcommands `checkpoint.js`, `resume-state.js`, `generate-context.js`, `cont
 
 `lib/project-scripts.js` exports `SCRIPTS_DIR_NAME` (`.scripts`), `SCRIPT_RUNNERS` and `readProjectScripts(projectRoot)`, which reads the regular files directly in `.magicspec/.scripts/`, following no link, takes the header from the first 40 lines of each — the lines `@does`, `@use`, `@args`, `@changes` and `@with {before|after} {command}`, whatever characters other than letters and digits open the line —, removes control characters, cuts each value at 200 characters and returns `{ scripts, findings }` with the scripts in the byte order of their names. `SCRIPT_RUNNERS` maps an extension to the program that starts it: `.mjs`, `.cjs` and `.js` to `node`, `.py` to `python3` (`python` on Windows), `.sh` to `bash`, `.ps1` to `pwsh -File`; any other extension is a finding that names these. The commands `@with` takes are those that finalize: one set that `lib/commands.js` holds and `finalize.js` reads too, in place of the set it keeps for itself today. `project-scripts.js` prints the list and the findings, or with `--json` one object on standard output, and has its entry in the command table. Neither file loads `node:child_process`. A script for Node.js is written as `.mjs` or `.cjs`, because the kind of a `.js` file follows the nearest `package.json` of the project.
 
-- Defines: SCRIPTS_DIR_NAME, SCRIPT_RUNNERS, readProjectScripts
+The allowances live in `script-places.json` of the engine's configuration folder, which `placesFolder(env)` gives: `$XDG_CONFIG_HOME/magicspec` when that is set, else `%APPDATA%\magicspec` on Windows and `~/.config/magicspec` elsewhere. The file holds `{ "places": [{ "root", "name", "place", "command", "sha256" }] }`, `root` being the real path of the project's root, compared without regard to letter case on Windows, and `sha256` the SHA-256 of the script file's bytes. `placeInForce(projectRoot, script)` is true when one entry matches all five; a missing or unreadable file is no allowance. `allowPlace(projectRoot, name)` and `withdrawPlace(projectRoot, name)` write the file through a temporary file and a rename, refuse with one line and exit status 1 a name that is no valid script or names no place, and write nothing when `placesFolder` lies inside the project's root; `--allow` prints one line that names the file it wrote and `--withdraw {name}` as the way back. `project-scripts.js` takes `--allow {name}` and `--withdraw {name}` and prints `with: {place} {command} (allowed)` or `(not allowed)`, also in `--json` as `allowed: true|false`. Nothing reads an allowance from the project's folder.
+
+- Defines: SCRIPTS_DIR_NAME, SCRIPT_RUNNERS, readProjectScripts, placesFolder, placeInForce, allowPlace, withdrawPlace
 - Visibility: interface
 - Realizes: session.7, session.11
-- Accept: `biome check` and the type check of the two files report nothing; the harness case of session.11 passes
-- Rev: 1 — C96
+- Accept: `biome check` and the type check of the two files report nothing; the harness case of session.11 passes, with the configuration folder of each case pointed at a temporary one by the environment
+- Rev: 2 — C98
