@@ -18,13 +18,14 @@ The subcommand `sync.js` under `skills/magicspec/scripts/`, with one module per 
 
 ### sync.b2 — The areas
 
-`lib/sync-state.js` recomputes the `Next` line of each live state, `lib/sync-projections.js` refreshes the host projections; `lib/sync-versions.js` and `lib/sync-docs.js` rewrite the version anchors and the documentation blocks registered under `sync.versions` and `sync.docs` of `workspace.json` (`readSyncConfig`), only between their markers (`markersOf`, `replaceRange`); `lib/sync-graph.js` rebuilds the graph and the wiki last. On a document set `lib/doc-set-sync.js` (`syncDocSet`) recomputes the `Next` line of `memory/state.md` and lists each checker finding with the stage that owns it (`ownerOf`).
+`lib/sync-state.js` recomputes the `Next` line of each live state, `lib/sync-projections.js` refreshes the host projections; `lib/sync-versions.js` and `lib/sync-docs.js` rewrite the version anchors and the documentation blocks registered under `sync.versions` and `sync.docs` of `workspace.json` (`readSyncConfig`), only between their markers (`markersOf`, `replaceRange`); `lib/sync-graph.js` rebuilds the graph and the wiki last. On a document set `lib/doc-set-sync.js` (`syncDocSet`) recomputes the `Next` line of `memory/state.md` and the step of the report through `computeNextAction` of `lib/next-action.js`, as `finalize.js` and `status-brief.js` do, answering no `Open` line, and lists each checker finding with the stage that owns it (`ownerOf`).
 
 - Defines: syncState, syncProjections, syncVersions, syncDocs, syncGraph, readSyncConfig, markersOf, replaceRange, syncDocSet
 - Visibility: internal
 - Realizes: sync.1, sync.2, sync.3, sync.4
-- Accept: `biome check skills/magicspec/scripts/lib` reports nothing
-- Rev: 5 — C32
+- Accept: `biome check skills/magicspec/scripts/lib` reports nothing; the harness case of a held task passes
+- Rev: 6 — C114
+- Was (rev 5): `lib/sync-state.js` recomputes the `Next` line of each live state, `lib/sync-projections.js` refreshes the host projections; `lib/sync-versions.js` and `lib/sync-docs.js` rewrite the version anchors and the documentation blocks registered under `sync.versions` and `sync.docs` of `workspace.json` (`readSyncConfig`), only between their markers (`markersOf`, `replaceRange`); `lib/sync-graph.js` rebuilds the graph and the wiki last. On a document set `lib/doc-set-sync.js` (`syncDocSet`) recomputes the `Next` line of `memory/state.md` and lists each checker finding with the stage that owns it (`ownerOf`).
 
 ### sync.b3 — The readme in the projections area
 

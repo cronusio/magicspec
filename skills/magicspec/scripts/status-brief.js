@@ -129,12 +129,17 @@ function positionLines(workspace, dir, stateText) {
         .split(/\r?\n/)
         .filter((line) => /^- (Now|Next):/.test(line))
         .map((line) => line.slice(2).trimEnd());
-    const { inspectWorkspace, formatLine, countModifiedFiles } = require('./resume-state');
+    const {
+        inspectWorkspace,
+        hasResumeLine,
+        formatLine,
+        countModifiedFiles,
+    } = require('./resume-state');
     const summary = inspectWorkspace({
         name: workspace,
         dir,
     });
-    if (summary !== null) {
+    if (summary !== null && hasResumeLine(summary)) {
         summary.changedFiles = countModifiedFiles();
         lines.push(formatLine(summary));
     }

@@ -18,12 +18,12 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a repair that leaves the step failing → the second run replaces the lines with the new observed outcome and names `/magicspec fix {workspace}` again as the one next step (printed); `/magicspec fix` with no argument in a new conversation → the argument form offers the failed step among its suggestions, the recommended one first (composed); a step whose expectation no unit states → its line reads `inconclusive` with `specification gap`, and the invocation ends naming `/magicspec fix {workspace}` (printed; finalizer.5).
 
-**Last run:** 2026-12-19 · v4.1.167
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced — the recorded steps, the finding and the closing step were seen in a disposable project
-- Step 2: fail · traced — observed: scenario out of date: the report of step 1 names `/magicspec fix` for the failure it described, so a bare `fix` in the same conversation takes that failure as its argument, says so in its first line and opens no form (router.3, `help.md` Step 4); the form opens with the failed step only where no step before it named the defect
+- Step 1: pass · traced — the finding and the closing step were printed in a disposable project
+- Step 2: pass · traced — traced against `help.md` Step 4, which the step now follows
 - Step 3: pass · traced — the change, the next step and the unchanged product files were seen there
-- Step 4: pass · traced — the check was red before the repair and green after it there; the variant was printed there
+- Step 4: pass · traced — the check was red before the repair and green after it there; the variants were printed there
 - Experience: counts only — 4 steps, 7 inputs, 3 elements
 
 ## S-12: A goal runs through the stages without pausing and reports once
@@ -44,13 +44,13 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a step needs consent, such as deleting a file the goal does not own → it is not performed and not skipped in silence: it is queued with its reason, the work that does not depend on it goes on, the report counts it under the queued consents, and the question is asked once, in queue order, only after the mode has stopped (composed).
 
-**Last run:** 2026-12-19 · v4.1.167
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced
+- Step 1: pass · traced — traced against `goal.md`
 - Step 2: pass · traced — the next step of each stage was printed in a disposable project
-- Step 3: pass · traced
+- Step 3: pass · traced — traced against `goal.md`
 - Step 4: pass · traced — `stop: done` and, after three iterations without progress, `stop: no progress` were printed there
-- Step 5: pass · traced
+- Step 5: pass · traced — traced against `goal.md`
 - Step 6: pass · traced — the goal record kept the premise with its override there
 - Experience: counts only — 6 steps, 1 input, 1 element
 
@@ -71,7 +71,7 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a goal recorded with a criterion not yet met → a bare `goal` continues it with one `Continuing:` line and takes no milestone (composed). A host that cannot ask takes the whole chain as one `[DR]` line with its override and an `Assumption (forecast)` (composed).
 
-**Last run:** 2026-12-19 · v4.1.167
+**Last run:** 2026-12-19 · v4.1.174
 
 - Step 1: pass · traced — the milestone was recorded and `stop: done` printed in a disposable project
 - Step 2: pass · traced — the finished goal was replaced there
@@ -96,7 +96,7 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the report describes what the units state and the product does → the change is recorded `satisfied` with the stating units as its `Evidence`, no product file differs and nothing is planned for it (composed; `fix.md` §Steps, 6); `check-docs` accepts it (printed).
 
-**Last run:** 2026-12-19 · v4.1.167
+**Last run:** 2026-12-19 · v4.1.174
 
 - Step 1: pass · traced — both findings and the next step were printed in a disposable project, where no product file differed
 - Step 2: pass · traced — printed there
@@ -120,12 +120,12 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a component key written where the bindings use it as a name is no finding (composed; `references/rules/containment.md`).
 
-**Last run:** 2026-12-19 · v4.1.167
+**Last run:** 2026-12-19 · v4.1.174
 
 - Step 1: pass · traced — the checker was run in a disposable project
-- Step 2: fail · traced — observed: with the map as `mark-built` writes it, a removed file prints no `is missing` line while its folder stands, since the path of a row is a folder; and a row whose path is `.`, written when the files of a component share no folder or one of them is the manifest, holds every file, so the new file prints no `no map row` line and the summary counts 0 and 0. Both lines were printed only with no row at `.` and the whole folder of the row removed
+- Step 2: pass · traced — with the map as `mark-built` wrote it, a removed file printed `is missing`, a new file printed `no map row` and the summary counted 1 and 1 there
 - Step 3: pass · traced — the comment was printed as `SDD_REFERENCE_LEAK` with its file and line there
-- Step 4: pass · traced — no document and no product file differed there; beside the key and the graph folder the ignored cache `.magicspec/.cache/memory.sqlite` was written
+- Step 4: pass · traced — no document and no product file differed there; beside the key and the graph folder only ignored cache files were written
 - Experience: counts only — 4 steps, 1 input, 3 elements
 
 ## S-28: A case met in the work becomes one note, and an answered one is not offered again
@@ -145,7 +145,7 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the person asks for the same matter to be reported → it is recorded with the person as its origin, although it was answered (printed). In the engine's own repository a note of the kind `missing-capability` is taken by `/magicspec fix {id}` → it becomes a change of the kind `addition`, the note is discarded, and no answered matter is left (composed; `fix.md` Core Invariant 4).
 
-**Last run:** 2026-12-19 · v4.1.167
+**Last run:** 2026-12-19 · v4.1.174
 
 - Step 1: pass · traced — the recording and the refused second note were run in a disposable project
 - Step 2: pass · traced — the closing report was printed there

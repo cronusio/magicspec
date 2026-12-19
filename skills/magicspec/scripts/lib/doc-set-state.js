@@ -196,29 +196,32 @@ function changeStep(changes, waitsForTasks, workspace) {
  * an Open line on a milestone or task not done ends with, so a step never repeats an observation
  * recorded as not holding; the tasks of the milestone the task stage selects — not done, its
  * `Needs` done, of the highest priority, ties to the plan order; else the observation of the
- * first milestone not done whose tasks are written. It names the `spec` command as the command of an Open line, and for a set whose
- * stack layer is not written, which `spec` decides and writes; a finished plan names no command.
+ * first milestone not done whose tasks are written. It names the `spec` command as the command of an Open line, for a set
+ * without `product.md`, whose first version it writes, and for a set whose stack layer is not
+ * written, which `spec` decides and writes; a finished plan names no command.
  *
  * @param {object} set - The parts of the loaded set it reads.
  * @param {{ address: string, priority: string | null, needs: string[] }[]} set.milestones
  * @param {{ address: string }[]} set.tasks
  * @param {{ kind: string | null, status: string | null, builtBy: string[] }[]} set.changes
  * @param {Set<string>} done
- * @param {{ next: string | null, hasStack: boolean, workspace: string,
- *   lines?: { address: string, command: string | null }[], rerun?: boolean }} at - `next` is the next
- *   ready task that no Open line holds, `lines` the Open lines of the state (`openLines`), `rerun`
+ * @param {{ next: string | null, hasStack: boolean, hasProduct?: boolean, workspace: string,
+ *   lines?: { address: string, command: string | null }[], rerun?: boolean }} at - `hasProduct` says
+ *   the set holds `product.md`, `next` is the next ready task that no Open line holds, `lines` the Open lines of the state (`openLines`), `rerun`
  *   that a scenario step still recorded as failing has its repair built, so the scenarios run again.
  * @returns {string} The `Next Action` text.
  */
 function nextStep(
     { milestones, tasks, changes },
     done,
-    { next, hasStack, workspace, lines = [], rerun = false },
+    { next, hasStack, hasProduct = true, workspace, lines = [], rerun = false },
 ) {
-    if (milestones.length === 0)
+    if (milestones.length === 0) {
+        if (!hasProduct) return `Run /magicspec spec ${workspace} to write the first version`;
         return hasStack
             ? `Run /magicspec plan ${workspace} to write the milestones`
             : `Run /magicspec spec ${workspace} to write the stack layer`;
+    }
     const open = milestones.map((m) => m.address).filter((m) => !done.has(m));
     const untasked = (/** @type {string} */ m) =>
         open.includes(m) && !tasks.some((t) => t.address.startsWith(`${m}.`));

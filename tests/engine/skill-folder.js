@@ -554,15 +554,16 @@ module.exports = () => {
         const spec = read('workflows/spec.md');
         const line = (/** @type {string} */ text, /** @type {string} */ label) =>
             text.split('\n').find((l) => l.includes(label)) ?? '';
-        const open = 'an `- Open:` line of the live state that ends with `/magicspec spec`';
+        const either = 'alone or followed by the name of the workspace';
+        const open = `an \`- Open:\` line of the live state that ends with \`/magicspec spec\`, ${either}`;
         assert.ok(
             line(spec, '- *(empty)* —').includes(
-                'the question of the first `- Open:` line of the live state that ends with `/magicspec spec`, when there is one, and otherwise the argument form asks for the idea',
+                `the question of the first \`- Open:\` line of the live state that ends with \`/magicspec spec\`, ${either}, when there is one, and otherwise the argument form asks for the idea`,
             ),
             'the empty argument takes the line first',
         );
         assert.ok(
-            line(spec, '- **Command Intake (E7)**').includes(`unless ${open} holds it`),
+            line(spec, '- **Command Intake (E7)**').includes(`unless ${open}, holds it`),
             'the hint of the command intake excepts it',
         );
         const first = spec.slice(
@@ -570,7 +571,9 @@ module.exports = () => {
             spec.indexOf('**Blank Trigger (Argument Form)**'),
         );
         for (const needle of [
-            'a bare `spec`, whatever its set holds, and `spec {workspace}` on a set that has its stack layer',
+            'a bare `spec`, whatever its set holds, and `spec {workspace}` on a set that has its stack layer or on a workspace with no `product.md`',
+            'alone or followed by the name of the workspace whose live state it is',
+            'a line whose command carries another argument, such as `/magicspec spec amend {address}`, names a command of its own and is not taken',
             'engine-made text and passes no Input Pass',
             'opens no argument form',
             'the form below asks as before',
@@ -578,22 +581,31 @@ module.exports = () => {
             assert.ok(first.includes(needle), `the Open line paragraph states: ${needle}`);
         assert.ok(
             line(spec, '☐ Command Intake (E7)').includes(
-                'an `- Open:` line ending with `/magicspec spec` was taken as the idea and opened no form',
+                'an `- Open:` line ending with `/magicspec spec`, alone or followed by the name of the workspace, was taken as the idea and opened no form',
             ),
             'the checklist asks for it',
         );
         assert.ok(
             read('workflows/help.md').includes(
-                'A required argument that an `- Open:` line of the live state already holds — one that ends with the command — is not missing: the command runs on it and no form opens',
+                'A required argument that an `- Open:` line of the live state already holds — one that ends with the command, alone or followed by the name of the workspace whose live state it is — is not missing: the command runs on it and no form opens; a line whose command carries another argument is not taken',
             ),
             'the argument form of help leaves a held argument alone',
         );
         const row = routerRows().find((r) => r.name === 'spec');
         assert.ok(
             row?.missing.includes(
-                'none asked when an `- Open:` line of the live state ends with `/magicspec spec`',
+                'none asked when an `- Open:` line of the live state ends with `/magicspec spec`, alone or followed by its workspace',
             ),
             'the command table says so',
+        );
+        const required = read('SKILL.md')
+            .split('\n')
+            .find((l) => l.includes('**Required** and absent'));
+        assert.ok(
+            required?.includes(
+                'first read `memory/state.md` of the workspace: an `- Open:` line that holds it is the argument',
+            ),
+            'the dispatch step reads the live state before it asks',
         );
     });
 
@@ -655,7 +667,9 @@ module.exports = () => {
             spec.indexOf('**An Open line first**'),
         );
         for (const needle of [
-            'a bare `spec`, whatever its set holds, and `spec {workspace}` on a set that has its stack layer',
+            'a bare `spec`, whatever its set holds, and `spec {workspace}` on a set that has its stack layer or on a workspace with no `product.md`',
+            'another command run since ends the step',
+            'alternatives the step left open go to the form',
             'the previous step of the conversation named is the idea',
             '[Intake] Specifying: {matter} — from the previous step.',
             'before the line of the live state',
@@ -702,6 +716,33 @@ module.exports = () => {
             ),
             'the rule body admits it as agent-originated',
         );
+
+        const line = (/** @type {string} */ text, /** @type {string} */ label) =>
+            text.split('\n').find((l) => l.includes(label)) ?? '';
+        for (const [where, text] of [
+            [
+                'the entry of the fix body',
+                line(fix, '- *(empty)* —'),
+            ],
+            [
+                'the routing row of the fix body',
+                line(fix, '**Previous step, else argument form**'),
+            ],
+            [
+                'the entry of the rule body',
+                line(rule, '- *(empty)* —'),
+            ],
+            [
+                'the step of the rule body for a missing text',
+                line(rule, '**Previous step first**'),
+            ],
+        ])
+            for (const needle of [
+                'another command run since ends the step',
+                'alternatives it left open go to the form',
+                'the first line of the run is `[Intake] Taking {argument} — from the previous step.',
+            ])
+                assert.ok(text.includes(needle), `${where} states: ${needle}`);
     });
 
     test('help explains one command with its demand, reads an alias as its command, explains itself once with no picker, stops its recursion at one level and answers an unknown token (skill folder)', () => {
@@ -848,7 +889,7 @@ module.exports = () => {
         );
         assert.match(
             body,
-            /\*\*Required\*\* and absent, and not named by the previous step \(`help\.md` Step 4\) → ask for it once/,
+            /\*\*Required\*\* and absent, and not named by the previous step \(`help\.md` Step 4\) → first read `memory\/state\.md` of the workspace: .*With none, ask for it once/,
             'required, absent',
         );
         assert.match(body, /\*\*Optional\*\* and absent → run the default/, 'optional, absent');

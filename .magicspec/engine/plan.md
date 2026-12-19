@@ -550,10 +550,27 @@
 - Observed after: M38
 - Revises: doc_set — a row names only files that are there and a standing row is kept up to date (C108); audit — the files a row names are compared, and a row at the root holds only their folders (C107)
 
+## M100 — A bare command takes the matter that is its own
+
+- Priority: should
+- Works after it: a person who types a command bare gets the question the project has recorded for it, also when the recorded line names its workspace, and the matter the last step named only while it is still the last step; where two matters were left open or another command has run since, the form asks once; `fix` and `rule` say in their first line what they took and from where; and `spec` followed by the name of a workspace that holds no document begins its first version
+- Observed by: the shipped-text case of the argument contract passes over the spec, fix, rule, help and status bodies — each of the first three holds the two conditions and the first line where it states the empty argument, the help body holds the rule whole, and `spec {workspace}` with no product document is a bare `spec` there (workflows) — and over the command table, where a line that ends with the command alone or followed by its workspace is taken and one that carries another argument is not, the two routers measuring at most 16200 characters (router); each new assertion having failed on the text as it was; step 1 of the scenario S-24 in four new sessions, and steps 2, 4 and 5 of S-25 in three each, pass live where the session can open one in a disposable project and are otherwise traced and labelled so; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M6, M84
+- Revises: router — a line of the live state that names its workspace is taken (C110); workflows — the same for a bare `spec` (C110); workflows — `spec` with a workspace that holds no document, and the row of the status table (C112); workflows — what ends the previous step stands in the bodies that read it (C113)
+
+## M101 — Every report names the same step and only work that is in flight
+
+- Priority: should
+- Works after it: a person who opens a project reads one next step, whether the finalization, the briefing or `sync` prints it, also where a task is held by an open question; a workspace with nothing written is sent to its first version and not to a layer of documents it cannot have; and a workspace that holds only an open question is no longer announced as work to resume
+- Observed by: the harness cases of finalizer.5, sync.4 and session.3 pass — a workspace without its product document is sent to the first version, with its name in the command, and one that has the document and no stack layer to that layer (finalizer); a set whose only task not done is held by an `Open` line gets from `sync` the step the finalization and the briefing name, and its `Next` line is the one the finalization writes (sync); a live state with one `Open` line alone prints no line from the resume check, the context load and the briefing, while the structured form still counts it, and a task in flight, an unfinished command and a goal are announced as before (session); each new assertion having failed on the code as it was; in a disposable project with two workspaces, one empty and one that holds only an open question, `status-brief`, the finalization and `sync` name one step for each and no resume line is printed; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M3, M5, M76, M98
+- Observed after: M97, M100
+- Revises: finalizer — the first version told from the stack layer (C112); sync — the step and the `Next` line are computed as the finalization does (C114); session — an `Open` line alone is no work to resume (C111)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own
-- The guides of `docs/` get their place in this repository's map: 30 files that no row holds once a row at the root no longer holds every file (C107) — could — it waits for M99, whose audit names them; the map is written by recording a milestone, so they enter it with the next milestone of community that creates or moves a guide, or by a decision that guides need no row
+- The guides of `docs/` get their place in this repository's map: 30 files that no row holds once a row at the root no longer holds every file (C107) — could — the audit of M99 names them; the map is written by recording a milestone, so they wait for the next milestone of community that creates or moves a guide, or by a decision that guides need no row
 
 ## M36 — Nothing of an earlier engine is left
 

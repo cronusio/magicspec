@@ -231,12 +231,17 @@ function main() {
     const dir = path.join(designAbs, workspace);
 
     part('resume', () => {
-        const { inspectWorkspace, formatLine, countModifiedFiles } = require('./resume-state');
+        const {
+            inspectWorkspace,
+            hasResumeLine,
+            formatLine,
+            countModifiedFiles,
+        } = require('./resume-state');
         const summary = inspectWorkspace({
             name: workspace,
             dir,
         });
-        if (summary === null) return;
+        if (summary === null || !hasResumeLine(summary)) return;
         summary.changedFiles = countModifiedFiles();
         console.log(formatLine(summary));
     });

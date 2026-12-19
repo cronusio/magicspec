@@ -29,9 +29,11 @@ A project registers in its registry of workspaces the files that carry its versi
 
 ### sync.4 — The document set
 
-On a document set, `sync` recomputes the `Next` line of its live state and lists every checker finding with the stage that owns it, repairing none.
+On a document set, `sync` recomputes the `Next` line of its live state by the rule finalization applies to the same state (finalizer.5) and lists every checker finding with the stage that owns it, repairing none. With nothing left for a judgement, the next step its report names is the one finalization names for that state.
 
-- Accept: a fixture set with a stale `Next` line gets the computed one, and a checker finding is listed with its owning command
+- Accept: a fixture set with a stale `Next` line gets the computed one; a set whose only task not done has an `- Open:` line that ends with a command keeps `- Next: none`, and the report names that command; a checker finding is listed with its owning command
+- Rev: 2 — C114
+- Was (rev 1): On a document set, `sync` recomputes the `Next` line of its live state and lists every checker finding with the stage that owns it, repairing none.
 
 ### sync.5 — One report, no finalization
 

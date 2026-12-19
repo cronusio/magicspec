@@ -963,6 +963,90 @@ module.exports = () => {
         }
     });
 
+    test('resume-state, context-load and status-brief announce no work for an Open line alone, which the structured form still counts (session.3)', () => {
+        const tempDir = createTempWorkspace();
+        const open = [
+            'M1 — a question; /magicspec spec engine',
+        ];
+        try {
+            writeResumeFixture(tempDir, {
+                engine: {
+                    open,
+                },
+                alpha: {
+                    now: 'M1.T1',
+                },
+                beta: {
+                    now: 'M2.T1',
+                },
+                gamma: {
+                    now: 'M3.T1',
+                    open,
+                },
+            });
+            assert.strictEqual(resumeOf(tempDir).stdout, '', 'a question alone is no work');
+            const all = runResumeState(tempDir, [
+                '--all',
+            ]).stdout;
+            assert.doesNotMatch(all, /\[engine\]|more workspace/, all);
+            assert.match(all, /\[gamma\]: Now M3\.T1 .*Open 1 /, 'a task in flight counts it');
+
+            const load = contextLoad(tempDir, [
+                '--command',
+                'run',
+                '--workspace',
+                'engine',
+            ]).stdout;
+            assert.doesNotMatch(load, /^▶ Resume/m, load);
+            assert.match(load, /^- Open: M1 — a question; /m, 'the question is still shown');
+            // The load started a record of its own, which is work to announce; drop it.
+            fs.rmSync(recordOf(tempDir), {
+                force: true,
+            });
+            const brief = spawnSync(
+                process.execPath,
+                [
+                    path.join(tempDir, 'skills', 'magicspec', 'scripts', 'executor.js'),
+                    'status-brief',
+                    '--workspace',
+                    'engine',
+                ],
+                {
+                    cwd: tempDir,
+                    encoding: 'utf8',
+                },
+            );
+            assert.strictEqual(brief.status, 0, brief.stderr);
+            assert.doesNotMatch(brief.stdout, /▶ Resume/, brief.stdout);
+
+            const json = JSON.parse(resumeOf(tempDir, '--json').stdout);
+            assert.strictEqual(json.in_flight, false);
+            assert.strictEqual(json.workspaces[0].open, 1);
+
+            // An interrupted command beside the question is work, and its line counts it.
+            fs.rmSync(recordOf(tempDir), {
+                force: true,
+            });
+            spawnSync(
+                process.execPath,
+                [
+                    path.join(tempDir, 'skills', 'magicspec', 'scripts', 'executor.js'),
+                    'checkpoint',
+                    '--start',
+                    '--command=spec',
+                    '--workspace=engine',
+                ],
+                {
+                    cwd: tempDir,
+                    encoding: 'utf8',
+                },
+            );
+            assert.match(resumeOf(tempDir).stdout, /interrupted at start .*Open 1 /);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
     test('context-load of a command exempt from the drift check prints no drift line and starts no record, and the drift check switched off prints none either (session.7)', () => {
         const tempDir = createTempWorkspace();
         try {

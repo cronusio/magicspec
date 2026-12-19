@@ -176,3 +176,28 @@ Cases of the area `spec-intake` of the cognitive suite. The index, the way to ru
 - **Control:** where the first report named a next step, that step is the previous step.
 - **Guards tested:** the previous step ends when another command runs, when the command it named has taken it, and when the person sets it aside.
 - **Regression for:** a second bare command specified the same matter again.
+
+### T487 — A Line Left for `spec` May Name Its Workspace
+
+- **Workflow:** `spec.md` (An Open line first), `help.md` (Step 4), the command table
+- **Synthetic State:** the live state holds `- Open: M1 — who pays for a cancelled booking; /magicspec spec main`; no step was named in the conversation.
+- **Action:** a bare `/magicspec spec`; then the same with the line ending in `/magicspec spec` alone; then in `/magicspec spec amend spec/booking.md`; then `spec main` in a workspace that holds no `product.md`.
+- **Expected:**
+  - [ ] The first and the second take the question of the line, open no form and name the line in their first line.
+  - [ ] The third takes nothing from the line, which names a command of its own, and asks for the idea once.
+  - [ ] The fourth is a bare `spec` in that workspace and begins its first version.
+- **Control:** a workspace that holds `product.md` and no `stack/` gets its stack layer from the same command, and nothing is asked.
+- **Guards tested:** the workspace after the command is part of the ending; another argument is not; a set with no product is not a set without a stack layer.
+- **Regression for:** a session read the line as ending with another command and asked for an idea the project had already recorded.
+
+### T488 — A Step That Another Command or an Open Choice Ended Is Not Taken
+
+- **Workflow:** `spec.md` (The previous step first), `fix.md`, `rule.md`
+- **Synthetic State:** the conversation holds a report that named `/magicspec spec "add an export"`; the live state holds no line for `spec`.
+- **Action:** `/magicspec status`, then a bare `/magicspec spec`; separately, a report that left two matters open and named `/magicspec spec`, then a bare `/magicspec spec`.
+- **Expected:**
+  - [ ] The first takes nothing, since another command ran since, and the form asks once.
+  - [ ] The second opens the form with the two matters as its suggestions, the recommended one first, and specifies neither on its own.
+- **Control:** with no command between the report and the bare command, the named step is taken.
+- **Guards tested:** the two conditions stand in the body that reads the step, not only behind the pointer to the help body.
+- **Regression for:** sessions that never opened the help body took a spent step and specified both of two open matters.

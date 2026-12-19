@@ -58,11 +58,11 @@ The cases are kept in one file per area, by the workflow or module each case tar
 | scripts | [suite/scripts.md](suite/scripts.md) | 19 | T80, T282, T290, T312, T314, T338–T341, T345–T351, T355, T418, T424 | 18 KB |
 | ship | [suite/ship.md](suite/ship.md) | 8 | T387–T393, T422 | 11 KB |
 | simulate | [suite/simulate.md](suite/simulate.md) | 11 | T317–T322, T409, T416–T417, T431, T433 | 12 KB |
-| spec-intake | [suite/spec-intake.md](suite/spec-intake.md) | 11 | T211–T212, T255, T273, T298, T337, T401, T457, T484–T486 | 12 KB |
+| spec-intake | [suite/spec-intake.md](suite/spec-intake.md) | 13 | T211–T212, T255, T273, T298, T337, T401, T457, T484–T488 | 20 KB |
 | spec | [suite/spec.md](suite/spec.md) | 23 | T04, T111, T237, T293–T294, T325, T402–T403, T430, T444, T452–T455, T459–T461, T464, T466, T467, T469, T473, T483 | 24 KB |
 | task | [suite/task.md](suite/task.md) | 8 | T152, T296–T297, T326, T429, T436, T438, T472 | 8 KB |
 | test | [suite/test.md](suite/test.md) | 23 | T15, T35, T40, T63, T73, T122–T124, T129–T130, T132–T133, T157, T186–T188, T252, T263, T315, T352, T357–T358, T423 | 22 KB |
 
 `spec-intake` holds the cases of the idea-intake gate (Step 0.5) of the `spec` workflow; `scripts` the cases whose target is a script; `engine-text` the cases whose target is the constitution, a role card, a template, a reference, or the status and sync workflows.
 
-**Test Suite Finalized** - v1.9.128 (Last: T486)
+**Test Suite Finalized** - v1.9.128 (Last: T488)

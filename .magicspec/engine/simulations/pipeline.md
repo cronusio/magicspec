@@ -18,12 +18,12 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a request whose own words ask for the following stage too ("specify this and plan it") runs both stages, says in one line that the request asked for the second, and still ends after it with that stage's own handoff line, naming `task` (composed). The project is a git repository with no commit yet → the stages run the same way and no finalization prints a line of git's, neither a `fatal:` line nor a line-ending warning (printed).
 
-**Last run:** 2026-12-13 · v4.1.88
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
+- Step 1: pass · traced — the handoff and the absence of milestones and tasks were printed in a disposable project whose documents were staged
+- Step 2: pass · traced — the handoff and the absence of task files were printed there
+- Step 3: pass · traced — the handoff and the unchanged product files were printed there
+- Step 4: pass · traced — the handoff was printed there for a task that remains and for a finished milestone; in a repository with no commit no line of git was printed
 - Experience: counts only — 4 steps, 4 inputs, 4 elements
 
 ## S-2: A stage started in a new session continues from the files
@@ -42,12 +42,12 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the earlier session ended while a task was in flight: `/magicspec run` in the new session takes the task of the `- Now:` line first, reads the `- Open:` lines that name it and does not repeat an approach one records as not holding without saying what is different this time (composed).
 
-**Last run:** 2026-12-13 · v4.1.88
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
+- Step 1: pass · traced — the text is the agent's own and was read in `task.md`
+- Step 2: pass · traced — the handoff and the `Next` line were printed in a disposable project
+- Step 3: pass · traced — the checkpoint line was printed there
+- Step 4: pass · traced — the text is the agent's own and was read in `run.md`
 - Experience: counts only — 4 steps, 2 inputs, 2 elements
 
 ## S-3: A finished milestone with a change not yet planned names planning, never specifying or auditing
@@ -65,11 +65,11 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the person types the one command named, `/magicspec plan`, and `plan.md` then holds a milestone that revises the changed component and is named under the change's `Built by`: the invocation ends naming `/magicspec task {workspace}` (composed).
 
-**Last run:** 2026-12-13 · v4.1.88
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
+- Step 1: pass · traced — the finding of the checker and the one next step were printed in a disposable project
+- Step 2: pass · traced — the handoff named `/magicspec plan main` and the `Next` line read `none` there
+- Step 3: pass · traced — `status-brief` named the same command there
 - Experience: counts only — 3 steps, 2 inputs, 2 elements
 
 ## S-15: An idea on a 4.0 workspace reaches a built first milestone
@@ -90,14 +90,14 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** an input after the first version, "an item due today is listed first": `/magicspec spec` records it in `changes.md` before editing a unit, edits the units at a new revision and sets the change `placed` (composed; `spec.md` §A Later Input); until the later stages run, `check-docs` reports only the change without its milestone and its stale units (printed; `spec.md` §Check and Review, step 1); the invocation ends with `Next: /magicspec plan {workspace} — deep reasoning` (printed). A stack not named by the idea: the stack is chosen by the forecast and narrated as `[DR] Stack: {stack} — {criterion}.`, kept as an `- Assumption:` line on the profile, the layer is written and the invocation ends naming `/magicspec plan` (printed); a set that has only its neutral layer ends naming `/magicspec spec {workspace}` to write the stack layer (printed).
 
-**Last run:** 2026-12-13 · v4.1.88
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced — the cited `spec.md`, `plan.md`, `task.md` and `run.md` §On a 4.0 Workspace are gone; traced against `spec.md` §First Version and §Check and Review, `plan.md`, `task.md` and `run.md` §Steps; the precondition's `"format": "4"` key is no longer written or read
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
-- Step 5: pass · traced
-- Step 6: pass · traced
+- Step 1: pass · traced — the text is the agent's own and was read in `spec.md` §First Version
+- Step 2: pass · traced — the checker's summary, the absent files and the handoff were printed in a disposable project whose documents were staged
+- Step 3: pass · traced — printed there
+- Step 4: pass · traced — the packs, the checker's summary and the handoff were printed there
+- Step 5: pass · traced — the text is the agent's own and was read in `run.md` §Steps
+- Step 6: pass · traced — `mark-built`, the map, the `Next` line and the handoff were printed there
 - Experience: counts only — 6 steps, 4 inputs, 4 elements
 
 ## S-18: An existing project with no documents on a 4.0 workspace gets a set written from its code
@@ -117,11 +117,11 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** an observation fails because the code does not do what a unit states → the unit gains an `Open` line, the task stays not done, its milestone is not recorded and the product code is not changed (composed; step 4). A workspace that already holds `product.md` is not written again: one line says so and names `/magicspec spec {workspace}` (composed).
 
-**Last run:** 2026-12-13 · v4.1.88
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced — the cited `analyze.md` §On a 4.0 Workspace is gone; traced against §Modes (the audit of a workspace with no `product.md`) and §[Mode A] First-Time Analysis; the precondition's `"format": "4"` key is no longer written or read
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
-- Step 5: pass · traced
+- Step 1: pass · traced — the text is the agent's own and was read in `analyze.md` §Modes
+- Step 2: pass · traced — the checker's summaries were printed in a disposable project whose documents were staged
+- Step 3: pass · traced — the map held its header only and the packs fitted their budget there
+- Step 4: pass · traced — no product file differed there
+- Step 5: pass · traced — `mark-built` printed its rows and the map gained them there
 - Experience: counts only — 5 steps, 2 inputs, 2 elements

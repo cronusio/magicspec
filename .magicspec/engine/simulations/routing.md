@@ -17,11 +17,11 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a task is in flight in both `api` and `web` when the new session starts → the work in flight is not one workspace's, so it decides nothing and the default, `api`, is used, the line naming `api` with the default as its signal (printed).
 
-**Last run:** 2026-12-13 · v4.1.88
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
+- Step 1: pass · traced — the line, with the location as its signal, was printed in a disposable project and no file of `api` differed
+- Step 2: pass · traced — the line, with the argument as its signal, was printed there
+- Step 3: pass · traced — the line, with the work in flight as its signal, was printed there; the variant fell to the default
 - Experience: counts only — 3 steps, 3 inputs, 3 elements
 
 ## S-10: An unknown workspace stops the command, writes nothing, and the listed names work
@@ -39,11 +39,11 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the same name given through `--workspace` or through the environment stops on the line the engine's script prints and writes nothing (printed); `/magicspec task "mobile"` does not stop: the quoted word is a decomposition directive in the default workspace `api` (composed; `task.md` §Argument Routing); the one command that may create a workspace is `/magicspec spec` — asked to open a new workspace `mobile` it creates it whole or not at all, and afterwards `/magicspec task mobile` is accepted (composed).
 
-**Last run:** 2026-12-13 · v4.1.91
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
+- Step 1: pass · traced — traced against `context.md` §Workspace Resolution Chain; no folder was created in a disposable project
+- Step 2: pass · traced — the digests were equal there
+- Step 3: pass · traced — the line naming `web` was printed there; the stop of the variant was printed for the flag and for the environment
 - Experience: counts only — 3 steps, 2 inputs, 2 elements
 
 ## S-16: `goal M3..M5` on a 4.0 workspace records its goal in `memory/goal.md` and stops when the milestones are built
@@ -62,12 +62,12 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** `/magicspec goal M9` names a milestone the plan lacks → one line lists the milestones, nothing runs and no `memory/goal.md` is written (composed; `goal.md` §Steps, 1).
 
-**Last run:** 2026-12-13 · v4.1.88
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced — the cited `goal.md` §On a 4.0 Workspace is gone; traced against its §Steps 1 and 3; the precondition's `"format": "4"` key is no longer written or read
-- Step 2: fail · traced — observed: scenario out of date: the line reads `▶ Resume [main]: goal M3..M5 — 0 met, 1 open, 0 blocked. Next: /magicspec goal — /magicspec resume`; session.3 makes every resume line name `/magicspec resume`, which the expected line lacks
-- Step 3: pass · traced
-- Step 4: pass · traced
+- Step 1: pass · traced — `memory/goal.md` held the target `3..5` and no `STATE.md` existed in a disposable project
+- Step 2: pass · traced — the line was printed there as stated
+- Step 3: pass · traced — the finalization named `/magicspec task main` there
+- Step 4: pass · traced — the `- Done:` lines stood and nothing pending was printed there
 - Experience: counts only — 4 steps, 2 inputs, 3 elements
 
 ## S-26: `fix` and `sync` are one command each, in the engine's own repository as in any project
@@ -87,11 +87,11 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the same bug report given to `/magicspec fix` in the installed project → the cause is classified as external, a note is recorded and no file of the skill folder is changed (composed; `fix.md` §Core Invariants, 4).
 
-**Last run:** 2026-12-17 · v4.1.140
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced — the program the body names was run in a disposable copy: its dry run printed the report of the pass within its own, exit 0, and git listed no changed file
-- Step 4: pass · traced — the pass was run for the area in the same copy and printed its own report alone
-- Step 5: pass · traced — the pass was run in a disposable project that holds the engine alone
+- Step 1: pass · traced — traced against the maintenance router and `fix.md`
+- Step 2: pass · traced — traced against the maintenance router
+- Step 3: pass · traced — run in a clone of the repository: the report held the report of the pass and git listed no changed file
+- Step 4: pass · traced — the pass printed its own report alone there
+- Step 5: pass · traced — the pass was run in a disposable project that holds the engine alone and wrote nothing
 - Experience: counts only — 5 steps, 5 inputs, 2 elements

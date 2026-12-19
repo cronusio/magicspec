@@ -18,12 +18,12 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the `Next` line has been replaced by a note in the person's own words that names no command ("waiting for the design review") → the briefing replays the note as written and adds no command of its own (composed).
 
-**Last run:** 2026-12-13 · v4.1.88
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced — the precondition is out of date: finalization writes the `Next` line as a task address or `none`, never a command; a `Next` line naming a command is written only by hand, and `status` replays it verbatim as a note that names no task
+- Step 1: pass · traced — taken in a disposable project
+- Step 2: pass · traced — `status-brief` printed the briefing there
+- Step 3: pass · traced — the digest was equal there
+- Step 4: pass · traced — the next step was `/magicspec run main` there; the note of the variant was replayed as written
 - Experience: counts only — 4 steps, 1 input, 1 element
 
 ## S-8: A replaced engine folder brings one drift line and the requested command still runs
@@ -41,11 +41,11 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the person follows the recommendation and types `/magicspec analyze` → expect: the audit runs; typing it is the person's override and not the answer to a question, because no question was put to the person before it (composed).
 
-**Last run:** 2026-12-13 · v4.1.88
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced — the precondition is out of date: the snapshot is the `engineVersion` key of the registry of workspaces (constitution.2), not a global registry
-- Step 2: pass · traced
-- Step 3: pass · traced
+- Step 1: pass · traced — one drift line was printed in a disposable project
+- Step 2: pass · traced — one drift line was printed there and the command was not refused
+- Step 3: pass · traced — the drift stood on the engine line of the briefing there
 - Experience: counts only — 3 steps, 3 inputs, 2 elements
 
 ## S-21: A specification interrupted after its intake survey is resumed with `/magicspec resume`
@@ -65,13 +65,13 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** the written component file is changed by hand between steps 2 and 4 → expect: the work restarts from the step that wrote it, and says so (composed).
 
-**Last run:** 2026-12-13 · v4.1.88
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
-- Step 4: pass · traced
-- Step 5: pass · traced
+- Step 1: pass · traced — the record stood in a disposable project
+- Step 2: pass · traced — the record stood and no finalization ran there
+- Step 3: pass · traced — the line was printed there
+- Step 4: pass · traced — traced against `resume.md`
+- Step 5: pass · traced — the finalization removed the record there
 - Experience: counts only — 5 steps, 4 inputs, 2 elements
 
 ## S-22: `resume` with nothing interrupted says so, names the recorded next step and runs nothing
@@ -89,9 +89,33 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a record naming a file that no longer exists is left behind → expect: one line says the record is stale, it is removed and nothing runs (composed, printed).
 
-**Last run:** 2026-12-13 · v4.1.88
+**Last run:** 2026-12-19 · v4.1.174
 
-- Step 1: pass · traced
-- Step 2: pass · traced
-- Step 3: pass · traced
+- Step 1: pass · traced — taken in a disposable project
+- Step 2: pass · traced — traced against `resume.md`; `resume-state` printed nothing there
+- Step 3: pass · traced — the digest was equal there; the stale record of the variant was removed
 - Experience: counts only — 3 steps, 1 input, 1 element
+
+## S-29: A workspace with no document and one with only a question get the same step from every report
+
+**Actor:** a person who opens a project where nothing is written yet
+**Verifies:** P6, session.3, finalizer.5, sync.4
+**Milestone:** M101
+**Preconditions:** a disposable project with its own copy of the engine folder and two registered workspaces: `empty`, which holds only its live state with `- Next: none`, and `asked`, whose live state holds `- Open: M1 — who pays for a cancelled booking; /magicspec spec asked`.
+
+**Steps:**
+
+1. `status-brief --workspace {name}` for each workspace → expect: the recommended next step names the first version of that workspace, with its name in the command, and no resume line is printed (printed).
+2. `finalize --workflow=run --workspace={name} --dry-run` for each → expect: the step and the handoff line agree with step 1 and say nothing of a stack layer (printed).
+3. `sync {name}` for each → expect: its last line is the handoff line of step 2 (printed).
+4. `resume-state --all` → expect: nothing is printed, since a question alone is no work to resume (printed).
+
+**Variants:** a workspace that holds `product.md` and no stack layer is sent to that layer (printed); a task in flight beside the question is announced, its count of questions included (printed).
+
+**Last run:** 2026-12-19 · v4.1.181
+
+- Step 1: pass · live — both workspaces: `Run /magicspec spec {name} to write the first version`, no resume line
+- Step 2: pass · live — the same step and `Next: /magicspec spec {name} — deep reasoning` for both
+- Step 3: pass · live — the same handoff line for both; the report also lists `product.md: missing` for each
+- Step 4: pass · live — nothing printed
+- Experience: would use · app · the agent's judgement — decided at: step 1, where a new workspace is told what to write first

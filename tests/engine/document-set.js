@@ -2088,6 +2088,74 @@ module.exports = () => {
         }
     });
 
+    test('document set: sync names the step finalization names when an Open line holds the only task left', () => {
+        const dir = makeSetProject('good');
+        try {
+            const open = '- Open: M2.T1 — the vendor key; /magicspec ship commit docs';
+            writeIn(
+                dir,
+                '.magicspec/docs/memory/state.md',
+                `# State\n\n- Done: M1 — shared types compile\n- Next: M2.T1\n${open}\n`,
+            );
+            const out = runGood(dir, 'sync', 'state');
+            const state = readDocs(dir, 'memory/state.md');
+            assert.match(state, /^- Next: none$/m, 'a held task is not the next one');
+            assert.ok(state.includes(open), 'sync answers no Open line');
+
+            const run = simExec(dir, [
+                'finalize',
+                '--workflow=run',
+                '--workspace=docs',
+                '--dry-run',
+            ]).stdout;
+            const finalized = run.match(/### Next step\n\n(.*)\n/)?.[1];
+            assert.ok(finalized?.includes('/magicspec ship commit docs'), finalized);
+            const handoff = /^Next: .*$/m.exec(run)?.[0];
+            assert.ok(handoff && out.includes(`\n${handoff}\n`), `${handoff} not in ${out}`);
+            assert.ok(statusBrief(dir).includes(`\nNext: ${finalized}\n`), 'the briefing agrees');
+
+            const before = treeHashes(dir);
+            runGood(dir, 'sync', 'state');
+            assert.ok(sameTree(before, treeHashes(dir)), 'a second run wrote');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('document set: sync, the finalization and the briefing send a workspace with no product document to its first version', () => {
+        const dir = makeSetProject('good');
+        try {
+            for (const name of fs.readdirSync(docsFile(dir, '.'))) {
+                fs.rmSync(docsFile(dir, name), {
+                    recursive: true,
+                });
+            }
+            writeIn(dir, '.magicspec/docs/memory/state.md', '# State\n\n- Next: none\n');
+            const run = () =>
+                simExec(dir, [
+                    'finalize',
+                    '--workflow=run',
+                    '--workspace=docs',
+                    '--dry-run',
+                ]).stdout;
+            const first = run();
+            const step = first.match(/### Next step\n\n(.*)\n/)?.[1];
+            assert.strictEqual(step, 'Run /magicspec spec docs to write the first version');
+            assert.ok(statusBrief(dir).includes(`\nNext: ${step}\n`), 'the briefing agrees');
+            const handoff = /^Next: .*$/m.exec(first)?.[0];
+            const out = runGood(dir, 'sync', 'state');
+            assert.ok(handoff && out.includes(`\n${handoff}\n`), `${handoff} not in ${out}`);
+
+            writeIn(dir, '.magicspec/docs/product.md', '# Product\n');
+            assert.strictEqual(
+                run().match(/### Next step\n\n(.*)\n/)?.[1],
+                'Run /magicspec spec docs to write the stack layer',
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('document set: generate-context summarizes the components and milestones of a set', () => {
         const dir = makeSetProject('good');
         try {

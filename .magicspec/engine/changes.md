@@ -1191,3 +1191,58 @@
 - Built by: —
 - Evidence: router.3 — "after a report that names `/magicspec fix` for a failure it described", a bare `/magicspec fix` takes it, says so in its first line and asks nothing; the scenario was written before that revision
 - Why: a step may expect only what a unit states
+
+## C110 — An open line that names its workspace is taken by the command
+
+- Source: the finding S-24 step 1 of the simulation run of 2026-12-19
+- Kind: fix
+- Status: placed
+- Affects: router.3, workflows.3
+- Changes: router.3 — a line of the live state holds the argument when it ends with the command alone or followed by the name of its workspace, and one whose command carries another argument is not taken (revised); workflows.3 — the same for a bare `spec` (revised)
+- Built by: M100
+- Evidence: router.3 and workflows.3 speak of a line that ends with `/magicspec spec`, while the bodies write every such line with the workspace after it (`run.md`, `- Open: {task} — {what blocks}; /magicspec spec {workspace}`). Reproduction: a set with its stack layer and the line `- Open: M1 — who pays for a cancelled booking; /magicspec spec main`, then a bare `/magicspec spec` in a new session; of four sessions one read the condition as an exact ending, held that `main` after `spec` does not match, and opened the form with suggestions of its own. The wording stands in the command table of `SKILL.md`, in Step 4 of `help.md` and in five places of `spec.md`
+- Why: a question the project has recorded for `spec` is asked of the person again, or lost
+
+## C111 — An open question alone is no work to resume
+
+- Source: feedback note n5 (bug), 2026-12-19 — found while running the scenarios of `intake.md`: the resume line is printed for a workspace that holds only an `Open` line
+- Kind: fix
+- Status: placed
+- Affects: session.3, session.b2
+- Changes: session.3 — an `Open` line alone prints no line, in the briefing and before a command too, and is still counted by the structured form (revised); session.b2 — one exported test decides whether there is a line, and its three callers ask it (revised)
+- Built by: M101
+- Evidence: session.3 names three sources of the line and does not say what an `Open` line alone does; `references/context.md` says that nothing is printed without an interrupted command, a `Now` line or a goal. Reproduction: a set with both milestones done and the line `- Open: M1 — who pays; /magicspec spec main`; `resume-state --all`, `context-load` and `status-brief` print `▶ Resume [main]: Now — · Next — · Open 1 — /magicspec resume`, while `resume-state --all --json` says `"in_flight":false`. `inspectWorkspace` returns a summary when the count of `Open` lines is not 0, and each caller prints every summary
+- Why: the line names a command that answers that there is nothing to resume, and the session of C110 took it for the command of the open line
+
+## C112 — A workspace with no document is sent to its first version
+
+- Source: feedback note n6 (bug), 2026-12-19 — found while running the scenarios of `intake.md`: on a workspace with no document the next step asks for the stack layer
+- Kind: fix
+- Status: placed
+- Affects: finalizer.5, finalizer.b4, workflows.3
+- Changes: finalizer.5 — a workspace with no `product.md` names `spec` for the first version, and only a set that holds it names `spec` for the stack layer (revised); finalizer.b4 — the two states told apart (revised); workflows.3 — `spec {workspace}` with no `product.md` there is a bare `spec` in that workspace (revised)
+- Built by: M100, M101
+- Evidence: finalizer.5 speaks only of a stack layer that is not written, and the table of `status.md` gives `/magicspec spec` for a workspace with no `product.md`. Reproduction: a workspace that holds only `memory/state.md`; `status-brief` and the finalization print `Run /magicspec spec main to write the stack layer`. `nextStep` of `lib/doc-set-state.js` looks at the folder `stack/` alone. The command keeps the workspace, since with two registered a command without it goes to the default one, and the row of the table in `status.md` follows
+- Why: the first step a person sees in a new project asks for a layer of documents that do not exist
+
+## C113 — What ends the previous step stands where the command reads it
+
+- Source: the findings S-25 step 2 and S-25 step 4 of the simulation run of 2026-12-19
+- Kind: fix
+- Status: placed
+- Affects: workflows.b1, workflows.b2
+- Changes: workflows.b1 — the paragraph of `spec.md` states that another command run since ends the step and that alternatives go to the form (revised); workflows.b2 — the same and the first line in the empty-argument rows of `fix.md` and `rule.md`, with `help.md` still holding the rule whole (revised)
+- Built by: M100
+- Evidence: router.3 is contradicted: it ends the previous step when another command has run since and gives alternatives to the form. Reproduction, each in one session on a set with its stack layer: a report that lists two matters it did not choose between and names `/magicspec spec`, then a bare `/magicspec spec`, which specified both; a report that names `/magicspec spec "{idea}"`, then `/magicspec status`, then a bare `/magicspec spec`, which took the idea. Neither session read `help.md`, where alone the two conditions stand: both followed the paragraph of `spec.md`, which says that the previous step is the idea and opens no form. The session of S-25 step 5 did not read it either, and its `rule` named the origin of the text only at its end, not in its first line
+- Why: the command acts on a matter the person did not choose or has moved on from
+
+## C114 — The sync computes the next step as the finalization does
+
+- Source: found beside C111 and C112 on 2026-12-19, in the search for other places that compute the next step
+- Kind: fix
+- Status: placed
+- Affects: sync.4, sync.b2
+- Changes: sync.4 — the `Next` line and the step of the report follow the rule of the finalization (revised); sync.b2 — both come from the one function the finalization and the briefing call (revised)
+- Built by: M101
+- Evidence: sync.4 does not say by which rule the line is computed, and finalizer.5 holds that a task with an `Open` line that names a command is not ready. Reproduction: a set whose `M1` is done and whose live state holds `- Open: M2.T1 — who pays; /magicspec spec main`; the finalization writes `- Next: none` and names `/magicspec spec main`, then `sync` writes `- Next: M2.T1` over it and names `/magicspec run main`. With the tasks of `M2` done and `- Open: M2 — the host refuses; /magicspec ship commit` it names `run` where the finalization and the briefing name `ship`. `syncDocSet` and `recordedSetStep` of `lib/doc-set-sync.js` call `nextReadyTask` and `nextStep` without the `Open` lines
+- Why: the command that brings records back in line puts a blocked task in front of the next session

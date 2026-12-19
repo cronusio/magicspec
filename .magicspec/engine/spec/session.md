@@ -23,10 +23,11 @@ Every problem of `checkpoint` is one warning and exit 0; with finalization switc
 
 ### session.3 — What there is to resume
 
-`resume-state` reports, from recorded state only, the work a session would be resuming, in this order: the record of a command that did not finish, the `Now` line of the live state when it names a task, and a recorded goal that is not finished. Each line names `/magicspec resume`. With `--all` it reads every registered workspace. A goal all of whose criteria are met and that queues no consent is finished and is not resumed; the structured form reports the `Now` and `Open` lines.
+`resume-state` reports, from recorded state only, the work a session would be resuming, in this order: the record of a command that did not finish, the `Now` line of the live state when it names a task, and a recorded goal that is not finished. Each line names `/magicspec resume`. An open question is no work in flight: a live state that holds `Open` lines and none of the three prints no line, in the briefing and before a command as here, and a line printed for one of the three may count the questions beside it. With `--all` it reads every registered workspace. A goal all of whose criteria are met and that queues no consent is finished and is not resumed; the structured form reports the `Now` and `Open` lines, the latter also where no line is printed.
 
-- Accept: a fixture with an unfinished command record and `- Now: M1.T1` prints the command first, then the task, each naming `/magicspec resume`; a recorded goal whose criteria are all met prints no line, and `--json` on a set with `- Now: M1.T1` reports it in progress
-- Rev: 3 — C27
+- Accept: a fixture with an unfinished command record and `- Now: M1.T1` prints the command first, then the task, each naming `/magicspec resume`; a recorded goal whose criteria are all met prints no line, and `--json` on a set with `- Now: M1.T1` reports it in progress; a live state that holds one `Open` line and nothing else of the kind prints no line, while `--json` counts the question with nothing in flight
+- Rev: 4 — C111
+- Was (rev 3): `resume-state` reports, from recorded state only, the work a session would be resuming, in this order: the record of a command that did not finish, the `Now` line of the live state when it names a task, and a recorded goal that is not finished. Each line names `/magicspec resume`. With `--all` it reads every registered workspace. A goal all of whose criteria are met and that queues no consent is finished and is not resumed; the structured form reports the `Now` and `Open` lines.
 
 ### session.4 — Silent, read-only, never failing
 

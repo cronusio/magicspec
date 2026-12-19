@@ -112,6 +112,7 @@ function computeNextAction({ workflow, workspace, wsDir, stateText }) {
             nextStep(set, done, {
                 next,
                 hasStack: fs.existsSync(path.join(wsDir, 'stack')),
+                hasProduct: fs.existsSync(path.join(wsDir, 'product.md')),
                 workspace,
                 lines,
                 rerun: repairedFindingsOpen(set.changes, wsDir),

@@ -70,7 +70,7 @@ The sections `status-brief` prints, in its order; what each holds:
 
    | State of the set | Next |
    | --- | --- |
-   | No `product.md` | `/magicspec spec` |
+   | No `product.md` | `/magicspec spec {workspace}` |
    | No milestone, and no stack layer | `/magicspec spec {workspace}`, which decides and writes the stack layer |
    | No milestone | `/magicspec plan {workspace}` |
    | A placed change, other than a clarification, with no milestone under `Built by` | `/magicspec plan {workspace}` |

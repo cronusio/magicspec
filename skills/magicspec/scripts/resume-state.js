@@ -202,9 +202,10 @@ const EMPTY_VALUE = /^(—|-|none|)$/i;
  *             nextAction: string|null, changedFiles: number|null,
  *             goal: ReturnType<typeof parseGoalSection>,
  *             invocation: ReturnType<typeof interruptedInvocation> }|null}
- *          `null` when there is nothing to resume: neither `Now` nor `Open` holds something, no
- *          goal is recorded and no invocation was interrupted. `changedFiles` is filled in by
- *          the caller.
+ *          `null` when the workspace records nothing: neither `Now` nor `Open` holds something,
+ *          no goal is recorded and no invocation was interrupted. A summary that holds only `Open`
+ *          lines is no work to announce (`hasResumeLine`). `changedFiles` is filled in by the
+ *          caller.
  */
 function inspectWorkspace(workspace) {
     const invocation = interruptedInvocation(path.dirname(workspace.dir), workspace.name);
@@ -267,6 +268,17 @@ function inspectWorkspace(workspace) {
         nextAction: values('Next')[0] ?? null,
         goal,
     };
+}
+
+/**
+ * Whether there is work to announce: an unfinished command record, a task in flight or an
+ * unfinished goal. An open question alone is none; the structured form still counts it.
+ *
+ * @param {NonNullable<ReturnType<typeof inspectWorkspace>>} summary
+ * @returns {boolean}
+ */
+function hasResumeLine(summary) {
+    return summary.invocation !== null || summary.now !== null || summary.goal !== null;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -449,10 +461,11 @@ function main() {
         );
         return;
     }
-    if (summaries.length === 0) return;
+    const announced = summaries.filter(hasResumeLine);
+    if (announced.length === 0) return;
 
-    const lines = summaries.slice(0, MAX_WORKSPACES).map(formatLine);
-    const extra = summaries.length - lines.length;
+    const lines = announced.slice(0, MAX_WORKSPACES).map(formatLine);
+    const extra = announced.length - lines.length;
     if (extra > 0) lines.push(`▶ Resume: +${extra} more workspace(s) with work in flight`);
     console.log(lines.join('\n'));
 }
@@ -468,6 +481,7 @@ if (require.main === module) {
 module.exports = {
     listWorkspaces,
     inspectWorkspace,
+    hasResumeLine,
     formatLine,
     countModifiedFiles,
 };

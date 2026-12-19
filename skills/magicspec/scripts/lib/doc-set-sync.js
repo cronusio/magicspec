@@ -4,7 +4,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadDocSet, checkDocSet } = require('../check-docs');
-const { doneAddresses, nextReadyTask, nextStep, withNextLine } = require('./doc-set-state');
+const { withNextLine } = require('./doc-set-state');
+const { computeNextAction } = require('./next-action');
 const { writeIfChanged } = require('./sync-report');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -56,6 +57,22 @@ function stateOf(/** @type {string} */ dir) {
 }
 
 /**
+ * The next ready task and the step a workspace's recorded state waits for, from the one function
+ * the finalization and the briefing call. A synchronization answers no Open line.
+ *
+ * @param {{ name: string, dir: string }} workspace
+ * @param {string} stateText - `memory/state.md`.
+ */
+function computedFor(workspace, stateText) {
+    return computeNextAction({
+        workflow: 'sync',
+        workspace: workspace.name,
+        wsDir: workspace.dir,
+        stateText,
+    });
+}
+
+/**
  * Reports the checker's findings of a workspace and recomputes the `Next` line of its state.
  *
  * @param {{ name: string, dir: string }} workspace
@@ -71,7 +88,7 @@ function syncDocSet(workspace, report) {
     }
     const content = stateOf(workspace.dir);
     if (content === null) return;
-    const next = nextReadyTask(loadDocSet(workspace.dir).tasks, doneAddresses(content));
+    const { next } = computedFor(workspace, content);
     writeIfChanged(
         report,
         'state',
@@ -88,13 +105,7 @@ function syncDocSet(workspace, report) {
  * @returns {string}
  */
 function recordedSetStep(workspace) {
-    const set = loadDocSet(workspace.dir);
-    const done = doneAddresses(stateOf(workspace.dir) ?? '');
-    return nextStep(set, done, {
-        next: nextReadyTask(set.tasks, done),
-        hasStack: fs.existsSync(path.join(workspace.dir, 'stack')),
-        workspace: workspace.name,
-    });
+    return computedFor(workspace, stateOf(workspace.dir) ?? '').nextAction;
 }
 
 module.exports = {

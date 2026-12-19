@@ -1298,7 +1298,7 @@ module.exports = () => {
 
         // status computes the recommendation from the state of the set, spec first, and help names it.
         const rows = [
-            '| No `product.md` | `/magicspec spec` |',
+            '| No `product.md` | `/magicspec spec {workspace}` |',
             '| No milestone | `/magicspec plan {workspace}` |',
             '| A milestone of such a change is not done and has no task file | `/magicspec task {workspace}` |',
             '| A task is ready | `/magicspec run {workspace}` |',
@@ -1571,7 +1571,7 @@ module.exports = () => {
             `the missing state is briefed from the documents: ${missing}`,
         );
         assert.ok(
-            status.includes('| No `product.md` | `/magicspec spec` |'),
+            status.includes('| No `product.md` | `/magicspec spec {workspace}` |'),
             'a set with no product recommends spec',
         );
     });
