@@ -100,6 +100,12 @@ module.exports = () => {
                     'map:runner',
                     'src/cli_runner.rs',
                 ],
+                // A row at the root holds its files and their folders, not the whole project.
+                [
+                    'map:root',
+                    '.',
+                    'Cargo.toml',
+                ],
             ]);
             writeTreeFile(
                 tempDir,

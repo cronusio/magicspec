@@ -221,7 +221,7 @@ class DocSet {
         this.scopeItems = [];
         /** @type {Map<string, number>} unit address → revision the map records as built */
         this.mapRevs = new Map();
-        /** @type {{ address: string, where: string }[]} the map's rows, with the path of each */
+        /** @type {{ address: string, where: string, api: string }[]} the map's rows, with the path of each */
         this.mapRows = [];
         /** @type {{ address: string, kind: string | null, status: string | null, affects: string[], assets: string[], builtBy: string[], source: string }[]} */
         this.changes = [];
@@ -860,6 +860,7 @@ function parseMap(set) {
     const map = set.read('memory/map.md');
     let provides = 3;
     let where = 1;
+    let api = -1;
     for (const line of (map ?? '').split(/\r?\n/)) {
         const cells = tableCells(line);
         if (!cells) continue;
@@ -868,6 +869,7 @@ function parseMap(set) {
             provides = at;
             const found = cells.findIndex((c) => /^Where/.test(c));
             if (found !== -1) where = found;
+            api = cells.findIndex((c) => /^API/.test(c));
             continue;
         }
         if (!/^`?map:[\w-]+`?$/.test(cells[0])) continue;
@@ -876,6 +878,7 @@ function parseMap(set) {
         set.mapRows.push({
             address,
             where: cells[where] ?? '',
+            api: cells[api] ?? '',
         });
         // `addr@n` records the revision built; a bare address was built at revision 1.
         const provided = addressList(cells[provides]).map((p) => {

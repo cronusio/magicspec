@@ -8,9 +8,10 @@ require('./lib/commands').guardArgv('mark-built', module);
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadDocSet, locateSet, notSetLine, revisionOf } = require('./check-docs');
-const { fileNamesIn, TEST_FILE } = require('./lib/created-files');
+const { TEST_FILE, createdFiles, fileNameOf, fileOfRow } = require('./lib/created-files');
+const { projectFiles, rowPath } = require('./lib/doc-set-coverage');
 const { openLines, doneAddresses } = require('./lib/doc-set-state');
-const { runMain } = require('./utils');
+const { resolveProjectRoot, runMain } = require('./utils');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MARK BUILT (A Milestone Recorded as Done)
@@ -328,20 +329,64 @@ function commonFolder(files) {
 }
 
 /**
+ * The files a row names: the sources, each once, or the tests where there is nothing else.
+ *
+ * @param {string[]} created
+ * @returns {string[]}
+ */
+function sourcesOf(created) {
+    const source = created.filter((f) => !TEST_FILE.test(f));
+    return [
+        ...new Set(source.length ? source : created),
+    ];
+}
+
+/**
+ * The interface cell of a standing row, brought up to date with the files that are there: the name
+ * of a file that is gone leaves, and a row at the project's root gains the files created. What is
+ * no file name stays as it is written.
+ *
+ * @param {string} root - The project root.
+ * @param {string} where - The path of the row.
+ * @param {string} cell
+ * @param {string[]} created - The files the milestone's tasks create that are there.
+ * @returns {string}
+ */
+function currentNames(root, where, cell, created) {
+    /** @type {string[]} */
+    const named = [];
+    const kept = cell
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => {
+            if (item === '' || item === '—') return false;
+            const name = fileNameOf(item);
+            if (name === null) return true;
+            const file = fileOfRow(root, where, name, named.at(-1), () => projectFiles(root));
+            if (file?.there) named.push(file.path);
+            return file === null || file.there;
+        });
+    const added = where === '.' ? sourcesOf(created).filter((f) => !named.includes(f)) : [];
+    return (
+        [
+            ...kept,
+            ...added,
+        ].join(', ') || '—'
+    );
+}
+
+/**
  * A new map row for a component, from the Creates of the milestone's tasks that build it, its
  * cells in the order of the map's header.
  *
  * @param {string[]} header - The header cells.
  * @param {string} key
- * @param {string[]} created - The files those tasks create.
+ * @param {string[]} created - The files those tasks create that are there.
  * @param {string} provides
  * @returns {string}
  */
 function newRow(header, key, created, provides) {
-    const source = created.filter((f) => !TEST_FILE.test(f));
-    const files = [
-        ...new Set(source.length ? source : created),
-    ];
+    const files = sourcesOf(created);
     const where = commonFolder(files);
     const api = files.map((f) => (where === '.' ? f : path.posix.relative(where, f))).join(', ');
     const cell = (/** @type {string} */ name) => {
@@ -355,16 +400,18 @@ function newRow(header, key, created, provides) {
 }
 
 /**
- * Rewrites the Provides of the components the milestone changes and adds a row for each it builds
- * that has none.
+ * Rewrites the Provides of the components the milestone changes, and the files their rows name when
+ * it is recorded for the first time, and adds a row for each it builds that has none.
  *
  * @param {ReturnType<typeof loadDocSet>} set
  * @param {string} text - `memory/map.md`.
  * @param {string} milestone
  * @param {Set<string>} done - The addresses with a Done line, the milestone's own included.
+ * @param {{ root: string, first: boolean }} project - Its root, and whether the milestone is
+ *   recorded for the first time.
  * @returns {{ text: string, count: number }}
  */
-function withMap(set, text, milestone, done) {
+function withMap(set, text, milestone, done, { root, first }) {
     const held = unbuiltUnits(set, milestone, done);
     const built = unitsBuiltBy(set, milestone);
     // The units of a component the milestone builds: its tasks' units, and what the row already lists.
@@ -389,6 +436,12 @@ function withMap(set, text, milestone, done) {
     const headerAt = lines.findIndex((l) => cellsOf(l).some((c) => /^Provides/.test(c)));
     const header = headerAt === -1 ? [] : cellsOf(lines[headerAt]);
     const providesAt = header.findIndex((c) => /^Provides/.test(c));
+    const whereAt = header.findIndex((c) => /^Where/.test(c));
+    const apiAt = header.findIndex((c) => /^API/.test(c));
+    const createdFor = (/** @type {string} */ key) =>
+        set.tasks
+            .filter((t) => t.address.startsWith(`${milestone}.`) && t.builds === key)
+            .flatMap((t) => createdFiles(root, t.creates ?? ''));
     const seen = new Set();
     let count = 0;
     const out = lines.map((line, i) => {
@@ -399,15 +452,16 @@ function withMap(set, text, milestone, done) {
         seen.add(key);
         count++;
         cells[providesAt] = providesOf(set, key, held, wantedFor(key, cells[providesAt] ?? ''));
+        const where = rowPath(cells[whereAt] ?? '');
+        if (first && where !== null && apiAt !== -1)
+            cells[apiAt] = currentNames(root, where, cells[apiAt], createdFor(key));
         return `| ${cells.join(' | ')} |`;
     });
     const rows = [];
     for (const key of keys) {
         if (seen.has(key) || headerAt === -1) continue;
-        const created = set.tasks
-            .filter((t) => t.address.startsWith(`${milestone}.`) && t.builds === key)
-            .flatMap((t) => fileNamesIn(t.creates ?? ''));
-        rows.push(newRow(header, key, created, providesOf(set, key, held, wantedFor(key, ''))));
+        const provides = providesOf(set, key, held, wantedFor(key, ''));
+        rows.push(newRow(header, key, createdFor(key), provides));
         count++;
     }
     let end = out.length;
@@ -522,6 +576,7 @@ function markBuilt(dir, milestone) {
         );
         return 1;
     }
+    const first = !done.has(milestone);
     done.add(milestone);
     fs.mkdirSync(path.dirname(statePath), {
         recursive: true,
@@ -549,7 +604,10 @@ function markBuilt(dir, milestone) {
     if (!fs.existsSync(mapPath)) writeEmptyMap(mapPath);
     if (fs.existsSync(mapPath)) {
         const before = fs.readFileSync(mapPath, 'utf8');
-        const result = withMap(set, before, milestone, done);
+        const result = withMap(set, before, milestone, done, {
+            root: resolveProjectRoot(),
+            first,
+        });
         rows = result.count;
         writeIfChanged(mapPath, before, result.text);
     }

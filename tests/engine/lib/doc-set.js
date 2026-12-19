@@ -79,13 +79,15 @@ const docsFile = (/** @type {string} */ dir, /** @type {string} */ rel) =>
 const readDocs = (/** @type {string} */ dir, /** @type {string} */ rel) =>
     fs.readFileSync(docsFile(dir, rel), 'utf8');
 
-/** The live state of the good set with its one task of M2 recorded done. */
-const writeTaskDone = (/** @type {string} */ dir) =>
+/** The live state of the good set with its one task of M2 recorded done, and the file it creates. */
+const writeTaskDone = (/** @type {string} */ dir) => {
     writeIn(
         dir,
         '.magicspec/docs/memory/state.md',
         '# State\n\n- Done: M1 — shared types compile\n- Done: M2.T1 — greet prints\n- Next: none\n',
     );
+    writeIn(dir, 'src/hello.rs', 'pub fn greet() {}\n');
+};
 
 module.exports = {
     FIXTURES,

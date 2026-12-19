@@ -789,6 +789,21 @@ module.exports = () => {
                 /Next: \/magicspec run ws/,
                 'the open task of the plan comes next',
             );
+
+            // A step that no unit covers is open as well, whatever words its line carries.
+            writeTreeFiles(clean.dir, {
+                '.magicspec/ws/simulations/checkout.md': scenarioFile([
+                    '- Step 1: pass · live — the cart was opened twice',
+                    '- Step 2: inconclusive · traced — specification gap',
+                ]),
+            });
+            const gap = runEngine(clean.dir, 'finalize', '--workflow=simulate', '--workspace=ws');
+            assert.strictEqual(gap.status, 0, gap.stdout + gap.stderr);
+            assert.strictEqual(
+                gap.stdout.trimEnd().split('\n').pop(),
+                'Next: /magicspec fix ws — deep reasoning',
+                'a specification gap goes to the repair',
+            );
         } finally {
             cleanup(failing.dir);
             cleanup(clean.dir);
@@ -828,6 +843,41 @@ module.exports = () => {
                 observed: '',
             },
         ]);
+        const worded = reader.findingsOfFile(
+            scenarioFile([
+                '- Step 1: inconclusive · traced — specification gap',
+                '- Step 2: fail · traced — scenario out of date',
+                '- Step 3: fail · live (screenshot: evidence/2026-12-19/S-1-2.png)',
+                '- Step 4: pass · traced — nothing failed',
+                '- Step 5: skipped · traced — step 2 failed',
+            ]),
+            'checkout',
+        );
+        assert.deepStrictEqual(
+            worded.map((f) => [
+                f.step,
+                f.result,
+                f.observed,
+            ]),
+            [
+                [
+                    1,
+                    'inconclusive',
+                    'specification gap',
+                ],
+                [
+                    2,
+                    'fail',
+                    'scenario out of date',
+                ],
+                [
+                    3,
+                    'fail',
+                    '(screenshot: evidence/2026-12-19/S-1-2.png)',
+                ],
+            ],
+            'the result and the mode make a finding, whatever the line says after them',
+        );
         assert.deepStrictEqual(
             reader.readSimulationFindings(path.join(os.tmpdir(), 'magic-no-such-workspace')),
             [],

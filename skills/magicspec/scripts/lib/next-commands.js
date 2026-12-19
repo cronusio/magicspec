@@ -214,7 +214,7 @@ function remainingGoal(context, done) {
         ? []
         : [
               {
-                  command: `goal phase-${open[0].slice(1)}`,
+                  command: `goal ${open[0]}`,
                   reason: `${open[0]} still needs its tasks and its build`,
               },
           ];

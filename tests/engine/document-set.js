@@ -44,6 +44,20 @@ const CONTAINMENT =
  */
 const linesOf = (text) => text.split('\n').filter(Boolean);
 
+/**
+ * @param {...string} rows - Rows of `memory/map.md`.
+ * @returns {string} The map that holds them.
+ */
+const mapOf = (...rows) =>
+    [
+        '# Map',
+        '',
+        '| Address | Where (path) | API (interface files and manifest) | Provides (addresses) |',
+        '| --- | --- | --- | --- |',
+        ...rows,
+        '',
+    ].join('\n');
+
 // The argument every script of one workspace is given.
 const HERE = '--workspace={active-workspace}';
 
@@ -1247,6 +1261,92 @@ module.exports = () => {
         }
     });
 
+    test('document set: mark-built names in a new row only files that are there, each found from the path of the row (doc_set.7)', () => {
+        const dir = makeSetProject('good');
+        try {
+            writeTaskDone(dir);
+            writeIn(dir, 'src/sum/sum.js', '\n');
+            writeIn(dir, 'src/sum/main.js', '\n');
+            rewriteSet(
+                dir,
+                'tasks/M2.md',
+                '- Creates: src/hello.rs',
+                '- Creates: the format 1.2 reader `src/sum/sum.js`, `main.js`',
+            );
+            writeIn(dir, '.magicspec/docs/memory/map.md', mapOf());
+            runGood(dir, 'mark-built', 'M2');
+            assert.strictEqual(
+                readDocs(dir, 'memory/map.md'),
+                mapOf('| map:hello | src/sum | sum.js, main.js | hello.1 |'),
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('document set: mark-built brings the files of a standing row up to date once, with the milestone that builds the component (doc_set.7)', () => {
+        /** The row of `hello` after M3, which creates `lib/extra.js`, is recorded over `before`. */
+        const rowAfter = (/** @type {string} */ before) => {
+            const dir = makeSetProject('good');
+            try {
+                writeTaskDone(dir);
+                rewriteSet(
+                    dir,
+                    'plan.md',
+                    '- Closes: hello',
+                    '- Closes: hello\n\n## M3 — More greeting\n\n- Priority: must\n- Works after it: more prints\n- Observed by: a unit test of hello\n- Needs: M2\n- Extends: hello — more',
+                );
+                writeIn(
+                    dir,
+                    '.magicspec/docs/tasks/M3.md',
+                    '# M3 — More greeting tasks\n\n## M3.T1 — More\n\n- Goal: more\n- Priority: must\n- After: —\n- Builds: hello\n- Consumes: —\n- Context: hello.1\n- Produces: —\n- Creates: `lib/extra.js`; `tests/extra.test.js`\n- Done when: it prints — Observe: unit test\n',
+                );
+                writeIn(
+                    dir,
+                    '.magicspec/docs/memory/state.md',
+                    '# State\n\n- Done: M2 — greets\n- Done: M3.T1 — more\n- Next: none\n',
+                );
+                for (const rel of [
+                    'lib/extra.js',
+                    'lib/more.js',
+                    'src/extra.js',
+                    'tests/extra.test.js',
+                    'src/sum/sum.js',
+                    'src/sum/main.js',
+                ])
+                    writeIn(dir, rel, '\n');
+                writeIn(dir, '.magicspec/docs/memory/map.md', mapOf(before));
+                runGood(dir, 'mark-built', 'M3');
+                const row = readDocs(dir, 'memory/map.md').trimEnd().split('\n').pop();
+                fs.rmSync(path.join(dir, 'src/sum/sum.js'));
+                const recorded = treeHashes(dir);
+                runGood(dir, 'mark-built', 'M3');
+                assert.ok(sameTree(recorded, treeHashes(dir)), 'a second run changed the set');
+                return row;
+            } finally {
+                cleanup(dir);
+            }
+        };
+        assert.strictEqual(
+            rowAfter(
+                '| map:hello | src | `sum/sum.js`, main.js, gone.js, the command line | hello.1 |',
+            ),
+            '| map:hello | src | `sum/sum.js`, main.js, the command line | hello.1 |',
+            'the name of a file that is gone leaves; one without its folder and a word stay',
+        );
+        assert.strictEqual(
+            rowAfter('| map:hello | . | src/sum/sum.js, src/gone.js | hello.1 |'),
+            '| map:hello | . | src/sum/sum.js, lib/extra.js | hello.1 |',
+            'a row at the root gains the source files the milestone creates',
+        );
+        const beside = '| map:hello | . | lib/more.js, extra.js | hello.1 |';
+        assert.strictEqual(
+            rowAfter(beside),
+            beside,
+            'a name without its folder is the file beside the one before it, so it is not added again',
+        );
+    });
+
     test('document set: check-log passes a change history in order and reports one that goes back', () => {
         const dir = makeSetProject('good');
         const git = (/** @type {string[]} */ ...args) =>
@@ -1794,6 +1894,84 @@ module.exports = () => {
                 unobserved: 1,
                 unchecked: 1,
             });
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('document set: analyze-coverage reports a removed file that a row names and a new file beside a row at the root (audit.2)', () => {
+        const dir = makeSetProject('good');
+        try {
+            for (const rel of [
+                'package.json',
+                'src/sum/sum.js',
+                'src/sum/main.js',
+                'src/usage/usage.js',
+            ])
+                writeIn(dir, rel, '\n');
+            const setMap = (/** @type {string[]} */ ...rows) =>
+                writeIn(dir, '.magicspec/docs/memory/map.md', mapOf(...rows));
+            const compared = () => JSON.parse(runGood(dir, 'analyze-coverage', '--json')).map;
+            const root = '| map:core | . | src/sum/sum.js, src/sum/main.js, package.json | — |';
+            const usage = '| map:hello | src | usage/usage.js, main.js, the help text | hello.1 |';
+            setMap(root, usage);
+            writeIn(dir, 'src/sum/more.js', '\n');
+            writeIn(dir, 'biome.json', '\n');
+            assert.deepStrictEqual(
+                compared(),
+                {
+                    total: 6,
+                    missing: [],
+                    unmapped: [],
+                },
+                'a name without its folder is found, and the root row holds the folders of its files',
+            );
+
+            fs.rmSync(path.join(dir, 'src/usage/usage.js'));
+            writeIn(dir, 'lib/round.js', '\n');
+            assert.strictEqual(
+                runGood(dir, 'analyze-coverage').trim(),
+                [
+                    'map:hello: src/usage/usage.js is missing',
+                    'lib/round.js: no map row',
+                    '1 of 1 requirements covered, 1 map path(s) missing, 1 file(s) with no map row',
+                ].join('\n'),
+            );
+            assert.deepStrictEqual(
+                JSON.parse(runGood(dir, 'build-spec-graph', '--json')).analysis.coverage.docs
+                    .unmapped,
+                [
+                    'lib/round.js',
+                ],
+                'the graph counts by the same rows',
+            );
+
+            // A bare name is the file beside the one before it, and one that fits several holds none.
+            writeIn(dir, 'docs/main.js', '\n');
+            writeIn(dir, 'docs/sum.js', '\n');
+            setMap('| map:core | . | src/sum/sum.js, main.js | — |');
+            assert.deepStrictEqual(compared().unmapped, [
+                'biome.json',
+                'docs/main.js',
+                'docs/sum.js',
+                'lib/round.js',
+                'package.json',
+            ]);
+            setMap('| map:core | . | sum.js | — |');
+            const several = compared();
+            assert.deepStrictEqual(several.missing, []);
+            assert.strictEqual(several.unmapped.length, several.total);
+
+            // A row whose path is gone is one finding, and a root row that names nothing holds none.
+            setMap('| map:core | . | — | — |', '| map:hello | gone | a.js, b.js | hello.1 |');
+            const bare = compared();
+            assert.deepStrictEqual(bare.missing, [
+                {
+                    address: 'map:hello',
+                    path: 'gone',
+                },
+            ]);
+            assert.strictEqual(bare.unmapped.length, bare.total);
         } finally {
             cleanup(dir);
         }

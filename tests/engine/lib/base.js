@@ -353,7 +353,9 @@ const writeMapSet = (dir, workspace, rows = []) => {
     fs.mkdirSync(memory, {
         recursive: true,
     });
-    const table = rows.map(([address, held]) => `| ${address} | ${held} | — | — |`);
+    const table = rows.map(
+        ([address, held, names = '—']) => `| ${address} | ${held} | ${names} | — |`,
+    );
     fs.writeFileSync(
         path.join(memory, 'map.md'),
         [

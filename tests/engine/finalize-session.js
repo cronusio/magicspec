@@ -874,7 +874,7 @@ module.exports = () => {
                 }).map((s) => s.command);
 
             assert.deepStrictEqual(list('run', 'run'), [
-                'goal phase-1',
+                'goal M1',
             ]);
             writeTreeFile(tempDir, '.magicspec/engine/stack/node/tasks/M1.md', '# Tasks\n');
             writeTreeFile(tempDir, 'CHANGELOG.md', '# Changelog\n');
