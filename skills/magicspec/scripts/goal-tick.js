@@ -59,8 +59,8 @@ function scenarioRuns(wsDir) {
  *
  * @param {string} wsDir - The workspace folder.
  * @param {{ criteria: { state: string, text: string }[] }} goal
- * @returns {{ done: string[], changes: Record<string, string | null>, milestones: string[],
- *   scenarios: Record<string, string[]>, criteria: string[] }}
+ * @returns {{ done: string[], chores: number, changes: Record<string, string | null>,
+ *   milestones: string[], scenarios: Record<string, string[]>, criteria: string[] }}
  */
 function recordedStates(wsDir, goal) {
     const { doneAddresses } = require('./lib/doc-set-state');
@@ -71,6 +71,8 @@ function recordedStates(wsDir, goal) {
         done: [
             ...doneAddresses(stateText),
         ].sort(),
+        // An address ends at its first space there, so every chore reads as one: they are counted.
+        chores: stateText.match(/^- Done: chore: /gm)?.length ?? 0,
         changes: Object.fromEntries(
             set.changes.map((/** @type {{ address: string, status: string | null }} */ c) => [
                 c.address,

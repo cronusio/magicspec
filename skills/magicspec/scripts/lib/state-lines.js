@@ -86,7 +86,8 @@ function placed(lines, line, label) {
 }
 
 /**
- * Whether a line of a label names an address: the address, then the end of the line or a space.
+ * Whether a line of a label names an address: the address, then the end of the line or the dash that
+ * opens its text. A space alone does not end an address, since the title of a chore holds spaces.
  *
  * @param {string} line
  * @param {string} label
@@ -95,7 +96,7 @@ function placed(lines, line, label) {
  */
 function names(line, label, address) {
     const head = `- ${label}: ${address}`;
-    return line === head || line.startsWith(`${head} `);
+    return line === head || line.startsWith(`${head} — `);
 }
 
 /**
@@ -150,6 +151,32 @@ function setDone(text, address, outcome) {
         else if (!(names(l, 'Now', at) || names(l, 'Open', at))) out.push(l);
     });
     return join(now >= 0 ? out : placed(out, line, 'Done'), eol);
+}
+
+/**
+ * Replaces the outcome of the one `Done` line an address has, where the line stands.
+ *
+ * @param {string} text - `memory/state.md`.
+ * @param {string} address
+ * @param {string} outcome
+ * @returns {string}
+ * @throws {Error} When the address has a `Now` line, no `Done` line or more than one, or a value is
+ *   empty or spans lines.
+ */
+function correctDone(text, address, outcome) {
+    const at = oneLine(address, 'the address');
+    const line = `- Done: ${at} — ${oneLine(outcome, 'the outcome')}`;
+    const { lines, eol } = split(text);
+    if (lines.some((l) => names(l, 'Now', at)))
+        throw new Error(`${at} has a Now line: record its outcome with --done alone`);
+    const done = lines.filter((l) => names(l, 'Done', at));
+    if (done.length === 0) throw new Error(`${at} has no Done line to correct`);
+    if (done.length > 1)
+        throw new Error(`${at} has ${done.length} Done lines: which one is wrong is not known`);
+    return join(
+        lines.map((l) => (l === done[0] ? line : l)),
+        eol,
+    );
 }
 
 /**
@@ -228,6 +255,7 @@ function setGuard(text, mode, frozen) {
 module.exports = {
     setNow,
     setDone,
+    correctDone,
     addOpen,
     addDeadEnd,
     setGuard,

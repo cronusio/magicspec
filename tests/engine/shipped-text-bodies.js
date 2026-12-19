@@ -864,6 +864,11 @@ module.exports = () => {
             'update-state --workspace={active-workspace} --dead-end {task} --text',
         ])
             assert.ok(run.includes(call), `the run body writes by ${call}`);
+        const record = run.split('\n').find((l) => l.includes('--done {task} --outcome'));
+        assert.ok(
+            record?.includes('the same call with `--correct`'),
+            'the step that writes a Done line says how a wrong one is corrected',
+        );
         assert.ok(
             !run.includes('write `- Now: {task}` in `memory/state.md`'),
             'no task start is written by hand',

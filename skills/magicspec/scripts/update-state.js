@@ -32,7 +32,14 @@ const {
     normalizeGoal,
     renderGoalSection,
 } = require('./lib/goal-block');
-const { setNow, setDone, addOpen, addDeadEnd, setGuard } = require('./lib/state-lines');
+const {
+    setNow,
+    setDone,
+    correctDone,
+    addOpen,
+    addDeadEnd,
+    setGuard,
+} = require('./lib/state-lines');
 
 /** The options that each make one write; a call gives exactly one. */
 const WRITES = [
@@ -96,6 +103,8 @@ function recordGoalFile(wsDir, goal) {
  */
 function writeStateLines(wsDir, change) {
     const file = path.join(wsDir, 'memory', 'state.md');
+    /** @type {string | undefined} */
+    let refused;
     withFileLock(stateLockPath(wsDir), () => {
         let text = '';
         try {
@@ -103,7 +112,13 @@ function writeStateLines(wsDir, change) {
         } catch (error) {
             if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ENOENT') throw error;
         }
-        const after = change(text);
+        let after;
+        try {
+            after = change(text);
+        } catch (error) {
+            refused = error instanceof Error ? error.message : String(error);
+            return;
+        }
         if (after === text) {
             console.log('[update-state] memory/state.md already holds it; nothing written');
             return;
@@ -114,6 +129,8 @@ function writeStateLines(wsDir, change) {
         fs.writeFileSync(file, after, 'utf8');
         console.log('[update-state] memory/state.md written');
     });
+    // Ended here and not inside the lock, which is released first.
+    if (refused !== undefined) halt(refused);
 }
 
 /**
@@ -133,11 +150,12 @@ function commandOf(value) {
  * The change the state options name, built before anything is written so a refusal changes nothing.
  *
  * @param {Record<string, string>} values - The value options.
+ * @param {boolean} correct - Whether `--done` corrects the line the address has.
  * @param {string} workspace - The name of the workspace, for the command of a dead end.
  * @returns {(text: string) => string}
  * @throws {Error} When an option lacks the one it needs or a value is empty.
  */
-function stateChange(values, workspace) {
+function stateChange(values, correct, workspace) {
     const need = (/** @type {string} */ flag, /** @type {string} */ by) => {
         const value = values[flag];
         if (value === undefined) throw new Error(`${by} needs ${flag}`);
@@ -146,7 +164,8 @@ function stateChange(values, workspace) {
     if (values['--now'] !== undefined) return (text) => setNow(text, values['--now']);
     if (values['--done'] !== undefined) {
         const outcome = need('--outcome', '--done');
-        return (text) => setDone(text, values['--done'], outcome);
+        const record = correct ? correctDone : setDone;
+        return (text) => record(text, values['--done'], outcome);
     }
     if (values['--open'] !== undefined) {
         const body = need('--text', '--open');
@@ -223,17 +242,19 @@ function workspaceDirOf(workspaceArg) {
 }
 
 /**
- * Writes the state line the options name; a value the writer refuses ends the run before the lock.
+ * Writes the state line the options name; a value the writer refuses ends the run before the lock. A
+ * correction is judged by the lines that stand, so it is refused under the lock.
  *
  * @param {Record<string, string>} values - The value options.
+ * @param {boolean} correct - Whether `--done` corrects the line the address has.
  * @param {string} wsDir - The folder of the workspace.
  * @returns {void}
  */
-function applyStateOptions(values, wsDir) {
+function applyStateOptions(values, correct, wsDir) {
     let change;
     try {
-        change = stateChange(values, path.basename(wsDir));
-        change('');
+        change = stateChange(values, correct, path.basename(wsDir));
+        if (!correct) change('');
     } catch (error) {
         halt(error instanceof Error ? error.message : String(error));
     }
@@ -279,9 +300,12 @@ function runCli() {
         ],
         boolFlags: [
             '--goal-clear',
+            '--correct',
         ],
     });
     if (cli.errors.length > 0) halt(cli.errors[0]);
+    const correct = Boolean(cli.flags['--correct']);
+    if (correct && cli.values['--done'] === undefined) halt('--correct needs --done');
     const given = WRITES.filter((flag) =>
         flag === '--goal-clear' ? cli.flags[flag] : cli.values[flag] !== undefined,
     );
@@ -293,7 +317,7 @@ function runCli() {
     if (given.length !== 1) {
         console.error(
             `Usage: ${executorHint()} update-state --workspace=<dir> ` +
-                '(--now <task> | --done <address> --outcome <text> | --open <address> --text <text> [--command <command>] | --dead-end <task> --text <text> | --guard careful|freeze --path <path>|off | --goal-file=<json> | --goal-clear)',
+                '(--now <task> | --done <address> --outcome <text> [--correct] | --open <address> --text <text> [--command <command>] | --dead-end <task> --text <text> | --guard careful|freeze --path <path>|off | --goal-file=<json> | --goal-clear)',
         );
         process.exit(1);
     }
@@ -305,7 +329,7 @@ function runCli() {
     const wsDir = workspaceDirOf(
         cli.values['--workspace'] || process.env.MAGIC_WORKSPACE_DIR || STATE_DIR_NAME,
     );
-    if (goalFile === undefined && !clear) applyStateOptions(cli.values, wsDir);
+    if (goalFile === undefined && !clear) applyStateOptions(cli.values, correct, wsDir);
     else applyGoalOptions(goalFile, wsDir);
 }
 

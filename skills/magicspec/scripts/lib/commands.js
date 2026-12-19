@@ -638,6 +638,10 @@ const COMMANDS = {
                 kind: 'value',
                 help: 'With --done: what was run and seen',
             },
+            '--correct': {
+                kind: 'bool',
+                help: 'With --done: replace the one Done line the address has, where it stands',
+            },
             '--open': {
                 kind: 'value',
                 help: 'Add an Open line of an address (needs --text)',

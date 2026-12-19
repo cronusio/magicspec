@@ -528,6 +528,197 @@ module.exports = () => {
         }
     });
 
+    /** Records an outcome of an address, with any further options. */
+    const done = (
+        /** @type {string} */ dir,
+        /** @type {string} */ address,
+        /** @type {string} */ outcome,
+        /** @type {string[]} */ ...more
+    ) =>
+        write(dir, [
+            '--done',
+            address,
+            '--outcome',
+            outcome,
+            ...more,
+        ]);
+
+    test('state lines: --done --correct replaces the one Done line of an address where it stands and leaves every other byte, and --done alone still adds a line (session.8)', () => {
+        const state = [
+            '# State',
+            '',
+            '- Done: M1.T1 — ran 8/8',
+            '- Done: M1.T10 — ran',
+            '- Done: chore: bump the linter — ran',
+            '- Done: chore: bump — ran 8/8',
+            '- Open: M1.T1 — a question',
+            '- Next: none',
+            '',
+        ].join('\r\n');
+        const dir = stateProject(state);
+        try {
+            const task = done(dir, 'M1.T1', 'ran 7/7', '--correct');
+            assert.strictEqual(task.status, 0, task.stderr);
+            const chore = done(dir, 'chore: bump', 'ran 7/7', '--correct');
+            assert.strictEqual(chore.status, 0, chore.stderr);
+            assert.strictEqual(
+                stateText(dir),
+                state
+                    .replace('M1.T1 — ran 8/8', 'M1.T1 — ran 7/7')
+                    .replace('bump — ran 8/8', 'bump — ran 7/7'),
+            );
+            assert.strictEqual(done(dir, 'M1.T1', 'ran again').status, 0);
+            assert.deepStrictEqual(stateText(dir).match(/^- Done: M1\.T1 — [^\r\n]*/gm), [
+                '- Done: M1.T1 — ran 7/7',
+                '- Done: M1.T1 — ran again',
+            ]);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('state lines: --correct is refused with one line and writes nothing for an address in flight, with no Done line or with several, and without --done (session.8)', () => {
+        const state = [
+            '# State',
+            '',
+            '- Now: M1.T1',
+            '- Done: M1.T1 — ran',
+            '- Done: M1.T2 — ran',
+            '- Done: M1.T2 — ran again',
+            '- Done: M1.T30 — ran',
+            '',
+        ].join('\n');
+        const dir = stateProject(state);
+        try {
+            for (const [r, why] of /** @type {const} */ ([
+                [
+                    done(dir, 'M1.T1', 'x', '--correct'),
+                    /M1\.T1 has a Now line/,
+                ],
+                [
+                    done(dir, 'M1.T2', 'x', '--correct'),
+                    /M1\.T2 has 2 Done lines/,
+                ],
+                [
+                    done(dir, 'M1.T3', 'x', '--correct'),
+                    /M1\.T3 has no Done line/,
+                ],
+                [
+                    done(dir, 'M1.T30', ' ', '--correct'),
+                    /the outcome is empty/,
+                ],
+                [
+                    write(dir, [
+                        '--correct',
+                    ]),
+                    /--correct needs --done/,
+                ],
+                [
+                    write(dir, [
+                        '--now',
+                        'M1.T4',
+                        '--correct',
+                    ]),
+                    /--correct needs --done/,
+                ],
+            ])) {
+                assert.strictEqual(r.status, 1, r.stdout);
+                assert.match(r.stderr, why);
+                assert.strictEqual(r.stderr.trim().split('\n').length, 1, r.stderr);
+                assert.strictEqual(stateText(dir), state);
+            }
+            const after = done(dir, 'M1.T30', 'ran 7/7', '--correct');
+            assert.strictEqual(after.status, 0, 'a refusal leaves no lock behind');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('state lines: --done of an address leaves the Now and Open lines of another that begins with it, a chore beside a longer chore and M1.T1 beside M1.T10 (session.8)', () => {
+        for (const [address, other] of [
+            [
+                'chore: bump',
+                'chore: bump the linter',
+            ],
+            [
+                'M1.T1',
+                'M1.T10',
+            ],
+        ]) {
+            const dir = stateProject(
+                [
+                    '# State',
+                    '',
+                    `- Now: ${other}`,
+                    `- Now: ${address}`,
+                    `- Open: ${other} — waits for a release`,
+                    `- Open: ${address} — which version`,
+                    '- Next: none',
+                    '',
+                ].join('\n'),
+            );
+            try {
+                const r = done(dir, address, 'ran');
+                assert.strictEqual(r.status, 0, r.stderr);
+                assert.strictEqual(
+                    stateText(dir),
+                    [
+                        '# State',
+                        '',
+                        `- Now: ${other}`,
+                        `- Done: ${address} — ran`,
+                        `- Open: ${other} — waits for a release`,
+                        '- Next: none',
+                        '',
+                    ].join('\n'),
+                );
+            } finally {
+                cleanup(dir);
+            }
+        }
+    });
+
+    test('state lines: the dead ends of a chore are counted apart from those of another whose title goes on from its own (session.8)', () => {
+        const dir = stateProject();
+        try {
+            for (const [address, count] of /** @type {const} */ ([
+                [
+                    'chore: bump the linter',
+                    3,
+                ],
+                [
+                    'chore: bump',
+                    6,
+                ],
+            ]))
+                for (let i = 1; i <= count; i++)
+                    assert.strictEqual(
+                        write(dir, [
+                            '--dead-end',
+                            address,
+                            '--text',
+                            `approach ${i} → failed`,
+                        ]).status,
+                        0,
+                    );
+            const kept = [
+                ...stateText(dir).matchAll(/^- Open: (chore: .+?) — tried approach (\d) /gm),
+            ].map((m) => `${m[1]} ${m[2]}`);
+            assert.deepStrictEqual(kept, [
+                'chore: bump the linter 1',
+                'chore: bump the linter 2',
+                'chore: bump the linter 3',
+                'chore: bump 2',
+                'chore: bump 3',
+                'chore: bump 4',
+                'chore: bump 5',
+                'chore: bump 6',
+            ]);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     // ───────────────────────────────────────────────────────────────────────────
     // goal-tick.js — the progress of a goal, counted (session.10)
     // ───────────────────────────────────────────────────────────────────────────
@@ -633,6 +824,44 @@ module.exports = () => {
                 assert.strictEqual(out.trim().split('\n').pop(), end);
                 assert.match(goalText(dir), /^- \*\*Without progress:\*\* 0$/m);
                 assert.match(goalText(dir), /^- \*\*Tasks done:\*\* 1$/m);
+            } finally {
+                cleanup(dir);
+            }
+        }
+    });
+
+    test('goal-tick: a chore finished after another one counts as progress, and a corrected outcome does not (session.10)', () => {
+        for (const [address, correct, said, without] of /** @type {const} */ ([
+            [
+                'chore: bump',
+                [],
+                'progress',
+                0,
+            ],
+            [
+                'chore: tidy',
+                [
+                    '--correct',
+                ],
+                'no progress (2 in a row)',
+                2,
+            ],
+        ])) {
+            const dir = goalProject([
+                '- **Goal:** ship it',
+                '- **Without progress:** 1',
+                '- [open] it ships — the release exists',
+            ]);
+            try {
+                assert.strictEqual(done(dir, 'chore: tidy', 'ok').status, 0);
+                tick(dir, '--before');
+                const r = done(dir, address, 'ran', ...correct);
+                assert.strictEqual(r.status, 0, r.stderr);
+                assert.ok(
+                    tick(dir).includes(`iteration 1, ${said}; tasks done 0, milestones done 0`),
+                    `${address}: ${goalText(dir)}`,
+                );
+                assert.ok(goalText(dir).includes(`- **Without progress:** ${without}\n`));
             } finally {
                 cleanup(dir);
             }
