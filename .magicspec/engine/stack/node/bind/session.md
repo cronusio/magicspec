@@ -64,7 +64,6 @@ The subcommands `checkpoint.js`, `resume-state.js`, `generate-context.js`, `cont
 - Realizes: session.8
 - Accept: `biome check` of the two files reports nothing; the harness case of session.8 passes, two writers in parallel included
 - Rev: 2 — C99
-- Was (rev 1): `lib/state-lines.js` exports `setNow`, `setDone`, `addOpen`, `addDeadEnd` and `setGuard`, each a pure function from the text of `memory/state.md` to the new text, keeping the lines it does not own; `update-state.js` maps `--now`, `--done` with `--outcome`, `--open` with `--text` and `--command`, `--dead-end` with `--text` and `--guard` with `--path` onto them, building the change before the lock so a refused value writes nothing and writes under `withFileLock`, beside its goal options.
 
 ### session.b7 — The briefing
 

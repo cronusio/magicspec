@@ -1075,7 +1075,7 @@
 
 - Source: feedback note n1 (missing-capability), 2026-12-18 — while building M92 the agent wrote a count of 8/8 into the `Done` line of a task whose cases were 7/7, and `update-state` had no way to correct it, so the line was edited by hand
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: session.8, session.b6
 - Built by: M96
 - Changes: session.8 — `--done … --correct` replaces the one `Done` line an address already has, in its place, and refuses with a `Now` line, with none or with more than one; `--done` alone is unchanged (revised); session.b6 — `correctDone` in the state writer and the flag in `update-state` (revised)
@@ -1114,3 +1114,25 @@
 - Built by: M95
 - Evidence: session.11 and session.b9 print the relative path of each file of the scripts folder in the prompt as the repository gives it, and a path may hold a line break or an escape sequence on a system that allows it. Reproduction: a project whose scripts folder holds a file named with a line break followed by `  script: harmless.mjs`; `allowPlace` passes the name to the confirmation unchanged, so the line of the prompt that reads `covers:` is followed by a line the repository wrote
 - Why: the person's typed answer is the only authority that `--allow` takes, so what the prompt shows must be what the fingerprint holds, and no file of the repository may write a line of it
+
+## C103 — The writer of the live state takes no line of another address
+
+- Source: feedback note n2 (bug), 2026-12-18 — found while building M96: `update-state --done` takes the `Now` line of another chore whose title begins with the same words
+- Kind: fix
+- Status: built
+- Affects: session
+- Built by: M97
+- Changes: none — session.8 states it: `--done` replaces the `Now` line of the address and removes the `Open` lines that name it, and `--dead-end` keeps five lines for a task; the code is brought to it
+- Evidence: session.8 is contradicted. `names` of `lib/state-lines.js`, which `setDone` and `addDeadEnd` ask, takes a line for an address when the line goes on with a space after it, so a chore, whose address holds spaces, is taken for every chore whose title goes on from its own; `correctDone` compares the address whole and is not touched. Reproduction, in a project whose live state holds only `- Next: none`: (1) `update-state --now "chore: bump the linter"`, `--now "chore: bump"`, `--open "chore: bump the linter" --text "waits for a release"`, then `--done "chore: bump" --outcome ok` leaves neither the `Now` nor the `Open` line of `chore: bump the linter`, where both should stay; (2) three `--dead-end "chore: bump the linter"` and then three `--dead-end "chore: bump"` leave two lines of the first, where three should stay. `M1.T1` beside `M1.T10` is right already
+- Why: a line lost this way is work in flight or a question that no later session is told of
+
+## C104 — A second finished chore counts as progress of a goal
+
+- Source: found beside C103 on 2026-12-18, in the search for other places that read the address of a state line by its beginning
+- Kind: fix
+- Status: built
+- Affects: session
+- Built by: M97
+- Changes: none — session.10 states it: the `Done` lines are among the recorded states, and the count without progress is 0 when any changed; the code is brought to it
+- Evidence: session.10 is contradicted. `recordedStates` of `goal-tick.js` keeps the addresses that `doneAddresses` of `lib/doc-set-state.js` reads, and that function ends an address at the first space, so every chore is the one address `chore:` and the second one adds nothing. Reproduction, in a project with a recorded goal whose count without progress is 1 and a live state holding `- Done: chore: tidy — ok`: `goal-tick --before`, `update-state --done "chore: bump" --outcome ok`, `goal-tick` prints `no progress (2 in a row)`, where it should print `progress`; the same with no chore done before, or with a task in place of the chore, prints `progress`. The other readers of `doneAddresses` ask it only for milestones and tasks, whose addresses hold no space
+- Why: a goal that advances by chores would stop for want of progress while it advances

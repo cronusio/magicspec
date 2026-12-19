@@ -525,6 +525,14 @@
 - Extends: workflows — the run body names the correction beside the line it writes (C99)
 - Revises: session — a `Done` line is corrected in its place by the one writer (C99)
 
+## M97 — A chore is told from another whose title begins the same
+
+- Priority: should
+- Works after it: finishing a chore, or recording a dead end of it, leaves every line of another chore as it stands, also when the title of the one goes on from the title of the other, and each chore that a goal finishes counts as its progress, so no work in flight, no open question and no step of a goal is lost because an address was read by its beginning
+- Observed by: the harness cases of session.8 and session.10 pass — `--done` of a chore leaves the `Now` and `Open` lines of another whose title goes on from its own, the dead ends of the two are counted apart, up to five for each, and a goal whose second chore is finished between `--before` and the tick prints `progress`, while the lines and the counters of tasks and milestones stay as they were, `M1.T1` beside `M1.T10` included (session); each new assertion having failed on the code as it was; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M77, M96
+- Revises: session — the writer of the live state compares an address whole (C103); session — a goal counts each finished chore (C104)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own
