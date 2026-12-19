@@ -533,9 +533,27 @@
 - Needs: M77, M96
 - Revises: session — the writer of the live state compares an address whole (C103); session — a goal counts each finished chore (C104)
 
+## M98 — The closing report names a goal that runs and every step that failed
+
+- Priority: should
+- Works after it: the goal that the closing list offers for one milestone left is written as `goal M{n}`, a form the command takes, and a run of the scenarios that leaves a step failed or inconclusive ends naming the repair whatever words its line carries, so that neither a suggested command stops on its own argument nor a gap the run found is followed by the line that nothing is pending
+- Observed by: the harness cases of finalizer.5 and finalizer.8 pass — a set with one milestone left that has no tasks is offered `goal M{n}` and no printed line holds `goal phase-`; a `simulate` run whose only open step reads `inconclusive · traced — specification gap` ends naming `fix`, and so do a step line that goes on with other words and one that ends with a screenshot, while a passed or skipped step with words after its mode names nothing (finalizer); each new assertion having failed on the code as it was; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M38, M72
+- Revises: finalizer — the suggested goal takes a form the command has (C105); finalizer — each failed or inconclusive step is a finding (C106)
+
+## M99 — The map names files that are there, and the audit compares them with the code
+
+- Priority: should
+- Works after it: a person who audits a project after its code moved on sees each file that the map names and that is gone and each new file that lies outside every component, also where a component has the project's root for its path; and the map stays fit for that comparison, since recording a milestone writes only files that are there and takes out the names of those it removed
+- Observed by: the harness cases of doc_set.7 and audit.2 pass — a task whose Creates holds a word that is no file and a name without its folder gives a row at the folder of its sources, a milestone that removes a file takes its name out of the standing row, and a second run changes no byte (doc_set); a removed file that a row names and a new file beside a row at the root are each reported, with no finding on the same project before the two edits and none for a name written without its folder whose file is there (audit); the harness cases of the graph's coverage and of the rationale scan pass on the same rows; step 2 of the scenario S-19, followed in a disposable project whose map the engine wrote, prints both lines and counts both; each new assertion having failed on the code as it was; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M29, M87
+- Observed after: M38
+- Revises: doc_set — a row names only files that are there and a standing row is kept up to date (C108); audit — the files a row names are compared, and a row at the root holds only their folders (C107)
+
 ## Backlog
 
 - Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own
+- The guides of `docs/` get their place in this repository's map: 30 files that no row holds once a row at the root no longer holds every file (C107) — could — it waits for M99, whose audit names them; the map is written by recording a milestone, so they enter it with the next milestone of community that creates or moves a guide, or by a decision that guides need no row
 
 ## M36 — Nothing of an earlier engine is left
 

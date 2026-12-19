@@ -1136,3 +1136,58 @@
 - Changes: none — session.10 states it: the `Done` lines are among the recorded states, and the count without progress is 0 when any changed; the code is brought to it
 - Evidence: session.10 is contradicted. `recordedStates` of `goal-tick.js` keeps the addresses that `doneAddresses` of `lib/doc-set-state.js` reads, and that function ends an address at the first space, so every chore is the one address `chore:` and the second one adds nothing. Reproduction, in a project with a recorded goal whose count without progress is 1 and a live state holding `- Done: chore: tidy — ok`: `goal-tick --before`, `update-state --done "chore: bump" --outcome ok`, `goal-tick` prints `no progress (2 in a row)`, where it should print `progress`; the same with no chore done before, or with a task in place of the chore, prints `progress`. The other readers of `doneAddresses` ask it only for milestones and tasks, whose addresses hold no space
 - Why: a goal that advances by chores would stop for want of progress while it advances
+
+## C105 — The closing list suggests a goal in a form the goal command takes
+
+- Source: feedback note n3 (bug), 2026-12-19 — found while running the scenarios of `quality.md`: the closing list suggests `goal phase-N`, a form the goal command no longer has
+- Kind: fix
+- Status: built
+- Affects: finalizer
+- Built by: M98
+- Changes: none — finalizer.8 and workflows.7 state it: the list offers `goal` with the scope that carries the remaining work, and a goal's scope is a milestone, a range of milestones, the whole plan or a number of tasks; the code is brought to it
+- Evidence: finalizer.8 is contradicted. `remainingGoal` of `lib/next-commands.js` writes `goal phase-{n}` when one milestone is left that has no tasks, and `tests/engine/finalize-session.js` expects that spelling. Reproduction: a project whose plan has one milestone left, `M3`, with no task file; `finalize --workflow=plan` prints `/magicspec goal phase-3 — M3 still needs its tasks and its build`, where it should print `/magicspec goal M3`. No other printed command has the old form
+- Why: the command the engine offers stops on a word it does not know
+
+## C106 — Every failed or inconclusive step is an open finding, whatever its line says
+
+- Source: feedback note n4 (bug), 2026-12-19 — found while running the scenarios of `quality.md`: a step recorded as inconclusive with the words `specification gap` is not read as an open finding
+- Kind: fix
+- Status: built
+- Affects: finalizer.5, finalizer.b4
+- Built by: M98
+- Changes: finalizer.5 — a finding is each step the last run recorded as failed or inconclusive, whatever its line says after the result and the mode (revised); finalizer.b4 — the reader of the findings and the part of the line it decides by (revised)
+- Evidence: no unit says which line of a last run is a finding. The simulate body has a step that no unit covers recorded as `inconclusive` with the words `specification gap`, and the reader takes only a line that ends after the mode or goes on with `— observed:`. Reproduction: `findingsOfFile` of `lib/simulation-findings.js` on a scenario whose step reads `inconclusive · traced — specification gap`, `fail · traced — scenario out of date` or `fail · live (screenshot: evidence/2026-12-19/S-1-2.png)` gives no finding for each, and one for `inconclusive · traced`; finalizing `simulate` with the first alone names no repair
+- Why: a gap the run found is lost at the moment it is recorded, and the finalization says that nothing is pending
+
+## C107 — The audit sees a removed file that the map names and a new file beside a row at the root
+
+- Source: the finding S-19 step 2 of the simulation run of 2026-12-19
+- Kind: fix
+- Status: built
+- Affects: audit.2, audit.b1
+- Built by: M99
+- Changes: audit.2 — a missing file that a row names is reported beside a missing path, and a row whose path is the project's root holds the files it names and those in their folders, no longer every file (revised); audit.b1 — the rows carry the files their interface cell names, and the holding row is decided by them (revised). The coverage of the graph (graph.1) and the rationale scan (audit.3) ask the same holding row and follow without a change of text
+- Evidence: audit.2 promises only the path of a row, which is a folder, and says nothing of a row at the root. Reproduction: a project whose map reads `map:sum | . | src/sum/sum.js, src/sum/main.js, package.json` and `map:usage | src | usage/usage.js, sum/main.js`; with `src/usage/usage.js` removed and `lib/round.js` added, `analyze-coverage` prints `0 map path(s) missing, 0 file(s) with no map row`, where it should name both. Tried on a copy: with the new reading that project has no finding before the two edits and exactly the two after them, and this repository, whose map has eight rows at the root, has no missing file and 30 files with no row, all of them guides of `docs/`; a root row that held only the files it names was dropped, since it reported a file of the project before any drift
+- Why: the audit states that the map and the code agree when nothing was compared
+
+## C108 — A map row names files that are there
+
+- Source: found beside C107 on 2026-12-19, in the search for how a row comes to have the project's root for its path
+- Kind: fix
+- Status: built
+- Affects: doc_set.7, doc_set.b3
+- Built by: M99
+- Changes: doc_set.7 — a new row names only files that are there, a name without its folder is completed and a word that names no file is left out; a standing row loses the names of files that are gone and, at the root, gains the files created (revised); doc_set.b3 — where the names come from and when a standing row is brought up to date (revised)
+- Evidence: doc_set.7 gives the path as the folder of the source files and does not say which words of a task's Creates are files; `newRow` of `mark-built.js` takes every word with an extension. Reproduction: `mark-built M1` with the Creates `a Node.js module src/sum/sum.js and src/sum/main.js` writes `map:sum | . | Node.js, src/sum/sum.js, src/sum/main.js`, and with `src/sum/sum.js, main.js` it writes `map:sum | . | src/sum/sum.js, main.js`; both should have the path `src/sum`. A row that stands never loses a name, so once C107 reads the names every file that a later milestone removes would be reported from then on
+- Why: a row at the root says nothing of where its component is, and the audit of C107 is only as good as the names it reads
+
+## C109 — The scenario of the bare repair command follows the previous step
+
+- Source: the finding S-11 step 2 of the simulation run of 2026-12-19
+- Kind: fix
+- Status: satisfied
+- Affects: router
+- Changes: none — steps 2 and 3 of the scenario expect the failed step to be taken without a form, and the form moves to a variant held in a new conversation
+- Built by: —
+- Evidence: router.3 — "after a report that names `/magicspec fix` for a failure it described", a bare `/magicspec fix` takes it, says so in its first line and asks nothing; the scenario was written before that revision
+- Why: a step may expect only what a unit states

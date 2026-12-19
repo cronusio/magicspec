@@ -28,13 +28,13 @@ The subcommands `check-docs.js`, `pack.js`, `mark-built.js` and `check-log.js` u
 
 ### doc_set.b3 — Recording a milestone as built
 
-`mark-built.js M{n}` refuses a milestone with a must or should task that has no Done line in the live state (`doneAddresses`), and otherwise appends `- Done: M{n} — {outcome}` to `memory/state.md`, adds a `map:{key}` row per component it builds from the Creates of its tasks, records each unit's revision in the row's Provides, moves its changes from `placed` to `built` and removes their `Was` lines; it writes nothing on a second run. It removes the `- Open:` lines whose address is the milestone or one of its tasks. `unitsBuiltBy` and `claimedWith` pick the units the milestone's tasks build, `unbuiltUnits` the units a placed change names that it does not build, `writeEmptyMap` creates a missing map, and the text rewritten is replaced through a function; the test files come from `TEST_FILE` of `lib/created-files.js`, which `lib/doc-set-coverage.js` also reads.
+`mark-built.js M{n}` refuses a milestone with a must or should task that has no Done line in the live state (`doneAddresses`), and otherwise appends `- Done: M{n} — {outcome}` to `memory/state.md`, adds a `map:{key}` row per component it builds from the names `fileNamesIn` of `lib/created-files.js` finds in the Creates of its tasks, kept only where the project holds the file and completed with the folder of the name before when it has none, brings the names of a standing row up to date while the milestone has no Done line yet, records each unit's revision in the row's Provides, moves its changes from `placed` to `built` and removes their `Was` lines; it writes nothing on a second run. It removes the `- Open:` lines whose address is the milestone or one of its tasks. `unitsBuiltBy` and `claimedWith` pick the units the milestone's tasks build, `unbuiltUnits` the units a placed change names that it does not build, `writeEmptyMap` creates a missing map, and the text rewritten is replaced through a function; the test files come from `TEST_FILE` of `lib/created-files.js`, which `lib/doc-set-coverage.js` also reads.
 
 - Defines: —
 - Visibility: interface
 - Realizes: doc_set.7
-- Accept: `biome check skills/magicspec/scripts/mark-built.js` reports nothing; the harness module of the document set passes with the case of an Open line and the case of a task not done; the harness case of an unbuilt change, of a dollar sequence and of a missing map passes
-- Rev: 4 — C20
+- Accept: `biome check skills/magicspec/scripts/mark-built.js` reports nothing; the harness module of the document set passes with the case of an Open line and the case of a task not done; the harness case of an unbuilt change, of a dollar sequence and of a missing map passes; the cases of a word that names no file, of a name without its folder and of a removed file in a standing row pass
+- Rev: 5 — C108
 
 ### doc_set.b4 — The status order of changes
 

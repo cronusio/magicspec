@@ -17,10 +17,10 @@ Gives the audit its measurements: which requirements nothing observes and which 
 
 ### audit.2 — Coverage on a document set
 
-`analyze-coverage` reports each requirement no task observes, each one no check observes, a map row whose path is missing and a file no map row holds. A test file and the project's changelog need no map row. On a folder that is no registered workspace it says so and reads nothing of it.
+`analyze-coverage` reports each requirement no task observes, each one no check observes, a map row whose path is missing, a file that a map row names and that is missing, and a file no map row holds. A row holds the files under its path; one whose path is the project's root holds only the files it names and the files in the folders of those, the root folder itself giving only the files directly in it. A name not found from the row's path is not missing while a file under that path ends with it, since a row may name a file without its folder. A test file and the project's changelog need no map row. On a folder that is no registered workspace it says so and reads nothing of it.
 
-- Accept: a fixture set whose map names a missing path yields the line naming the row and the path; a test file outside every row's folder is not reported
-- Rev: 5 — C93
+- Accept: a fixture set whose map names a missing path yields the line naming the row and the path; a removed file that a row names yields the line naming the row and the file while its folder stands; with a row at the project's root that names `src/a/x.js`, a file `src/b/y.js` is reported with no map row and `src/a/z.js` is not; a test file outside every row's folder is not reported
+- Rev: 6 — C107
 
 ### audit.3 — Rationale kept only in code
 

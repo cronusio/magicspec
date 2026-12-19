@@ -8,13 +8,13 @@ The subcommands `analyze-coverage.js`, `extract-rationale.js` and `check-bloat.j
 
 ### audit.b1 — Coverage
 
-`analyze-coverage.js` walks the project with `projectFiles` of `lib/doc-set-coverage.js`, narrows the files to the workspace's scope and prints the report of `setCoverage` of `lib/doc-set-coverage.js`: requirements no task and no check observes, map rows whose path is missing, files no row holds, and a scope entry that matches no file. The files without a row exclude `TEST_FILE` matches and `CHANGELOG.md`. `compareMap` compares the rows with the files and is also what the graph reads. On a folder that is no registered workspace it prints one line saying so (`notSetLine`).
+`analyze-coverage.js` walks the project with `projectFiles` of `lib/doc-set-coverage.js`, narrows the files to the workspace's scope and prints the report of `setCoverage` of `lib/doc-set-coverage.js`: requirements no task and no check observes, map rows whose path is missing, files a row names that are missing (`map:{key}: {file} is missing`), files no row holds, and a scope entry that matches no file. The files without a row exclude `TEST_FILE` matches and `CHANGELOG.md`. `compareMap` compares the rows with the files and is also what the graph reads; `mapPathsOf` gives each row with the files its interface cell names, read by `fileNamesIn` of `lib/created-files.js`, and `holdingRow`, which `extract-rationale.js` asks too, decides by them for a row whose path is `.`. On a folder that is no registered workspace it prints one line saying so (`notSetLine`).
 
 - Defines: setCoverage, compareMap, projectFiles, mapPathsOf, holdingRow
 - Visibility: interface
 - Realizes: audit.2, audit.5
-- Accept: `biome check` of the two files reports nothing; the coverage harness case with a test file outside the rows passes
-- Rev: 4 — C32
+- Accept: `biome check` of the two files reports nothing; the coverage harness case with a test file outside the rows passes; the cases of a removed file that a row names and of a row at `.` pass
+- Rev: 5 — C107
 
 ### audit.b2 — Rationale kept only in code
 
