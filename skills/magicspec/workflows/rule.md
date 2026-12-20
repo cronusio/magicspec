@@ -22,7 +22,7 @@ It also keeps **notes**: observations that do not yet justify a convention, whic
 
 **Trigger:** `/magicspec rule <argument>`. The argument is required. Arguments:
 
-- *(empty)* — the rule text the previous step of the conversation named (`help.md` Step 4), where another command run since ends the step, alternatives it left open go to the form, and the first line of the run is `[Intake] Taking {argument} — from the previous step. (Override: /magicspec rule "{other text}")`; otherwise the argument form asks for the rule text (Missing Rule Text)
+- *(empty)* — the rule text the previous step of the conversation named (`help.md` Step 4), where another command run since ends the step, a read-only one (`status`, `help`) included; alternatives it left open go to the form, and the first line of the run is `[Intake] Taking {argument} — from the previous step. (Override: /magicspec rule "{other text}")`; otherwise the argument form asks for the rule text (Missing Rule Text)
 - `{rule text}` — add the convention the text states: quoted text or text of several words
 - `add {rule text}` — the same, with the action named
 - `list` — list the rule units of the workspace and of its stacks
@@ -56,7 +56,7 @@ Examples: `/magicspec rule`, `/magicspec rule "tests are written before the code
 
 `/magicspec rule` without a rule text: the text is this command's required argument, so it is asked for once (E7, [help.md](help.md) Step 4) and nothing is written before it is given. `amend {id}` and `remove {id}` carry their target and are not missing anything.
 
-**Previous step first**: before the form, the text the previous step of the conversation named is taken (`help.md` Step 4): another command run since ends the step, alternatives it left open go to the form, and the first line of the run is `[Intake] Taking {argument} — from the previous step. (Override: /magicspec rule "{other text}")`.
+**Previous step first**: before the form, the text the previous step of the conversation named is taken (`help.md` Step 4): another command run since ends the step, a read-only one (`status`, `help`) included; alternatives it left open go to the form, and the first line of the run is `[Intake] Taking {argument} — from the previous step. (Override: /magicspec rule "{other text}")`.
 
 1. **Suggestions**: the conventions proposed by the most recent Advisory Report of `analyze` in this conversation (its Action Proposals), at most three, each with the evidence the report cited, ranked by the strength of that evidence with the first marked recommended. No such report, or none that proposes a convention → the argument form is the free-text entry alone.
 2. **Origin**: a chosen suggestion, or a text taken from the previous step of the conversation, is an agent-originated candidate and passes the Admission step in full; text the requester types is user-stated and is recorded at its stated strength.

@@ -30,6 +30,8 @@ const {
     writeIn,
     docsFile,
     readDocs,
+    runGood,
+    statusBrief,
     writeTaskDone,
 } = require('./lib/doc-set');
 
@@ -1656,17 +1658,6 @@ module.exports = () => {
         }
     });
 
-    /** The briefing of the `docs` workspace, expecting exit 0. */
-    const statusBrief = (/** @type {string} */ dir) => {
-        const r = simExec(dir, [
-            'status-brief',
-            '--workspace',
-            'docs',
-        ]);
-        assert.strictEqual(r.status, 0, r.stdout + r.stderr);
-        return r.stdout;
-    };
-
     test('document set: status-brief names the step finalization names for the same state, and writes nothing', () => {
         const dir = makeSetProject('good');
         try {
@@ -1775,13 +1766,6 @@ module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────
     // the remaining subcommands on a 4.0 workspace
     // ───────────────────────────────────────────────────────────────────────
-
-    /** Runs a subcommand in a copy of the `good` set and returns what it printed, expecting exit 0. */
-    const runGood = (/** @type {string} */ dir, /** @type {string[]} */ ...args) => {
-        const r = simExec(dir, args);
-        assert.strictEqual(r.status, 0, `${args.join(' ')}: ${r.stdout}${r.stderr}`);
-        return r.stdout;
-    };
 
     test('document set: build-spec-graph makes a node of every unit and an edge of every reference', () => {
         const dir = makeSetProject('good');

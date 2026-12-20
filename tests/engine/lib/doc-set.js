@@ -8,7 +8,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { TESTS_DIR } = require('./base');
-const { makeSimConsumer } = require('./sim');
+const { makeSimConsumer, simExec } = require('./sim');
 
 const FIXTURES = path.join(TESTS_DIR, 'engine', 'fixtures', 'document-set');
 
@@ -89,6 +89,17 @@ const writeTaskDone = (/** @type {string} */ dir) => {
     writeIn(dir, 'src/hello.rs', 'pub fn greet() {}\n');
 };
 
+/** Runs a subcommand in a copy of the `good` set and returns what it printed, expecting exit 0. */
+const runGood = (/** @type {string} */ dir, /** @type {string[]} */ ...args) => {
+    const r = simExec(dir, args);
+    assert.strictEqual(r.status, 0, `${args.join(' ')}: ${r.stdout}${r.stderr}`);
+    return r.stdout;
+};
+
+/** The briefing of the `docs` workspace, expecting exit 0. */
+const statusBrief = (/** @type {string} */ dir) =>
+    runGood(dir, 'status-brief', '--workspace', 'docs');
+
 module.exports = {
     FIXTURES,
     makeSetProject,
@@ -97,4 +108,6 @@ module.exports = {
     docsFile,
     readDocs,
     writeTaskDone,
+    runGood,
+    statusBrief,
 };

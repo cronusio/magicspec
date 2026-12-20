@@ -695,15 +695,50 @@ module.exports = () => {
             'the routing row of the fix body names it',
         );
 
+        const rule = read('workflows/rule.md');
         const required = read('SKILL.md')
             .split('\n')
             .find((l) => l.includes('**Required** and absent'));
         assert.ok(
-            required?.includes('and not named by the previous step (`help.md` Step 4)'),
+            required?.includes('and not named by the previous step (`help.md` Step 4'),
             'the dispatch step of the router meets it once for every command',
         );
+        // A read-only command changes nothing and names no next command, so it
+        // has to be named as one that ends the step all the same.
+        const readOnly = 'a read-only one (`status`, `help`) included';
+        for (const [where, text] of [
+            [
+                'Step 4 of the help body',
+                step,
+            ],
+            [
+                'the spec body',
+                first,
+            ],
+            [
+                'the dispatch step of the router',
+                required ?? '',
+            ],
+            [
+                'the entry of the fix body',
+                fix.split('\n').find((l) => l.includes('- *(empty)* —')) ?? '',
+            ],
+            [
+                'the routing row of the fix body',
+                fix.split('\n').find((l) => l.includes('**Previous step, else argument form**')) ??
+                    '',
+            ],
+            [
+                'the entry of the rule body',
+                rule.split('\n').find((l) => l.includes('- *(empty)* —')) ?? '',
+            ],
+            [
+                'the step of the rule body for a missing text',
+                rule.split('\n').find((l) => l.includes('**Previous step first**')) ?? '',
+            ],
+        ])
+            assert.ok(text.includes(readOnly), `${where} says which command counts: ${readOnly}`);
 
-        const rule = read('workflows/rule.md');
         assert.ok(
             rule.includes(
                 'the rule text the previous step of the conversation named (`help.md` Step 4)',
@@ -889,7 +924,7 @@ module.exports = () => {
         );
         assert.match(
             body,
-            /\*\*Required\*\* and absent, and not named by the previous step \(`help\.md` Step 4\) → first read `memory\/state\.md` of the workspace: .*With none, ask for it once/,
+            /\*\*Required\*\* and absent, and not named by the previous step \(`help\.md` Step 4; a command run since ends it, a read-only one \(`status`, `help`\) included\) → first read `memory\/state\.md` of the workspace: .*With none, ask for it once/,
             'required, absent',
         );
         assert.match(body, /\*\*Optional\*\* and absent → run the default/, 'optional, absent');
