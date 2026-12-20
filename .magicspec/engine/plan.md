@@ -879,3 +879,11 @@
 - Observed by: the shipped-text case of the reversibility module passes over the always-on text and the module, which hold the line for a trace that stays and no longer ask for every trace, the two files agreeing with the unit (constitution), and its new assertions fail on the text as it was; the integrity check of the engine folder is clean after the version event
 - Needs: M1
 - Revises: constitution — the report of a trace (C91)
+
+## M102 — A finished command advises on the session and the model
+
+- Priority: should
+- Works after it: the closing report of a command says before the next step whether to take it in a new session and which model and effort it asks for, from the size the host recorded where it records one
+- Observed by: the advice case of the finalization passes over a session record past the limit, one below it, a limit of 0, a recorded goal, the switch off, no record at all, and the Codex, Gemini CLI, Qwen Code and unknown hosts, and fails on the code as it was
+- Needs: M1, M3
+- Revises: finalizer — the advice on the session and the model (C115); kernel — two settings (C115)

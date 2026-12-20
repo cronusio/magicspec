@@ -75,3 +75,13 @@ On a significant run `finalize.js` takes `withFileLock` once and raises the patc
 - Realizes: finalizer.9
 - Accept: `biome check` of the four files reports nothing; the finalize case that counts the version-control processes passes, and the case of the listed statuses and counts passes
 - Rev: 1 — C92
+
+### finalizer.b8 — The advice on the session and the model
+
+`lib/session-advice.js` exports `sessionAdvice(input)`, which takes the demand of the next step and of the finalized command, detects the host through `detectHost` of `lib/feedback.js`, reads the size and the model of a Claude Code session from the tail of its log, and returns the block or null; `finalize.js` prints it between the pending notes and the commands beside the next step.
+
+- Defines: sessionAdvice
+- Visibility: internal
+- Realizes: finalizer.10
+- Accept: `biome check` of the file reports nothing and the finalize case of the advice passes
+- Rev: 1 — C115

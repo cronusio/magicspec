@@ -1246,3 +1246,14 @@
 - Built by: M101
 - Evidence: sync.4 does not say by which rule the line is computed, and finalizer.5 holds that a task with an `Open` line that names a command is not ready. Reproduction: a set whose `M1` is done and whose live state holds `- Open: M2.T1 — who pays; /magicspec spec main`; the finalization writes `- Next: none` and names `/magicspec spec main`, then `sync` writes `- Next: M2.T1` over it and names `/magicspec run main`. With the tasks of `M2` done and `- Open: M2 — the host refuses; /magicspec ship commit` it names `run` where the finalization and the briefing name `ship`. `syncDocSet` and `recordedSetStep` of `lib/doc-set-sync.js` call `nextReadyTask` and `nextStep` without the `Open` lines
 - Why: the command that brings records back in line puts a blocked task in front of the next session
+
+## C115 — A finished command says when to start a new session and which model to take
+
+- Source: the request of 2026-12-20, after a measure of the token use of one machine over 28 days: cache reads were two thirds of the cost, calls averaged 230 to 300 thousand tokens of context, and switching the model inside a session rebuilt the cache 26 times
+- Kind: addition
+- Status: built
+- Affects: finalizer.10, finalizer.b8, kernel.11
+- Note: the engine runs on hosts of several vendors, so the advice rests on the demand of the router and names a command only for a host the engine knows
+- Changes: finalizer.10 — the advice on the session and the model (added); finalizer.b8 — its module (added); kernel.11 — its switch, its limit and its model names join the settings (revised)
+- Built by: M102
+- Why: the person decides when to leave a session and which model to take, and the finalization is the one point at the end of every command where the position is saved and the demand of the next step is known
