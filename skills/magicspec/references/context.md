@@ -169,7 +169,7 @@ After resolution, load **in this exact order** — the sequence forms the sessio
 
 ## Context Budget Guard
 
-Applies to every workflow. Read economy is guidance, not a measurement: the agent has no reliable reading of its own context-window fill, so **no tier, threshold or percentage is narrated or acted on**, and nothing here triggers an automatic pause. A usage figure may be quoted only when the host supplied it.
+Applies to every workflow. Read economy is guidance, not a measurement: the agent has no reliable reading of its own context-window fill, so **no tier, threshold or percentage is narrated or acted on**, and nothing here triggers an automatic pause. A usage figure may be quoted only when the host supplied it. The advice on a new session that finalization prints names a size only where the host itself recorded one; relay it as it stands (`rules/finalization.md`).
 
 - Prefer the cheapest source that answers the question: the `Next` line of `memory/state.md`, `plan.md`, the wiki and a task's pack before whole documents. Read the unit at hand, not the whole file, unless the whole file is what the step edits.
 - Cite line ranges instead of re-quoting full bodies; refer to an earlier step by number or one-line summary.

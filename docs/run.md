@@ -112,6 +112,17 @@ After the tasks, `finalize` raises the project's version when the run changed th
 
 Above the next command, a list headed `Also useful now:` may name up to three optional commands that fit the moment — committing and reviewing uncommitted work, running scenarios built since their last run, measuring health after a milestone, updating the documentation the project keeps, a security measure after a dependency change, or `goal` when several milestones remain. They are suggestions: the next command is still the step to take. `nextSteps.beside` in `.magicspec/settings.json` switches the list off.
 
+A block headed `Session and model for the next step:` helps you spend fewer tokens: it says when to start a new session and which model and effort the next command asks for — `deep` reasoning the strongest model at high effort, `standard` a mid-tier one at medium, `light` a fast one at low.
+
+| Host | New session | Model | What the advice rests on |
+| --- | --- | --- | --- |
+| Claude Code | `/clear` | `/model opus`, `sonnet` or `haiku`, with `/effort` | The size and model of the current session, from the log the host keeps |
+| Codex | `/new` | `/model` | Whether the next command asks for other reasoning than the last |
+| Gemini CLI, Qwen Code | `/clear` | `/model` | The same |
+| Any other | — | — | The same, with no command named |
+
+Name your own models in `nextSteps.models`, for example when your host offers GPT, Gemini or Qwen models. In Claude Code a new session is advised once the context passes `nextSteps.freshAbove` thousand tokens (150 by default). The advice changes nothing by itself; `nextSteps.session` switches it off.
+
 ## 8. Run Completion Checklist
 
 After every execution cycle, the engine verifies:

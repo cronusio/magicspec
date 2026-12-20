@@ -4,6 +4,9 @@
 
 const { describe } = require('node:test');
 
+// The session the suite runs in is not part of what is tested: a test that needs one builds its own.
+delete process.env.CLAUDE_CODE_SESSION_ID;
+
 // The harness: one `describe`, and the domain modules registered in the order their sections had.
 // Run it as `node --test tests/engine.js` or `node tests/engine.js`.
 describe('Magic Engine Scripts', () => {

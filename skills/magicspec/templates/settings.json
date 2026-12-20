@@ -38,6 +38,9 @@
     "autoRefresh": true
   },
   "nextSteps": {
-    "beside": true
+    "beside": true,
+    "session": true,
+    "freshAbove": 150,
+    "models": null
   }
 }

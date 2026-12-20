@@ -29,6 +29,12 @@ main steps and **before** their Completion Checklist, run finalize. Skip for
    `Also useful now:` names optional commands the state makes worthwhile; the handoff line alone
    is the step the pipeline requires. The setting `nextSteps.beside` switches the list off.
 
+   A block headed `Session and model for the next step:` says when a new session is cheaper and
+   which model and effort fit the next command. It is advice to the person: relay it with the rest,
+   and change neither the session nor the model yourself. `nextSteps.session` switches it off;
+   `nextSteps.freshAbove` is the context, in thousands of tokens, past which a new session is
+   advised (`0`: never for size).
+
 4. If the script exits non-zero → emit a WARNING but do not block the Completion Checklist.
 
 ### Opt-Out

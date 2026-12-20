@@ -508,6 +508,19 @@ function appendChangedArtifacts(lines, files, omitted) {
 }
 
 /**
+ * @returns {Array<{name: string, aliases: string[], demand: string}>} The rows of the router's
+ *   command table; none when the router cannot be read, which costs what they name and never the
+ *   finalization.
+ */
+function routerCommands() {
+    try {
+        return require('./lib/hosts').readCommands();
+    } catch {
+        return [];
+    }
+}
+
+/**
  * The handoff line a stage ends with: `Next: /magicspec {command} {argument} — {demand} reasoning`.
  * The command and its argument are the ones the `Next Action` records — the command is the first
  * `/magicspec <command>` of that text, the argument its flags (`--to 4`, as an Open line names
@@ -526,13 +539,7 @@ function handoffLine(nextAction, workspace) {
             nextAction || '',
         );
     if (!hit) return null;
-    let commands;
-    try {
-        commands = require('./lib/hosts').readCommands();
-    } catch {
-        return null; // an unreadable router costs the line, never the finalization
-    }
-    const row = commands.find((c) => c.name === hit[1] || c.aliases.includes(hit[1]));
+    const row = routerCommands().find((c) => c.name === hit[1] || c.aliases.includes(hit[1]));
     if (!row) return null;
     // The second token is an argument only when it is the workspace; otherwise it is prose ("to plan").
     const named = hit[3] === workspace;
@@ -595,6 +602,32 @@ function besideBlock(ctx, handoff) {
 }
 
 /**
+ * When to start a new session and which model fits the next step. A fault costs the advice and
+ * nothing else.
+ *
+ * @param {{opts?: {workflow: string}, designAbs?: string, workspace?: string}} ctx
+ * @param {string|null} handoff - The handoff line, which ends with the demand of its command.
+ * @returns {string|null} The block, or null.
+ */
+function adviceBlock(ctx, handoff) {
+    if (!ctx.opts) return null;
+    try {
+        const { sessionAdvice } = require('./lib/session-advice');
+        const finished = routerCommands().find((c) => c.name === ctx.opts?.workflow);
+        return sessionAdvice({
+            finished: finished?.demand ?? null,
+            projectRoot,
+            designAbs: ctx.designAbs,
+            workspace: ctx.workspace,
+            demand: handoff?.match(/ (\w+) reasoning$/)?.[1] ?? null,
+        });
+    } catch (e) {
+        console.warn(`⚠  Session advice skipped (non-blocking): ${e.message}`);
+        return null;
+    }
+}
+
+/**
  * Renders the terminal block shared by both finalize exit paths, in a fixed
  * order: the engine diagnostics digest
  * (omitted entirely when there is nothing to report), then the next
@@ -604,7 +637,7 @@ function besideBlock(ctx, handoff) {
  * the two exit paths cannot drift apart.
  *
  * @param {{nextAction?: string, workspace?: string, findings?: Object[], dryRun?: boolean,
- *   opts?: {workflow: string}, wsDir?: string, config?: ReturnType<typeof loadConfig>}} ctx
+ *   opts?: {workflow: string}, wsDir?: string, designAbs?: string, config?: ReturnType<typeof loadConfig>}} ctx
  * @returns {void}
  */
 function emitTail(ctx) {
@@ -621,6 +654,8 @@ function emitTail(ctx) {
     if (notes) blocks.push(notes);
     // The handoff line follows the step it summarizes, once: the next command, its argument, its demand.
     const handoff = nextAction ? handoffLine(nextAction, workspace) : null;
+    const advice = adviceBlock(ctx, handoff);
+    if (advice) blocks.push(advice);
     const beside = besideBlock(ctx, handoff);
     if (beside) blocks.push(beside);
     if (nextAction) {

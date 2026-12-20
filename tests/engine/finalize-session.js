@@ -857,6 +857,162 @@ module.exports = () => {
         }
     });
 
+    test('the advice on the session and the model follows the recorded size, the demand and the settings (finalizer.10)', () => {
+        const tempDir = besideFixture('# Plan\n\n## M1 — First\n');
+        try {
+            const { sessionAdvice } = requireFromFixture(tempDir, 'lib', 'session-advice.js');
+            const id = 'a1b2c3d4-0000';
+            const config = path.join(tempDir, 'host');
+            const answer = (tokens, extra = {}) =>
+                JSON.stringify({
+                    type: 'assistant',
+                    message: {
+                        model: 'claude-opus-9',
+                        usage: {
+                            input_tokens: 0,
+                            cache_read_input_tokens: tokens,
+                        },
+                    },
+                    ...extra,
+                });
+            const log = (...lines) =>
+                writeTreeFile(tempDir, `host/projects/any/${id}.jsonl`, `${lines.join('\n')}\n`);
+            /** @type {NodeJS.ProcessEnv} */
+            const env = {
+                CLAUDECODE: '1',
+                CLAUDE_CODE_SESSION_ID: id,
+                CLAUDE_CONFIG_DIR: config,
+                CLAUDE_EFFORT: 'xhigh',
+            };
+            const designAbs = path.join(tempDir, '.magicspec');
+            const advise = (demand, over = env) =>
+                sessionAdvice({
+                    projectRoot: tempDir,
+                    designAbs,
+                    workspace: 'engine',
+                    demand,
+                    env: over,
+                });
+            const settings = (nextSteps) =>
+                writeTreeFile(
+                    tempDir,
+                    '.magicspec/settings.json',
+                    JSON.stringify({
+                        nextSteps,
+                    }),
+                );
+
+            // The last answer of the main conversation counts, not one of a subagent.
+            log(
+                answer(200000),
+                answer(5000, {
+                    isSidechain: true,
+                }),
+            );
+            const large = advise('standard');
+            assert.match(large, /200k tokens of context.*`\/clear`/);
+            assert.match(large, /`\/model sonnet` with `\/effort medium`.*right after `\/clear`/);
+
+            log(answer(40000));
+            assert.match(advise('standard'), /40k tokens of context: going on here is fine/);
+            assert.match(
+                advise('deep', {
+                    ...env,
+                    CLAUDE_EFFORT: 'high',
+                }),
+                /deep reasoning: keep claude-opus-9, effort high/,
+            );
+            assert.strictEqual(advise(null), null, 'a small session with no next command');
+
+            log(answer(200000));
+            settings({
+                freshAbove: 0,
+            });
+            assert.match(advise('light'), /going on here is fine/);
+            settings({
+                session: false,
+            });
+            assert.strictEqual(advise('light'), null);
+            settings({});
+
+            // Every other host is advised by the demand alone, with its own commands.
+            for (const [variable, fresh] of [
+                [
+                    'CODEX_HOME',
+                    '/new',
+                ],
+                [
+                    'GEMINI_CLI',
+                    '/clear',
+                ],
+                [
+                    'QWEN_CODE',
+                    '/clear',
+                ],
+            ]) {
+                const other = sessionAdvice({
+                    projectRoot: tempDir,
+                    demand: 'deep',
+                    finished: 'standard',
+                    env: {
+                        [variable]: '1',
+                    },
+                });
+                assert.ok(other.includes(`a new session (\`${fresh}\`)`), other);
+                assert.match(other, /`\/model`: the strongest model/);
+                assert.doesNotMatch(other, /\dk tokens|opus|sonnet|haiku/);
+            }
+            const unknown = sessionAdvice({
+                projectRoot: tempDir,
+                demand: 'standard',
+                finished: 'standard',
+                env: {},
+            });
+            assert.doesNotMatch(unknown, /\dk tokens|\/clear|\/new|\/model/);
+            assert.match(unknown, /as for the command just finished, keep the model/);
+            settings({
+                models: {
+                    deep: 'gemini-pro-9',
+                },
+            });
+            assert.match(
+                advise('deep', {
+                    GEMINI_CLI: '1',
+                }),
+                /`\/model`: gemini-pro-9/,
+            );
+            settings({});
+
+            // The block stands before the handoff line of the report.
+            const printed = execSync(
+                'node skills/magicspec/scripts/finalize.js --workflow=run --workspace=engine --force',
+                {
+                    cwd: tempDir,
+                    encoding: 'utf8',
+                    env: {
+                        ...process.env,
+                        ...env,
+                        MAGIC_FINALIZE: '',
+                    },
+                },
+            );
+            const block = printed.indexOf('Session and model for the next step:');
+            assert.ok(block !== -1 && block < printed.indexOf('### Next step'), printed);
+            assert.match(printed.trimEnd().split('\n').pop(), /^Next: \/magicspec /);
+
+            execSync(
+                'node skills/magicspec/scripts/executor.js checkpoint --workspace=engine --start --command=goal',
+                {
+                    cwd: tempDir,
+                    encoding: 'utf8',
+                },
+            );
+            assert.strictEqual(advise('standard'), null, 'nothing is advised inside a goal');
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
     test('the commands beside the next step: each condition names its command, in order, without the finalized workflow or the handoff step (finalizer.8)', () => {
         const tempDir = besideFixture('# Plan\n\n## M1 — First\n');
         try {

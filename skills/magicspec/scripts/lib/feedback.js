@@ -430,10 +430,10 @@ function invalidNote(error) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
+ * @param {NodeJS.ProcessEnv} [env]
  * @returns {string} The host the agent runs in, as far as its environment says; `unknown` otherwise.
  */
-function detectHost() {
-    const env = process.env;
+function detectHost(env = process.env) {
     if (env.CLAUDECODE) return 'claude-code';
     if (env.GEMINI_CLI) return 'gemini-cli';
     if (env.CODEX_HOME || env.CODEX_SANDBOX) return 'codex';
@@ -784,6 +784,7 @@ function pendingBlock({ developer, dryRun = false, root }) {
 }
 
 module.exports = {
+    detectHost,
     KINDS,
     IMPACTS,
     WORKFLOWS,

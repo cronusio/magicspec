@@ -94,6 +94,12 @@ const SETTINGS = Object.freeze({
     'checkpoints.enabled': flag(true),
     'graph.autoRefresh': flag(true),
     'nextSteps.beside': flag(true),
+    'nextSteps.session': flag(true),
+    'nextSteps.freshAbove': count(150),
+    'nextSteps.models': {
+        kind: 'object',
+        value: null,
+    },
 });
 
 // ───────────────────────────────────────────────────────────────────────────

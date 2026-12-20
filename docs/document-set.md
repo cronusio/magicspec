@@ -57,6 +57,9 @@ A workspace keeps its design as a **document set**: small addressed units from w
 | `checkpoints.enabled` | `true` | The record of the command in flight, which `resume` reads |
 | `graph.autoRefresh` | `true` | The graph refreshed after a change of the state folder |
 | `nextSteps.beside` | `true` | The optional commands finalization shows beside the next step |
+| `nextSteps.session` | `true` | The advice on a new session and a model that finalization prints |
+| `nextSteps.freshAbove` | `150` | Context, in thousands of tokens, past which a new session is advised; `0` never for size |
+| `nextSteps.models` | `null` | The model the advice names for each demand, for example `{ "deep": "…", "standard": "…", "light": "…" }` |
 
 `executor.js settings` prints every setting in force with where it came from, and writes nothing; the pre-flight reports a key the engine does not know and a value of the wrong kind.
 
