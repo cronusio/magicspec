@@ -122,11 +122,12 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** an `- Open:` line that ends with `/magicspec plan main` is not taken by `spec`, and the form asks as in step 2 (composed); `/magicspec spec "a refund rule"` with the line still in the state specifies the typed text and leaves the line alone (composed); a line that ends with `/magicspec spec` alone is taken like one that names its workspace (composed); a line that ends with `/magicspec spec amend {address}` is not taken, and the form asks as in step 2 (composed); `spec {workspace}` on a workspace that holds no `product.md` is a bare `spec` in that workspace and begins its first version (composed).
 
-**Last run:** 2026-12-19 · v4.1.174
+**Last run:** 2026-12-20 · v4.1.182
 
-- Step 1: fail · live — observed: in one of four new sessions the command read the live state, opened the argument form with three suggestions of its own and did not take the line `- Open: M1 — who pays for a cancelled booking; /magicspec spec main`; the other three took it, narrated `[Intake] Specifying: … — from the Open line of M1. (Override: …)` and opened no form
-- Step 2: pass · live — a copy with no such line: the form asked once, with suggested topics, and no file differed
-- Experience: would put up with · app · the agent's judgement — decided at: step 1, where one session in four asked for an idea the project had already recorded — proposals: none, the failed step goes to the repair
+- Step 1: pass · live — four new sessions on v4.1.178: each narrated `[Intake] Specifying: who pays for a cancelled booking — from the Open line of M1. (Override: …)` and opened no argument form; the questions that followed were the intake survey of the idea. One session before the dispatch step of the router named the live state failed and led to that wording
+- Step 2: pass · live — carried from the run of 2026-12-19 on v4.1.174, not run again
+- Staged: the sessions of step 1 ran before the clause on a read-only command was added to the dispatch step, which changes nothing on the path of this scenario
+- Experience: would use · app · the agent's judgement — decided at: step 1, where the recorded question is the first thing the command takes up — proposals: none
 
 ## S-25: What the previous step named is the argument of the bare command, and nothing else is
 
@@ -145,12 +146,12 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Variants:** a report that named `/magicspec fix` with a failure it described is taken by a bare `/magicspec fix`, and a rule text that a report named is taken by a bare `/magicspec rule` and passes admission as one the agent proposed (composed); with a step named and a line of the live state, the step comes first (composed).
 
-**Last run:** 2026-12-19 · v4.1.174
+**Last run:** 2026-12-20 · v4.1.182
 
-- Step 1: pass · live — the idea was taken, `[Intake] Specifying: … — from the previous step. (Override: …)` was narrated before any work, no form opened and nothing was asked; the idea was worded for the product of the copy, a flag that prints the average
-- Step 2: fail · live — observed: both matters were taken as independent of each other and specified as two changes, and no form opened; one session, since the two further ones could not run
-- Step 3: pass · live — nothing of the note was taken and the form asked once; no file differed
-- Step 4: fail · live — observed: the step of step 1 was taken although `/magicspec status` had run since, narrated as from the previous step, and specified; no form opened; one session
-- Step 5: pass · live — the first bare `rule` took the text and recorded it, and said only in its closing checklist that the text came from the previous step, not in its first line; the second took nothing and asked once
+- Step 1: pass · live — carried from the run of 2026-12-19 on v4.1.174, not run again
+- Step 2: pass · live — three new sessions on v4.1.178: each opened one form with the two matters as suggestions, the average first, and specified nothing; one added a third suggestion and one did not mark the first as recommended
+- Step 3: pass · live — carried from the run of 2026-12-19 on v4.1.174, not run again
+- Step 4: pass · live — three new sessions on v4.1.182: after `status` each asked for the idea and took nothing, two through the form and one as a list in the chat; only the invocation record changed. On v4.1.178 two of three sessions took the step, which led to naming the read-only commands
+- Step 5: pass · live — three new sessions on v4.1.182: the first bare `rule` said in its first line that it took the text from the previous step, and the second asked once and took nothing. A fourth session is not counted: the report of its first `rule` itself named `/magicspec rule amend S2`, and the second bare `rule` took that newer step, narrated as from the previous step
 - Staged: the reports of steps 1, 2, 4 and 5 were printed by the session at the request of the run, not produced by a finalization, and the note of step 3 was pasted; so what the run shows is how the bare command reads a step, not how a report is written
-- Experience: would put up with · app · the agent's judgement — decided at: step 2, where two ideas were specified although the person had been left to choose — proposals: none, the failed steps go to the repair
+- Experience: would use · app · the agent's judgement — decided at: step 4, where the command asks after a status instead of acting on an older report — proposals: none

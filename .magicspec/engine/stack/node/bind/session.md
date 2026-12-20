@@ -25,7 +25,6 @@ The subcommands `checkpoint.js`, `resume-state.js`, `generate-context.js`, `cont
 - Realizes: session.3, session.4
 - Accept: `biome check skills/magicspec/scripts/resume-state.js` reports nothing; the harness case of a met goal prints nothing, and so do the three callers on a live state with one `Open` line alone
 - Rev: 5 — C111
-- Was (rev 4): `resume-state.js` prints, for the resolved workspace or with `--all` for every registered one, one line `▶ Resume [{workspace}]: …` per finding in order — an unfinished command record, the `Now` line of `memory/state.md`, an unfinished goal — each naming `/magicspec resume`; it prints nothing when nothing is found, writes nothing, records an unreadable `memory/state.md` as a finding and exits 0. `inspectWorkspace` treats a goal whose criteria are all met and that queues no consent as finished, and `--json` carries `now` and `open`.
 
 ### session.b3 — The goal block
 

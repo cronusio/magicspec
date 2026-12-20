@@ -33,7 +33,6 @@ On a document set, `sync` recomputes the `Next` line of its live state by the ru
 
 - Accept: a fixture set with a stale `Next` line gets the computed one; a set whose only task not done has an `- Open:` line that ends with a command keeps `- Next: none`, and the report names that command; a checker finding is listed with its owning command
 - Rev: 2 — C114
-- Was (rev 1): On a document set, `sync` recomputes the `Next` line of its live state and lists every checker finding with the stage that owns it, repairing none.
 
 ### sync.5 — One report, no finalization
 

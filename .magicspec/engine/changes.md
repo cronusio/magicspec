@@ -1196,7 +1196,7 @@
 
 - Source: the finding S-24 step 1 of the simulation run of 2026-12-19
 - Kind: fix
-- Status: placed
+- Status: built
 - Affects: router.3, workflows.3
 - Changes: router.3 — a line of the live state holds the argument when it ends with the command alone or followed by the name of its workspace, and one whose command carries another argument is not taken (revised); workflows.3 — the same for a bare `spec` (revised)
 - Built by: M100
@@ -1207,7 +1207,7 @@
 
 - Source: feedback note n5 (bug), 2026-12-19 — found while running the scenarios of `intake.md`: the resume line is printed for a workspace that holds only an `Open` line
 - Kind: fix
-- Status: placed
+- Status: built
 - Affects: session.3, session.b2
 - Changes: session.3 — an `Open` line alone prints no line, in the briefing and before a command too, and is still counted by the structured form (revised); session.b2 — one exported test decides whether there is a line, and its three callers ask it (revised)
 - Built by: M101
@@ -1218,7 +1218,7 @@
 
 - Source: feedback note n6 (bug), 2026-12-19 — found while running the scenarios of `intake.md`: on a workspace with no document the next step asks for the stack layer
 - Kind: fix
-- Status: placed
+- Status: built
 - Affects: finalizer.5, finalizer.b4, workflows.3
 - Changes: finalizer.5 — a workspace with no `product.md` names `spec` for the first version, and only a set that holds it names `spec` for the stack layer (revised); finalizer.b4 — the two states told apart (revised); workflows.3 — `spec {workspace}` with no `product.md` there is a bare `spec` in that workspace (revised)
 - Built by: M100, M101
@@ -1229,7 +1229,7 @@
 
 - Source: the findings S-25 step 2 and S-25 step 4 of the simulation run of 2026-12-19
 - Kind: fix
-- Status: placed
+- Status: built
 - Affects: workflows.b1, workflows.b2
 - Changes: workflows.b1 — the paragraph of `spec.md` states that another command run since ends the step and that alternatives go to the form (revised); workflows.b2 — the same and the first line in the empty-argument rows of `fix.md` and `rule.md`, with `help.md` still holding the rule whole (revised)
 - Built by: M100
@@ -1240,7 +1240,7 @@
 
 - Source: found beside C111 and C112 on 2026-12-19, in the search for other places that compute the next step
 - Kind: fix
-- Status: placed
+- Status: built
 - Affects: sync.4, sync.b2
 - Changes: sync.4 — the `Next` line and the step of the report follow the rule of the finalization (revised); sync.b2 — both come from the one function the finalization and the briefing call (revised)
 - Built by: M101
