@@ -887,3 +887,11 @@
 - Observed by: the advice case of the finalization passes over a session record past the limit, one below it, a limit of 0, a recorded goal, the switch off, no record at all, and the Codex, Gemini CLI, Qwen Code and unknown hosts, and fails on the code as it was
 - Needs: M1, M3
 - Revises: finalizer — the advice on the session and the model (C115); kernel — two settings (C115)
+
+## M103 — A command starts on the live lines of the state, and its text has a ceiling
+
+- Priority: should
+- Works after it: a command that starts gets the task in flight, the next one, the open items and the guard from its context load and does not read the live state whole, however many finished tasks it holds; the size check names an oversized live state, and following any of its remedies leaves the set without a finding; and a command body that grows past its ceiling fails the regression run
+- Observed by: the context-load case passes over a state with a `Now`, a `Next`, an `Open`, a guard and two `Done` lines (session); the size cases pass over a live state of 34 KB and over the remedies (audit); the shipped-text cases of the live lines and of the ceilings pass (workflows), each new assertion having failed on the text and the code as they were; `context-load --command run` on this repository prints its `Next` line and no `Done` line; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M73
+- Revises: session — the live lines of the context load (C116); audit — the live state in the size check and its remedies (C117); workflows — the live lines in the bodies (C116) and the ceilings (C118)

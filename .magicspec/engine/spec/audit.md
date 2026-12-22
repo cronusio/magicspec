@@ -31,10 +31,10 @@ Gives the audit its measurements: which requirements nothing observes and which 
 
 ### audit.4 — Documents too large to read whole
 
-`check-bloat` reports, without stopping anything, a component file over 300 lines (and over 500 for decomposition), a task file over 250 lines (over 400), and a working document over 30 KB (over 60 KB), each with its remedy — a line ends at a line feed, and a KB is 1024 bytes; a project may change every threshold in its registry of workspaces.
+`check-bloat` reports, without stopping anything, a component file over 300 lines (and over 500 for decomposition), a task file over 250 lines (over 400), and a working document over 30 KB (over 60 KB) — the product, the rules, the plan, the changes and the live state —, each with its remedy — a line ends at a line feed, and a KB is 1024 bytes; a project may change every threshold in its settings. No remedy takes out of the set what the rest of it cites: every change keeps its entry and every `Done` line stays, so what is shortened is their text.
 
-- Accept: a 310-line component file yields the soft signal, and a project threshold of 400 removes it
-- Rev: 2 — C27
+- Accept: a 310-line component file yields the soft signal, and a project threshold of 400 removes it; a live state of 34 KB yields the soft signal with the command that shortens an outcome, and the remedy of an oversized list of changes says that every entry stays
+- Rev: 3 — C117
 
 ### audit.5 — Scans read what a project tracks
 

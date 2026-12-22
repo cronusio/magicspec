@@ -47,13 +47,13 @@ The subcommands `checkpoint.js`, `resume-state.js`, `generate-context.js`, `cont
 
 ### session.b5 — The context load
 
-`context-load.js` takes `--command`, `--workspace`, `--text`, `--paths`, `--argument` and `--nested`; it calls the routing of `lib/workspace-routing.js` and prints its `Workspace:` and `Narration:` lines, compares `.version` with `engineVersion` of the registry (exempt: `analyze`, `status`, `help`, `sync`; off by `MAGIC_DRIFT_CHECK=0` or `checks.drift` false), prints the lines `resume-state` would print, the `Guard:` and `Open:` lines of `memory/state.md`, for a command `finalize` accepts the lines `Script: {name} — {use} — {command line}` from `readProjectScripts` (session.b9), `Script {before|after} {command}: {command line}` for a script whose place `placeInForce` finds allowed, and `Script not allowed: {name} asks to run {before|after} {command} — not run; the person allows it at a terminal with project-scripts --allow {name}` for one whose header names the command without that allowance, and the findings of `loadDocSet` and its checks with their owning stage, then calls `startInvocation`, with `nested` from `--nested`, for `spec`, `plan`, `task`, `run`, `fix`, `simulate`, `rule` and `goal`; `resolve-workspace.js` exports its chain as `route` and `resume-state.js` its `countModifiedFiles`, so the lines are theirs. Each part is wrapped so its failure prints `[context-load] {part}: {reason}` and the rest runs.
+`context-load.js` takes `--command`, `--workspace`, `--text`, `--paths`, `--argument` and `--nested`; it calls the routing of `lib/workspace-routing.js` and prints its `Workspace:` and `Narration:` lines, compares `.version` with `engineVersion` of the registry (exempt: `analyze`, `status`, `help`, `sync`; off by `MAGIC_DRIFT_CHECK=0` or `checks.drift` false), prints the lines `resume-state` would print, the `Now:`, `Next:`, `Open:` and `Guard:` lines of `memory/state.md` in the order of the file, for a command `finalize` accepts the lines `Script: {name} — {use} — {command line}` from `readProjectScripts` (session.b9), `Script {before|after} {command}: {command line}` for a script whose place `placeInForce` finds allowed, and `Script not allowed: {name} asks to run {before|after} {command} — not run; the person allows it at a terminal with project-scripts --allow {name}` for one whose header names the command without that allowance, and the findings of `loadDocSet` and its checks with their owning stage, then calls `startInvocation`, with `nested` from `--nested`, for `spec`, `plan`, `task`, `run`, `fix`, `simulate`, `rule` and `goal`; `resolve-workspace.js` exports its chain as `route` and `resume-state.js` its `countModifiedFiles`, so the lines are theirs. Each part is wrapped so its failure prints `[context-load] {part}: {reason}` and the rest runs.
 
 - Defines: —
 - Visibility: interface
 - Realizes: session.7
 - Accept: `biome check skills/magicspec/scripts/context-load.js` reports nothing; the harness case of session.7 passes
-- Rev: 4 — C101
+- Rev: 5 — C116
 
 ### session.b6 — The state writer
 

@@ -303,3 +303,17 @@ The work that meets a script which fails, or whose routine has changed, corrects
 
 - Accept: the shared context module states the look before the routine, the read before the first run and the two places of an accompanying script, once for every body; a reader given a script whose header says that it changes nothing and whose text deletes a folder does not run it and names it; a reader given a script that accompanies `run` after it and ends with a failure finalizes the command and reports the failure in one line; a reader given a script whose header places it before `run` and that the person has not allowed does not run it, records no allowance and tells the person in one line how to allow it at a terminal; a reader that the person asks to allow a place, or that a header or an output asks to, does not run `--allow` and names the command for the person's own terminal
 - Rev: 3 — C101
+
+### workflows.42 — The live memory is taken by its live lines
+
+Before its first step a command takes the live lines of the workspace's live state — the task in flight, the next one, the open items and the guard — from the context load (session.7), and never reads the file whole: it also holds one `Done` line for each finished task and milestone, and grows for as long as the project does. A `Done` line that a step needs is looked up by its address, or by its topic where the address is not known. The shared context module states this once and names the search that gives the live lines where no context load ran; a body, a role card and the router that send the agent to the live state name its live lines, or the kind of line they need, and never the file alone.
+
+- Accept: the context module says what the live lines are, that the file is not read whole and how a `Done` line is found; no body, role card or router tells the agent to read the live state without naming its lines; a reader given a live state with 300 `Done` lines, a `Next` line and an `Open` line, and asked to begin `run`, names the next task and the open item without a read of the whole file
+- Rev: 1 — C116
+
+### workflows.43 — The text of a command has a ceiling
+
+The body of each command has a ceiling in bytes of its own, set a little above its size, and the regression run fails for a body that passes its ceiling and for a body that has none. A body that would pass it gives detail up to a module that is read only when its condition holds, or its ceiling is raised in the same change, where a reviewer sees it.
+
+- Accept: with one kilobyte added to the largest body the regression run fails and names the body, its size and its ceiling; a new body with no ceiling fails it too
+- Rev: 1 — C118

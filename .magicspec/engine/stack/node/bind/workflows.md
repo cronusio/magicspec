@@ -28,10 +28,20 @@ One Markdown body per command under `skills/magicspec/workflows/` and the shared
 
 ### workflows.b3 — The shared modules
 
-`skills/magicspec/references/context.md` (workspace resolution, the context load, the memory fence) and `init.md` (silent initialization), which the bodies read where they say so. `context.md` §Workspace Resolution Chain states when a bare word stops a command, with the line `HALT: Unknown workspace '{x}'. Available: [{list}].` and the line that says to quote the word, and each argument table of a body that reads unmatched text says that it means quoted text or text of several words. `context.md` §Post-Resolution says once, for every body, what the `Script` lines of `context-load` mean: they are for the agent and are not relayed, they are looked at before a routine is done by hand, a `before` or `after` line names a script whose place the person allowed, to run at that place, and a `Script not allowed` line is told to the person in one line, once in the session, with the command to run at their terminal, and its script is not run there. `references/rules/project-scripts.md` and `docs/project-scripts.md` say that `@with` asks for a place, that the person gives it with `project-scripts --allow` at their own terminal, that the agent never runs it and names the command instead, and that a changed script loses its place. `references/rules/project-scripts.md` is the one text of the conditions, the boundary with the product, the header with an example, the writing of a script and its use.
+`skills/magicspec/references/context.md` (workspace resolution, the context load, the memory fence) and `init.md` (silent initialization), which the bodies read where they say so. `context.md` §Workspace Resolution Chain states when a bare word stops a command, with the line `HALT: Unknown workspace '{x}'. Available: [{list}].` and the line that says to quote the word, and each argument table of a body that reads unmatched text says that it means quoted text or text of several words. `context.md` §Post-Resolution says once, for every body, what the `Script` lines of `context-load` mean: they are for the agent and are not relayed, they are looked at before a routine is done by hand, a `before` or `after` line names a script whose place the person allowed, to run at that place, and a `Script not allowed` line is told to the person in one line, once in the session, with the command to run at their terminal, and its script is not run there. `references/rules/project-scripts.md` and `docs/project-scripts.md` say that `@with` asks for a place, that the person gives it with `project-scripts --allow` at their own terminal, that the agent never runs it and names the command instead, and that a changed script loses its place. `references/rules/project-scripts.md` is the one text of the conditions, the boundary with the product, the header with an example, the writing of a script and its use. `context.md` §Post-Resolution step 2 defines the live lines of `memory/state.md` — `Now`, `Next`, `Open` and `Guard`, as `context-load` prints them, or the search `^- (Now|Next|Open|Guard):` where it did not run —, says that the file is never read whole and that a `Done` line is found by its address or with `memory-query`; the bodies, the role cards and `SKILL.md` name the live lines where they send the agent to the file.
 
 - Defines: —
 - Visibility: interface
-- Realizes: workflows.2, workflows.23, workflows.31, workflows.39, workflows.40, workflows.41
-- Accept: each module is named by at least one body; the shipped-text case of the bare unknown word passes
-- Rev: 8 — C101
+- Realizes: workflows.2, workflows.23, workflows.31, workflows.39, workflows.40, workflows.41, workflows.42
+- Accept: each module is named by at least one body; the shipped-text cases of the bare unknown word and of the live lines pass
+- Rev: 9 — C116
+
+### workflows.b4 — The ceilings of the bodies
+
+The case `command bodies: each stays within its ceiling` of `tests/engine/shipped-text-bodies.js` holds one table from the name of a body to its ceiling in KiB, reads `skills/magicspec/workflows/` and compares: a body with no entry, an entry with no body and a body over its ceiling each fail it with the name, the size and the ceiling. A ceiling is the size of the body when it was set, with half a KiB added and rounded up to a whole one.
+
+- Defines: —
+- Visibility: internal
+- Realizes: workflows.43
+- Accept: the case passes over the shipped bodies, and its comparison gives one line for a body over its ceiling, one for a body without an entry and one for an entry without a body
+- Rev: 1 — C118

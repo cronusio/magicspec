@@ -28,12 +28,13 @@ The subcommands `analyze-coverage.js`, `extract-rationale.js` and `check-bloat.j
 
 ### audit.b3 — Size advisories
 
-`check-bloat.js` counts lines (split on LF) of component files and task files and bytes of working documents against the default thresholds — 300 and 500 lines, 250 and 400 lines, 30 and 60 KiB — or those under `bloat` in `workspace.json`, and prints each signal with its remedy; it always exits 0.
+`check-bloat.js` counts lines (split on LF) of component files and task files and bytes of working documents — `product.md`, `rules.md`, `plan.md`, `changes.md` and `memory/state.md` — against the default thresholds — 300 and 500 lines, 250 and 400 lines, 30 and 60 KiB — or those under `bloat` in `settings.json`, and prints each signal with its remedy, which for `memory/state.md` is `update-state --done {address} --outcome "{shorter text}" --correct`; it always exits 0.
 
 - Defines: —
 - Visibility: interface
 - Realizes: audit.4
-- Accept: `biome check skills/magicspec/scripts/check-bloat.js` reports nothing
+- Accept: `biome check skills/magicspec/scripts/check-bloat.js` reports nothing; the harness cases of the size check pass
+- Rev: 2 — C117
 
 ### audit.b4 — The checks that need no judgement
 

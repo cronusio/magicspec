@@ -1257,3 +1257,36 @@
 - Changes: finalizer.10 — the advice on the session and the model (added); finalizer.b8 — its module (added); kernel.11 — its switch, its limit and its model names join the settings (revised)
 - Built by: M102
 - Why: the person decides when to leave a session and which model to take, and the finalization is the one point at the end of every command where the position is saved and the demand of the next step is known
+
+## C116 — The live memory is taken by its live lines and never read whole
+
+- Source: feedback note n8 and the measure of 2026-12-20; checked again on 2026-12-22
+- Kind: revision
+- Status: built
+- Affects: session.7, session.b5, workflows.42, workflows.b3
+- Note: the `Done` lines are the only record of finished work — without them the checker of this set gives 109 findings and the briefing counts 0 of 102 milestones —, so what changes is what is read and not what is kept
+- Changes: session.7 — the context load prints the `Now` and `Next` lines beside the `Open` and guard lines (revised); session.b5 — the same (revised); workflows.42 — a command takes the live lines and looks a `Done` line up by its address (added); workflows.b3 — the shared module states it once (revised)
+- Built by: M103
+- Evidence: session.7 prints the guard and the `Open` lines alone, so a body that needs the next task is sent to the file; over 28 days the sessions of this repository read it 158 times, 4.5 thousand characters on average and 56 thousand at most
+- Why: the live state of this set is 88 KB, of which only the heading and the `Next` line are not `Done` lines, and nine bodies tell the agent to read the file before their first step
+
+## C117 — The size check covers the live state and names only a remedy the set survives
+
+- Source: feedback note n8, and the check of the improvement plan on 2026-12-22
+- Kind: fix
+- Status: built
+- Affects: audit.4, audit.b3
+- Changes: audit.4 — the live state is a working document, and no remedy takes a cited record or a `Done` line out of the set (revised); audit.b3 — the same, with the thresholds read from the settings file (revised)
+- Built by: M103
+- Evidence: `check-bloat` on this set names `plan.md` and `changes.md` and not `memory/state.md`, which is as large as the plan. For the changes it advises to move the closed ones into the archives folder: done on a disposable copy, the checker goes from 0 findings to 601, since the tasks and the units cite each change by its address
+- Why: the check misses one of the three largest documents, and following its advice breaks the set
+
+## C118 — The text of a command has a ceiling
+
+- Source: the measure of 2026-12-20: the text of `spec` alone is about 16 thousand tokens, paid at every start of the command
+- Kind: addition
+- Status: built
+- Affects: workflows.43, workflows.b4
+- Changes: workflows.43 — each body has a ceiling of its own, and growth past it is a decision (added); workflows.b4 — the ceilings and the case that holds them (added)
+- Built by: M103
+- Why: the always-on text has a budget and has kept it, while the bodies have none and grow with every change
