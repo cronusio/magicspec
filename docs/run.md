@@ -49,7 +49,7 @@ Key Goals:
 | ---: | --- | --- |
 | 1 | **Context (Zero-Prompt)** | Automatic workspace resolution chain |
 | 2 | **Rules First** | Read `rules.md` and `stack/{stack}/rules.md` before any code edit |
-| 2.5 | **Live Memory** | Read `memory/state.md` before execution; show open items; record every task transition |
+| 2.5 | **Live Memory** | Take the live lines of `memory/state.md` before execution; show open items; record every task transition |
 | 3 | **Auto-Init** | Silently creates the `.magicspec/` structure if missing |
 | 4 | **Logic Guards** | Dependencies (`After`), execution mode, the set gate (a set with findings is not built from) |
 | 5 | **Zero-Prompt Automation** | Skip all routine confirmations |
@@ -58,11 +58,11 @@ Key Goals:
 
 ### Live Memory (memory/state.md)
 
-`memory/state.md` is the live record of the work, read before every run:
+`memory/state.md` is the live record of the work. Every run begins with its live lines — `Now`, `Next`, `Open` and `Guard` — and never reads the file whole, since the `Done` lines grow with the project:
 
 - **`- Now: {task}`**: the work in flight. A later session finds it, reports it in one line and takes it up first.
 - **`- Open:`**: what blocks a task or a milestone, ending with the command that resolves it; shown before work that touches it. An approach tried and abandoned is recorded this way at the moment it is dropped, so a fresh session does not repeat it.
-- **`- Done:`**: the outcome of a task, one line.
+- **`- Done:`**: the outcome of a task or a milestone, one line, looked up by its address when a step needs it.
 - **`- Next:`**: the next ready task.
 
 Decisions taken while building go to `memory/decisions.md`.

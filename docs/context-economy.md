@@ -7,7 +7,9 @@ An agent turn re-reads the whole context, so the cost of a session is the sum, o
 | Surface | Mechanism |
 | --- | --- |
 | Always-on rule | `CONSTITUTION.md` is a kernel (a size budget is pinned by the harness). Sections with a trigger live in `references/rules/` and are read when the trigger fires: finalization and archival, post-task replan, containment, bug reporting. |
-| Working documents | `check-bloat` flags a plan or a constitution over 30 KB (`DOC_BLOAT`) or 60 KB (`DOC_DECOMPOSE`), in the workspace and globally. Override in `.magicspec/settings.json` under `bloat.doc` (`soft` and `hard`, in KB; `0` turns a tier off). |
+| Command bodies | The text of a command is read whole at every start, so each body has a ceiling of its own, pinned by the harness. A body that would pass it moves detail into a module read when its condition holds. |
+| Live memory | A command begins with the live lines of `memory/state.md` (`Now`, `Next`, `Open`, `Guard`), which `context-load` prints. The `Done` lines, one per finished task, are looked up by address and never loaded. |
+| Working documents | `check-bloat` flags the product, the rules, the plan, the changes and the live memory of a workspace over 30 KB (`DOC_BLOAT`) or 60 KB (`DOC_DECOMPOSE`), each with what shortens it. No remedy removes an entry: other documents cite it. Override in `.magicspec/settings.json` under `bloat.doc` (`soft` and `hard`, in KB; `0` turns a tier off). |
 | Component documents and task files | `SPEC_BLOAT` / `SPEC_DECOMPOSE` (300 / 500 lines) and `TASK_BLOAT` / `TASK_DECOMPOSE` (250 / 400 lines). A builder reads only the pack of its task. |
 | Graph queries | `build-spec-graph --json --out` writes the graph to `.magicspec/.graph/query.json` and prints one line. Plain `--json` prints the whole graph, tens of thousands of tokens on a large project. |
 | Content questions | `memory-query "{text}"` returns the few sections that bear on a question, ranked, each with its lines and a size estimate, instead of a read of every document that might hold the answer. A list that is cut says how many matched and names the next `--offset`. See [graph.md](graph.md) section 6. |
@@ -41,4 +43,4 @@ As a `UserPromptSubmit` hook it adds one line of advice once the context passes 
 }
 ```
 
-The engine itself never reads the context size (the agent has no reliable reading of it); the host does, which is why this lives in the host's hook and not in a workflow.
+No workflow acts on the context size: the agent has no reliable reading of it. Finalization only advises. Where the host records the size of the session, as Claude Code does in its log, the closing report names it and says when to take the next step in a new session; on any other host it names no figure. The settings `nextSteps.session` and `nextSteps.freshAbove` switch the advice off and set its limit (see [run.md](run.md)).

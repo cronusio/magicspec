@@ -35,7 +35,7 @@ A workspace keeps its design as a **document set**: small addressed units from w
     │   ├── map.md               # what exists where, at which revision
     │   └── goal.md              # the goal a `goal` run pursues
     ├── simulations/{area}.md    # scenarios of a person using the product
-    └── archives/                # closed changes and old records moved out of the way
+    └── archives/                # old records moved out of the way; never a change, which tasks and units cite
 ```
 
 ## Settings

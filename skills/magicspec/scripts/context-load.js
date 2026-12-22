@@ -17,8 +17,8 @@ const { FINALIZING_COMMANDS } = require('./lib/commands');
 
 /**
  * Chooses the workspace as `resolve-workspace` does and prints, for it, what a body otherwise
- * gathers by separate calls: the engine drift line, the resume line, the guard and `Open` lines
- * of the live state, the project scripts, the findings of the document set checker with the stage
+ * gathers by separate calls: the engine drift line, the resume line, the live lines of the live
+ * state, the project scripts, the findings of the document set checker with the stage
  * that owns each, and the start of the record of a command that records itself. A refused route
  * stops it as it stops `resolve-workspace`; any other part that fails prints one line naming the
  * part, and the rest runs.
@@ -96,7 +96,9 @@ function driftLine(projectRoot, registry, command) {
 }
 
 /**
- * The `Guard:` and `Open:` lines of a workspace's live state, as written.
+ * The live lines of a workspace's live state — `Now:`, `Next:`, `Open:` and `Guard:` —, as written
+ * and in the order of the file. Its `Done:` lines, one per finished task, are left out: they are
+ * most of the file and no command needs them to begin.
  *
  * @param {string} dir - The workspace folder.
  * @returns {string[]}
@@ -111,7 +113,7 @@ function stateLines(dir) {
     }
     return text
         .split(/\r?\n/)
-        .filter((line) => /^- (Guard|Open):/.test(line))
+        .filter((line) => /^- (Now|Next|Open|Guard):/.test(line))
         .map((line) => line.trimEnd());
 }
 

@@ -778,7 +778,7 @@ module.exports = () => {
             '[rules/project-scripts.md](rules/project-scripts.md)',
         ]);
         assertStates(context, [
-            'Relay its lines as printed, the `Script` lines excepted',
+            'Relay its lines as printed, the `Script` lines and the `- Now:` and `- Next:` lines excepted',
         ]);
     });
 

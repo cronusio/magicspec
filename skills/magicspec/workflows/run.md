@@ -65,7 +65,7 @@ Parse `[arg]` to determine execution mode:
 
 1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command run [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
 2. **Rules First**: read `rules.md` of the workspace and its `stack/{stack}/rules.md` before any code edit. Adhere to project conventions.
-2.5. **Live Memory**: before any execution, read `memory/state.md` of the workspace.
+2.5. **Live Memory**: before any execution, take the live lines of `memory/state.md` of the workspace (`context.md` §Post-Resolution step 2).
    - An `- Open:` line is shown before work that touches what it names, and the ones that name a task go to its builder.
    - A `- Now:` line records work in flight → Resume Detection applies (see `context.md §Post-Resolution` step 3); this workflow states no detection rule of its own.
    - A memory file that is missing is written from its template in `templates/set/`, without the template's comments and placeholder entries (`map.md` keeps its table header and no row).
@@ -85,7 +85,7 @@ Parse `[arg]` to determine execution mode:
 | **Sequential** | No orchestrator | **Track Owner Context** → `@role:coder` → `@role:code-reviewer` → `@role:test-engineer` (sequential hats within one agent) |
 | **Parallel** | `@role:orchestrator` dispatches tracks | Per track: **Track Owner Context** → same role sequence as Sequential |
 
-**Track Owner Context**: operational position of the agent owning a task — not itself a role. The owner adopts executor and reviewer roles in sequence. In Parallel mode, `@role:orchestrator` assigns ready tasks, serializes shared-file conflicts, and re-reads `memory/state.md` between dispatches (full protocol in `roles/orchestrator.md`).
+**Track Owner Context**: operational position of the agent owning a task — not itself a role. The owner adopts executor and reviewer roles in sequence. In Parallel mode, `@role:orchestrator` assigns ready tasks, serializes shared-file conflicts, and re-reads the live lines of `memory/state.md` between dispatches (full protocol in `roles/orchestrator.md`).
 
 *Parallel Constraint*: serialize tasks modifying the same file to prevent race conditions; `memory/state.md` is written by one track at a time.
 

@@ -185,7 +185,7 @@ const COMMANDS = {
     },
     'context-load': {
         summary:
-            'Load the context of a command in one call: the route, the drift, resume, guard and Open lines, the checker findings with their stage, and the start of its record.',
+            'Load the context of a command in one call: the route, the drift and resume lines, the live lines of the state, the checker findings with their stage, and the start of its record.',
         options: {
             '--command': {
                 kind: 'value',

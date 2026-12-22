@@ -8,6 +8,10 @@ const path = require('path');
 
 const { shippedRoot, readShipped, listShipped, lineWith, sectionOf } = require('./lib/sim');
 
+const MARKDOWN = [
+    '.md',
+];
+
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────
     // The Other Revised Bodies: fix, simulate, goal, resume, analyze, rule, status, help
@@ -1047,5 +1051,108 @@ module.exports = () => {
             fix.includes("☐ A checker's finding was reproduced by the checker that reported it"),
             'the checklist holds the line',
         );
+    });
+
+    test('the live memory is taken by its live lines: the shared context defines them once, and no body, card or router sends the agent to the whole file (workflows.42)', () => {
+        const loading = sectionOf(
+            readShipped('skills/magicspec/references/context.md'),
+            '## Post-Resolution',
+        );
+        for (const needle of [
+            'The **live lines** of `.magicspec/{workspace}/memory/state.md`',
+            'the file is never read whole',
+            '`^- (Now|Next|Open|Guard):`',
+            'A `Done` line that a step needs is found by its address',
+        ])
+            assert.ok(loading.includes(needle), `the shared context states: ${needle}`);
+
+        // An order to read the state names its lines: "the live lines of", "its `Open` lines in". The
+        // full stop of a file name does not end the sentence.
+        const order =
+            /\b(?:[Rr]ead|[Rr]e-reads?|[Rr]e-ground on|[Pp]refer|[Tt]ake)\b(?:[^.;:|]|\.(?!\s))*?`memory\/state\.md`/g;
+        const whole = (text) =>
+            [
+                ...text.matchAll(order),
+            ]
+                .map((m) => m[0])
+                .filter((said) => !/\blines?\b|\bnames `memory/.test(said));
+        assert.deepStrictEqual(
+            whole(
+                'Read `rules.md` and `memory/state.md` first. Read the live lines of `memory/state.md`.',
+            ),
+            [
+                'Read `rules.md` and `memory/state.md`',
+            ],
+            'the scan tells the two forms apart',
+        );
+        for (const file of [
+            ...listShipped('skills/magicspec/workflows', MARKDOWN),
+            ...listShipped('skills/magicspec/roles', MARKDOWN),
+            'skills/magicspec/SKILL.md',
+        ])
+            assert.deepStrictEqual(whole(readShipped(file)), [], file);
+    });
+
+    test('command bodies: each stays within its ceiling, and growth past it is a decision (workflows.43)', () => {
+        // In KiB. A body over its ceiling moves detail into a module read when its condition holds,
+        // or raises the number here, in the same change.
+        const ceilings = {
+            analyze: 52,
+            docs: 27,
+            fix: 35,
+            goal: 34,
+            guard: 17,
+            help: 16,
+            measure: 24,
+            plan: 20,
+            resume: 11,
+            review: 25,
+            rule: 28,
+            run: 40,
+            ship: 31,
+            simulate: 25,
+            spec: 57,
+            status: 15,
+            sync: 8,
+            task: 22,
+        };
+        /** @param {Record<string, number>} sizes @param {Record<string, number>} limits */
+        const faults = (sizes, limits) => [
+            ...Object.entries(sizes)
+                .filter(([name]) => !(name in limits))
+                .map(([name, bytes]) => `${name}: ${bytes} bytes and no ceiling`),
+            ...Object.entries(limits)
+                .filter(([name, kib]) => sizes[name] > kib * 1024)
+                .map(([name, kib]) => `${name}: ${sizes[name]} bytes, ceiling ${kib} KiB`),
+            ...Object.keys(limits)
+                .filter((name) => !(name in sizes))
+                .map((name) => `${name}: a ceiling and no body`),
+        ];
+        assert.deepStrictEqual(
+            faults(
+                {
+                    fits: 1024,
+                    grown: 1025,
+                    added: 1,
+                },
+                {
+                    fits: 1,
+                    grown: 1,
+                    gone: 1,
+                },
+            ),
+            [
+                'added: 1 bytes and no ceiling',
+                'grown: 1025 bytes, ceiling 1 KiB',
+                'gone: a ceiling and no body',
+            ],
+        );
+        const sizes = Object.fromEntries(
+            listShipped('skills/magicspec/workflows', MARKDOWN).map((file) => [
+                path.basename(file, '.md'),
+                Buffer.byteLength(readShipped(file)),
+            ]),
+        );
+        assert.deepStrictEqual(faults(sizes, ceilings), []);
     });
 };

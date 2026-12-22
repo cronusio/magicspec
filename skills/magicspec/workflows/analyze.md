@@ -199,7 +199,7 @@ The Shared Pre-flight, then steps 3 to 5 of Mode C (the set, the map against the
     - **Workspace layout drift** (a workspace folder differs from the path configured in `workspace.json`) → update `workspace.json` to reflect its actual location on disk; narrate `[Auto-Repair] Workspace layout fixed: '{ws}' path updated to {actual-path}. (Revert: git restore .magicspec/workspace.json)`. Do NOT present A/B/C variant options.
     - **Wiki stale** → auto-run `node scripts/executor.js export-wiki`; narrate `[Auto-Repair] Wiki refreshed.`.
     - **Plan Sync needed** → emit `→ /magicspec plan` (no option menu).
-    - **Bloat Advisory**: run `node scripts/executor.js check-bloat --json`. Report any issues as advisory signals (non-halting, token-economy concern), each with the `→` remedy the signal carries. Every workflow reads these files whole, so their size is paid on each read. Include the summary in the Advisory Report under **Document Quality**.
+    - **Bloat Advisory**: run `node scripts/executor.js check-bloat --json`. Report any issues as advisory signals (non-halting, token-economy concern), each with the `→` remedy the signal carries. A file read whole costs its size on each read. Include the summary in the Advisory Report under **Document Quality**.
 14. **Report**: consolidated list of errors, warnings, and suggested repairs.
 15. **Advisory**: activate `@role:project-auditor`, then the Advisory Report for the audited scope; each action proposal is the command of the stage that owns the finding.
 

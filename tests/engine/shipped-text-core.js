@@ -1319,7 +1319,7 @@ module.exports = () => {
     test('shipped text: each stage names what it reads and never guesses a missing record, and the plan and the tasks each end complete for the next stage', () => {
         const reads = {
             spec: "- **Reads**: the idea, the rules, `product.md` and the units on the idea's topic.",
-            plan: '- **Reads**: `product.md`, the components and their priorities, the changes, the rules, the plan with its backlog, the `Done` and `Open` lines of `memory/state.md`.',
+            plan: '- **Reads**: `product.md`, the components and their priorities, the changes, the rules, the plan with its backlog, the live lines of `memory/state.md` and the `Done` lines of the milestones at hand.',
             task: '- **Reads**: the milestones it decomposes, the units they build, the rules, the stack documents and the code.',
             run: '- **Reads**: the pack of each task, the `Open` lines of `memory/state.md` and the code.',
         };

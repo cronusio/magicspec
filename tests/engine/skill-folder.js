@@ -603,7 +603,7 @@ module.exports = () => {
             .find((l) => l.includes('**Required** and absent'));
         assert.ok(
             required?.includes(
-                'first read `memory/state.md` of the workspace: an `- Open:` line that holds it is the argument',
+                'first take the `- Open:` lines of `memory/state.md` of the workspace: one that holds it is the argument',
             ),
             'the dispatch step reads the live state before it asks',
         );
@@ -924,7 +924,7 @@ module.exports = () => {
         );
         assert.match(
             body,
-            /\*\*Required\*\* and absent, and not named by the previous step \(`help\.md` Step 4; a command run since ends it, a read-only one \(`status`, `help`\) included\) → first read `memory\/state\.md` of the workspace: .*With none, ask for it once/,
+            /\*\*Required\*\* and absent, and not named by the previous step \(`help\.md` Step 4; a command run since ends it, a read-only one \(`status`, `help`\) included\) → first take the `- Open:` lines of `memory\/state\.md` of the workspace: .*With none, ask for it once/,
             'required, absent',
         );
         assert.match(body, /\*\*Optional\*\* and absent → run the default/, 'optional, absent');

@@ -34,7 +34,7 @@ Examples: `/magicspec plan`, `/magicspec plan {workspace}`, `/magicspec plan "po
 **Scope:**
 
 - **Ownership**: this workflow owns the plan — the milestones, their order, what each closes, extends or revises, the backlog and its dispositions. It writes `plan.md`, the `Built by` of `changes.md`, the `From` of the rules and its Open lines in `memory/state.md`: never a task file, and never what a unit states.
-- **Reads**: `product.md`, the components and their priorities, the changes, the rules, the plan with its backlog, the `Done` and `Open` lines of `memory/state.md`. Not a whole document unless a step needs it.
+- **Reads**: `product.md`, the components and their priorities, the changes, the rules, the plan with its backlog, the live lines of `memory/state.md` and the `Done` lines of the milestones at hand. Not a whole document unless a step needs it.
 - **Review record**: `apply review {id}` also reads the record `.magicspec/{workspace}/reviews/R{n}.md` of a plan review and never rewrites it; the plan stays the only document of the plan written.
 - **Complete for the next stage**: each milestone states what it closes, what it needs and how it is observed, and each backlog item why it waits — so `/magicspec task` decomposes a milestone without reading what this workflow read. A missing record of an earlier stage is reported as a finding and never guessed.
 - **Pipeline**: `/magicspec spec` → `/magicspec plan` → `/magicspec task` → `/magicspec run`. One stage per invocation: this workflow ends by recording its result in the files and naming the next command with its reasoning demand; it never starts `/magicspec task` itself, unless the request's own words asked for the following stage too.
@@ -44,8 +44,8 @@ Examples: `/magicspec plan`, `/magicspec plan {workspace}`, `/magicspec plan "po
 
 Read economy is guidance, not a measurement: the agent has no reliable reading of its own context-window fill, so no tier or percentage is used here (see `context.md` §Context Budget Guard).
 
-- Prefer the wiki and `memory/state.md` before broad scans; read the units a step needs rather than whole documents.
-- Once the context begins with a summary standing in for earlier turns, re-ground on `memory/state.md` and the plan rather than on the summary (`context.md` §Post-Compaction Re-grounding).
+- Prefer the wiki and the live lines of `memory/state.md` before broad scans; read the units a step needs rather than whole documents.
+- Once the context begins with a summary standing in for earlier turns, re-ground on the live lines of `memory/state.md` and the plan rather than on the summary (`context.md` §Post-Compaction Re-grounding).
 
 ## Argument Routing
 

@@ -930,14 +930,17 @@ module.exports = () => {
                 ],
             },
         });
-        fs.appendFileSync(stateOf(tempDir), '- Guard: careful\n');
+        fs.appendFileSync(
+            stateOf(tempDir),
+            '- Guard: careful\n- Done: M0.T1 — a finished task\n- Done: M0 — a finished milestone\n',
+        );
         const registry = path.join(tempDir, '.magicspec', 'workspace.json');
         const data = JSON.parse(fs.readFileSync(registry, 'utf8'));
         data.engineVersion = '0.9.0';
         fs.writeFileSync(registry, JSON.stringify(data));
     };
 
-    test('context-load prints the workspace, the drift, resume, guard and Open lines and the checker count, and starts the record of run (session.7)', () => {
+    test('context-load prints the workspace, the drift and resume lines, the live lines of the state without its Done lines and the checker count, and starts the record of run (session.7)', () => {
         const tempDir = createTempWorkspace();
         try {
             drifting(tempDir);
@@ -953,6 +956,9 @@ module.exports = () => {
             assert.match(r.stdout, /^▶ Resume \[engine\]: .*Now M1\.T1/m);
             assert.match(r.stdout, /^- Guard: careful$/m);
             assert.match(r.stdout, /^- Open: M1 — a question$/m);
+            assert.match(r.stdout, /^- Now: M1\.T1$/m, 'the task in flight, as the state holds it');
+            assert.match(r.stdout, /^- Next: M1\.T2$/m, 'the next task');
+            assert.doesNotMatch(r.stdout, /^- Done:/m, 'finished work is looked up, never loaded');
             assert.match(r.stdout, /^Doc set: \d+ addresses, \d+ tasks, \d+ findings$/m);
             assert.match(r.stdout, /^Record: run started$/m);
             const record = JSON.parse(fs.readFileSync(recordOf(tempDir), 'utf8'));

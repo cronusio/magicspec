@@ -40,8 +40,8 @@ Examples: `/magicspec task`, `/magicspec task {workspace}`, `/magicspec task "de
 
 Read economy is guidance, not a measurement: the agent has no reliable reading of its own context-window fill, so no tier or percentage is used here (see `context.md` §Context Budget Guard).
 
-- Prefer the wiki and `memory/state.md` before broad scans; read the units a milestone names rather than whole documents unless the step edits one.
-- Once the context begins with a summary standing in for earlier turns, re-ground on `memory/state.md` and the task files rather than on the summary (`context.md` §Post-Compaction Re-grounding).
+- Prefer the wiki and the live lines of `memory/state.md` before broad scans; read the units a milestone names rather than whole documents unless the step edits one.
+- Once the context begins with a summary standing in for earlier turns, re-ground on the live lines of `memory/state.md` and the task files rather than on the summary (`context.md` §Post-Compaction Re-grounding).
 
 ## Argument Routing
 

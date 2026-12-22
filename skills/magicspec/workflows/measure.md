@@ -60,7 +60,7 @@ Examples: `/magicspec measure`, `/magicspec measure health`, `/magicspec measure
 ## Core Invariants (Mandatory)
 
 1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command measure [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
-2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and `memory/state.md` before measuring; a rule the project breaks is a finding with the rule cited. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
+2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and the live lines of `memory/state.md` before measuring; a rule the project breaks is a finding with the rule cited. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
 4. **Logic Guards**:
    - **Measures, never changes**: no product file, specification, plan or task is edited. A check of the project's own is run in its read-only form — the linter without its fix option, the formatter in check mode, the tests without updating their snapshots; a check that has no such form is not run and is listed as `unmeasured` with the reason. The tracked state is compared before and after each check, and a tracked file a check changed is a finding, not something to restore silently.
@@ -89,7 +89,7 @@ graph TD
 
 ### Steps
 
-1. **Resolve the kinds and read the last reports**. Read the rules and `memory/state.md`, then the report of each kind to be measured (`measures/{kind}.md`) and, for `health`, the debt register. A kind with no report yet is measured for the first time: its run is its baseline.
+1. **Resolve the kinds and read the last reports**. Read the rules and the live lines of `memory/state.md`, then the report of each kind to be measured (`measures/{kind}.md`) and, for `health`, the debt register. A kind with no report yet is measured for the first time: its run is its baseline.
 2. **Health**. Find the project's own checks — the build, the tests, the linter, the formatter in check mode, the type check and any audit command — from its manifest, its scripts and its continuous-integration files, and run each in its read-only form (Core Invariant 4), recording the command, its outcome and, for a failure, at most three lines of what it said (the Evidence Capsule of `context.md` §Read Hygiene). Then bring the debt register up to date: for each entry of it, whether it still holds; and each new debt the run finds, as one entry — its place, its kind (duplication, complexity, dead code, an outdated dependency, a skipped or disabled test, a `TODO` or `FIXME` older than the last report) and its size. **Duplication** is measured with the project's own tool when it has one, otherwise by comparing the source for blocks of ten or more lines that occur more than once, and each cluster is one entry with every place it occurs. Rules the checks cannot see are not judged here.
 3. **Security**. Four areas, each read for what a person with bad intent could do:
    - **The code**: injection, missing or weakened authorization, broken session and token handling, unsafe handling of files, paths and deserialization, secrets in the source or its history, data exposed in logs and responses, and cryptography used wrongly.
@@ -177,7 +177,7 @@ Measure Workflow Checklist — {kinds}
   ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Input Pass: a quoted focus passed through `@role:prompt-engineer`; kinds, references and flags ran none
   ☐ An absent kind took its default (all three), and the one `[DR]` line said so; nothing was asked
-  ☐ The rules, `memory/state.md` and the earlier reports read before measuring
+  ☐ The rules, the live lines of `memory/state.md` and the earlier reports read before measuring
   ☐ Health: the project's own checks found and run in their read-only form, each with its command and outcome; a check with no such form listed `unmeasured`; the debt register brought up to date, duplication included
   ☐ Security: the code, the dependencies, the build pipeline and the use of AI services each read; every finding has its place, its exploit scenario and its remediation; an area that could not be measured says why
   ☐ Performance: the paths the units state a figure for measured against their budgets, or the page loads of a web application when none are named; nothing measured says so; a branch measured in a disposable checkout, before and after

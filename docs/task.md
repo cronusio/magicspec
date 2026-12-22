@@ -53,8 +53,8 @@ Key Goals:
 
 Read economy is guidance, not a measurement: the agent has no reliable reading of its own context-window fill, so no tier or percentage is used.
 
-- Prefer the wiki and `memory/state.md` before broad scans; read the units a milestone names rather than whole documents.
-- Once a context begins with a summary standing in for earlier turns, re-ground on `memory/state.md` and the task files rather than on the summary.
+- Prefer the wiki and the live lines of `memory/state.md` before broad scans; read the units a milestone names rather than whole documents.
+- Once a context begins with a summary standing in for earlier turns, re-ground on the live lines of `memory/state.md` and the task files rather than on the summary.
 
 ## 5. The Task File
 

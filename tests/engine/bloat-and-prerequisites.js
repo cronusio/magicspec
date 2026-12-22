@@ -26,6 +26,7 @@ module.exports = () => {
         for (const folder of [
             'spec/sub',
             'stack/node/tasks',
+            'memory',
         ]) {
             fs.mkdirSync(path.join(wsDir, folder), {
                 recursive: true,
@@ -204,12 +205,14 @@ module.exports = () => {
 
     test('check-bloat: a working document is flagged by size in kilobytes, with the doc override honored and a threshold of 0 turning off its own tier', () => {
         // 'line\n' is 5 bytes: 7000 lines is 34 KB (soft), 14000 lines is 68 KB (hard).
-        const docSignals = (config) => {
-            const dir = makeBloatProject(config, {
-                'plan.md': 7000,
-                'product.md': 14000,
-                'rules.md': 10,
-            });
+        /** @type {Record<string, number>} */
+        const sizes = {
+            'plan.md': 7000,
+            'product.md': 14000,
+            'rules.md': 10,
+        };
+        const docIssues = (config, files = sizes) => {
+            const dir = makeBloatProject(config, files);
             try {
                 const result = spawnSync(
                     'node',
@@ -227,13 +230,13 @@ module.exports = () => {
                     },
                 );
                 assert.strictEqual(result.status, 0, result.stdout + result.stderr);
-                return JSON.parse(result.stdout)
-                    .issues.filter((i) => i.type.startsWith('DOC_'))
-                    .map((i) => `${i.type} ${i.file} ${i.limit}`);
+                return JSON.parse(result.stdout).issues.filter((i) => i.type.startsWith('DOC_'));
             } finally {
                 cleanup(dir);
             }
         };
+        const docSignals = (config, files) =>
+            docIssues(config, files).map((i) => `${i.type} ${i.file} ${i.limit}`);
 
         assert.deepStrictEqual(
             docSignals(null),
@@ -270,6 +273,25 @@ module.exports = () => {
             [],
             'both thresholds at 0 turn the document signal off',
         );
+
+        // The live state is a working document too, and no remedy breaks the set (audit.4): the
+        // tasks and units cite each change, and a Done line is the only record of finished work.
+        const records = {
+            'changes.md': 14000,
+            'memory/state.md': 7000,
+        };
+        assert.deepStrictEqual(docSignals(null, records), [
+            'DOC_DECOMPOSE .magicspec/ws/changes.md 60',
+            'DOC_BLOAT .magicspec/ws/memory/state.md 30',
+        ]);
+        const [changes, state] = docIssues(null, records).map((i) => i.remedy);
+        assert.match(changes, /every entry stays/);
+        assert.doesNotMatch(changes, /archive|move/);
+        assert.match(
+            state,
+            /update-state --done \{address\} --outcome "\{shorter text\}" --correct/,
+        );
+        assert.match(state, /every Done line stays/);
     });
 
     // ───────────────────────────────────────────────────────────────────────────

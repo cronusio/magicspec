@@ -64,7 +64,7 @@ Examples: `/magicspec review "let people share a read-only link to a report"`, `
 ## Core Invariants (Mandatory)
 
 1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command review [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
-2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and `memory/state.md` before judging; a rule the target breaks is a finding with the rule cited. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
+2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and the live lines of `memory/state.md` before judging; a rule the target breaks is a finding with the rule cited. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
 4. **Logic Guards**:
    - **Judges, never changes**: the target is read, never edited, normalized or repaired on the way. The record is the one write; about to write anything else? **STOP** — that is a defect, not a feature.
@@ -92,7 +92,7 @@ graph TD
 
 ### Steps
 
-1. **Resolve and read the target**. Read the rules and `memory/state.md` first. An idea is taken as written. A component file or `plan.md` is read whole, with the components it names under `Depends on:` (the plan with the components its milestones close). A diff is read with `git diff {base}...{head}` (and, for the work in progress, `git diff HEAD`), then each changed file around its changes and the tests that cover them; the base is named in the record. Search the target's topic in `spec/` before judging a claim about what a unit says.
+1. **Resolve and read the target**. Read the rules and the live lines of `memory/state.md` first. An idea is taken as written. A component file or `plan.md` is read whole, with the components it names under `Depends on:` (the plan with the components its milestones close). A diff is read with `git diff {base}...{head}` (and, for the work in progress, `git diff HEAD`), then each changed file around its changes and the tests that cover them; the base is named in the record. Search the target's topic in `spec/` before judging a claim about what a unit says.
 2. **Four lenses** (idea, specification, plan). Activate `@role:spec-critic`. Judge the target through each lens in turn and give each one a score from 0 to 10, the evidence for it, and the sentence that says what full marks would look like for this target:
 
    | Lens | What it examines |
@@ -184,7 +184,7 @@ Review Workflow Checklist — {target}
   ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Input Pass: a quoted idea passed through `@role:prompt-engineer`; names, keywords, references and flags ran none; an idea was judged, never carried out
   ☐ An absent target took its default (the diff of the work in progress, else the plan), and the one `[DR]` line said which; nothing was asked
-  ☐ The rules and `memory/state.md` read before judging
+  ☐ The rules and the live lines of `memory/state.md` read before judging
   ☐ Idea, specification, plan: all four lenses scored 0 to 10, each with its evidence and the sentence that says what full marks would look like
   ☐ Recommendations numbered, each with its lens, evidence, change and worth; taste calls each with options, default and the cost if wrong; none asked
   ☐ Diff: all five passes made; each finding has its pass, its class (`auto` or `ask`), its place and a recommended resolution; a finding in doubt is `ask`

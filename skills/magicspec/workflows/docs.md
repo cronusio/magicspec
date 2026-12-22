@@ -68,7 +68,7 @@ Examples: `/magicspec docs`, `/magicspec docs sync docs/export.md`, `/magicspec 
 ## Core Invariants (Mandatory)
 
 1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command docs [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
-2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and `memory/state.md` before writing; a rule about documentation is applied and cited when a page is held to it. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
+2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and the live lines of `memory/state.md` before writing; a rule about documentation is applied and cited when a page is held to it. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
 4. **Logic Guards**:
    - **Documents what is built**: a page states what the code does, read from the code, the configuration and the product run in a safe form. A feature a unit states and the code does not have yet is not documented as working: it is listed as `not built` in the report. Where a unit and the code disagree, the page follows the code and the disagreement is reported.
@@ -98,7 +98,7 @@ graph TD
 
 ### Steps
 
-1. **Resolve the kind and find the documentation**. Read the rules and `memory/state.md`. Find where the project keeps its documentation (a `docs` folder, a README, a wiki folder, the hosting's template folders, the configuration of a documentation generator), the format and the language of its pages, the diagram format they use and the place its release notes already take. The kind named, or `sync` by default.
+1. **Resolve the kind and find the documentation**. Read the rules and the live lines of `memory/state.md`. Find where the project keeps its documentation (a `docs` folder, a README, a wiki folder, the hosting's template folders, the configuration of a documentation generator), the format and the language of its pages, the diagram format they use and the place its release notes already take. The kind named, or `sync` by default.
 2. **Find the facts in the code**. For the feature or the span of the kind: its commands, options, settings, interfaces, data and behaviour, read from the code and from a run in a safe form; what it is for, from the units on its topic, found by searching `spec/`. The features of the product are the ones its units name; where they name none, its public surface — the commands, the endpoints and the exported interfaces.
 3. **Run the kind** (The Kinds below). Each kind writes only pages.
 4. **Check every fact and scan the pages**. Activate `@role:docs-specialist` (Page Review) over every page written or changed: each fact in its one home, nothing used before it is explained, each example run as it is printed. Check each statement as Core Invariant 4 states, correct or drop what fails, and list what could not be checked. Then scan the text of every page written or changed for the classes of `references/rules/containment.md` — with its one exception applied as Core Invariant 4 states it — and remove what is found. Nothing is reported as done with a failing fact or a leak in it.
@@ -173,7 +173,7 @@ Docs Workflow Checklist — {kind}
   ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Input Pass: quoted guidance passed through `@role:prompt-engineer`; kinds, paths, feature names, references, versions and flags ran none
   ☐ An absent kind took its default (`sync`), and the one `[DR]` line said so; nothing was asked
-  ☐ The rules and `memory/state.md` read; the project's documentation, its format, language and places found before any page was written
+  ☐ The rules and the live lines of `memory/state.md` read; the project's documentation, its format, language and places found before any page was written
   ☐ Every fact on a written or corrected page checked against the code or a safe run; each diagram's nodes and edges against the code; what could not be checked is listed `unchecked` and was not written; a feature stated and not built is listed `not built` and was not documented as working
   ☐ Sync: stale statements and diagrams corrected in place, the rest of each page kept; coverage reported per feature and kind of page; no page created that did not exist
   ☐ Write: one page of the kind asked or the kind most lacking, in the project's own shape and place, linked from the page that lists its kind

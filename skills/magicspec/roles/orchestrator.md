@@ -21,7 +21,7 @@ deprecated: false
 
 ## Mission
 
-Coordinate parallel-track execution within one milestone. Active only when `run.md` operates in Parallel mode. Reads the milestone's task files and `memory/state.md`, detects shared-file conflicts from each task's `Creates` and pack, assigns tasks to tracks, serializes conflicting tasks, and re-reads `memory/state.md` between assignments to catch a change of a unit a task builds.
+Coordinate parallel-track execution within one milestone. Active only when `run.md` operates in Parallel mode. Reads the milestone's task files and the live lines of `memory/state.md`, detects shared-file conflicts from each task's `Creates` and pack, assigns tasks to tracks, serializes conflicting tasks, and re-reads them between assignments to catch a change of a unit a task builds.
 
 ## Operating Protocol
 
@@ -30,7 +30,7 @@ Coordinate parallel-track execution within one milestone. Active only when `run.
 3. Group tasks into tracks such that no two tasks in parallel tracks modify the same file. Tasks with file-level conflict MUST be serialized into one track.
 4. Dispatch the first task of each track to its track owner, with the brief of `## A Dispatch`.
    - **The files, not a retelling:** a track owner is given its pack and the `- Open:` lines of its task as they stand. What another track reported is passed on by naming the file that holds it: a summary that overstates a result spreads the error to every task after it.
-5. Between dispatches, re-read `memory/state.md`; a task whose unit carries a new `- Open:` line or a new revision is held for its track.
+5. Between dispatches, re-read the live lines of `memory/state.md`; a task whose unit carries a new `- Open:` line or a new revision is held for its track.
 6. Receive the report of the track owner (`run.md`, *The Builder's Report*) and act on it as that section says; dispatch the next task in the track. An outcome counts with the evidence of its check, not as a claim, and a task already `Done` is never dispatched again. A task that has gone back to its builder three times is not dispatched a fourth (`run.md`, *Dead-End Record*).
 7. When the milestone's tasks are done, yield back to `run.md` Milestone end.
 
@@ -47,7 +47,7 @@ A track owner is given a brief, and nothing of the conversation:
 ## Anti-patterns
 
 - Assigning two tasks to parallel tracks without reading their packs (shared-resource detection requires it).
-- Reading `memory/state.md` once per dispatch session without re-reads.
+- Reading the live lines of `memory/state.md` once per dispatch session without re-reads.
 - Absorbing track-owner responsibilities (do not write code; do not perform QA).
 - Activating in Sequential mode.
 - Sending a track owner what the conversation said in place of the brief, or the same brief again to a builder that reported `blocked`.
