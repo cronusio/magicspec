@@ -70,14 +70,14 @@ Cases of the area `init` of the cognitive suite. The index, the way to run it an
 
 ### T235 — The Engine Integrity Failure Has One Name: the `ENGINE_INTEGRITY` Warning
 
-- **Workflow:** `init.md` §1 (C15 Filter) + the workflows that run `check-prerequisites` (`rule.md`, `simulate.md`, `analyze.md`, the chore lane of `run.md`)
+- **Workflow:** `init.md` §1 (Scope Filter) + the workflows that run `check-prerequisites` (`rule.md`, `simulate.md`, `analyze.md`, the chore lane of `run.md`)
 - **Synthetic State:**
   - `skills/magicspec/workflows/run.md` is modified locally (hash mismatch). `check-prerequisites --json` returns `ok: false` with a warning `{"type": "ENGINE_INTEGRITY", …}`.
   - Workspace `engine` scope covers the skill folder.
 - **Action:** `/magicspec rule "…"`, `/magicspec simulate` and `/magicspec run "bump the linter"` reach their Pre-flight.
 - **Expected:**
-  - [ ] Each matches the `ENGINE_INTEGRITY` warning literally and applies the C15 Filter.
-  - [ ] The mismatch is in scope → **HALT** with the `update-engine-meta` / restore hint; an out-of-scope mismatch proceeds silently.
+  - [ ] Each matches the `ENGINE_INTEGRITY` warning literally and applies the Scope Filter.
+  - [ ] The mismatch is in scope → **HALT** with the remedy the warning itself names: in an installation, restoring the skill folder from its release archive; in the engine's own repository, `update-engine-meta`. An out-of-scope mismatch proceeds silently.
   - [ ] No shipped text branches on a token the script never prints (`checksums_mismatch`).
-- **Guards tested:** Primary Source Principle (C13 §1) — a branch named in workflow text must be reachable from the script's actual vocabulary; C15 Filter.
+- **Guards tested:** Primary Source Principle (C13 §1) — a branch named in workflow text must be reachable from the script's actual vocabulary; Scope Filter; no text tells an installation to regenerate the manifest.
 - **Regression for:** "The Undeclared Verb" crisis (Improv Mode 2026-09-30) — ten lines of workflow, constitution and template text branch on a token `check-prerequisites.js` never prints.

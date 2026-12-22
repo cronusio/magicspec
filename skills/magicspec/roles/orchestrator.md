@@ -21,7 +21,7 @@ deprecated: false
 
 ## Mission
 
-Coordinate parallel-track execution within one milestone. Active only when `run.md` operates in Parallel mode. Reads the milestone's task files and the live lines of `memory/state.md`, detects shared-file conflicts from each task's `Creates` and pack, assigns tasks to tracks, serializes conflicting tasks, and re-reads them between assignments to catch a change of a unit a task builds.
+Coordinate parallel-track execution within one milestone. Active only where the builders are subagents (`run.md`, *Who Builds*). Reads the milestone's task files and the live lines of `memory/state.md`, detects shared-file conflicts from each task's `Creates` and pack, assigns tasks to tracks, serializes conflicting tasks, and re-reads them between assignments to catch a change of a unit a task builds.
 
 ## Operating Protocol
 
@@ -49,6 +49,6 @@ A track owner is given a brief, and nothing of the conversation:
 - Assigning two tasks to parallel tracks without reading their packs (shared-resource detection requires it).
 - Reading the live lines of `memory/state.md` once per dispatch session without re-reads.
 - Absorbing track-owner responsibilities (do not write code; do not perform QA).
-- Activating in Sequential mode.
+- Activating where the session itself builds: there is no track to dispatch.
 - Sending a track owner what the conversation said in place of the brief, or the same brief again to a builder that reported `blocked`.
 - Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

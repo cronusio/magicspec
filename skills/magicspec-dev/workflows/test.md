@@ -17,7 +17,7 @@ Debugs engine logic via synthetic "war games". Focus: logic gaps, friction, and 
 > **Anti-Hallucination Guard:** Simulation is a purely cognitive task for the AI. **DO NOT** create physical test scripts (like `simulate.js`, `simulate.ps1`, etc.). Evaluate test scenarios internally and report results directly to the chat.
 > **Executor:** Use `node skills/magicspec/scripts/executor.js <script>` for all automation.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `skills/magicspec/roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `skills/magicspec/roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked.
 
 ## Core Invariants (Mandatory)
 
@@ -25,7 +25,7 @@ Debugs engine logic via synthetic "war games". Focus: logic gaps, friction, and 
 2. **Cognitive Execution ONLY**: **GUARD**: Never write/run physical simulation scripts. Evaluate logic internally (LLM task) and report expected outcomes.
 3. **Surgical Fix & Test**: If friction found → adjudicate it (§5), then apply the fix and write the regression test in the area file of `tests/suite/` that the case's `Workflow` names, with the identifier after `Last` in the index `tests/suite.md` and the index updated in the same run, reading first, tracing the impact and updating atomically. No approval prompt: only a question `CONSTITUTION.md` §7 allows stops the run.
 4. **Engine Integrity**: If engine files (`skills/magicspec/`) modified → `node skills/magicspec/scripts/executor.js update-engine-meta`.
-5. **No Metrics**: Real-world history/logs are for `skills/magicspec/references/retrospective.md`.
+5. **No Metrics**: Real-world history/logs are for `/magicspec status retro`.
 6. **Anti-Fabrication Rule**: `0 rough edges` is a VALID and expected outcome. If the Logic Audit finds no vague terms, no divergent duplicates, and all guards pass — report it as a clean result. DO NOT invent findings to fill the report structure. Every finding MUST include: `file` (exact filename), `line` (exact line number), `evidence` (verbatim quote copy-pasted from the file), and `verification` (the grep/read command used to confirm). Findings without evidence are INVALID and must be rejected by any reviewer.
 
 ## Workflow: Validation & Stress-Testing

@@ -153,6 +153,20 @@ function heldAddresses(open, done) {
 }
 
 /**
+ * Of the Open lines that end with a command, the one whose command is the step. A line that ends
+ * with `run`, such as a dead end, waits for nothing else: it is first while no other line of its
+ * address names another command, and gives way to that line when one does.
+ *
+ * @param {{ address: string, command: string | null }[]} lines - In file order.
+ * @returns {{ address: string, command: string | null } | undefined}
+ */
+function blockingLine(lines) {
+    const elsewhere = lines.filter((o) => o.command && !o.command.startsWith('/magicspec run'));
+    const waiting = new Set(elsewhere.map((o) => o.address));
+    return lines.find((o) => o.command && !waiting.has(o.address)) ?? elsewhere[0];
+}
+
+/**
  * The state text with the Open lines a finalized workflow answered moved on: a line whose command
  * is that workflow's takes the command of the stage that follows — `plan` after `spec`, `task`
  * after `plan`, `run` after any other — for the workspace, the rest of the line kept.
@@ -228,11 +242,12 @@ function nextStep(
     const waiting = changeStep(changes, untasked, workspace);
     if (waiting) return waiting;
     if (next) return `Execute ${next} via /magicspec run ${workspace}`;
-    const held = heldAddresses(lines, done);
-    const blocker = lines.find(
-        (o) =>
-            held.has(o.address) &&
-            (open.includes(o.address) || tasks.some((t) => t.address === o.address)),
+    const blocker = blockingLine(
+        lines.filter(
+            (o) =>
+                !done.has(o.address) &&
+                (open.includes(o.address) || tasks.some((t) => t.address === o.address)),
+        ),
     );
     if (blocker) return `Resolve the Open line of ${blocker.address} with ${blocker.command}`;
     const milestone = firstOfHighestPriority(

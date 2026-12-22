@@ -1,6 +1,6 @@
 # Context Resolution (Zero-Prompt)
 
-Shared workspace resolution logic referenced by all workflows. Every workflow MUST apply this chain before any operation.
+Shared workspace resolution logic referenced by all workflows. Every command that acts on one workspace's artifacts MUST apply this chain before any operation.
 
 **Contents:**
 
@@ -80,7 +80,7 @@ Skip Step 0 entirely on any of:
 
 ## Workspace Resolution Chain
 
-Every command that acts on one workspace's artifacts — `spec`, `task`, `run`, `rule`, `analyze`, `status`, `resume` — chooses it through the chain below. The engine computes the chain, so identical input routes identically. One call loads the context:
+Every command that acts on one workspace's artifacts chooses it through the chain below; `help`, `sync` and `graph` act on none or on all. The engine computes the chain, so identical input routes identically. One call loads the context:
 
 `node scripts/executor.js context-load --command {command} --text "{request}"`
 
@@ -145,7 +145,7 @@ If the argument is a single unquoted word that matches both a workspace name and
 
 ## Post-Resolution
 
-After resolution, load **in this exact order** — the sequence forms the session prompt-cache prefix (see `§Context Budget Guard → Read Hygiene → Cache-Prefix Invariant`). Reordering or interleaving wide reads ahead of this load invalidates cache hits across the rest of the workflow.
+`context-load` has printed the live lines (item 2) and the resume line (item 3) and, for a command that records itself, started the record (item 4); what is left to read is the rules (item 1), next and before any wide read, since what is read first is the part of the session a prompt cache keeps (`§Context Budget Guard → Read Hygiene → Cache-Prefix Invariant`). The items are numbered to be cited, not to be run in turn.
 
 1. Workspace `.magicspec/{workspace}/rules.md` (if exists).
 2. The **live lines** of `.magicspec/{workspace}/memory/state.md` (if exists): its `Now`, `Next`, `Open` and `Guard` lines, as `context-load` printed them — the **live memory**, the project's current position.
@@ -170,7 +170,7 @@ After resolution, load **in this exact order** — the sequence forms the sessio
 
 ## Context Budget Guard
 
-Applies to every workflow. Read economy is guidance, not a measurement: the agent has no reliable reading of its own context-window fill, so **no tier, threshold or percentage is narrated or acted on**, and nothing here triggers an automatic pause. A usage figure may be quoted only when the host supplied it. The advice on a new session that finalization prints names a size only where the host itself recorded one; relay it as it stands (`rules/finalization.md`).
+Applies to every workflow. Read economy is guidance, not a measurement: the agent has no reliable reading of its own context-window fill, so **no tier, threshold or percentage is narrated or acted on**, and nothing here triggers an automatic pause. A usage figure may be quoted only when the host supplied it. Two lines name a size, only where the host itself recorded one: the `Builder:` line of `pack`, which `run` follows (`workflows/run.md`, *Who Builds*), and the advice on a new session that finalization prints; relay it as it stands (`rules/finalization.md`).
 
 - Prefer the cheapest source that answers the question: the `Next` line of `memory/state.md`, `plan.md`, the wiki and a task's pack before whole documents. Read the unit at hand, not the whole file, unless the whole file is what the step edits.
 - Cite line ranges instead of re-quoting full bodies; refer to an earlier step by number or one-line summary.
@@ -180,7 +180,7 @@ Applies to every workflow. Read economy is guidance, not a measurement: the agen
 - **Stale tool output** — results from workflow steps older than N-2 of the active workflow: refer by step number or one-line summary; do **not** re-cite verbatim.
 - **Evidence Capsule** — when persisting a tool result into `memory/state.md`, store only: `command`, `exit_code`, `key_findings` (≤3 lines), `errors`, `next_action`. Never full stdout.
 - **A red check's output** — the output of a check that still fails is kept as it came, never summarized, until its cause is confirmed (`@role:debugger`); the rule on stale output applies to it afterwards.
-- **Cache-Prefix Invariant** — the Post-Resolution load order (workspace `rules.md` → the live lines of `memory/state.md`) is fixed; it forms the session prompt-cache prefix. Reordering or interleaving wide reads ahead of it invalidates cache hits — preserve the order.
+- **Cache-Prefix Invariant** — the Post-Resolution load (the live lines `context-load` prints → the workspace `rules.md`) comes in the same order each time and before any wide read: it is the prefix a prompt cache keeps, and a wide read ahead of it costs the cache hits of the whole session.
 
 ### Post-Compaction Re-grounding
 

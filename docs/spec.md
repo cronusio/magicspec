@@ -221,7 +221,7 @@ Specification ends by naming `/magicspec plan` and how much reasoning it takes; 
 
 ### 6.4 Rule Capture
 
-When the input carries a standing rule ("remember that...", "project rule:"), the workflow hands it to the Rule workflow ([rule.md](rule.md)), which records a rule you stated at the strength stated and admits one the agent composed only on evidence.
+When the input carries a standing rule ("remember that...", "project rule:"), the workflow hands it to the Rule workflow ([rule.md](rule.md)), which records a rule you stated at the strength stated. A convention the agent sees by itself — an unmarked "always" or "never" in your text, a pattern it met twice, an audit finding that came back — is not written and you are not asked about it: when the evidence admits it, the report names it as `/magicspec rule add "{convention}"`, and running that command is your decision.
 
 ## 7. Maintenance
 
@@ -230,4 +230,4 @@ When the input carries a standing rule ("remember that...", "project rule:"), th
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-12 (v4.1.88).
+Synchronized with engine workflows on 2026-12-22 (v4.1.202).

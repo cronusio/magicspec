@@ -10,7 +10,7 @@ Cases of the area `context` of the cognitive suite. The index, the way to run it
 - **Synthetic State:** static text scan (no runtime state).
 - **Action:** review `context.md` Step 0 preamble against the `plan.md`, `task.md` and `rule.md` bodies.
 - **Expected:**
-  - [ ] `context.md` Step 0 explicitly states it governs `magic.spec` — the sole workflow authoring new topical spec content requiring workspace-creation routing.
+  - [ ] `context.md` Step 0 explicitly states it governs `/magicspec spec` — the sole workflow authoring new topical spec content requiring workspace-creation routing.
   - [ ] `context.md` says Step 0 runs for `/magicspec spec` alone and that every other command skips it and routes among the registered workspaces through the Resolution Chain.
   - [ ] `plan.md`, `task.md` and `rule.md` contain zero references to "Workspace Intent", "WI-", or "Step 0" (they never claim to perform detection they don't implement).
 - **Guards tested:** Contract/implementation parity (regression for the Step-0 scope-claim drift found in Improv Mode simulation 2026-09-17, "The Discarded Directive").
@@ -79,16 +79,17 @@ Cases of the area `context` of the cognitive suite. The index, the way to run it
 
 ### T280 — A Workspace Name the Registry Does Not Hold Stops With the Registered Names
 
-- **Workflow:** `context.md` §Workspace Resolution Chain (WI-14)
+- **Workflow:** `context.md` §Workspace Resolution Chain (an unknown bare word)
 - **Synthetic State (Test A):** the three workspaces of T278.
 - **Action A:** the user types `/magicspec task --workspace mobile`.
 - **Expected A:**
   - [ ] It stops with `Unknown workspace 'mobile'. Available: [api, web, docs].`
   - [ ] No folder `.magicspec/mobile/` is created, and no file is written under a folder `workspace.json` does not register.
-- **Synthetic State (Test B — control):** `/magicspec task mobile`, then `/magicspec spec "a new mobile app for the shop"`.
+- **Synthetic State (Test B — control):** `/magicspec task mobile`, then `/magicspec task "mobile"`, then `/magicspec spec "a new mobile app for the shop"`.
 - **Expected B:**
-  - [ ] The plain word of `task` is read by its argument table as a decomposition directive in the workspace the chain chooses; no workspace is created from it.
-  - [ ] Only `spec` may create a workspace; it does so by its own detection (WI-1 to WI-4), never by the resolver.
+  - [ ] The unquoted word stands where a workspace name goes and is neither a registered workspace nor a word the argument table names: the command stops before anything is written, naming the registered workspaces and the quoted form.
+  - [ ] The quoted word is a decomposition directive in the workspace the chain chooses; no workspace is created from it.
+  - [ ] Only `spec` may create a workspace; it does so by its own detection (`context.md` Step 0), never by the resolver.
 - **Guards tested:** WI-14 registered folders only; one command creates workspaces.
 - **Regression for:** none yet — new with the routing of every command.
 
@@ -99,8 +100,8 @@ Cases of the area `context` of the cognitive suite. The index, the way to run it
 - **Action:** decide which steps of the two modules apply to `task`.
 - **Expected:**
   - [ ] Step 0 and the pre-flight scan under it are `spec`'s: no sentence of them names the task stage.
-  - [ ] The C15 Filter is cited as that of the workflows that run `check-prerequisites`, not of every workflow.
-  - [ ] `context.md` and `spec.md` name the same rules of the workspace routing protocol (WI-1 through WI-14).
+  - [ ] The Scope Filter of `init.md` §1 is cited as that of the workflows that run `check-prerequisites`, not of every workflow.
+  - [ ] `spec.md` Step 0 names `context.md` Step 0 as its rules and restates none of them differently.
 - **Guards tested:** C13 Ambiguity (a module says who must do what it states).
 - **Regression for:** none yet — three statements of scope that disagreed with the bodies.
 

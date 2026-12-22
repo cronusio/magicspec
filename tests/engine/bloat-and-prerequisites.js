@@ -408,13 +408,13 @@ module.exports = () => {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // 6. check-prerequisites.js — the fragments of a card kept in a folder
+    // 6. check-prerequisites.js — the fragments and the checks of a card kept in a folder
     // ───────────────────────────────────────────────────────────────────────────
-    test('check-prerequisites.js reports a fragment a card names but lacks and a file of its folder no row names, a program among them, and fails on neither (roles.8)', () => {
+    test('check-prerequisites.js reports a fragment a card names but lacks and a file of its folder no row names, a program among them, a check in the same way, and fails on none (roles.8, integrity.4)', () => {
         const tempDir = makeSetFixture();
         try {
             const roles = path.join(tempDir, 'skills', 'magicspec', 'roles');
-            const card = (id, fragments) =>
+            const card = (id, fragments, checks = []) =>
                 [
                     '---',
                     `id: ${id}`,
@@ -436,6 +436,12 @@ module.exports = () => {
                     // The second cell's code span names no fragment: only spans under the card's folder are rows.
                     ...fragments.map((f) => `| \`${f}\` | a kind of product, at \`simulate.md\` |`),
                     '',
+                    '## Checks',
+                    '',
+                    '| Check | Given |',
+                    '| --- | --- |',
+                    ...checks.map((f) => `| \`${f}\` | two numbers |`),
+                    '',
                     '## Anti-patterns',
                     '',
                     '- `lens-card/ghost.md` named outside the table is no row.',
@@ -449,14 +455,29 @@ module.exports = () => {
             };
             write(
                 'lens-card.md',
-                card('lens-card', [
-                    'lens-card/app.md',
-                    'lens-card/player.md',
-                ]),
+                card(
+                    'lens-card',
+                    [
+                        'lens-card/app.md',
+                        'lens-card/player.md',
+                    ],
+                    [
+                        'lens-card/checks/kept.cjs',
+                        'lens-card/checks/absent.cjs',
+                        'lens-card/checks/other.js',
+                    ],
+                ),
             );
             write('lens-card/app.md', '# The application lens\n');
             write('lens-card/notes.md', '# Not named\n');
             write('lens-card/tool.js', 'module.exports = 1;\n');
+            // The third file is named, but nothing starts a check of its extension.
+            for (const file of [
+                'kept.cjs',
+                'spare.cjs',
+                'other.js',
+            ])
+                write(`lens-card/checks/${file}`, 'module.exports = 1;\n');
             write(
                 'kept-card.md',
                 card('kept-card', [
@@ -467,9 +488,16 @@ module.exports = () => {
             generateChecksums(tempDir);
 
             const result = runCheckPrerequisites(tempDir);
-            assert.strictEqual(result.ok, true, 'neither code fails the check');
+            assert.strictEqual(result.ok, true, 'none of the codes fails the check');
             const of = (type) =>
                 result.warnings.filter((w) => w.type === type).map((w) => w.message);
+            const missingChecks = of('ROLE_CHECK_MISSING');
+            assert.strictEqual(missingChecks.length, 2, missingChecks.join('\n'));
+            assert.match(missingChecks[0], /lens-card\/checks\/absent\.cjs.* does not exist/);
+            assert.match(missingChecks[1], /lens-card\/checks\/other\.js.* nothing starts it/);
+            const unlistedChecks = of('ROLE_CHECK_UNLISTED');
+            assert.strictEqual(unlistedChecks.length, 1, unlistedChecks.join('\n'));
+            assert.match(unlistedChecks[0], /lens-card\/checks\/spare\.cjs/);
             const missing = of('ROLE_FRAGMENT_MISSING');
             assert.strictEqual(missing.length, 1, missing.join('\n'));
             assert.ok(missing[0].includes('lens-card/player.md'), 'the absent fragment is named');

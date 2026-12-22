@@ -46,7 +46,7 @@ Key Goals:
 
 ### 4.1 Pre-flight
 
-`check-docs` verifies the set first. A finding that another stage owns, or a set with no stack layer, ends the run naming `/magicspec spec` with nothing written.
+`check-docs` verifies the set first. A finding that another stage owns, or a set with no stack layer, ends the run naming `/magicspec spec` with nothing written. A question a unit leaves open is no such finding: it holds back the task that needs the unit, not the plan.
 
 ### 4.2 First Plan and Replan
 
@@ -84,4 +84,4 @@ After every planning session, the engine verifies:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-12 (v4.1.88).
+Synchronized with engine workflows on 2026-12-22 (v4.1.202).

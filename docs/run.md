@@ -71,30 +71,54 @@ Decisions taken while building go to `memory/decisions.md`.
 
 | Mode | Process |
 | --- | --- |
-| **Sequential** | One agent: coder, reviewer and tester roles in turn for each task |
-| **Parallel** | An orchestrator assigns ready tasks to tracks, serializes tasks that touch the same file and writes the live memory one track at a time |
+| **Sequential** | The session builds: coder, reviewer and tester roles in turn for each task |
+| **Parallel** | Subagents build: an orchestrator assigns ready tasks to tracks, serializes tasks that touch the same file and writes the live memory one track at a time |
 
-Default is **Parallel mode**.
+The mode follows the builder. Before each task the run says who builds it and why, from the last line `pack` prints:
+
+```plaintext
+Builder: a subagent — this session holds 212k tokens, read again at every call of the build
+```
+
+`run.builder` in `.magicspec/settings.json` decides it:
+
+| Value | Who builds |
+| --- | --- |
+| `auto` (default) | A subagent once the session has passed `nextSteps.freshAbove` thousand tokens (150 by default); this session below that, or when the host records no size |
+| `subagent` | A subagent, always |
+| `session` | This session, always |
+
+A subagent starts from nothing, which costs once, while a long session is read again at every step. So a subagent saves tokens on a longer task in a large session and wastes them on a small one. Under `auto` a change of a few lines stays in the session.
+
+Some hosts start a subagent only when you ask for one; Claude Code may be such a host. There `auto` builds in the session and tells you so once. To ask, set `run.builder` to `subagent` or say it in your request.
 
 ## 5. Key Workflow Steps
 
 ### 5.1 Pre-flight and Selection
 
-`check-docs` verifies the set first. A set with findings is not handed to a builder: the run ends naming the stage that owns them (`spec`, `plan` or `task`). Findings that only a missing milestone causes are the plan's to settle and do not stop the tasks already written.
+`check-docs` verifies the set first. A set with findings is not handed to a builder: the run ends naming the stage that owns them (`spec`, `plan` or `task`). Findings that only a missing milestone causes are the plan's to settle and do not stop the tasks already written. A question a unit leaves open stops only the task that needs that unit.
 
 The run then selects the task you name, otherwise the task of a `- Now:` line an earlier session left, otherwise the next ready one (not done, its `After` tasks done, highest priority first). A task or a milestone whose open item ends with a command other than `/magicspec run` waits for that command. With no task to run, a milestone whose `must` and `should` tasks are all done but which was never recorded is observed and recorded; with none, the finalization names the next step.
 
 ### 5.2 Build and Review
 
-The builder — a fresh subagent where the host has one — receives the pack of the task and the open items that name it, with the files it may write and the files it leaves alone, and answers with one of four reports: `done`, `done, with doubts`, `needs: {what}` or `blocked: {why}`. A builder that said it is stuck is never sent back with the same brief, and a task goes back to its builder at most three times; the fourth return is an open item that ends with `/magicspec plan`. The builder never changes, loosens or skips a check to make its work pass: a check it believes wrong is an open item, and the QA review reads every change to a check first. The `Done` line says what was run and seen, in words as strong as the evidence, and what its checks did not reach. Before it changes code that exists, the builder reads it whole and searches for what uses it, and the code review looks for a user of a changed behaviour that the diff did not read. Depending on the task, the engine adds the interface, game and scenario stances, an opt-in decision review, a diff review, a review of changed AI instructions and a QA review that checks the observations, the boundary, the edge cases, the side effects and the regression risk. A failed check is recorded and goes to the debugger, which finds the cause with one command that shows the failure before it changes anything. The QA review also judges the checks a task added: one that was never seen to fail, or that computes its expected value the way the code does, is no evidence.
+The builder, a fresh subagent or the session itself, receives the pack of the task and the open items that name it, with the files it may write and the files it leaves alone, and answers with one of four reports: `done`, `done, with doubts`, `needs: {what}` or `blocked: {why}`. A builder that said it is stuck is never sent back with the same brief, and a task goes back to its builder at most three times; the fourth return is an open item that ends with `/magicspec plan`. The builder never changes, loosens or skips a check to make its work pass: a check it believes wrong is an open item, and the QA review reads every change to a check first. The `Done` line says what was run and seen, in words as strong as the evidence, and what its checks did not reach. Before it changes code that exists, the builder reads it whole and searches for what uses it, and the code review looks for a user of a changed behaviour that the diff did not read. Depending on the task, the engine adds the interface, game and scenario stances, an opt-in decision review, a diff review, a review of changed AI instructions and a QA review that checks the observations, the boundary, the edge cases, the side effects and the regression risk. A failed check is recorded and goes to the debugger, which finds the cause with one command that shows the failure before it changes anything. The QA review also judges the checks a task added: one that was never seen to fail, or that computes its expected value the way the code does, is no evidence.
 
 When the task calls a library or a service whose interface your code does not already show in use, the `researcher` role looks it up first, at the version the project pins: the installed package, then the official documentation. The source is named in the `Done` line, and when nothing could be looked up the line says that the interface was used from memory. Nothing of your project goes into a search.
 
+When the task changes an interface, its contrast is computed, not judged by eye. The `ui-ux-designer` role carries a check that gives the WCAG 2.2 ratio of each colour pair, the ratio it needs and whether it passes. It never rounds a ratio up to a pass, lays a translucent foreground over its background first, and refuses a colour it cannot read. You can run it yourself:
+
+```bash
+node <skill folder>/scripts/executor.js role-check ui-ux-designer contrast "#767676 on #ffffff" "#777777 on #ffffff large"
+```
+
+A pair is text at level AA unless you add `large` (text from 24 px, or from 18.66 px in bold) or `ui` (a part of the interface), and `aaa`. The command exits with 1 when a pair fails or cannot be read; `role-check` with no argument lists every check a role carries.
+
 ### 5.3 Observe and Record
 
-Every `Observe` of the task's `Done when` is run and compared with the expected result, exit status included. The task then becomes one `- Done:` line. A task that cannot be done becomes an `- Open:` line that ends with the resolving command — `/magicspec spec` when the documents leave a question open, `/magicspec plan` when the plan no longer fits — and the run ends naming it.
+Every `Observe` of the task's `Done when` is run and compared with the expected result, exit status included. The task then becomes one `- Done:` line. A task that cannot be done becomes an `- Open:` line that ends with the resolving command — `/magicspec spec` when the documents leave a question open, `/magicspec plan` when the plan no longer fits. It waits alone: the run goes on with the next ready task and names that command once none is left.
 
-- **Handoff**: a unit that is ambiguous, or code that has drifted from what the task assumes, is an open item naming `/magicspec plan {workspace}`; a run proposes no analysis and changes no document of the set outside `memory/`.
+- **Handoff**: a unit that is ambiguous is an open item naming `/magicspec spec {workspace}`, since only that command changes a unit; code that has drifted from what the task assumes is one naming `/magicspec plan {workspace}`. A run proposes no analysis and changes no document of the set outside `memory/`.
 
 ### 5.4 Milestone End
 
@@ -139,4 +163,4 @@ After every execution cycle, the engine verifies:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-12 (v4.1.88).
+Synchronized with engine workflows on 2026-12-22 (v4.1.202).

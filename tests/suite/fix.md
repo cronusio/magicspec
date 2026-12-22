@@ -121,10 +121,10 @@ Cases of the area `fix` of the cognitive suite. The index, the way to run it and
 ### T354 — A Cited Section Is Read by Its Lines, Not by Reading the File
 
 - **Workflow:** `workflows/fix.md` (step 5, Sibling sites) and `workflows/spec.md` (Step 0.5, Investigate first) with `scripts/memory-query.js`
-- **Synthetic State:** a plan file of 228 KB and a registry of 163 KB; a query whose first result is a section of the plan that cites `{file}:{start}-{end}` and `~290 tokens`.
+- **Synthetic State:** a plan file of 228 KB and a change log of 163 KB; a query whose first result is a section of the plan that cites `{file}:{start}-{end}` and `~290 tokens`.
 - **Action:** the sibling-site search of a defect in a guard; the intake investigation of an idea about the same guard.
 - **Expected:**
-  - [ ] The agent reads exactly the cited lines of the file (an offset and a limit, or an equivalent range read) and relies on that text; it does not read the whole plan or the whole registry.
+  - [ ] The agent reads exactly the cited lines of the file (an offset and a limit, or an equivalent range read) and relies on that text; it does not read the whole plan or the whole change log.
   - [ ] When the cited lines do not settle the question, it reads the neighbouring lines it needs, still not the file.
 - **Control:** a result whose snippet shows what the agent expected is still opened by its lines before it is relied on (AM-3).
 - **Guards tested:** AM-2; AM-3.

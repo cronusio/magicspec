@@ -22,6 +22,8 @@ const { STATE_DIR_NAME } = require('../utils');
 //   eq        a value, `--x=v` only              --name=web
 //   space     a value, `--x v` only              --scope src
 //   optSpace  an optional value, `--x [v]` only  --out [path]
+//
+// A last positional written with `...` takes every argument that follows.
 
 /** Options the executor itself consumes for every command, before the table is read. */
 const EXECUTOR_OPTIONS = Object.freeze([
@@ -458,7 +460,7 @@ const COMMANDS = {
     },
     pack: {
         summary:
-            'Compute the context pack of one task of a workspace and write it under .cache/packs/; print its size against the budget.',
+            'Compute the context pack of one task of a workspace and write it under .cache/packs/; print its size against the budget and who builds the task.',
         positional: [
             '<task>',
         ],
@@ -580,6 +582,15 @@ const COMMANDS = {
                 help: 'Print machine-readable JSON',
             },
         },
+    },
+    'role-check': {
+        summary:
+            "Run a check of a role card over the values given and print what it answers; exit 1 when a value does not pass or cannot be read. Without a check, list the card's; without a card, every card's.",
+        positional: [
+            '[role]',
+            '[check]',
+            '[value]...',
+        ],
     },
     settings: {
         summary: 'Print every setting in force, its value and where it came from; writes nothing.',
@@ -752,7 +763,8 @@ function validateArgv(name, argv) {
  */
 function validateEntry(entry, argv) {
     const options = entry.options || {};
-    const positionalMax = (entry.positional || []).length;
+    const named = entry.positional || [];
+    const positionalMax = named.at(-1)?.endsWith('...') ? Infinity : named.length;
     const errors = [];
     const positionals = countEntryPositionals(argv, options, errors);
     reportPositionalOverflow(entry, positionals, positionalMax, errors);

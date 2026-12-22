@@ -31,7 +31,7 @@ Examples: `/magicspec resume`, `/magicspec resume {workspace}`, `/magicspec resu
 
 > **Disambiguation**: a word that is both a workspace name and `save`, `list` or `show` → workspace takes priority.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked. A workspace name, `list`, `show` and a note identifier are names and run none; the quoted text of `save` runs the pass.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. A workspace name, `list`, `show` and a note identifier are names and run none; the quoted text of `save` runs the pass.
 
 **Finalization**: this workflow does not finalize as itself. The command it continues finalizes as it always does.
 

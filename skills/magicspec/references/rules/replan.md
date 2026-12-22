@@ -14,7 +14,7 @@ after `/magicspec run`.
 
 ### Triggers (any one)
 
-- **Spec ambiguity** — agent surfaced unclear / conflicting / missing spec content during execution
+- **Spec ambiguity** — agent surfaced unclear / conflicting / missing spec content during execution, and the task was still built; one that stopped its task is an `Open` line ending with `/magicspec spec {workspace}` (`workflows/run.md` Step 4), and the finalization names that command
 - **A plan that no longer fits** — a task cannot be done as planned, a milestone's `Observed by` does not hold, or `check-docs` reports a finding the plan stage owns
 
 A milestone that ends clean is no drift: the step is the one the finalization names — `/magicspec task {workspace}` when the next milestone has no task file.

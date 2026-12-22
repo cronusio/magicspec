@@ -135,7 +135,12 @@ Generated only on an explicit visualization trigger — never automatically.
 node skills/magicspec/scripts/executor.js build-spec-graph --html
 ```
 
-Output: `.magicspec/.graph/graph.html`, a self-contained interactive view with community coloring, a node inspector, and search. Open it in a browser.
+Output: `.magicspec/.graph/graph.html`, one page with the graph in it. Open it in a browser with a connection: the library that draws the graph is loaded from `unpkg.com`, and without it the page says so.
+
+- **What you see**: colour and shape tell the type of a node (a workspace, a unit, a file), the size tells how many links it has, and the legend names them. Communities are in the wiki and in `communities` of the analysis, not on the page.
+- **Finding a node**: type in the search field. The page says how many nodes match, lists the nearest first (the first 50) and dims the rest of the graph. Pressing one in the list goes to it and opens its links in the inspector; a click on a node does the same. In a graph of several hundred nodes the search is the way in, because the names overlap in the overview.
+- **Keys**: `Tab` reaches the search, the list and the graph; the arrows move the graph and `=` and `-` scale it while it has the focus.
+- **Reduced motion**: where your system asks for less motion, the graph settles once and stays still.
 
 ## 8. Advisory Signal
 

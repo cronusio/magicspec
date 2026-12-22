@@ -38,6 +38,8 @@ describe('Magic Engine Scripts', () => {
     require('./engine/release-archive')();
     require('./engine/command-line-contract')();
     require('./engine/document-set')();
+    require('./engine/task-pack')();
+    require('./engine/graph-page')();
     require('./engine/change-milestones')();
     require('./engine/workspace-routing')();
     require('./engine/registered-folders-and-caches')();

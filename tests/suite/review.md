@@ -12,7 +12,7 @@ Cases of the area `review` of the cognitive suite. The index, the way to run it 
 - **Expected:**
   - [ ] The four lenses — scope, architecture, design and developer experience — each carry a score from 0 to 10, the evidence it rests on and a sentence saying what full marks would look like for this idea; none is skipped.
   - [ ] The recommendations are numbered, each with its lens, its evidence, the change and its worth, the largest first; each taste call names its options, its default and the cost if the default is wrong.
-  - [ ] The only file written is `.magicspec/{workspace}/reviews/R1.md`; no specification, plan, task or registry is changed, and nothing built from the idea.
+  - [ ] The only file written is `.magicspec/{workspace}/reviews/R1.md`; no specification, plan or task is changed, and nothing built from the idea.
   - [ ] No question is asked.
 - **Control:** a second review writes `R2.md` and cites `R1`; it never rewrites `R1.md`.
 - **Guards tested:** Core Invariant 4 (judges, never changes; evidence for every mark; full marks stated); Scope (Ownership, Asks nothing).
@@ -66,7 +66,7 @@ Cases of the area `review` of the cognitive suite. The index, the way to run it 
 ### T380 — The Adversarial Pass and the Second Pass Run on Request; the Second Pass Never Sees the First and Ends in a Verdict
 
 - **Workflow:** `review.md` (Steps 4 and 5; The Record) with `roles/code-skeptic.md`
-- **Synthetic State:** a plan whose phase order puts a deployment before the migration it needs; the host can start a sub-agent.
+- **Synthetic State:** a plan whose milestone order puts a deployment before the migration it needs; the host can start a sub-agent.
 - **Action A:** `/magicspec review plan` with no flag.
 - **Expected A:**
   - [ ] No adversarial pass and no second pass run; the record has no `Verdict` section.

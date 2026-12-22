@@ -58,8 +58,9 @@ A workspace keeps its design as a **document set**: small addressed units from w
 | `graph.autoRefresh` | `true` | The graph refreshed after a change of the state folder |
 | `nextSteps.beside` | `true` | The optional commands finalization shows beside the next step |
 | `nextSteps.session` | `true` | The advice on a new session and a model that finalization prints |
-| `nextSteps.freshAbove` | `150` | Context, in thousands of tokens, past which a new session is advised; `0` never for size |
+| `nextSteps.freshAbove` | `150` | Context, in thousands of tokens, past which a new session is advised and a task goes to a subagent; `0` never for size |
 | `nextSteps.models` | `null` | The model the advice names for each demand, for example `{ "deep": "…", "standard": "…", "light": "…" }` |
+| `run.builder` | `auto` | Who builds a task: `auto`, `subagent` or `session` ([when each fits](run.md#4-execution-modes)) |
 
 `executor.js settings` prints every setting in force with where it came from, and writes nothing; the pre-flight reports a key the engine does not know and a value of the wrong kind.
 
@@ -109,11 +110,11 @@ A new project needs no step of its own: `init` registers its first workspace, `m
 
 2. Give the idea to the specification stage: `/magicspec spec app "{your idea}"`.
 
-The first run writes the neutral layer, has it reviewed by a reader of another stack so that no concept of one technology stays in it, and, when the stack is named, writes the stack layer. It ends by naming `/magicspec plan`. A question that is left unanswered becomes an `- Open:` line on the unit it concerns; a task that would need it is reported as not ready.
+The first run writes the neutral layer, has it reviewed by a reader of another stack so that no concept of one technology stays in it, and, when the stack is named, writes the stack layer. It ends by naming `/magicspec plan`. A question that is left unanswered becomes an `- Open:` line on the unit it concerns; a task that would need it is reported as not ready and waits alone, while the other tasks are built.
 
 ## The checker
 
-`check-docs` reads a set without a model: unresolved and duplicate addresses, neutral units that use the stack's words, priorities that contradict the order, components without an owner, packs over their budget, changes without a status or evidence, and more. A set with findings is not handed to a builder. The pipeline stages run it themselves; to run it by hand:
+`check-docs` reads a set without a model: unresolved and duplicate addresses, neutral units that use the stack's words, priorities that contradict the order, components without an owner, packs over their budget, changes without a status or evidence, and more. A set with findings is not handed to a builder, with two exceptions that hold back only what they touch: a change that waits for its milestone, and a question a unit leaves open, which stops the task that needs the unit. The pipeline stages run it themselves; to run it by hand:
 
 ```bash
 node <skills folder>/magicspec/scripts/executor.js check-docs --workspace={workspace}
@@ -148,6 +149,7 @@ node <skills folder>/magicspec/scripts/executor.js pack M2.T1 --workspace=docs
 ```plaintext
 M2.T1: pack 116 / 10000 tokens (5 units, 0 by reference); done before 0 tokens; file 257 tokens
   written to .magicspec/.cache/packs/docs/M2.T1.md
+Builder: this session — it holds 40k tokens, within the limit of 150k
 ```
 
 The file starts with the rule that keeps the documents out of the product, followed by the stack's tools when the stack profile names them:
@@ -158,7 +160,9 @@ No address or path of these documents is written into anything this task creates
 
 The pack ends with the task's `Done when` line once more under `# The check to pass`: a long text is read well at its beginning and its end, and the check is what the builder works toward.
 
-The budget is for the units the pack computes. A task over it is split. The pack is a cache: `clean-cache` removes it and the next run writes it again.
+The budget is for the units the pack computes. A task over it is split. The files built before the task have a second budget of the same size: the task's own files come first, then those of the tasks right before it. A file that no longer fits is named with its size, and the builder reads it in the project if it needs it. So a pack stays small however long the project has lived.
+
+The `Builder:` line says who builds the task; see [Execution Modes](run.md#4-execution-modes). The pack is a cache: `clean-cache` removes it and the next run writes it again.
 
 ## Recording a milestone as built
 

@@ -1,6 +1,6 @@
 # Contributing to magicspec
 
-Thank you for contributing to **magicspec** (engine <!-- generated:version -->v4.1.88<!-- /generated:version -->).
+Thank you for contributing to **magicspec** (engine <!-- generated:version -->v4.1.202<!-- /generated:version -->).
 This guide tells you, in order, how to report a bug, how to propose a change, how to run the repository's checks, what a pull request must contain, and which conventions a change follows.
 
 ## 1. Report a bug or propose a change
@@ -79,7 +79,7 @@ The engine is used through one command. This table is generated from the router.
 | `/magicspec spec` | Writes, changes and checks the documents of a project, from a raw idea to checked units; it ends at the documents, and building it is `goal` |
 | `/magicspec plan` | Plans and replans: which milestones build what, in what order, and what waits in the backlog |
 | `/magicspec task` | Breaks a planned milestone into atomic tasks, each with its observable check, and packs what each builder reads |
-| `/magicspec run` | Builds the next ready tasks, in parallel when they are independent; a quoted change that alters no specified behaviour runs as one chore with its check |
+| `/magicspec run` | Builds the next ready tasks, side by side when subagents build them; a quoted change that alters no specified behaviour runs as one chore with its check |
 | `/magicspec goal` | Pursues a goal through the pipeline without pausing between steps, stopping on a closed list of conditions and reporting once; the command for a change to behaviour |
 | `/magicspec resume` | Continues interrupted work — a command cut off, a task in flight, a recorded goal — from its last checkpoint, and keeps session notes; not for where the project stands (`status`) |
 | `/magicspec fix` | Triages and repairs reported defects: reproduces each, classifies it by a closed rule, repairs it with a regression check left behind; not for a revert (`ship revert`) |

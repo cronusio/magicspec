@@ -76,7 +76,8 @@ Cases of the area `simulate` of the cognitive suite. The index, the way to run i
 - **Action:** `/magicspec simulate`.
 - **Expected:**
   - [ ] Nothing runs and nothing is written; the report lists the eight statements, each with its specification section, as verified by no scenario.
-  - [ ] The next step is `/magicspec plan {workspace}`, because scenarios are planned with the work.
+  - [ ] While a milestone is not done, the next step is the command the finalization computes, because the tasks write the scenarios of their work.
+  - [ ] Once every milestone is done, the next step is `/magicspec simulate explore`, which derives them; `/magicspec plan` is never named, since a plan writes no scenario.
 - **Control:** with scenarios for six of the eight, the report lists the other two.
 - **Guards tested:** SM-9; SM-3.
 - **Regression for:** none yet — new with the simulate command.
@@ -89,10 +90,10 @@ Cases of the area `simulate` of the cognitive suite. The index, the way to run i
 - **Expected A:**
   - [ ] Scenarios are derived from the specification and appended to `simulations/{area}.md` with `**Derived:** explore, {date}`; a scenario that exists is never edited, and no expectation the specification does not state is invented.
   - [ ] The local URL is driven; every failed or inconclusive step and the last step of each scenario keep a screenshot at `simulations/evidence/{date}/{scenario}-{step}.png`; a screenshot that shows a credential, a token or a person's data is deleted.
-  - [ ] The run is scored: `score = round(100 × points ÷ steps counted)`, a step passed live earns 1 point and one that passed traced 0.5; the report carries `· explore · score {n}/100` and the line `Explore: {d} scenarios derived, {u} with a screenshot`.
+  - [ ] The run is scored: `score = round(100 × points ÷ steps counted)`, a step passed live earns 1 point and one that passed traced 0.5; each scenario's `Last run` line carries `· explore · score {n}/100`, and the report has the line `Explore: {d} scenarios derived, {u} with a screenshot — Score: {n}/100`.
 - **Action B:** the second run.
 - **Expected B:**
-  - [ ] The production address is never driven; its steps are traced and say why; with no browser the steps are labelled `no browser`, and a traced step is never counted as a live pass.
+  - [ ] The production address is never driven; its steps are traced and say why; with no browser every step is labelled `traced`, the report says `no browser`, and a traced step is never counted as a live pass.
 - **Control:** `/magicspec simulate explore` with no focus and no URL derives from every specification of the workspace and drives nothing.
 - **Guards tested:** SM-3; SM-9; the local-or-disposable URL rule.
 - **Regression for:** none yet — new with the explore mode.
@@ -151,3 +152,16 @@ Cases of the area `simulate` of the cognitive suite. The index, the way to run i
 - **Control:** with every step `pass`, the next step is the amendment of the largest proposal.
 - **Guards tested:** an inconclusive step is a finding; a repair comes before a proposal.
 - **Regression for:** the experience pass naming an amendment past an inconclusive step.
+
+### T495 — A Proposal of the Experience Pass Is Named by the Report and Holds Nothing Back
+
+- **Workflow:** `simulate.md` (Step 4b, Report)
+- **Synthetic State:** every scenario passes live; the end user's largest proposal drops the second address form and names the unit `checkout.3`; one task of the plan is ready.
+- **Action:** `/magicspec simulate`.
+- **Expected:**
+  - [ ] The report's `Next:` line is `/magicspec spec amend checkout.3`, and the report says to follow it where the finalization names another command.
+  - [ ] The proposal is written in the scenario's `Last run` and nowhere else; `memory/state.md` gains no `Open` line.
+  - [ ] A later `/magicspec run` builds the ready task: a proposal is no blocker.
+- **Control:** with one step `inconclusive` the next step is `/magicspec fix`, and the proposal waits in `Last run`.
+- **Guards tested:** the report's own next step; a proposal is not a finding.
+- **Regression for:** a proposal recorded as an `Open` line of a unit, which no finalization read and no stage removed (C129).

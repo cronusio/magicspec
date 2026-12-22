@@ -444,6 +444,45 @@ const runCheckPrerequisites = (tempDir, ...extraArgs) => {
     return JSON.parse(output);
 };
 
+// A session a host recorded under a temp folder: the environment that names it, and the writer of
+// its log. Each answer is a context in tokens, or `{ tokens, side: true }` for one of a subagent.
+const hostRecord = (dir) => {
+    const id = 'recorded-session-1';
+    return {
+        env: {
+            CLAUDECODE: '1',
+            CLAUDE_CODE_SESSION_ID: id,
+            CLAUDE_CONFIG_DIR: path.join(dir, 'host'),
+        },
+        write: (...answers) =>
+            writeTreeFile(
+                dir,
+                `host/projects/any/${id}.jsonl`,
+                answers
+                    .map((a) =>
+                        typeof a === 'number'
+                            ? {
+                                  tokens: a,
+                              }
+                            : a,
+                    )
+                    .map(({ tokens, side = false }) =>
+                        JSON.stringify({
+                            type: 'assistant',
+                            isSidechain: side,
+                            message: {
+                                model: 'claude-opus-9',
+                                usage: {
+                                    cache_read_input_tokens: tokens,
+                                },
+                            },
+                        }),
+                    )
+                    .join('\n'),
+            ),
+    };
+};
+
 module.exports = {
     ROOT,
     TESTS_DIR,
@@ -474,5 +513,6 @@ module.exports = {
     autoProgressState,
     warnedBy,
     writeTreeFile,
+    hostRecord,
     runCheckPrerequisites,
 };

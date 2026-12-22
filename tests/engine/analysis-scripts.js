@@ -512,6 +512,121 @@ module.exports = () => {
         }
     });
 
+    test('ventilate names a folder no scope covers wherever it lies, folds many into one line and reads a scope entry as every other script does (audit.6)', () => {
+        const dir = createTempWorkspace();
+        const register = (/** @type {Record<string, string[]>} */ scopes) =>
+            writeTreeFile(
+                dir,
+                '.magicspec/workspace.json',
+                JSON.stringify({
+                    default: 'api',
+                    workspaces: Object.fromEntries(
+                        Object.entries(scopes).map(([name, scope]) => [
+                            name,
+                            {
+                                description: name,
+                                scope,
+                                format: '4',
+                            },
+                        ]),
+                    ),
+                }),
+            );
+        const linesOf = (/** @type {RegExp} */ wanted) =>
+            ventilate(dir)
+                .stdout.split('\n')
+                .filter((line) => wanted.test(line))
+                .sort();
+        try {
+            for (const file of [
+                '.magicspec/api/product.md',
+                '.magicspec/web/product.md',
+                'packages/api/src/a.js',
+                'packages/web/src/b.js',
+                'packages/shared/src/c.js',
+                'packages/node_modules/dep/index.js',
+                'packages/.hidden/x.js',
+                'lib/d.js',
+                'infra/deep/e.js',
+                'libs/core/api/h.js',
+                'libs/core/ui/i.js',
+                'tools/one/f.js',
+                'apps/main.js',
+                ...'abcde'.split('').map((letter) => `apps/${letter}/g.js`),
+            ])
+                writeTreeFile(dir, file, 'x\n');
+            const own = [
+                'skills',
+                'scripts',
+                './lib',
+                'tools/*',
+                'apps/main.js',
+            ];
+            register({
+                api: [
+                    'packages/api/',
+                    ...own,
+                ],
+                web: [
+                    'packages/w*',
+                    'libs/core/api',
+                    '',
+                ],
+            });
+            assert.deepStrictEqual(
+                linesOf(/^UNSCOPED /),
+                [
+                    'UNSCOPED apps:1 → no workspace scope covers 5 of its folders: a, b, c and 2 more',
+                    'UNSCOPED infra:1 → no workspace scope covers it',
+                    'UNSCOPED libs/core/ui:1 → no workspace scope covers it',
+                    'UNSCOPED packages/shared:1 → no workspace scope covers it',
+                ],
+                'an uncovered folder is named once, a covered, hidden or dependency folder never',
+            );
+            assert.deepStrictEqual(
+                linesOf(/^STRUCTURE /),
+                [],
+                'a pattern whose folder stands is no missing path',
+            );
+
+            register({
+                api: [
+                    'packages/api/src',
+                    'nowhere/*',
+                    '**/deep',
+                    ...own,
+                ],
+                web: [
+                    'packages/web',
+                    'packages/shared',
+                    'apps',
+                    'libs',
+                ],
+            });
+            assert.deepStrictEqual(
+                linesOf(/^UNSCOPED /),
+                [],
+                'a folder whose every part is covered is covered',
+            );
+            assert.deepStrictEqual(linesOf(/^STRUCTURE /), [
+                "STRUCTURE .magicspec/workspace.json:1 → the scope path 'nowhere/*' of workspace 'api' does not exist",
+            ]);
+
+            register({
+                api: [
+                    'packages/api',
+                ],
+            });
+            assert.deepStrictEqual(
+                linesOf(/^UNSCOPED /),
+                [],
+                'one workspace alone has no blind spot',
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     /** A project that installed the engine, with no maintenance folder beside it, and one empty workspace. */
     const writeInstalledProject = (/** @type {string} */ dir) => {
         fs.rmSync(path.join(dir, 'scripts'), {

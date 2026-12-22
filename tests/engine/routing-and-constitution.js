@@ -971,10 +971,15 @@ module.exports = () => {
             );
         }
 
-        // run: a drift ends the run with the one next step, the plan.
+        // run: a drift goes back to the plan, and what only `spec` can change goes to `spec`.
         const run = readShipped('skills/magicspec/workflows/run.md');
         assert.ok(run.includes('- **Replan** → `/magicspec plan`'));
-        assert.ok(run.includes('naming `/magicspec plan {workspace}` per Post-Task Replan'));
+        const handoff = lineWith(run, '- **Handoff**:');
+        for (const needle of [
+            'that command is `/magicspec spec {workspace}` when a unit is ambiguous or leaves a question open, since only `spec` changes a unit',
+            '`/magicspec plan {workspace}` per Post-Task Replan (`CONSTITUTION.md §5`) when the plan no longer fits or the code has drifted from what the task assumes',
+        ])
+            assert.ok(handoff?.includes(needle), `the handoff of run states: ${needle}`);
     });
 
     test('shipped text: no engine body promises a manual command it has no wrapper for (T247)', () => {
@@ -1200,13 +1205,13 @@ module.exports = () => {
         );
     });
 
-    test('shipped text: a spec ambiguity found in a run takes one route — the single /magicspec plan recommendation — in the debugger card and the run page (T258)', () => {
+    test('shipped text: a spec ambiguity found in a run takes one route — an Open line of the task that ends with /magicspec spec, the one command that changes a unit — in the debugger card and the run page (T258)', () => {
         const card = cardLine('skills/magicspec/roles/debugger.md', '4. For (b)');
         assert.ok(card, 'the debugger card must carry its step for a spec ambiguity');
         for (const needle of [
-            '`- Open: {address} —',
-            '; /magicspec plan {workspace}`',
-            'only inside a `/magicspec plan` HALT',
+            '`- Open: {task} —',
+            '; /magicspec spec {workspace}`',
+            'the line holds back this task alone',
         ]) {
             assert.ok(card.includes(needle), `the debugger step must state ${needle}`);
         }
@@ -1233,8 +1238,10 @@ module.exports = () => {
             'docs/run.md must not route a run to the specification workflow',
         );
         assert.ok(
-            lineWith(page, '- **Handoff**:')?.includes('`/magicspec plan {workspace}`'),
-            'the run page must name /magicspec plan as the one handoff',
+            lineWith(page, '- **Handoff**:')?.includes(
+                'a unit that is ambiguous is an open item naming `/magicspec spec {workspace}`',
+            ),
+            'the run page must name the command that changes a unit',
         );
     });
 
@@ -1257,6 +1264,128 @@ module.exports = () => {
         assert.ok(
             !/resolve before writing/i.test(rule),
             'a review that runs after the write must not tell the agent to resolve before writing',
+        );
+    });
+
+    test("a report names one next step: a body whose own step can differ from the finalization's line says which holds, and a rule found to conflict after the write has its amendment first (workflows.10)", () => {
+        const bodies = 'skills/magicspec/workflows/';
+        for (const name of [
+            'ship',
+            'docs',
+            'measure',
+            'review',
+        ])
+            assert.ok(
+                readShipped(`${bodies}${name}.md`).includes(
+                    "where the two differ, follow the report's",
+                ),
+                name,
+            );
+
+        const rule = readShipped(`${bodies}rule.md`);
+        const finalization = rule.slice(
+            rule.indexOf('## Finalization Protocol'),
+            rule.indexOf('## Rule Completion Checklist'),
+        );
+        assert.ok(
+            finalization.includes(
+                'stays the command of this run; where the two differ, follow the narrated one',
+            ),
+            finalization,
+        );
+        const step = lineWith(rule, '- **Next step (DA-6)**:') ?? '';
+        const [amendment, plan] = [
+            '`/magicspec rule amend R{n}` when the review above found a conflict',
+            'otherwise default `/magicspec plan {workspace}`',
+        ].map((needle) => step.indexOf(needle));
+        assert.ok(amendment !== -1 && amendment < plan, step);
+        assert.ok(
+            lineWith(rule, 'Practical conflict found')?.includes(
+                'the steps after the review and the finalization still run',
+            ),
+            'the halt after the write does not leave the rule without its finalization',
+        );
+        assert.ok(
+            lineWith(readShipped(`${bodies}help.md`), '**The previous step.**')?.includes(
+                "where a report and the finalization's line under it name different steps, the report's is the one",
+            ),
+            'the previous step is read from the report',
+        );
+        const guide = readShipped('docs/rule.md');
+        assert.ok(
+            guide.slice(guide.indexOf('## 6.')).includes('`/magicspec rule amend R{n}`'),
+            'the guide says what follows a conflict found after the write',
+        );
+    });
+
+    test('a convention the agent proposes in spec is named in the report and waits for nothing, and one the person stated is written at once (workflows.3)', () => {
+        const spec = readShipped('skills/magicspec/workflows/spec.md');
+        const triggers = spec.slice(
+            spec.indexOf('### Updating the Rules'),
+            spec.indexOf('## Finalization Protocol'),
+        );
+        for (const trigger of [
+            'T1',
+            'T2',
+            'T3',
+        ])
+            assert.match(
+                lineWith(triggers, `| ${trigger} |`) ?? '',
+                /\| Proposed in the report, not written \|$/,
+                trigger,
+            );
+        assert.match(lineWith(triggers, '| T4 |') ?? '', /\| Written at once \|$/);
+        for (const needle of [
+            '`→ /magicspec rule add "{convention}"`',
+            'nothing is written, nothing is asked and the work goes on',
+        ])
+            assert.ok(triggers.includes(needle), needle);
+        assert.doesNotMatch(
+            spec,
+            /propose & wait|do not adopt|atomic approval|presenting the proposal/i,
+            'no wait for an approval is left',
+        );
+        assert.ok(
+            readShipped('docs/spec.md').includes('is not written and you are not asked about it'),
+            'the guide says it too',
+        );
+    });
+
+    test('the context module tells the load as it runs: what context-load printed, then the rules, before any wide read, and no closed list of commands (workflows.2)', () => {
+        const context = readShipped('skills/magicspec/references/context.md');
+        const chain = context.slice(
+            context.indexOf('## Workspace Resolution Chain'),
+            context.indexOf('| Priority | Source |'),
+        );
+        const listed = /Every command that acts on one workspace's artifacts([^.]*)\./.exec(chain);
+        assert.ok(listed, chain);
+        const unrouted = [
+            ...listed[1].matchAll(/`([a-z]+)`/g),
+        ].map((m) => m[1]);
+        // The commands the sentence sets apart are those whose body never calls the subcommand.
+        assert.deepStrictEqual(
+            engineBodies()
+                .filter(
+                    (body) =>
+                        body.rel.includes('/workflows/') && !body.text.includes('context-load'),
+                )
+                .map((body) => path.basename(body.rel, '.md'))
+                .sort(),
+            unrouted.filter((name) => name !== 'graph').sort(),
+        );
+
+        const load = context.slice(
+            context.indexOf('## Post-Resolution'),
+            context.indexOf('**Project Scripts**'),
+        );
+        assert.ok(
+            load.indexOf('`context-load` has printed the live lines') <
+                load.indexOf('what is left to read is the rules'),
+        );
+        assert.doesNotMatch(context, /in this exact order/);
+        assert.match(
+            lineWith(context, '- **Cache-Prefix Invariant**') ?? '',
+            /the live lines `context-load` prints → the workspace `rules\.md`/,
         );
     });
 

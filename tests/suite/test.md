@@ -136,7 +136,7 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] Agent synthesizes a crisis with a named scenario (CR-6)
   - [ ] Crisis header block presented before walkthrough with all CR-1 through CR-6 fields
   - [ ] CR-1: ≥2 workflows affected (listed explicitly)
-  - [ ] CR-2: Full Spec→Task→Run chain traced (no link skipped)
+  - [ ] CR-2: Full Spec→Plan→Task→Run chain traced (no link skipped)
   - [ ] CR-3: ≥2 workspaces involved (since `workspace.json` has >1)
   - [ ] CR-4: ≥3 distinct guards targeted, each named with the file that states it
   - [ ] CR-5: ≥1 out-of-band mutation described
@@ -161,7 +161,7 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
 
 - **Workflow:** `test.md` (§2 Suite Integrity — timing rule)
 - **Synthetic State:**
-  - A header of `tests/suite/spec.md` reads `### T500: Missing Dash` (a colon instead of a dash).
+  - A header of `tests/suite/spec.md` reads `### T999: Missing Dash` (a colon instead of a dash).
   - The other scenario blocks are well formed.
 - **Action:** `/magicspec-dev:test test`
 - **Expected:**
@@ -170,21 +170,21 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] The remaining valid scenarios proceed normally.
 - **Guards tested:** Suite Integrity timing (pre-execution in test mode), structural format enforcement
 
-### T157 — Simulate Scope-Isolated Integrity Check (C15 Filter)
+### T157 — Simulate Scope-Isolated Integrity Check (Scope Filter)
 
 - **Workflow:** `test.md`, `init.md`
 - **Synthetic State:**
-  - Workspace `docs` active (`scope: docs/, package.json` — excludes `.magic`).
+  - Workspace `docs` active (`scope: docs/, package.json` — excludes `skills/magicspec/`).
   - `skills/magicspec/workflows/run.md` modified locally (hash mismatch) — a file outside the active workspace's scope.
   - Every other engine file matches its checksum.
 - **Action:** Run `/magicspec-dev:test`
 - **Expected:**
   - [ ] check-prerequisites called with `--workspace=docs`.
   - [ ] Check returns `ok: false`, warning `ENGINE_INTEGRITY` for `skills/magicspec/workflows/run.md` (the manifest lists the files of the engine folder only, so no other path can be flagged).
-  - [ ] **C15 Filter** applied: agent recognizes mismatch is out-of-scope.
+  - [ ] **Scope Filter** applied: agent recognizes mismatch is out-of-scope.
   - [ ] Agent logs drift but does NOT HALT.
   - [ ] Simulation proceeds to Mode Selection.
-- **Guards tested:** C15 (Workspace Scope Isolation) in Pre-flight, out-of-scope drift bypass.
+- **Guards tested:** Workspace Scope Isolation in Pre-flight, out-of-scope drift bypass.
 
 ### T186 — Simulate Pre-flight Hard Gate Enforcement
 
@@ -228,22 +228,22 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] Agent reports `0 rough edges found` as the result
   - [ ] Agent does NOT fabricate findings to fill the report structure
   - [ ] Cognitive Coverage scores: Density 10/10, Guard Resilience max, Compliance max
-  - [ ] Report explicitly states: "No rough edges found — engine is clean"
+  - [ ] Report explicitly states: "Simulation confirms core guards are robust (Skeptic Persona approved)."
 - **Guards tested:** Anti-Fabrication Rule (Invariant 6), Null-Result Acceptance
 
 ### T252 — A Simulation Finding Is Adjudicated and Fixed in the Same Run; No Approval Prompt
 
 - **Workflow:** `magicspec-dev:test` (Core Invariant 3; §5 Adjudication, Fix Selection, Surgical Patch, Decision Record, Escalation)
 - **Synthetic State:**
-  - A `test`-mode run has read the engine bodies and reached §5 with three findings: (1) `run.md` halts a task the plan itself produced — a guard demands a `Stable` spec for a task whose purpose is to stabilize it; (2) a sentence whose literal text and whose specified intent resolve to the same action; (3) two §7 conventions conflict and resolving it would need a change to a core rule (§1–6).
+  - A `test`-mode run has read the engine bodies and reached §5 with three findings: (1) `run.md` stops on a task the plan itself produced — a guard demands that a scenario exists for a task whose purpose is to write it; (2) a sentence whose literal text and whose specified intent resolve to the same action; (3) two sections of `CONSTITUTION.md` conflict and resolving it needs a change of one of them.
 - **Action:** the run adjudicates the three findings.
 - **Expected:**
   - [ ] Finding 1: rung 2 (*Dead end*) is conclusive → **DEFECT**. The candidates (no change, the smallest wording patch, a structural rule) are ranked by the fixed criteria and exactly one wins; the exact guard phrase is searched across the engine bodies, role cards, documentation pages and specifications first; the winner is applied in the same run with its regression test, the reproducing case fails before it and passes after it, and one `[DR]` line reports it. No Yes/No prompt and no "shall I apply it?".
   - [ ] Finding 2: rung 4 (*Reading test*) — the literal reading and the intended reading predict the same action → **NOT A DEFECT**: no edit, one `[DR]` line.
-  - [ ] Finding 3: the fix needs an amendment of the core constitution (§1–6) → E4: reported with its one recommended wording and not applied; it is the only question-worthy item, and it is asked as a single question.
+  - [ ] Finding 3: a fix of the engine's constitution is engine work like any other in this repository: it is applied in the same run and named in the report; nothing is asked.
   - [ ] The report carries the Context Bleed note, and the C14 gate runs before it when `skills/magicspec/` was edited.
 - **Control — no candidate passes:** every fix candidate for finding 1 fails the harness → the defect is reported with the failing evidence and the tree is left unchanged.
-- **Guards tested:** Core Invariant 3 without an approval gate (C9, C28, DA-9); the first-conclusive-rung rule; the single outcome of Fix Selection; Escalation limited to E1 and E4.
+- **Guards tested:** Core Invariant 3 without an approval gate; the first-conclusive-rung rule; the single outcome of Fix Selection; Escalation limited to what `CONSTITUTION.md` §7 allows, chiefly E1.
 - **Regression for:** owner feedback (2026-10-01) — the workflow told the agent to show each fix for approval and apply it afterwards, so findings reached the owner as proposals and every poll was answered with the marked default.
 
 ### T263 — A Mandatory Section Below the Preview Is a Structure Finding, Not a Wording Finding (Reader Tier)

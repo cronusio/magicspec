@@ -76,7 +76,7 @@ Checks the set, compares the map with the code and reads whether the behaviour a
 5. **Drift**: where the code of a built unit changed, whether its behaviour still holds.
 6. **Containment**: references from product files into the SDD records (`SDD_REFERENCE_LEAK`), and product builds, CI or packaging that depend on the engine (`SDD_SCAFFOLD_COUPLING`).
 7. **Quality and Coherence**: a prompt-quality sweep of the AI-facing texts and a cross-document check for contradictions, duplicated definitions, interaction gaps and ordering conflicts.
-8. **Graph and Boundaries**: the knowledge graph's god nodes, wiki staleness, workspace boundary alignment and directories no workspace scopes.
+8. **Graph and Boundaries**: the knowledge graph's god nodes, wiki staleness, workspace boundary alignment and, with more than one workspace, folders no workspace's `scope` covers — also beside the scoped ones, such as `packages/shared/` next to `packages/api/`.
 9. **Rule Validation**: the code is checked against the rules, and retirement candidates are reported as advisories — `RULE_RETIRE_CANDIDATE` and `RULE_BLOAT`. Analysis never edits a rule.
 
 ### Mode D — Focused Analysis
@@ -111,4 +111,4 @@ Pass a workspace name to scope the analysis; otherwise it resolves through the s
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-12 (v4.1.88).
+Synchronized with engine workflows on 2026-12-22 (v4.1.202).

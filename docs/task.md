@@ -76,7 +76,7 @@ The task files of done milestones stay as written. A replan that extends a miles
 
 ### 6.2 Selection and Splitting
 
-The run takes every milestone that builds a placed change and has no task file, every milestone a replan handed back, and the next milestone of the highest priority whose `Needs` are done. A binding unit too large for one task is split first: the part built first keeps the address, each other part takes a new one.
+The run takes every milestone that builds a placed change and has no task file, every milestone a replan handed back, every task a run handed back because its text lacked something or cut the work wrongly, and the next milestone of the highest priority whose `Needs` are done. A binding unit too large for one task is split first: the part built first keeps the address, each other part takes a new one.
 
 ### 6.3 Decomposition
 
@@ -84,7 +84,7 @@ The planner role reviews the tasks and cuts work by its shape: a change of struc
 
 ### 6.4 Pack and Check
 
-`pack` computes what the builder of each task will read. A task over the budget is split, and a task whose pack holds an `- Open:` question is reported not ready. `check-docs` runs again at the end.
+`pack` computes what the builder of each task will read. A task over the budget is split, and a task whose pack holds an `- Open:` question is reported not ready and recorded in `memory/state.md` with `/magicspec spec {workspace}` as the command that resolves it. It waits alone: `/magicspec run` builds the other tasks. `check-docs` runs again at the end.
 
 ### 6.5 Findings Go Back
 
@@ -101,10 +101,10 @@ After every task session, the engine verifies:
 - A finding of the plan or of a unit ended the run with the owning command named and nothing written.
 - Every binding unit of the milestone is built by exactly one task.
 - Every task states observable results and names its tests.
-- Every task was packed; an oversized one split, one with an open question reported not ready.
+- Every task was packed; an oversized one split, one with an open question recorded as an open item that ends with `/magicspec spec`.
 - Only task files and `memory/` were written; `plan.md` was not.
 - The next command was named, not started.
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-12 (v4.1.88).
+Synchronized with engine workflows on 2026-12-22 (v4.1.202).

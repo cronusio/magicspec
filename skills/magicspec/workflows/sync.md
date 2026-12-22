@@ -37,7 +37,7 @@ Examples: `/magicspec sync`, `/magicspec sync projections`, `/magicspec sync {wo
 
 A set's map is written by `mark-built` alone and is not recomputed here.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; the usual arguments here are an area, a workspace or a flag, which are names and run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; the usual arguments here are an area, a workspace or a flag, which are names and run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked.
 
 ## Core Invariants (Mandatory)
 

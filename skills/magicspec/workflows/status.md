@@ -35,7 +35,7 @@ Examples: `/magicspec status`, `/magicspec status {workspace}`, `/magicspec stat
 2. **Brief**: render the seven-section briefing (Header → Position → Progress → Blockers → Decisions → Engine → Next).
 3. **Recommend**: end with exactly one next command (Decision Record format) — never a question.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked.
 
 ## Core Invariants (Mandatory)
 
@@ -66,7 +66,7 @@ The sections `status-brief` prints, in its order; what each holds:
    - Match → `Engine: {version} (in sync)`
    - Differ or unknown → `Engine: {local} (snapshot {snap} — drift; /magicspec analyze revalidates)`
    - No snapshot recorded yet → `Engine: {local} (no snapshot yet; the first /magicspec analyze records it)`
-7. **Next** — `/magicspec goal` while a recorded goal has a criterion not `met` (a goal with no criteria yet counts as not met). A goal whose criteria are all `met` is done and is passed over. Otherwise the `Next` line of `memory/state.md` when it holds a note in the owner's words that names no task and does not say `none` — rendered `Next: {the text, verbatim}` with no command of the briefing's own; otherwise the first row that holds. A task is ready when it is not done and every task in its `After` is done.
+7. **Next** — `/magicspec goal` while a recorded goal has a criterion not `met` (a goal with no criteria yet counts as not met). A goal whose criteria are all `met` is done and is passed over. Otherwise the `Next` line of `memory/state.md` when it holds a note in the owner's words that names no task and does not say `none` — rendered `Next: {the text, verbatim}` with no command of the briefing's own; otherwise the first row that holds. A task is ready when it is not done, every task in its `After` is done and no `Open` line of it ends with a command.
 
    | State of the set | Next |
    | --- | --- |
@@ -76,8 +76,10 @@ The sections `status-brief` prints, in its order; what each holds:
    | A placed change, other than a clarification, with no milestone under `Built by` | `/magicspec plan {workspace}` |
    | A milestone of such a change is not done and has no task file | `/magicspec task {workspace}` |
    | A task is ready | `/magicspec run {workspace}` |
+   | An `Open` line of a task or a milestone not done ends with a command | that command; of several lines of one task, the one that names another command than `run` |
    | A milestone not done whose `Needs` are done has no task file | `/magicspec task {workspace}` |
    | A milestone is not done | `/magicspec run {workspace}` |
+   | Every milestone is done, and a scenario step that failed was not run again since its repair was built | `/magicspec simulate {workspace}` |
    | Every milestone is done | none: nothing pending |
 
    `status-brief` prints this step as its `Next:` line by the rule finalization applies to the same state, so the briefing and the step a stage ends with never disagree; the table states that rule, for the bodies that cite it, and the body applies none of it by hand.

@@ -7,6 +7,8 @@ const {
     BUILD_NOISE_DIRS,
     ENGINE_COPY_DIRS,
     STATE_DIR_NAME,
+    compilePathEntry,
+    compilePathSet,
     graphPaths,
     isSkippedDir,
     loadGitignore,
@@ -99,11 +101,14 @@ function registryOf(at) {
 
 /**
  * @param {unknown} scope
- * @returns {string[]} The scope paths of a registry entry, without a trailing slash.
+ * @returns {string[]} The scope entries of a registry entry, blank ones dropped, without a
+ *   trailing slash.
  */
 function scopeOf(scope) {
     return Array.isArray(scope)
-        ? scope.filter((s) => typeof s === 'string').map((s) => s.replace(/\/+$/, '') || '.')
+        ? scope
+              .filter((s) => typeof s === 'string' && s.trim() !== '')
+              .map((s) => s.replace(/\/+$/, '') || '.')
         : [];
 }
 
@@ -435,7 +440,7 @@ function structure(at) {
                 detail: `the folder of workspace '${name}' does not exist`,
             });
         for (const scope of scopeOf(entry?.scope))
-            if (!fs.existsSync(path.join(at.root, scope)))
+            if (!fs.existsSync(path.join(at.root, compilePathEntry(scope).staticPrefix)))
                 found.push({
                     code: 'STRUCTURE',
                     file: registry,
@@ -482,7 +487,108 @@ function wikiStale(at) {
 }
 
 /**
- * A top-level folder no workspace's `scope` covers, while more than one workspace is registered.
+ * Whether a scope entry can cover something inside a folder it does not cover itself, so that the
+ * folder has to be looked into.
+ *
+ * @param {ReturnType<typeof compilePathSet>} scopes
+ * @param {string} folder - Project path.
+ * @returns {boolean}
+ */
+function mayHoldScope(scopes, folder) {
+    return scopes.entries.some(
+        ({ isPattern, staticPrefix }) =>
+            staticPrefix.startsWith(`${folder}/`) ||
+            (isPattern && (staticPrefix === '' || `${folder}/`.startsWith(`${staticPrefix}/`))),
+    );
+}
+
+/**
+ * The lines for the folders of one folder that no scope covers: one each, and one for them all
+ * where a folder below the root holds more than a line quotes.
+ *
+ * @param {string} dir - Project path of the folder, `''` for the root.
+ * @param {string[]} names - Its folders that no scope covers.
+ * @returns {Finding[]}
+ */
+function scopeGapLines(dir, names) {
+    if (dir !== '' && names.length > QUOTED_TOKENS)
+        return [
+            {
+                code: 'UNSCOPED',
+                file: dir,
+                line: 1,
+                detail: `no workspace scope covers ${names.length} of its folders: ${names.slice(0, QUOTED_TOKENS).join(', ')} and ${names.length - QUOTED_TOKENS} more`,
+            },
+        ];
+    return names.map((name) => ({
+        code: 'UNSCOPED',
+        file: dir === '' ? name : `${dir}/${name}`,
+        line: 1,
+        detail: 'no workspace scope covers it',
+    }));
+}
+
+/**
+ * What a folder holds, each entry with its project path; nothing when it cannot be read.
+ *
+ * @param {Ventilation} at
+ * @param {string} dir - Project path of the folder, `''` for the root.
+ * @returns {{ name: string, place: string, isFolder: boolean }[]}
+ */
+function entriesOf(at, dir) {
+    try {
+        return fs
+            .readdirSync(path.join(at.root, dir), {
+                withFileTypes: true,
+            })
+            .map((entry) => ({
+                name: entry.name,
+                place: dir === '' ? entry.name : `${dir}/${entry.name}`,
+                isFolder: entry.isDirectory(),
+            }));
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * The folders under one folder that no scope covers, each named at its highest level.
+ *
+ * @param {Ventilation} at
+ * @param {ReturnType<typeof compilePathSet>} scopes
+ * @param {(relPath: string) => boolean} ignored
+ * @param {string} dir - Project path of the folder, `''` for the root.
+ * @returns {{ covered: boolean, found: Finding[] }} `covered` — a scope covers something in it.
+ */
+function scopeGaps(at, scopes, ignored, dir) {
+    const entries = entriesOf(at, dir);
+    const open = entries.filter(({ place }) => !scopes.matches(place));
+    const folders = open
+        .filter(({ name, isFolder }) => isFolder && !name.startsWith('.'))
+        .filter(
+            ({ name, place }) => !isSkippedDir(BUILD_NOISE_DIRS, name, place) && !ignored(place),
+        );
+    /** @type {string[]} */
+    const bare = [];
+    /** @type {Finding[]} */
+    const below = [];
+    for (const { name, place } of folders) {
+        const inner = mayHoldScope(scopes, place) ? scopeGaps(at, scopes, ignored, place) : null;
+        if (inner?.covered) below.push(...inner.found);
+        else bare.push(name);
+    }
+    return {
+        covered: open.length < entries.length || bare.length < folders.length,
+        found: [
+            ...scopeGapLines(dir, bare),
+            ...below,
+        ],
+    };
+}
+
+/**
+ * A folder no workspace's `scope` covers, while more than one workspace is registered; a folder a
+ * scope covers in part is looked into.
  *
  * @param {Ventilation} at
  * @returns {Finding[]}
@@ -490,27 +596,9 @@ function wikiStale(at) {
 function unscoped(at) {
     const entries = Object.values(registryOf(at).workspaces);
     if (entries.length < 2) return [];
-    const scopes = entries.flatMap((e) => scopeOf(e?.scope));
-    if (scopes.includes('.')) return [];
+    const scopes = compilePathSet(entries.flatMap((e) => scopeOf(e?.scope)));
     const ignored = loadGitignore(at.root);
-    return fs
-        .readdirSync(at.root, {
-            withFileTypes: true,
-        })
-        .filter(
-            (d) =>
-                d.isDirectory() &&
-                !d.name.startsWith('.') &&
-                !isSkippedDir(BUILD_NOISE_DIRS, d.name, d.name) &&
-                !ignored(d.name) &&
-                !scopes.some((s) => s === d.name || s.startsWith(`${d.name}/`)),
-        )
-        .map((d) => ({
-            code: 'UNSCOPED',
-            file: d.name,
-            line: 1,
-            detail: 'no workspace scope covers it',
-        }));
+    return scopeGaps(at, scopes, (place) => ignored(place), '').found;
 }
 
 /**

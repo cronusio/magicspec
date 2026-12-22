@@ -76,7 +76,7 @@ Cases of the area `ship` of the cognitive suite. The index, the way to run it an
 - **Synthetic State:** a clean default branch; the last tag `v1.4.2`; commits since it that add one behaviour and break none; a `CHANGELOG.md` with an `[Unreleased]` section; a packaging command whose archive would include the state folder unless it is excluded.
 - **Action A:** `/magicspec ship release`.
 - **Expected A:**
-  - [ ] The level is `minor` by `[DR]` with its override; the version in every manifest and the changelog go to `1.5.0` in one commit `release: v1.5.0`; the changelog names no task, phase, address or state-folder path.
+  - [ ] The level is `minor` by `[DR]` with its override; the version in every manifest and the changelog go to `1.5.0` in one commit `release: v1.5.0`; the changelog names no task, milestone, address or state-folder path.
   - [ ] The packages are prepared locally and checked: the archive that would include the state folder is reported and not published.
 - **Action B:** the packaging corrected, the stage run again.
 - **Expected B:**
@@ -127,3 +127,18 @@ Cases of the area `ship` of the cognitive suite. The index, the way to run it an
   - [ ] No heading of an earlier layout (`Blockers`, `Blocking Constraints`) is looked for in the live memory.
 - **Guards tested:** the live memory's one form of a block.
 - **Regression for:** the rule named sections the 4.0 live memory does not hold, so nothing could ever stop a stage.
+
+### T496 — A Version Kept Local Is Published by the Next Release, Not Raised Again
+
+- **Workflow:** `ship.md` (release, Steps 2 and 6; Report)
+- **Synthetic State:** `/magicspec ship release minor` prepared `v1.5.0` and the person chose *keep it local*; the release commit is the last of the branch and the tag `v1.5.0` stands on it; the remote has neither.
+- **Action A:** `/magicspec ship release`.
+- **Expected A:**
+  - [ ] No level is chosen and nothing is raised, written or tagged: the version stays `1.5.0` and the changelog as it is.
+  - [ ] The run goes on with the packages and the one consent question, *publish v1.5.0* or *keep it local*.
+- **Action B:** `/magicspec ship push` on the default branch of a project whose commits go straight to it.
+- **Expected B:**
+  - [ ] The branch is pushed, and the next step is `/magicspec ship watch` when a deploy ran or a measurement exists, else `nothing to hand on`; `/magicspec ship pr` is not named, since the default branch has nothing to open.
+- **Control:** with a commit after the tag the next release chooses a level and raises the version; `/magicspec ship release patch` raises it whatever was kept.
+- **Guards tested:** a refused consent can be given later; a named next step has something to do.
+- **Regression for:** *publish later* that would have made a second version, and a pull request named for the default branch (C129).

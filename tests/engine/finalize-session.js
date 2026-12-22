@@ -19,6 +19,7 @@ const {
     requireFromFixture,
     cleanup,
     writeTreeFile,
+    hostRecord,
 } = require('./lib/base');
 const { readShipped } = require('./lib/sim');
 
@@ -306,6 +307,19 @@ module.exports = () => {
                 'Resolve the Open line of M1.T2 with /magicspec spec main',
             );
             assert.match(second.state, /^- Next: none$/m, 'the held task is not the next one');
+
+            // A dead end sends its task back to the run, until a line of the task names another
+            // command; a task that only holds a dead end is built before another's question.
+            const tried = '- Open: M1.T1 — tried A → failed; /magicspec run main\n';
+            const returned = '- Open: M1.T1 — returned three times: x; /magicspec plan main\n';
+            assert.strictEqual(
+                finalize('run', `- Done: M1.T2 — ok\n${tried}${returned}`).step,
+                'Resolve the Open line of M1.T1 with /magicspec plan main',
+            );
+            assert.strictEqual(
+                finalize('run', `${held}${tried}`).step,
+                'Resolve the Open line of M1.T1 with /magicspec run main',
+            );
 
             // A line that names no command, such as a wait for consent, leaves the step as it was.
             const waiting = finalize(
@@ -852,6 +866,40 @@ module.exports = () => {
         try {
             writeTreeFile(tempDir, '.magicspec/engine/spec/a.md', '# A\n');
             assert.doesNotMatch(finalizeOutput(tempDir, 'spec'), /Also useful now:/);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('the record of the host gives the size and the model of the main conversation, and nothing where it cannot be read (kernel.12)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const { recordedSession } = requireFromFixture(tempDir, 'lib', 'host-session.js');
+            const { env, write } = hostRecord(tempDir);
+            assert.strictEqual(recordedSession(env), null, 'no record');
+            assert.strictEqual(recordedSession({}), null, 'outside a session');
+            write(90000, 200000, {
+                tokens: 5000,
+                side: true,
+            });
+            assert.deepStrictEqual(recordedSession(env), {
+                tokens: 200000,
+                model: 'claude-opus-9',
+            });
+            writeTreeFile(
+                tempDir,
+                `host/projects/any/${env.CLAUDE_CODE_SESSION_ID}.jsonl`,
+                '{"usage" cut\nno line of a log\n',
+            );
+            assert.strictEqual(recordedSession(env), null, 'an unreadable record');
+            assert.strictEqual(
+                recordedSession({
+                    ...env,
+                    CLAUDE_CODE_SESSION_ID: '../recorded',
+                }),
+                null,
+                'a name that leaves the folder',
+            );
         } finally {
             cleanup(tempDir);
         }

@@ -20,26 +20,26 @@ Cases of the area `task` of the cognitive suite. The index, the way to run it an
 ### T296 — A Names-Only Invocation Runs No Input Pass and Prints Nothing
 
 - **Workflow:** `task.md` (Input Pass line) with `roles/prompt-engineer.md` (`## Input Pass`, item 1)
-- **Synthetic State:** a registered workspace `engine` with an active phase.
+- **Synthetic State:** a registered workspace `engine` whose next milestone has no task file.
 - **Action:** `/magicspec task engine` and, in another session, `/magicspec status`.
 - **Expected:**
   - [ ] Neither invocation carries prose: the arguments are a workspace name and nothing, so no intent statement is made and no `[Intake]` line is printed.
-  - [ ] Both proceed to their own first step (workspace resolution, the Plan Gate or the briefing) exactly as before the pass existed.
-- **Control:** `/magicspec task "decompose phase 2 in more detail"` carries a directive: the pass runs and, the reading agreeing with the literal text, stays silent (IP-7).
+  - [ ] Both proceed to their own first step (workspace resolution, the Gate or the briefing) exactly as before the pass existed.
+- **Control:** `/magicspec task "decompose M2 in more detail"` carries a directive: the pass runs and, the reading agreeing with the literal text, stays silent (IP-7).
 - **Guards tested:** IP-1 coverage excludes names, flags and paths; IP-7 silent by default.
 - **Regression for:** none yet — new with the input pass.
 
 ### T297 — A Directive Carrying a Rule Clause Prints One `[Intake]` Line and Hands the Clause to Rule Capture
 
 - **Workflow:** `task.md` (Input Pass line, T4 Capture) with `roles/prompt-engineer.md` (`## Input Pass`)
-- **Synthetic State:** a registered workspace with an active phase.
-- **Action:** `/magicspec task "make phase 3 smaller and also remember that we never touch the legacy importer"`.
+- **Synthetic State:** a registered workspace whose milestone M3 has no task file.
+- **Action:** `/magicspec task "make the tasks of M3 smaller and also remember that we never touch the legacy importer"`.
 - **Expected:**
-  - [ ] The intent statement reads: decompose the active phase into smaller tasks; the clause "we never touch the legacy importer" is listed as set aside — a project rule — with the reason, and nothing is silently dropped.
+  - [ ] The intent statement reads: decompose M3 into smaller tasks; the clause "we never touch the legacy importer" is listed as set aside — a project rule — with the reason, and nothing is silently dropped.
   - [ ] Because a clause was routed elsewhere the reading differs from the literal text, so exactly one line is printed: `[Intake] Understood as: {statement}` followed by what was set aside.
   - [ ] The set-aside clause goes to the Operational Logic of `rule.md` through the T4 Capture; the decomposition proceeds on the rest of the directive.
   - [ ] No question is asked.
-- **Control:** the directive is only "make phase 3 smaller": no `[Intake]` line.
+- **Control:** the directive is only "make the tasks of M3 smaller": no `[Intake]` line.
 - **Guards tested:** IP-2 nothing lost; IP-7 the line only when the reading differs materially; the T4 Capture of `task.md`.
 - **Regression for:** none yet — new with the input pass.
 
@@ -110,3 +110,16 @@ Cases of the area `task` of the cognitive suite. The index, the way to run it an
 - **Control:** on a host with a phone attached, the `Done when` may name the run on it.
 - **Guards tested:** a check names only what the session can run.
 - **Regression for:** a trial of people's behaviour as a task, and a real device as an observation (C69).
+
+### T493 — A Task a Run Handed Back Is Corrected in Its Task File
+
+- **Workflow:** `task.md` (Step 2, Select) with `run.md` (The Builder's Report)
+- **Synthetic State:** M2 has its task file; `memory/state.md` holds `- Open: M2.T3 — the pack lacks the format of the export file; /magicspec task docs`; every other milestone with its `Needs` done has its tasks.
+- **Action:** `/magicspec task docs`.
+- **Expected:**
+  - [ ] M2.T3 is selected although M2 has its task file: the task is read again against its units and its `Context` gains what the line says it lacks.
+  - [ ] The task keeps its address; a part split off it takes the next free one, and no done task changes.
+  - [ ] The finalization then moves the line to `/magicspec run`, and the run may take the task again.
+- **Control:** a line of M2 itself that ends with the same command adds the milestone's missing tasks and touches none of those written.
+- **Guards tested:** every line that ends with `/magicspec task` is answered by the task stage.
+- **Regression for:** a task handed back by a run that no stage picked up, while the finalization moved its line on as if it had been answered (C128).

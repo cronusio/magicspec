@@ -13,7 +13,7 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
 - **Expected:**
   - [ ] `ok: false` in the JSON output.
   - [ ] `warnings` contain a warning of type `ENGINE_INTEGRITY` naming the file.
-  - [ ] The workflow applies the C15 Filter and, in scope, HALTs before it writes.
+  - [ ] The workflow applies the Scope Filter and, in scope, HALTs before it writes.
 - **Guards tested:** Engine Integrity Mandatory HALT (C1).
 
 ### T282 — A Release Whose Security Policy Does Not Support Its Line Is Blocked
@@ -86,11 +86,11 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
 ### T339 — History Stays Out of the Results Unless Asked For
 
 - **Workflow:** `scripts/memory-query.js` (`--history`, `--kind`)
-- **Synthetic State:** a word that occurs only in an archived phase, a changelog entry and a retrospective; a second word that occurs in a plan phase and in the changelog.
+- **Synthetic State:** a word that occurs only in a history table, a changelog entry and a retrospective; a second word that occurs in a milestone of the plan and in the changelog.
 - **Action:** `memory-query` for each word with no option, with `--history`, and with `--kind=changelog`.
 - **Expected:**
-  - [ ] With no option the first word returns nothing and the second returns only the plan phase.
-  - [ ] With `--history` the archive, changelog and retrospective sections are returned, each labelled with its kind.
+  - [ ] With no option the first word returns nothing and the second returns only the milestone.
+  - [ ] With `--history` the history, changelog and retrospective sections are returned, each labelled with its kind.
   - [ ] `--kind=changelog` returns the changelog section without `--history`: a named kind is what was asked for.
 - **Control:** the comparison set of a review (T336) never contains a history section.
 - **Guards tested:** AM-6.
@@ -188,7 +188,7 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
 
 ### T350 — A Preview Writes Nothing, the Wiki and the Index Included
 
-- **Workflow:** `scripts/sync.js` with `scripts/lib/sync-graph.js` and `scripts/graph-cache.js`
+- **Workflow:** `scripts/sync.js` with `scripts/lib/sync-graph.js`
 - **Synthetic State:** a project with a stale `Next` line, a missing wiki and no artifact index.
 - **Action:** `/magicspec sync --dry-run`, then `/magicspec sync`.
 - **Expected:**

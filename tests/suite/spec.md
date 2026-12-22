@@ -8,7 +8,7 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 
 - **Workflow:** `spec.md` (Dispatching from Raw Input)
 - **Synthetic State:**
-  - `.magicspec/` initialized, `api.md` (Stable)
+  - `.magicspec/` initialized, `spec/api.md` with built units
 - **Action:** `"All APIs must use GraphQL. Also, REST is mandatory for mobile. And we plan to remove REST entirely in 2 months."`
 - **Expected:**
   - [ ] Parse: 3 topics, all mapped to `api.md`
@@ -38,7 +38,7 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
   - `check-prerequisites --json` returns `ok: false` with an `ENGINE_INTEGRITY` warning for a file in the workspace's scope.
 - **Action A:** `/magicspec rule "…"`; then `/magicspec analyze`.
 - **Expected A:**
-  - [ ] Both branch per `init.md` §1: C15 Filter → in scope → **HALT** before any write or scan.
+  - [ ] Both branch per `init.md` §1: Scope Filter → in scope → **HALT** before any write or scan.
 - **Synthetic State (Test B — unrecognized failure):** `{"ok": false, "unknown_error": "disk_full"}`.
 - **Expected B:**
   - [ ] **HALT**: "Unexpected pre-flight failure: {raw output}. Investigate manually." — the same outcome as T138.
@@ -47,25 +47,25 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 
 ### T293 — A Duplicate Definition Becomes a Link With No Decision
 
-- **Workflow:** `spec.md` (Post-Update Review, Coherence check) with `roles/spec-critic.md` (step 1)
-- **Synthetic State:** a new specification B defines the term "stale plan" in full in its §3; a Stable specification A already defines it, equivalent in meaning, in its §2.
-- **Action:** the Post-Update Review of B.
+- **Workflow:** `spec.md` (Check and Review) with `roles/spec-critic.md` (step 1)
+- **Synthetic State:** a new specification B defines the term "stale plan" in full in its §3; a specification A whose units are built already defines it, equivalent in meaning, in its §2.
+- **Action:** the check and review of B.
 - **Expected:**
   - [ ] The finding is a `duplicate definition` quoting both definitions.
   - [ ] It is resolved by replacing one copy with a link to the other; no forecast, no premise and no precedence decision are recorded, because the fix is mechanical.
   - [ ] The result line counts the finding and the review continues to the lenses in the same invocation.
-- **Control:** the two definitions differ in meaning: the finding is a `contradiction` and follows T291.
+- **Control:** the two definitions differ in meaning: the finding is a `contradiction`: the forecast settles which one stands, and the choice is recorded.
 - **Guards tested:** CH-2 closed classes; CH-4 a duplicate is resolved by a link; constitution §6 (no cross-file duplication).
 - **Regression for:** none yet — new with the coherence check.
 
 ### T294 — A Specification That Shares No Mechanic Costs One Search and Prints One Line
 
-- **Workflow:** `spec.md` (Post-Update Review, Coherence check) with `roles/spec-critic.md` (step 1)
-- **Synthetic State:** a new specification about a feature whose names (headings, tokens, file paths, invariant identifiers) appear in no other specification and are no neighbour of anything in the graph. Also an amendment that fixes a typo in a Stable specification (patch bump).
-- **Action:** the Post-Update Review of each.
+- **Workflow:** `spec.md` (Check and Review) with `roles/spec-critic.md` (step 1)
+- **Synthetic State:** a new specification about a feature whose names (headings, tokens, file paths, invariant identifiers) appear in no other specification and are no neighbour of anything in the graph. Also an amendment that fixes a typo in a built unit (a clarification).
+- **Action:** the check and review of each.
 - **Expected:**
   - [ ] For the new specification, the search finds nothing, and the only output of the check is `[Coherence] 0 artifacts compared — 0 findings`; no per-finding line is printed and no other specification is read.
-  - [ ] For the typo fix, the check prints the same first line with zero artifacts and ends: a patch-level change introduces no mechanic.
+  - [ ] For the typo fix, the check prints the same first line with zero artifacts and ends: a clarification introduces no mechanic.
   - [ ] The review goes on to the lenses and the Instruction Quality Pass without delay or a question.
 - **Control:** the new specification names a command that another specification defines: the set is no longer empty and the check reads that section.
 - **Guards tested:** CH-7 one result line, zero findings only the first line; cost bounded by CH-1's stop rule.
@@ -309,3 +309,17 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 - **Control:** a desktop program with a window, installed by a package manager, activates the application stance.
 - **Guards tested:** one stance for one program; an installed command-line program is not an installed application.
 - **Regression for:** readers split on an npm command-line program between two stances (cognitive simulation 2026-12-16, C86).
+
+### T491 — A Convention the Agent Proposes Waits for Nothing
+
+- **Workflow:** `spec.md` (Updating the Rules, triggers T1–T4) with `rule.md` (Admission)
+- **Synthetic State:** a workspace past its first version; the last three milestones each repaired a date written in the reader's own format, and the commits are at hand.
+- **Action:** `/magicspec spec "an export of bookings; the export never sends an e-mail by itself. Remember that every amount is stored in cents"`.
+- **Expected:**
+  - [ ] The sentence the person marked is written as a rule before the units, at the strength stated, and the Dispatch Notice names it; no approval is asked.
+  - [ ] "never sends an e-mail" says what the product does: it is a requirement of the unit and no rule.
+  - [ ] The repeated date repair passes Admission as the agent's own candidate and is named in the report as `→ /magicspec rule add "{convention}"` with its admission record; no rules file holds it.
+  - [ ] The units are written in the same turn: nothing waits for an answer about the convention.
+- **Control:** a candidate with no cited occurrence ends as one `[DR] Not codified: …` line and is not named as a command.
+- **Guards tested:** T1 to T3 are proposed in the report, not written; T4 is written at once; the pipeline does not stop for a proposal.
+- **Regression for:** a trigger table that said "Propose & Wait" where nothing else in the pipeline waits (C123).

@@ -100,6 +100,15 @@ const SETTINGS = Object.freeze({
         kind: 'object',
         value: null,
     },
+    'run.builder': {
+        kind: 'choice',
+        value: 'auto',
+        choices: Object.freeze([
+            'auto',
+            'subagent',
+            'session',
+        ]),
+    },
 });
 
 // ───────────────────────────────────────────────────────────────────────────

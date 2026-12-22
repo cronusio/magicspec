@@ -60,8 +60,12 @@ One command, never a menu. If you disagree, you run something else — the overr
 | --- | --- |
 | No `product.md`, or no stack layer | `/magicspec spec` |
 | No milestone, or a placed change without one | `/magicspec plan` |
+| A placed change whose milestone has no task file | `/magicspec task` |
+| A task is ready: not done, nothing before it open, and no open item of its own ending with a command | `/magicspec run` |
+| An open item of a task or a milestone ends with a command | that command |
 | A milestone without its task file | `/magicspec task` |
-| A task is ready, or a milestone is not done | `/magicspec run` |
+| A milestone is not done | `/magicspec run` |
+| Every milestone done, and a failed scenario step not run again since its repair | `/magicspec simulate` |
 | Every milestone done | nothing pending |
 
 ## 5. Degraded and Special States
@@ -93,4 +97,4 @@ With no argument the workspace resolves through the standard priority chain. Pas
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-12 (v4.1.88).
+Synchronized with engine workflows on 2026-12-22 (v4.1.202).

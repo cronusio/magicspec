@@ -532,6 +532,100 @@ module.exports = () => {
             assert.ok(section(body).includes(needle), `the ${body} body states: ${needle}`);
     });
 
+    test('a task that waits for an answer holds back only itself: the task stage records its question and takes back a task a run returned, the plan and the run pass over the question, and the run goes on with the next ready task (workflows.4, workflows.5, C128)', () => {
+        const states = {
+            'workflows/task.md': [
+                'every task whose Open line ends with that command, read again against its units and corrected in its task file as the line says, its address kept and a part split off taking the next free one',
+                '--open {task} --text "{question}" --command "spec {workspace}"`, so it waits alone and the run builds the others',
+                'Handed back: every milestone and every task whose `Open` line ended with `/magicspec task`',
+            ],
+            'workflows/plan.md': [
+                "a unit's open question holds back the task that needs it, not the plan",
+                'only the findings the task stage closes and open questions may remain',
+            ],
+            'workflows/run.md': [
+                'An open question of a unit holds back only the task whose pack holds it: the task gets the `Open` line of Step 4, and the run builds the others.',
+                'It waits alone: the run goes on with the next ready task, and that command is the next step once none is left.',
+                'a set with findings is not handed to a builder, except as Step 1 states',
+            ],
+            // What a task comes after is a field of the task file, which only the task stage writes.
+            'roles/debugger.md': [
+                'needs {the other task} first; /magicspec task {workspace}`',
+            ],
+            'references/rules/replan.md': [
+                'one that stopped its task is an `Open` line ending with `/magicspec spec {workspace}`',
+            ],
+        };
+        for (const [file, needles] of Object.entries(states))
+            for (const needle of needles)
+                assert.ok(
+                    readShipped(`skills/magicspec/${file}`).includes(needle),
+                    `${file} states: ${needle}`,
+                );
+        assert.ok(
+            !readShipped('skills/magicspec/workflows/run.md').includes(
+                'and the run ends naming that command',
+            ),
+            'one task that cannot be done does not end the run',
+        );
+    });
+
+    test('the command a body names as the next step does what the body says it is for: scenarios are derived where no task will write them, a version kept local is published and not raised again, a branch with nothing to open is not sent to a pull request, and one order settles a report with two candidates (workflows.10, C129)', () => {
+        const body = (/** @type {string} */ name) =>
+            readShipped(`skills/magicspec/workflows/${name}.md`);
+        const states = {
+            simulate: [
+                'the command the finalization computes while a milestone is not done, since its tasks write the scenarios of their work, and `/magicspec simulate explore`, which derives them, once every milestone is',
+                "where the finalization names another command, follow the report's",
+            ],
+            ship: [
+                'A version kept local earlier — with no level named, the last tag stands on the last commit of the branch and the remote lacks it — is taken as it is: nothing is raised, written or tagged, and the run goes on with Steps 4 and 6.',
+                'after `push`, `/magicspec ship pr`, or, from the default branch, what follows `land`',
+                'a pushed branch, not the default one, with no pull request → `pr`',
+            ],
+            docs: [
+                'the first that holds: a defect of the code was found or a step of a guide failed, `/magicspec fix "{the defect}"`; pages were written or corrected, `/magicspec ship commit`',
+                'A page that is now wrong as a whole, or that mixes two kinds, is not rewritten: it is listed, with `write` named for it.',
+                'the part of the kind asked moves to a page of its own, linked from the page it leaves',
+            ],
+            status: [
+                'no `Open` line of it ends with a command',
+            ],
+            analyze: [
+                '*"Engine integrity failure. {the remedy the warning names}"*',
+            ],
+        };
+        for (const [name, needles] of Object.entries(states))
+            for (const needle of needles)
+                assert.ok(body(name).includes(needle), `${name} states: ${needle}`);
+        assert.ok(
+            !sectionOf(body('simulate'), '## Handoffs').includes('/magicspec plan'),
+            'a plan writes no scenario, so simulate sends nobody there',
+        );
+        // The table of the briefing runs in the order the script decides.
+        const rows = [
+            '| A task is ready | ',
+            '| An `Open` line of a task or a milestone not done ends with a command | that command; of several lines of one task, the one that names another command than `run` |',
+            '| A milestone not done whose `Needs` are done has no task file | ',
+            '| A milestone is not done | ',
+            '| Every milestone is done, and a scenario step that failed was not run again since its repair was built | `/magicspec simulate {workspace}` |',
+            '| Every milestone is done | none: nothing pending |',
+        ].map((row) => body('status').indexOf(row));
+        assert.ok(
+            rows.every((at, k) => at !== -1 && (k === 0 || at > rows[k - 1])),
+            'the table names the held work after the ready task and the scenarios before nothing pending',
+        );
+        // An installation cannot write its manifest again: only the warning knows which remedy fits.
+        for (const file of [
+            'references/init.md',
+            'workflows/analyze.md',
+        ])
+            assert.ok(
+                !readShipped(`skills/magicspec/${file}`).includes('update-engine-meta` or restore'),
+                `${file} offers no regeneration of the manifest`,
+            );
+    });
+
     test('the form of the live state shows an Open line with its address, its question or blocker and the command that resolves it, and says what the finalization and the record of a built milestone do with it (templates.2, C7)', () => {
         const form = readShipped('skills/magicspec/templates/set/state.md');
         assert.ok(
@@ -1091,6 +1185,33 @@ module.exports = () => {
             'skills/magicspec/SKILL.md',
         ])
             assert.deepStrictEqual(whole(readShipped(file)), [], file);
+    });
+
+    test('a run follows the builder that pack names, and asks for none the host withholds (workflows.44)', () => {
+        const run = readShipped('skills/magicspec/workflows/run.md').replace(/\s+/g, ' ');
+        for (const sentence of [
+            'it follows the builder (*Who Builds*): subagents build in **Parallel mode**, this session in **Sequential mode**.',
+            '`pack` ends with a `Builder:` line: `a subagent` or `this session`, and why. Say it before the task is built, and follow it:',
+            'ready tasks that share no file are built side by side.',
+            "a task that changes a few lines of one file stays in this session, since its dispatch costs more than it saves; and a host that starts a subagent only when the person asks is not asked on the engine's word",
+            'The run never changes that setting.',
+            '**Execute** — the builder (*Who Builds*), a fresh subagent or this session, receives the pack file',
+            '☐ Builder: the `Builder:` line said and followed for each task',
+        ])
+            assert.ok(run.includes(sentence), sentence);
+        assert.doesNotMatch(run, /default execution is|assume Parallel|where the host has one/);
+        assert.ok(
+            readShipped('skills/magicspec/SKILL.md').includes(
+                'Builds the next ready tasks, side by side when subagents build them;',
+            ),
+            'the table promises no parallel run without subagents',
+        );
+        assert.ok(
+            readShipped('skills/magicspec/references/context.md').includes(
+                'Two lines name a size, only where the host itself recorded one: the `Builder:` line of `pack`',
+            ),
+            'the shared rule on the context size names the line',
+        );
     });
 
     test('command bodies: each stays within its ceiling, and growth past it is a decision (workflows.43)', () => {

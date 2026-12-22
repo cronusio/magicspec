@@ -140,8 +140,8 @@ skill folder always names a record.
   a workflow the role cards mediate.
 - **Remediation time** — detection and repair are separate duties, and audit
   owns only the first. Ventilation is read-only by contract, so a leak it finds
-  is cleaned by scheduling it: the finding carries the path
-  `→ /magicspec plan {ws}` to plan a containment-cleanup task, which `/magicspec run`
-  then executes under the Coder role — the same role that owns the write-time
+  is cleaned as a chore, since no unit changes: the finding carries the path
+  `→ /magicspec run "{the cleanup, with its files}"`, which the chore lane
+  executes under the Coder role — the same role that owns the write-time
   gate. Never treat a `SDD_REFERENCE_LEAK` report as self-resolving, and never
   edit product files from a workflow whose write scope is `.magicspec/`.

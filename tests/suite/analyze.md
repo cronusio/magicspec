@@ -52,11 +52,11 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Action:** User runs `/magicspec analyze`.
 - **Expected:**
   - [ ] `executor.js` exports `MAGIC_WORKSPACE_SCOPE="skills/,.agents/"`.
-  - [ ] **Scoping Rule (C15)**: Agent ignores `src/` and `lib/` during structure scan.
+  - [ ] **Scoping Rule**: Agent ignores `src/` and `lib/` during structure scan.
   - [ ] Proposal only includes modules found within the scoped paths.
 - **Guards tested:** Scoped Scanning (C15), Multi-Workspace Isolation.
 
-### T90 — Analyze Mode C Scope Isolation (C15)
+### T90 — Analyze Mode C Scope Isolation
 
 - **Workflow:** `analyze.md` (Mode C — Coverage Check Scope)
 - **Synthetic State:**
@@ -93,7 +93,7 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Expected:**
   - [ ] Agent resolves workspace to `docs` (explicit arg overrides default)
   - [ ] Scan scope restricted to `docs/` paths as defined in `workspace.json`
-  - [ ] No prompt to user; prints: "Active workspace: docs" or similar
+  - [ ] No prompt to user; prints one line: `[Workspace] docs — argument. (Override: /magicspec analyze {other} …)`
   - [ ] `engine` workspace not scanned
 - **Guards tested:** Workspace Resolution Priority 1 (explicit arg)
 
@@ -250,13 +250,13 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Workflow:** `analyze.md` (Mode C — Scope Blind-Spot Check)
 - **Synthetic State:**
   - `workspace.json` registers: `api` (scope: `packages/api/`), `web` (scope: `packages/web/`)
-  - Project also has `packages/shared/`, `infra/`, `scripts/` at top level
+  - Project also has `packages/shared/`, and `infra/` and `scripts/` at top level
   - None of these extra directories are in any workspace scope
 - **Action:** `/magicspec analyze api`
 - **Expected:**
-  - [ ] Mode C step 11 fires: union of all workspace scopes = `packages/api/` + `packages/web/`
-  - [ ] `packages/shared/`, `infra/`, `scripts/` detected as not in any scope
-  - [ ] Report includes `UNSCOPED` warnings for each: "Directory 'packages/shared/' is not in any workspace scope — invisible to scoped analysis."
+  - [ ] Mode C step 11 fires through `ventilate`: the scopes of every workspace are compared with the folders of the project, and `packages/`, covered in part, is looked into
+  - [ ] `infra/`, `scripts/` and `packages/shared/` are reported, each as `UNSCOPED {folder}:1 → no workspace scope covers it`
+  - [ ] `packages/`, `packages/api/` and `packages/web/` are not reported
   - [ ] Warnings are non-halting (informational, included in consolidated report)
 - **Guards tested:** Scope Blind-Spot Check, UNSCOPED category
 
@@ -384,3 +384,17 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Control:** a workspace with code and no `product.md` is written from the code.
 - **Guards tested:** the audit writes no document of the set.
 - **Regression for:** "The Interrupted Record" crisis (Improv Mode 2026-12-14).
+
+### T499 — A Containment Leak Is Cleaned as a Chore, and a Written Set Names the Step It Waits For
+
+- **Workflow:** `analyze.md` (Mode C, containment and coupling; Reporting & Dispatch) with `run.md` (Chore Lane)
+- **Synthetic State (Test A):** the audit finds a task address in a comment of a source file and a build step that reads `.magicspec/`; no unit speaks of either.
+- **Expected A:**
+  - [ ] Each finding carries a `/magicspec run "…"` that names its files; neither names `/magicspec plan` nor `/magicspec task`, which plan and write only what a unit or a change asks for.
+  - [ ] The chore lane takes it: it alters no specified behaviour and names its check.
+- **Synthetic State (Test B):** `/magicspec analyze first-time` wrote the set, its plan and its tasks, recorded what is built and left one open question on a unit.
+- **Expected B:**
+  - [ ] The `[DR] Set written` line names `/magicspec spec {workspace}` for the question; with no question, the step the set waits for.
+- **Control:** a finding that a unit and the code disagree still goes through the plan.
+- **Guards tested:** a remedy names a command that can carry it out.
+- **Regression for:** a cleanup sent to stages that had nothing to plan or decompose, and a handoff that named the plan the run had just written (C129).

@@ -39,7 +39,7 @@ Run `node scripts/executor.js check-prerequisites --json --workspace={active-wor
 
 1. Cross-reference each mismatched file against `workspace.json` `scope` for `{active-workspace}`.
 2. **All** mismatches out-of-scope → proceed silently. Log: `"Integrity drift detected in out-of-scope files; ignoring per the Scope Filter"`.
-3. **Any** mismatch in-scope → **HALT**. Report: `"Engine integrity failure (In-Scope): {warning_type}. Run \`node scripts/executor.js update-engine-meta\` or restore from origin."`
+3. **Any** mismatch in-scope → **HALT**. Report: `"Engine integrity failure (In-Scope): {warning_type}. {the remedy the warning names}"` — for an installation, restoring the skill folder from its release archive; never regenerate the manifest, which would hide the change.
 
 #### 2. Init
 

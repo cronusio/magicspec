@@ -28,7 +28,7 @@ The engine enforces 6 mandatory invariants:
 | 2 | **Cognitive Execution ONLY** | Never write/run physical simulation scripts; evaluate logic internally (LLM task) |
 | 3 | **Surgical Fix & Test** | If friction found → adjudicate it, then apply the fix and write the regression test in the area file of `tests/suite/` in the same run — no approval prompt |
 | 4 | **Engine Integrity** | Checksums updated after `skills/magicspec/` modifications — blocking gate before reporting |
-| 5 | **No Metrics** | Real-world history/logs are for `retrospective.md`, not simulation |
+| 5 | **No Metrics** | Real-world history/logs are for `/magicspec status retro`, not simulation |
 | 6 | **Anti-Fabrication** | `0 rough edges` is a valid outcome; every finding must include file, line, evidence, and verification command |
 
 ## 3. Modes of Operation

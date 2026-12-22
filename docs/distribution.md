@@ -14,7 +14,7 @@ The user bundle is one folder, `skills/magicspec/`, distributed two ways: as a p
 | `CONSTITUTION.md` | The source of the always-on rule (engine upgrade detection, graph use, finalization, archival, replan, containment, decision posture, bug reporting, the cold-context resume check). |
 | `workflows/` | One body per command: `spec`, `plan`, `task`, `run`, `goal`, `resume`, `fix`, `simulate`, `review`, `measure`, `guard`, `ship`, `docs`, `analyze` (with the graph mode; `audit` and `graph` are its aliases), `rule`, `status`, `sync`, `help`. |
 | `references/` | Shared modules the bodies name (`context`, `init`, `retrospective`) and, in `rules/`, the detail of the always-on rules. |
-| `roles/` | The role cards the workflows activate. |
+| `roles/` | The role cards the workflows activate, and in the folder of a card the parts read apart and the checks it carries, which only `role-check` starts. |
 | `templates/` | File scaffolds for the state folder. |
 | `scripts/` | The executor and its subcommands (`executor.js`, `check-prerequisites.js`, `init.js`, `finalize.js`, and the rest). |
 | `commands/` | One entry per command for a plugin installation in Claude Code (`/magicspec:<command>`); each only runs the router with its command. Generated from the router's table. |

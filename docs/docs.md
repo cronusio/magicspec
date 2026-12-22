@@ -14,7 +14,7 @@ With no kind it runs `sync` over the whole documentation.
 
 | Kind | What it writes |
 | --- | --- |
-| `sync [{page, folder or feature}]` | Corrects the facts and diagrams a change made stale, and reports coverage |
+| `sync [{page, folder or feature}]` | Corrects the facts and diagrams a change made stale, and reports coverage; a page that is wrong as a whole or mixes two kinds is listed for `write` |
 | `write {feature or topic}` | One page about a feature or a topic; `--kind overview`, `guide` or `reference` |
 | `diagram {subject}` | A diagram of a flow, a structure, a sequence, a state machine or a data model, in the project's own format |
 | `notes {from}..{to}`, `notes {feature}` | Release notes for a span of changes, or for one feature |
@@ -36,4 +36,4 @@ Only pages: every fact is checked against the code before it is written, has one
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-12 (v4.1.88).
+Synchronized with engine workflows on 2026-12-22 (v4.1.202).

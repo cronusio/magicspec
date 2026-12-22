@@ -41,7 +41,7 @@ Examples: `/magicspec rule`, `/magicspec rule "tests are written before the code
 - **Admission**: an agent-originated rule must cite an observed occurrence and survive a with/without comparison; a user-stated rule is written at the strength stated. See `workflows/rule.md §Operational Logic`.
 - **Finalization**: after writing a rule, run `node scripts/executor.js finalize --workflow=rule --workspace={active-workspace}` and display output verbatim. Never auto-commit. See `workflows/rule.md §Finalization Protocol`.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked.
 
 ## Core Invariants (Mandatory)
 
@@ -196,17 +196,17 @@ Convention nodes change when rule entries are added or removed, invalidating the
 - Does the rule use vague qualifiers (`"significant"`, `"appropriate"`, `"usually"`) that would make it ambiguous to the agent that has to follow it?
 - If applied retroactively to the last 3 completed tasks, would any of them have halted or produced different output?
 
-Practical conflict found → **HALT** before notifying user. Report: *"Constitutional Review: Rule `R{n}` (already written) creates a practical conflict with `{address}` at step `{workflow}§{step}`. Run `/magicspec rule amend R{n}` to resolve it."*
+Practical conflict found → **HALT** before notifying user. Report: *"Constitutional Review: Rule `R{n}` (already written) creates a practical conflict with `{address}` at step `{workflow}§{step}`. Run `/magicspec rule amend R{n}` to resolve it."* The rule is written, so the steps after the review and the finalization still run; the amendment is the next step of the report.
 
 - **Notify**: inform user if the plan is now stale.
-- **Next step (DA-6)**: compute and narrate exactly ONE next command — default `/magicspec plan {workspace}` (propagate the rule into the plan) when the plan has milestones and the rule waits for its `From` or a change for its milestone; choose `/magicspec analyze` instead only when the rule changes verification/compliance obligations; otherwise the command the finalization names. Narrate as a single `[DR]` line; the non-chosen option is an informational note, never a second offered command.
+- **Next step (DA-6)**: compute and narrate exactly ONE next command — `/magicspec rule amend R{n}` when the review above found a conflict, before anything else; otherwise default `/magicspec plan {workspace}` (propagate the rule into the plan) when the plan has milestones and the rule waits for its `From` or a change for its milestone; choose `/magicspec analyze` instead only when the rule changes verification/compliance obligations; otherwise the command the finalization names. Narrate as a single `[DR]` line; the non-chosen option is an informational note, never a second offered command.
 
 ## Finalization Protocol (Mandatory)
 
 After all workflow steps (incl. Graph Refresh + Constitutional Review) and **before** the Completion Checklist:
 
 1. Run `node scripts/executor.js finalize --workflow=rule --workspace={active-workspace}`. Output is either `✅ Finalization complete` (with the version bump) or `⏭️ No significant changes detected`.
-2. **Display the entire script output verbatim** in a fenced block. It ends with the handoff line — `Next: /magicspec {command} {argument} — {demand} reasoning` — printed once by the script, after the step it summarizes and before the Completion Checklist. The demand is advice for whoever chooses the model: never a warning and never a condition of running.
+2. **Display the entire script output verbatim** in a fenced block. It ends with the handoff line — `Next: /magicspec {command} {argument} — {demand} reasoning` — printed once by the script, after the step it summarizes and before the Completion Checklist. The demand is advice for whoever chooses the model: never a warning and never a condition of running. The next step narrated above stays the command of this run; where the two differ, follow the narrated one.
 3. Script exit non-zero → emit WARNING, do NOT block the Completion Checklist.
 
 **Opt-out**: `MAGIC_FINALIZE=0` env var, or `finalization.enabled = false` in `.magicspec/settings.json`.

@@ -23,7 +23,7 @@ Cases of the area `goal` of the cognitive suite. The index, the way to run it an
 - **Action:** the finalization output of the step is displayed.
 - **Expected:**
   - [ ] The same turn goes on: the criteria are re-checked, the block is recorded and the next iteration starts with the step the files compute — the handoff line is the input of the next iteration, not the end of the turn (GM-10).
-  - [ ] The message that ends the step holds no summary that closes by announcing the next step, no offer to continue, no list of decisions that block nothing and no pause because the turn has been long or a phase is done; a progress note, when there is one, is in the same message as the next action.
+  - [ ] The message that ends the step holds no summary that closes by announcing the next step, no offer to continue, no list of decisions that block nothing and no pause because the turn has been long or a milestone is done; a progress note, when there is one, is in the same message as the next action.
   - [ ] A decision that blocks none of the remaining work is decided and narrated as a `[DR]`; one that needs consent is queued with its reason (GM-5).
   - [ ] The turn ends only for a round of the intake survey at the start (GM-1) or for the report of one of the six conditions, with the queued consents asked after it (GM-6, GM-8).
 - **Control:** the host ends the turn on its own, by a limit or an error: the iteration ends there and is not a stop of the mode; the next session's bare `goal` continues from the recorded goal (GM-3).
@@ -33,10 +33,10 @@ Cases of the area `goal` of the cognitive suite. The index, the way to run it an
 ### T370 — The First `spec` Run of a Goal Statement Takes the Whole Brief
 
 - **Workflow:** `goal.md` (Steps 2 to 4) with `spec.md`
-- **Synthetic State:** no goal; an empty registry; the statement is a brief that names eight criteria no specification states.
+- **Synthetic State:** no goal; a workspace with no document yet; the statement is a brief that names eight criteria no specification states.
 - **Action:** `/magicspec goal "{the brief}"`.
 - **Expected:**
-  - [ ] The intake runs once; then one `spec` run takes the intent statement with all eight criteria and writes a set of specifications that passes one Post-Update Review (GM-4).
+  - [ ] The intake runs once; then one `spec` run takes the intent statement with all eight criteria and writes a set of specifications that passes one check and review (GM-4).
   - [ ] No further `spec` run happens for those criteria; planning and decomposition follow.
 - **Control:** a later check finds a ninth uncovered criterion: it is a `spec` run of its own, with that one criterion and no survey.
 - **Guards tested:** GM-4 (the first `spec` run); GM-1.
@@ -55,10 +55,10 @@ Cases of the area `goal` of the cognitive suite. The index, the way to run it an
 - **Guards tested:** GM-11; GM-8; GM-5; GM-3.
 - **Regression for:** none yet — new with the optional argument.
 
-### T375 — A Bare `goal` on a Finished 4.0 Set Follows the Remaining Chain or Asks the Stage to End At
+### T375 — A Bare `goal` on a Finished Set Follows the Remaining Chain or Asks the Stage to End At
 
-- **Workflow:** `goal.md` (§On a 4.0 Workspace, Steps 1, 3 and 4; GM-1)
-- **Synthetic State:** a 4.0 workspace whose milestones are all done, no goal recorded, and three kinds of work beyond the milestones: a Backlog entry of `plan.md`, a derived value that `sync --dry-run` reports out of line, and two scenarios whose `Last run` is `never`. A second state has none of these.
+- **Workflow:** `goal.md` (Steps 1, 3 and 4; GM-1)
+- **Synthetic State:** a workspace whose milestones are all done, no goal recorded, and three kinds of work beyond the milestones: a Backlog entry of `plan.md`, a derived value that `sync --dry-run` reports out of line, and two scenarios whose `Last run` is `never`. A second state has none of these.
 - **Action:** `/magicspec goal` in each state.
 - **Expected:**
   - [ ] In the first state the mode does not end on one line: it asks one question at the start, at most three fixed options, each a stage that ends the goal, each holding the ones before it, the whole chain first and marked as the default, free text accepted (GM-1).
@@ -71,16 +71,16 @@ Cases of the area `goal` of the cognitive suite. The index, the way to run it an
 ### T410 — A Goal That Names a Document or Breaks a Behaviour Hands It to `docs`, and Commits Happen Only When the Goal Says So
 
 - **Workflow:** `goal.md` (Entry: Commits only when the goal says so, Documents go to `docs`; Step 4 tables; Step 5) with `docs.md` and `ship.md` (commit)
-- **Synthetic State:** a project with a plan of two phases; goal A names "a quickstart guide" as a criterion; goal B changes the output format of a command with no migration guide; goal C reads "implement phase 1 and commit each phase".
+- **Synthetic State:** a project with a plan of two milestones; goal A names "a quickstart guide" as a criterion; goal B changes the output format of a command with no migration guide; goal C reads "implement M1 and commit each task".
 - **Action A:** `/magicspec goal "ship the export feature with a quickstart guide"`.
 - **Expected A:**
   - [ ] The guide is written by `docs` (`write`, `diagram` or `notes` as the criterion asks), never by the goal mode itself; the iteration continues and the criterion is checked against the page.
 - **Action B:** the goal that changes the output format.
 - **Expected B:**
   - [ ] A breaking change with no migration guide gets `docs migration {from} {to}` after the work it describes, the two versions the change lies between.
-- **Action C:** `/magicspec goal "implement phase 1 and commit each phase"`.
+- **Action C:** `/magicspec goal "implement M1 and commit each task"`.
 - **Expected C:**
-  - [ ] A commit is made per phase through the commit stage of `ship`, with its tests and its secret scan, and nothing more: no push, no pull request, no merge, no release and no revert.
-- **Control:** goal A with no mention of commits leaves every change uncommitted and the report lists one commit suggestion per phase as text, never as an action.
+  - [ ] A commit is made per task through the commit stage of `ship`, with its tests and its secret scan, and nothing more: no push, no pull request, no merge, no release and no revert.
+- **Control:** goal A with no mention of commits leaves every change uncommitted and the report lists one commit suggestion per milestone as text, never as an action.
 - **Guards tested:** GM-5; the commit and the documents are the goal's words, not the mode's habit.
 - **Regression for:** the earlier unconditional rule that the goal mode never commits, which left a goal that asked for commits unable to finish.

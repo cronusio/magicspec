@@ -727,7 +727,8 @@ module.exports = () => {
             'the chain shows plan, then task, then run',
         );
         assert.ok(
-            containment.includes('`→ /magicspec plan {ws}` to plan a containment-cleanup task'),
+            containment.includes('`→ /magicspec run "{the cleanup, with its files}"`'),
+            'a leak is cleaned as a chore: no unit changes, so there is nothing to plan',
         );
 
         // No replan sentence names the task stage as the step (the old spelling).
@@ -1259,13 +1260,25 @@ module.exports = () => {
         for (const needle of [
             'then end the invocation',
             'named, never started',
-            '/magicspec plan is next',
+            '{command} is next',
+            'the one the check of the reverse mode names',
             "the request's own words asked for the following stage too",
         ]) {
             assert.ok(analyzeHandoff.includes(needle), `the analyze handoff states: ${needle}`);
         }
         assert.ok(analyze.includes('**Plan Sync needed** → emit `→ /magicspec plan`'));
-        assert.ok(analyze.includes('`→ /magicspec plan {ws}` to plan a containment-cleanup task'));
+        // A containment finding changes no unit: the plan and the tasks have nothing to do with it.
+        for (const [label, command] of [
+            [
+                '**Remediation path**',
+                '`→ /magicspec run "remove the engine\'s records from {files}"`',
+            ],
+            [
+                'the remediation owner is unchanged',
+                '`→ /magicspec run "uncouple {files} from the engine"`',
+            ],
+        ])
+            assert.ok(lineWith(analyze, label)?.includes(command), `analyze names ${command}`);
         assert.ok(analyze.includes('- **Plan repairs** → `/magicspec plan`'));
         for (const [name, text] of [
             [

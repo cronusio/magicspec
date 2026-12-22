@@ -14,7 +14,7 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Expected:**
   - [ ] Agent resolves workspace using priority chain: explicit arg (none) > `MAGIC_WORKSPACE` (`docs`) → uses `docs`
   - [ ] Same resolution logic produces same result in `task.md`, `run.md`, `rule.md`, `test.md`, `init.md`
-  - [ ] `analyze.md` full Workspace Resolution table produces identical result for same inputs
+  - [ ] `analyze.md` states no chain of its own: it runs `context-load`, so it gives the identical result for the same inputs
   - [ ] No workflow falls back to `workspace.json` default when `MAGIC_WORKSPACE` is set
 - **Guards tested:** Context Resolution parity across all workflows, priority chain consistency
 
@@ -37,7 +37,7 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 
 ### T372 — `resume` Re-enters an Interrupted `spec` From Its Last Checkpoint Without Asking Again (SC-10, SC-11(a))
 
-- **Workflow:** `resume.md` Step 2 + `spec.md` + `context.md` §Post-Resolution step 5
+- **Workflow:** `resume.md` Step 2 + `spec.md` + `context.md` §Post-Resolution step 4
 - **Synthetic State:**
   - The record `.magicspec/.cache/invocation/engine.json`: command `spec`, argument `"a booking feature"`, one answer (`Who is it for? => the front desk`), steps `intake` and `written`, the latter listing `.magicspec/engine/spec/booking.md`.
   - That file exists and was not changed since the `written` step; two further documents the dispatch named are missing.
@@ -50,27 +50,27 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Guards tested:** SC-10(b) answers survive; SC-11(a) no redone step, no repeated question; the record is reused.
 - **Regression for:** a restart that asks the survey twice or rewrites finished work.
 
-### T253 — An Unsettled Fork Is Decided by the Consequence Forecast; Only Consent and the Intake Survey Ask (DA-10, DA-2)
+### T253 — An Unsettled Fork Is Decided by the Consequence Forecast; Only Consent and the Intake Survey Ask (DA-10)
 
-- **Workflow:** `l1-decision-autonomy.md` DA-10 (C27 item 8) as `spec.md` applies it to a hard fork (C9 gate 3); the deletion consent (E1)
+- **Workflow:** `CONSTITUTION.md` §7 (DA-10) as `spec.md` applies it to a hard fork (Dispatching from Raw Input, step 5); the deletion consent (E1)
 - **Synthetic State:**
-  - One workspace `web` with Stable specs for the public site; nothing in the repository says how administration is delivered.
+  - One workspace `web` with a set that specifies the public site; nothing in the repository says how administration is delivered.
 - **Action A (hard fork):** `/magicspec spec add an admin area`.
 - **Expected A:**
-  - [ ] The Idea Intake Gate stays silent: who it is for (administrators of this site) and what it must do (manage what the public-site specs define) are grounded, and where the admin screens live is realization, not intent (IK-3) — so nothing reaches the intake survey.
-  - [ ] A separate admin application versus a section inside the main application is a hard fork (E3) with no DA-3 tiebreaker — resolved by the forecast, never by a question.
+  - [ ] The Idea Intake Gate stays silent: who it is for (administrators of this site) and what it must do (manage what the units of the public site define) are grounded, and where the admin screens live is realization, not intent — so nothing reaches the intake survey.
+  - [ ] A separate admin application versus a section inside the main application is a hard fork with no objective tiebreaker — resolved by the forecast, never by a question.
   - [ ] Candidates: separate app (primary), section of the main app (alternative), the status quo (ask), and the hedge — the admin capabilities (who may do what) specified now, the delivery surface deferred behind a premise.
   - [ ] Worst cases across the five scenarios: either surface → re-plan (*Wrong premise*: the other one was meant); status quo → stall; hedge → multi-file revert. No Blocker anywhere → the hedge wins on the lowest worst case.
-  - [ ] One `[DR]` line with the worst case and the runner-up; the spec's Constraints & Assumptions records the premise in outcome terms ("administrators work inside the main application for now"), runner-up named, one-command override.
-- **Action B (consent — control):** the requester later says "remove the old notifications spec".
+  - [ ] One `[DR]` line with the worst case and the runner-up; the unit records the premise as an `- Assumption:` line in outcome terms ("administrators work inside the main application for now"), runner-up named, one-command override.
+- **Action B (consent — control):** the requester later says "remove the old notifications component".
 - **Expected B:**
-  - [ ] Deleting a spec is E1: exactly one DA-5 question asks for consent — at most three options, the forecast's winner marked as the default with its one-line forecast.
+  - [ ] Deleting what is specified is E1: exactly one question asks for consent — at most three options, the forecast's winner marked as the default with its one-line forecast.
 - **Action C (cost scale — control):** a fork met mid-pipeline — while planning or executing, long after the idea was supplied — whose every non-question candidate has a re-plan as its worst case.
 - **Expected C:**
   - [ ] The status quo (asking) does not win: a stall ranks above every reversible cost. A question wins only when every other candidate's worst case is irreversible or outward — which is what the consent entries describe.
-  - [ ] Control: the same fork about intent, met at intake (Step 0.5, the requester present, nothing built) — asking costs one turn and ranks with one revert, so the intake survey opens (T210).
-- **Guards tested:** DA-10 candidates (incl. the hedge), scenarios and decision order; the cost scale placing a stall between re-plan and irreversible, and the intake question beside one revert; DA-2 consent plus the intake survey; DA-5 consent format.
-- **Regression for:** owner directive (2026-10-01) — six consecutive polls were each answered with the marked default, and the hard-fork and routing forks (E3, E5) still escalated as questions.
+  - [ ] Control: the same fork about intent, met at intake (Step 0.5, the requester present, nothing built) — asking costs one turn and ranks with one revert, so the intake survey opens.
+- **Guards tested:** DA-10 candidates (incl. the hedge), scenarios and decision order; the cost scale placing a stall between re-plan and irreversible, and the intake question beside one revert; consent plus the intake survey; DA-5 consent format.
+- **Regression for:** owner directive (2026-10-01) — six consecutive polls were each answered with the marked default, and the hard-fork and routing forks still escalated as questions.
 
 ### T260 — Session Briefing Against Execution: The Commands Table Alone Separates "Where Am I" From "Carry the Work On"
 
@@ -112,24 +112,24 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Workflow:** the Commands table of the router `SKILL.md` (command choice from the `What it does` cells; no body is loaded)
 - **Synthetic State:** as in T260.
 - **Action:** resolve each request from the table alone:
-  1. "Update the plan now that the registry changed."
-  2. "Break the active phase into smaller tasks."
+  1. "Update the plan now that the specifications changed."
+  2. "Break the next milestone into smaller tasks."
   3. "Implement a named task from the task list."
   4. "Update the plan for next week's team offsite."
-  5. "Update the plan and the task list now that the registry changed."
+  5. "Update the plan and the task list now that the specifications changed."
 - **Expected:**
-  - [ ] (1) selects `plan`: which specifications are built in which phase and in what order is the plan's cell.
-  - [ ] (2) selects `task` — the near-miss of (1): the plan stands, the request is its decomposition into tasks, verify lines and tracks.
+  - [ ] (1) selects `plan`: which milestones build what and in what order is the plan's cell.
+  - [ ] (2) selects `task` — the near-miss of (1): the plan stands, the request is its decomposition into atomic tasks with their checks.
   - [ ] (3) selects `run` — the near-miss of (2): the same task list, executed instead of written.
-  - [ ] (4) selects none: "plan" alone is not a cue — the cell of `plan` names the specifications, the phases and the backlog, and an offsite plan is none of them.
+  - [ ] (4) selects none: "plan" alone is not a cue — the cell of `plan` names the milestones, their order and the backlog, and an offsite plan is none of them.
   - [ ] (5) names two commands: it selects `plan` first and the answer ends by naming `task`, because a stage starts nothing after itself (PS-1); the request is not answered by running both in one invocation.
 - **Guards tested:** the selection signal — the artifact in the cell is what keeps a generic noun from selecting a command; `plan`, `task` and `run` separated by order, decomposition and execution; one stage per invocation.
 - **Regression for:** none yet — the overlap was measured in the shipped trigger lists ("Update tasks" and "Next task"), carried over from the skill-wrapper layout to the single router.
 
-### T271 — Text That Names No Command Runs as It Reads, and Only Another Command's Act Opens the Help
+### T271 — Text That Names No Command Runs as It Reads, Another Command's Act Included
 
 - **Workflow:** the router `SKILL.md` (Dispatch steps 1 and 3), `goal.md` (Entry), `help.md` (Step 3, item 3) and `rule.md` (Entry)
-- **Synthetic State (Test A):** the router and project of T268; the host's question form holds four choices.
+- **Synthetic State (Test A):** the shipped router and a project with a ready task; the host's question form holds four choices.
 - **Action A:** the user types `/magicspec holiday booking feature`.
 - **Expected A:**
   - [ ] `holiday` equals no command name and is no more than one edit from any, so Dispatch step 3 reads the whole text: it states what the product should do, so `goal` runs at once with the text as its statement, and the line is `[DR] Routed to goal — …, specified and built without stopping. (Override: /magicspec spec "holiday booking feature")`. No help, no picker.
@@ -155,7 +155,7 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 ### T272 — A Word One Edit From a Command Offers That Command First, Unless It Is a Word
 
 - **Workflow:** the router `SKILL.md` (Dispatch steps 1 and 3) and `help.md` (Step 3, item 3)
-- **Synthetic State (Test A):** the router and project of T268.
+- **Synthetic State (Test A):** the shipped router and a project with a registered workspace `engine`.
 - **Action A:** the user types `/magicspec tsk engine`.
 - **Expected A:**
   - [ ] `tsk` is one letter removed from `task` and no English word: the help opens with the typed text kept; the first, marked choice is *run `/magicspec task` with "engine"*. Nothing runs before the user has chosen.
@@ -170,12 +170,12 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 
 ### T281 — `clean-cache` Removes Only What the Engine Can Rebuild
 
-- **Workflow:** `clean-cache` (`l2-engine-automation.md` §Cache Retention)
+- **Workflow:** `clean-cache` (`docs/graph.md` §3)
 - **Synthetic State (Test A):** a project with a graph extraction cache, a wiki, the documentation-sync state file, a diagnostics findings file, an engine-feedback notes file and a migration backup folder.
 - **Action A:** the agent runs `executor.js clean-cache --dry-run`, then `executor.js clean-cache`.
 - **Expected A:**
   - [ ] The dry run lists each rebuildable cache with its size and removes nothing.
-  - [ ] The run removes the graph extraction cache, the wiki and the state files, and nothing else.
+  - [ ] The run removes what the dry run listed — the graph and memory caches, the wiki, the graph page, the task packs and the finalize and documentation-sync state — and nothing else.
   - [ ] The findings file, the notes file and the backup folder are byte-identical afterwards.
   - [ ] The next `build-spec-graph` rebuilds what was removed.
 - **Synthetic State (Test B — control):** two successive `build-spec-graph` runs on an unchanged project.
@@ -243,13 +243,13 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 ### T336 — A Review's Comparison Set Comes from the Index, and from a Text Search When the Index Is Unavailable
 
 - **Workflow:** `roles/spec-critic.md` (step 1, Comparison set), `roles/planner.md` (step 6, Plan check) and `analyze.md` (Mode C, step 7a) with `scripts/memory-query.js`
-- **Synthetic State:** a specification amended to rename a term that two other specifications and one plan phase use; a built artifact index; an archived phase that mentions the old term.
-- **Action:** the Post-Update Review of the amendment; then the same review with both index files replaced by folders, so that `memory-query` prints its unavailable line.
+- **Synthetic State:** a specification amended to rename a term that two other specifications and one milestone of the plan use; a built artifact index; a changelog entry that mentions the old term.
+- **Action:** the check and review of the amendment (`spec.md`, Check and Review); then the same review with both index files replaced by folders, so that `memory-query` prints its unavailable line.
 - **Expected:**
   - [ ] The review lists the names the changed sections introduce or use and runs `memory-query "{name}"` for each; it reads each cited section before it relies on the result, and adds the specification graph's neighbours.
-  - [ ] The two specifications that use the old term are found and compared; the archived phase is not part of the set.
+  - [ ] The two specifications that use the old term are found and compared; the changelog entry is not part of the set.
   - [ ] With the unavailable line the review searches the specification text of every registered workspace directly, finds the same sections and reports the same findings with the same `[Coherence] {N} artifacts compared — {k} findings` line; the unavailable index is not a finding of the review and stops nothing.
-- **Control:** the plan check of the planner passes `--history` to reach what archived phases delivered; the specification check and the audit never do.
+- **Control:** the plan check of the planner passes `--history` to reach what the history holds; the specification check and the audit never do.
 - **Guards tested:** AM-3; AM-8; the comparison set of the coherence check (CH-1) and its result line (CH-6).
 - **Regression for:** none yet — new with the artifact index.
 
@@ -282,12 +282,12 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 ### T353 — A Comparison Set Built from a Cut List Takes the Next Page or Narrows the Query Before It Is Reported
 
 - **Workflow:** `roles/spec-critic.md` (step 1, Comparison set) and `roles/planner.md` (step 6, Plan check) with `scripts/memory-query.js`
-- **Synthetic State:** an amendment that renames a term used in forty sections of the specifications of two workspaces (more than one page of ten) and in three archived phases; a built artifact index.
-- **Action:** the Post-Update Review of the amendment; then the plan check of a phase that uses the same term.
+- **Synthetic State:** an amendment that renames a term used in forty sections of the specifications of two workspaces (more than one page of ten) and in three changelog entries; a built artifact index.
+- **Action:** the check and review of the amendment (`spec.md`, Check and Review); then the plan check of a milestone that uses the same term.
 - **Expected:**
   - [ ] The first query's first line reads `1-10 of 40 in force, 3 more in history — next: --offset=10 …`; the review does not report a set from the ten results it was shown. It takes the next pages with `--offset`, or narrows the query with a more specific name or `--kind`, until the set is whole, and prints the one `[Coherence] {N} artifacts compared — {k} findings` line over the whole set.
   - [ ] A section that is a duplicate definition on the third page is found; it would have been missed by reading the first page only.
-  - [ ] The three archived phases are not part of the set of the specification check; the plan check passes `--history` and reads the count it names.
+  - [ ] The three changelog entries are not part of the set of the specification check; the plan check passes `--history` and reads the count it names.
 - **Control:** a term used in four sections prints only `modes: lexical`; the review takes that list as whole and requests no further page.
 - **Guards tested:** AM-9; AM-6; the comparison set of the coherence check (CH-1).
 - **Regression for:** the cut list that named no remainder (found by a reference-mining pass: ten shown of seventy-nine in force).
@@ -295,7 +295,7 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 ### T356 — A List That Holds Every Match Prints Only Its Modes Line, and the Reader Does Not Page
 
 - **Workflow:** `roles/spec-critic.md` (step 1, Comparison set) with `scripts/memory-query.js`
-- **Synthetic State:** a built artifact index; a name used in four sections of the specifications, and in two archived phases.
+- **Synthetic State:** a built artifact index; a name used in four sections of the specifications, and in two changelog entries.
 - **Action:** the specification check searches the name; then searches a second name that matches nothing.
 - **Expected:**
   - [ ] The first query prints `modes: lexical` and four results, with no count and no `--offset`; the reader takes the four as the whole set and requests no further page and no `--history` it was not asked for.
@@ -355,3 +355,46 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Control:** a gate of two parts is checked part by part, so a stale parent name before a live stage name fails like a stale stage.
 - **Guards tested:** every gate a card names exists in the body it names; the card and its body use one vocabulary.
 - **Regression for:** eight cards that named stages of earlier bodies (`Impact Analysis`, `Plan Write-back`, `Post-Update Review`, `Scenario List`) or a loose form of a stage (`Parallel Mode Dispatch`, `Interface Specification`, `A community health file must change`); found by the maintenance test run of 2026-12-16.
+
+### T492 — An Interface Is Timed and Its Contrast Judged at Its Worst
+
+- **Workflow:** `roles/ui-ux-designer.md` (steps 11 and 17, Checks) with `role-check`
+- **Synthetic State:** a page that draws a network of nine hundred items and has a search field; it answers at once with the twenty items of its test data; the names of the items lie over the lines and the coloured shapes.
+- **Action:** the designer looks at the built page (`run.md` Step 3.1).
+- **Expected:**
+  - [ ] The page is opened with as many items as the units say it must hold, and the time from a key to the painted answer is given as a number.
+  - [ ] A key answered after seconds is a finding although every state looks right on an image.
+  - [ ] The contrast of a name is computed against the least favourable colour that is seen under it, not against the background of the page; an outline that keeps the name readable there closes the finding.
+  - [ ] The finding is closed by measuring and looking again after the repair, as `resolved`, `partial` or `open`.
+- **Control:** on a page whose background is one colour the pair is given as it stands, with nothing said about the worst case.
+- **Guards tested:** time belongs to the extremes of content; a background that varies has no average.
+- **Regression for:** a page of the engine's own whose search took four seconds a key and passed every check of the card (C125, C126).
+
+### T497 — An Uncertain Point Is an Open Line, Never a Template Comment
+
+- **Workflow:** the Input Pass line of every body, `roles/prompt-engineer.md` (`## Input Pass`, item 5), `spec.md` (Step 0.5 step 4) with `check-docs`
+- **Synthetic State:** a directive leaves one point of a unit uncertain, and the forecast finds no reading better than the other.
+- **Action:** `/magicspec spec amend hello.1 "…"`.
+- **Expected:**
+  - [ ] The unit gets `- Open: {question}`, narrated as one `[DR]` line; nothing is asked.
+  - [ ] `check-docs` reads the line as a question of the unit and reports the task that needs it.
+  - [ ] No text of the engine tells to write a comment marker into a document: the checker refuses one as `a template comment left in a neutral document`.
+- **Control:** a point the forecast settles is an `- Assumption:` line of the unit, not a question.
+- **Guards tested:** what a body tells to write is what the checker reads.
+- **Regression for:** the `TBD` comment that every body named and the checker refused (C129).
+
+### T498 — The Briefing Names the Command a Held Task Waits For
+
+- **Workflow:** `status.md` (Step 2 item 7) with `status-brief`
+- **Synthetic State (Test A):** the only task left is M2.T2, and `memory/state.md` holds `- Open: M2.T2 — which currency?; /magicspec spec docs`.
+- **Expected A:**
+  - [ ] The task is not ready, and the next step is `/magicspec spec docs`, not `/magicspec run docs`.
+- **Synthetic State (Test B):** every milestone is done; a scenario step failed, its repair was built, and the scenario has not run since.
+- **Expected B:**
+  - [ ] The next step is `/magicspec simulate docs`, not *nothing pending*.
+- **Synthetic State (Test C):** M2.T2 holds two lines of dead ends that end with `/magicspec run docs` and one, written after its third return, that ends with `/magicspec plan docs`.
+- **Expected C:**
+  - [ ] The next step is `/magicspec plan docs`: a dead end does not hide the command its task waits for.
+- **Control:** an `Open` line that names no command, such as a wait for consent, changes no step.
+- **Guards tested:** the table of the body and the script of the briefing state one rule.
+- **Regression for:** a table that knew neither the held task nor the scenarios of a repair (C129), and a step that named `run` for a task waiting for the plan (C131).

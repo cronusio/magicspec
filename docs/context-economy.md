@@ -43,4 +43,4 @@ As a `UserPromptSubmit` hook it adds one line of advice once the context passes 
 }
 ```
 
-No workflow acts on the context size: the agent has no reliable reading of it. Finalization only advises. Where the host records the size of the session, as Claude Code does in its log, the closing report names it and says when to take the next step in a new session; on any other host it names no figure. The settings `nextSteps.session` and `nextSteps.freshAbove` switch the advice off and set its limit (see [run.md](run.md)).
+The agent has no reliable reading of its context size, so nothing rests on its guess. Two lines use the size the host records, and only that. `pack` says who builds a task: past the limit a subagent, which does not read the long session again at every step (see [Execution Modes](run.md#4-execution-modes)). Finalization only advises: where the host records the size of the session, as Claude Code does in its log, the closing report names it and says when to take the next step in a new session; on any other host it names no figure. The settings `nextSteps.session` and `nextSteps.freshAbove` switch the advice off and set its limit (see [run.md](run.md)).

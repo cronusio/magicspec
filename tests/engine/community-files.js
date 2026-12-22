@@ -1350,9 +1350,9 @@ module.exports = () => {
         );
         assert.ok(
             simulate.includes(
-                '`- Open: {address} — experience: {largest proposal}; /magicspec spec amend {address}`',
-            ),
-            'on a set the amendment is the Open line the finalization names',
+                'The proposal stays in `Last run` and is no `Open` line: it blocks nothing.',
+            ) && !simulate.includes('- Open: {address} — experience'),
+            'a proposal is the next step of the report and no line of the live state',
         );
         assert.ok(simulate.includes('  ☐ Experience pass:'), 'the checklist has the line');
 

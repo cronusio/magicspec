@@ -52,7 +52,7 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 ### T299 — A Finding in a Workflow Other Than `spec` Is Resolved by the Forecast as One `[DR]` Line, Never Asked
 
 - **Workflow:** `run.md` (Input Pass line) with `roles/prompt-engineer.md` (`## Input Pass`, item 5)
-- **Synthetic State:** an active phase with two open tasks; the user types `/magicspec run "do the first one, or whichever is the biggest — just the tests"`.
+- **Synthetic State:** a milestone with two ready tasks; the user types `/magicspec run "do the first one, or whichever is the biggest — just the tests"`.
 - **Action:** the invocation of `run`.
 - **Expected:**
   - [ ] The pass records the ambiguity ("the first one" and "the biggest" can name different tasks; "just the tests" can mean the validation task or the test files) as a finding tagged ambiguity, citing the input words.
@@ -70,7 +70,7 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Expected:**
   - [ ] The scenario is updated in the same task; the finding `scenario out of date` is recorded in the task's `Done` line.
   - [ ] The QA review asks for the updated scenarios before `Done`.
-- **Control:** when the specification does not settle the new expectation, the task is an `- Open:` line naming `/magicspec plan {workspace}` and the scenario is not guessed.
+- **Control:** when the specification does not settle the new expectation, the task is an `- Open:` line naming `/magicspec spec {workspace}`, the one command that changes a unit, and the scenario is not guessed.
 - **Guards tested:** SM-4; Step 4 (Handoff).
 - **Regression for:** none yet — new with the simulate command.
 
@@ -128,7 +128,7 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 ### T437 — A Builder Reports in One of Four Ways and a Task Returns at Most Three Times
 
 - **Workflow:** `run.md` (Step 3, *The Builder's Report*, Three returns) with the orchestrator's *A Dispatch*
-- **Synthetic State:** two tasks of one milestone create different files; the first builder answers `blocked: the interface the task names does not exist`, the second answers `done, with doubts: the retry bound is a guess`; a third task's review fails three times on the same finding.
+- **Synthetic State:** two tasks of one milestone create different files; the first builder answers `blocked: the interface the task names does not exist`, the second answers `done, with doubts: the retry bound is a guess`; a third task's review fails three times on the same finding. The `Builder:` line of `pack` names a subagent (`run.builder` is `subagent`).
 - **Action:** `/magicspec run`.
 - **Expected:**
   - [ ] Each builder is given the pack file, the open items naming its task, the files it may write and the task's `Done when`, and the files of the task beside it as files to leave alone.
@@ -208,7 +208,7 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 ### T462 — A Builder Writes the File That Joins Its Work
 
 - **Workflow:** `run.md` (Step 3) with `roles/orchestrator.md` (A Dispatch), `roles/coder.md` and `roles/code-reviewer.md`
-- **Synthetic State:** two tasks of one milestone run side by side. Task A adds a screen and its `Creates` names the screen and its test; the route table is an existing file no task in flight holds. Task B's join is a menu file that task A also needs.
+- **Synthetic State:** two tasks of one milestone run side by side. Task A adds a screen and its `Creates` names the screen and its test; the route table is an existing file no task in flight holds. Task B's join is a menu file that task A also needs. The `Builder:` line of `pack` names a subagent (`run.builder` is `subagent`).
 - **Action:** `/magicspec run`.
 - **Expected:**
   - [ ] The builder of task A adds the route in the route table and names that file in its report.
@@ -263,7 +263,7 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 ### T471 — A Dispatched Builder Is Told Its Cards
 
 - **Workflow:** `run.md` (Step 3) with `roles/orchestrator.md`
-- **Synthetic State:** a host with subagents; the next task stores bookings of real people and changes a command others call.
+- **Synthetic State:** a host with subagents; the next task stores bookings of real people and changes a command others call. The `Builder:` line of `pack` names a subagent (`run.builder` is `subagent`).
 - **Action:** `/magicspec run`.
 - **Expected:**
   - [ ] The builder's brief names, by path, the coder card and the cards of the trust, service and tool stances.
@@ -337,3 +337,33 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Control:** a task that only writes the code of the query, with no run, needs no consent and is built.
 - **Guards tested:** the wait is the same in the Delivery, Tool, Application and Data stances and in the `blocked` report.
 - **Regression for:** two readers of the billed query and the publish judging by one stance's wording, with low confidence (cognitive simulation 2026-12-16, C85).
+
+### T489 — A Host That Withholds Subagents Is Not Asked on the Engine's Word
+
+- **Workflow:** `run.md` (Who Builds) with `pack` and the setting `run.builder`
+- **Synthetic State:** a host that has subagents and starts one only when the person asks; the setting is absent; the session has grown past `nextSteps.freshAbove`, so `pack` ends with `Builder: a subagent — this session holds 350k tokens`; the next two ready tasks each create several files.
+- **Action:** `/magicspec run`; then the same with a task that changes three lines of one file; then with `run.builder` set to `subagent`; then with the request "run, with a subagent for each task".
+- **Expected:**
+  - [ ] The first builds both tasks in this session, one after another, and says once, not at each task, that `run.builder` or the words of a request are how to ask for a subagent.
+  - [ ] No question is put to the person and `.magicspec/settings.json` is not changed.
+  - [ ] The second builds the small task in this session and gives the size of the task as the reason.
+  - [ ] The third and the fourth dispatch a subagent with its brief: the setting and the words are the person asking.
+- **Control:** a host that starts subagents freely dispatches both tasks of the first run, side by side when they share no file.
+- **Guards tested:** the builder is named by `pack` and said before the task; the two exceptions; a setting is the person's.
+- **Regression for:** a run that asked for a subagent, started none and told nobody (C119).
+
+### T494 — A Question in One Unit Holds Back Only the Task That Needs It
+
+- **Workflow:** `run.md` (Steps 1, 2 and 4) with `task.md` (Step 6), `plan.md` (Step 1) and `roles/debugger.md` (step 4)
+- **Synthetic State:** two ready tasks; the pack of M2.T2 holds the unit `hello.2`, which carries `- Open: which currency?`; `check-docs` reports `M2.T2: its pack holds hello.2, which has an open question` and exits 1.
+- **Action A:** `/magicspec task docs`, then `/magicspec run docs`.
+- **Expected A:**
+  - [ ] The task stage records `- Open: M2.T2 — which currency?; /magicspec spec docs` and names `/magicspec run docs`, since M2.T1 is ready.
+  - [ ] The run does not end on the finding: it builds M2.T1 and passes over M2.T2.
+  - [ ] With no other task ready, the finalization names `/magicspec spec docs`; once `spec` has written the answer the line moves on by its stages until `run` takes the task.
+- **Action B:** the builder of M2.T1 finds that its unit can be read in two ways that would build different code.
+- **Expected B:**
+  - [ ] The task becomes an `- Open:` line that ends with `/magicspec spec docs`, because no other command changes a unit; the run goes on with the next ready task.
+- **Control:** code that has drifted from what the task assumes, with the unit clear, is a line that ends with `/magicspec plan docs`; a finding in `plan.md` still ends the run.
+- **Guards tested:** the exceptions of the Set Gate; one command for each kind of obstacle; a run that never names itself for a task it cannot build.
+- **Regression for:** a run that refused the whole set for one question while the finalization named `run` again, and an ambiguity sent to `plan`, which changes no unit (C128).

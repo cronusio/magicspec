@@ -3,7 +3,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { assertStates, readShipped, lineWith, listShipped } = require('./lib/sim');
+const { run } = require('../../skills/magicspec/roles/ui-ux-designer/checks/contrast.cjs');
+const { createTempWorkspace, cleanup, writeTreeFile } = require('./lib/base');
+const { assertStates, readShipped, lineWith, listShipped, runScript } = require('./lib/sim');
 
 const ROLES = 'skills/magicspec/roles/';
 const BODIES = 'skills/magicspec/workflows/';
@@ -617,6 +619,8 @@ module.exports = () => {
                 'A stand-in is marked as one and listed for the person to supply.',
                 'the information the movement carried stays',
                 'what hovering shows can also be reached by keyboard and by touch',
+                'how soon a key or a press is answered while the view holds the most',
+                'a key and a press timed while the view holds the most content it must hold',
                 'contrast measured on the rendered colours',
                 'is taken again, never judged',
                 '`resolved`, `partial` or `open`',
@@ -991,6 +995,21 @@ module.exports = () => {
         });
     });
 
+    test('the orchestrator is active only where subagents build, and the bounds of a builder hold in the session too (roles.19)', () => {
+        const orchestrator = readShipped('skills/magicspec/roles/orchestrator.md');
+        assert.ok(
+            orchestrator.includes(
+                'Active only where the builders are subagents (`run.md`, *Who Builds*).',
+            ),
+        );
+        assert.ok(orchestrator.includes('- Activating where the session itself builds'));
+        assert.ok(
+            readShipped('skills/magicspec/roles/coder.md').includes(
+                'The bounds of this card and the report hold the same when the session itself is the builder.',
+            ),
+        );
+    });
+
     test('a dispatched builder is told the cards it works by and reports what their gates name (roles.19, workflows.22)', () => {
         assertLine('run.md', '3. **Execute**', [
             'is told, by path, the cards it works by — `roles/coder.md` and the card of each of 3.1 to 3.1e the task meets',
@@ -1120,5 +1139,309 @@ module.exports = () => {
             assertLine(body, gate, [
                 'a command-line program, a library or a package is not one',
             ]);
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // Checks a Card Carries
+    // ───────────────────────────────────────────────────────────────────────────
+
+    test('a check of a card is started by its name with its values, its failure ends the command in failure, and every name a table does not hold is refused in one line that lists what there is (kernel.13)', () => {
+        const project = createTempWorkspace();
+        try {
+            const roles = 'skills/magicspec/roles';
+            const table = (/** @type {string[]} */ ...files) =>
+                [
+                    '# Card',
+                    '',
+                    '## Checks',
+                    '',
+                    '| Check | Given |',
+                    '| --- | --- |',
+                    ...files.map((file) => `| \`${file}\` | numbers |`),
+                    '',
+                ].join('\n');
+            const sum = [
+                'exports.run = (values) => {',
+                "    if (values.some((v) => Number.isNaN(Number(v)))) throw new Error('no number: ' + values);",
+                '    const total = values.reduce((sum, v) => sum + Number(v), 0);',
+                "    return { lines: ['total ' + total, values.length + ' values'], ok: total < 10 };",
+                '};',
+                '',
+            ].join('\n');
+            for (const [file, text] of [
+                // The project's own package makes every .js file a module; a check stays CommonJS.
+                [
+                    'package.json',
+                    '{"type": "module"}\n',
+                ],
+                [
+                    `${roles}/adder.md`,
+                    table(
+                        'adder/checks/sum.cjs',
+                        'adder/checks/gone.cjs',
+                        'adder/checks/../../evil.cjs',
+                    ),
+                ],
+                [
+                    `${roles}/adder/checks/sum.cjs`,
+                    sum,
+                ],
+                [
+                    `${roles}/adder/checks/hidden.cjs`,
+                    sum,
+                ],
+                [
+                    `${roles}/evil.cjs`,
+                    sum,
+                ],
+                [
+                    `${roles}/other.md`,
+                    table('other/checks/count.cjs'),
+                ],
+                [
+                    `${roles}/other/checks/count.cjs`,
+                    sum,
+                ],
+                [
+                    `${roles}/plain.md`,
+                    '# Card with no check\n',
+                ],
+            ])
+                writeTreeFile(project, file, text);
+            const check = (/** @type {string[]} */ ...args) => {
+                const { status, stdout, stderr } = runScript(
+                    'executor',
+                    project,
+                    project,
+                    'role-check',
+                    args,
+                );
+                return {
+                    status,
+                    out: stdout.trim(),
+                    err: stderr.trim(),
+                };
+            };
+
+            assert.deepStrictEqual(check('adder', 'sum', '2', '3', '4'), {
+                status: 0,
+                out: 'total 9\n3 values',
+                err: '',
+            });
+            assert.deepStrictEqual(check('adder', 'sum', '20'), {
+                status: 1,
+                out: 'total 20\n1 values',
+                err: '',
+            });
+            assert.deepStrictEqual(check('adder', 'sum', 'two'), {
+                status: 1,
+                out: '',
+                err: '[role-check] adder sum: no number: two',
+            });
+            assert.strictEqual(check().out, 'adder sum\nother count', 'every check with its card');
+            assert.strictEqual(check('adder').out, 'adder sum', 'the checks of one card');
+            for (const [args, line] of /** @type {[string[], string][]} */ ([
+                [
+                    [
+                        'plain',
+                    ],
+                    "'plain' is no card with a check. Cards with one: adder, other.",
+                ],
+                [
+                    [
+                        'nobody',
+                        'sum',
+                    ],
+                    "'nobody' is no card with a check. Cards with one: adder, other.",
+                ],
+                [
+                    [
+                        '../roles/adder',
+                        'sum',
+                    ],
+                    "'../roles/adder' is no card with a check. Cards with one: adder, other.",
+                ],
+                [
+                    [
+                        'adder',
+                        'hidden',
+                    ],
+                    "'adder' has no check 'hidden'. It has: sum.",
+                ],
+                [
+                    [
+                        'adder',
+                        'gone',
+                    ],
+                    "'adder' has no check 'gone'. It has: sum.",
+                ],
+                [
+                    [
+                        'adder',
+                        '../../evil',
+                    ],
+                    "'adder' has no check '../../evil'. It has: sum.",
+                ],
+            ]))
+                assert.deepStrictEqual(check(...args), {
+                    status: 1,
+                    out: '',
+                    err: `[role-check] ${line}`,
+                });
+        } finally {
+            cleanup(project);
+        }
+    });
+
+    test('the interface designer computes contrast: known pairs, a translucent colour, the forms it refuses, and the card names the check at both gates (roles.40)', () => {
+        // The ratios are those published for WCAG: 21 for black on white, #767676 the lightest grey that passes.
+        for (const [
+            value,
+            ratio,
+            needed,
+            ok,
+        ] of /** @type {[string, string, string, boolean][]} */ ([
+            [
+                '#000 on #fff',
+                '21',
+                '4.5',
+                true,
+            ],
+            [
+                '#FFFFFF on #000000 text aaa',
+                '21',
+                '7',
+                true,
+            ],
+            [
+                '#fff on #fff ui',
+                '1',
+                '3',
+                false,
+            ],
+            [
+                '#767676 on #ffffff',
+                '4.54',
+                '4.5',
+                true,
+            ],
+            [
+                '#777777 on #ffffff',
+                '4.47',
+                '4.5',
+                false,
+            ],
+            [
+                'rgb(119, 119, 119) on rgb(255, 255, 255) large',
+                '4.47',
+                '3',
+                true,
+            ],
+            [
+                '#777 on #fff large aaa',
+                '4.47',
+                '4.5',
+                false,
+            ],
+            [
+                '#767676 on #fff text aaa',
+                '4.54',
+                '7',
+                false,
+            ],
+            // Half of black over white is the grey a person sees: 7f of 255 leaves 128, which is #808080.
+            [
+                'rgba(0, 0, 0, 0.5) on #fff',
+                '3.97',
+                '4.5',
+                false,
+            ],
+            [
+                '#0000007f on #fff',
+                '3.94',
+                '4.5',
+                false,
+            ],
+            [
+                '#808080 on #fff',
+                '3.94',
+                '4.5',
+                false,
+            ],
+        ])) {
+            const answer = run([
+                value,
+            ]);
+            assert.strictEqual(answer.ok, ok, value);
+            assert.match(answer.lines[0], new RegExp(`: ${ratio}, needs ${needed} \\(`), value);
+        }
+        const both = run([
+            '#000 on #fff',
+            '#777 on #fff',
+        ]);
+        assert.strictEqual(both.ok, false, 'one pair that fails fails the call');
+        assert.strictEqual(both.lines.length, 2, 'each pair has its line');
+        for (const [value, reason] of /** @type {[string, RegExp][]} */ ([
+            [
+                'black on #fff',
+                /'black' is no colour/,
+            ],
+            [
+                '#12345 on #fff',
+                /'#12345' is no colour/,
+            ],
+            [
+                'rgb(300, 0, 0) on #fff',
+                /'rgb\(300, 0, 0\)' is no colour/,
+            ],
+            [
+                '#000 on rgba(255, 255, 255, 0.9)',
+                /the background is translucent.*the least favourable one where it varies/,
+            ],
+            [
+                '#000 on #fff ui aaa',
+                /no requirement at AAA/,
+            ],
+            [
+                '#000',
+                /'#000' is no pair/,
+            ],
+        ]))
+            assert.throws(
+                () =>
+                    run([
+                        value,
+                    ]),
+                reason,
+                value,
+            );
+        assert.throws(() => run([]), /at least one pair/);
+
+        const card = readShipped(`${ROLES}ui-ux-designer.md`);
+        for (const step of [
+            '4. **Accessibility:**',
+            '17. **How it is looked at:**',
+        ])
+            assert.ok(lineWith(card, step).includes('contrast check (`## Checks`)'), step);
+        // Under a picture or a gradient there is no one colour: the pair that fails first is judged.
+        assert.ok(
+            lineWith(card, '| `ui-ux-designer/checks/contrast.cjs`')?.includes(
+                'as the least favourable colour seen there',
+            ),
+            'the card says what is judged where the background varies',
+        );
+        assert.ok(card.includes('| `ui-ux-designer/checks/contrast.cjs`, named `contrast` |'));
+        assert.deepStrictEqual(
+            listShipped(ROLES, [
+                '.js',
+                '.cjs',
+                '.mjs',
+                '.py',
+                '.sh',
+                '.ps1',
+            ]).filter((file) => !/\/[a-z-]+\/checks\/[a-z-]+\.cjs$/.test(file)),
+            [],
+            'no program lies in a folder of a card outside its checks',
+        );
     });
 };

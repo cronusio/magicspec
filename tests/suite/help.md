@@ -7,10 +7,10 @@ Cases of the area `help` of the cognitive suite. The index, the way to run it an
 ### T269 — A Bare `/magicspec` on a Host With No Choice Form Gets the Numbered List in the Chat
 
 - **Workflow:** `help.md` (Step 3, item 2)
-- **Synthetic State (Test A):** the same project and router as T268; the host offers no question form.
+- **Synthetic State (Test A):** the shipped router and a project with a ready task, so `run` is the recommended command; the host offers no question form.
 - **Action A:** the user types `/magicspec`.
 - **Expected A:**
-  - [ ] The list of T268 is printed, followed by the commands as a numbered list in the chat, the recommended command first and marked.
+  - [ ] The grouped list of `help.md` Step 2 is printed, followed by the commands as a numbered list in the chat, the recommended command first and marked.
   - [ ] The reply `2` or the name of a command both choose a command; nothing runs before the reply.
   - [ ] A chosen command that takes an argument is followed by one chat message: the suggestions as a numbered list and the line *or type your own*; a required argument is awaited, an optional one runs its default on the first choice.
 - **Synthetic State (Test B — control):** the user replies with a name that is no command.
@@ -22,7 +22,7 @@ Cases of the area `help` of the cognitive suite. The index, the way to run it an
 ### T270 — `help ru` Explains in the Requested Language and Leaves Names Verbatim
 
 - **Workflow:** `help.md` (Step 1 item 2, Step 2, Core Invariant 3)
-- **Synthetic State (Test A):** the conversation is in English; the router and the project are those of T268.
+- **Synthetic State (Test A):** the conversation is in English; the shipped router and a project with a ready task.
 - **Action A:** the user types `/magicspec help ru`.
 - **Expected A:**
   - [ ] `ru` is read as a language, not a command, and the list is explained in Russian: the group labels, the one-line descriptions, the `Next` and `More` captions and the picker's labels.

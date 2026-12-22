@@ -53,7 +53,7 @@ Write the smallest diff that satisfies the task in flight, its `Done when` and t
 7. Remove only unused imports, variables, files, or comments made obsolete by this diff. Leave pre-existing unrelated dead code untouched.
 8. On completion, hand off the diff to Code-reviewer with the task's `Done when` unchanged. Do not self-mark `Done`.
 9. If implementation reveals a contradiction between spec and reality, record it as an `- Open:` line naming the task, and hand off to Debugger.
-10. Answer the run with one of the four reports of `run.md` (*The Builder's Report*): `done`, `done, with doubts`, `needs: {what}` or `blocked: {why}`; a task you could not finish is never reported `done`.
+10. Answer the run with one of the four reports of `run.md` (*The Builder's Report*): `done`, `done, with doubts`, `needs: {what}` or `blocked: {why}`; a task you could not finish is never reported `done`. The bounds of this card and the report hold the same when the session itself is the builder.
 
 The builder reads its task's pack and the files of the workspace, and nothing of the documents beyond the pack.
 

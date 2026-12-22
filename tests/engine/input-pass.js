@@ -182,10 +182,13 @@ module.exports = () => {
                 cardPath,
                 'section `## Input Pass`',
                 'arguments that are only names, flags or paths run no pass',
+                'or an `- Open:` line where the work lands',
                 'never asked',
             ]) {
                 assert.ok(lines[0].includes(needle), `${rel}: the line states ${needle}`);
             }
+            // The checker refuses a template comment in a document, so no text may tell to write one.
+            assert.ok(!text.includes('TBD'), `${rel} records an uncertain point as an Open line`);
         }
         assert.ok(
             lineWith(readShipped('skills/magicspec/workflows/task.md'), '**Input Pass**:').includes(
@@ -199,6 +202,7 @@ module.exports = () => {
             ),
             'help passes typed text through the pass before offering a command',
         );
+        assert.ok(!card.includes('TBD'), 'the card records no finding as a template comment');
         // goal starts with the intake: its statement runs the pass, a phase and a count are names, and the card says the comprehension check is performed in `goal` too.
         assert.ok(
             lineWith(readShipped('skills/magicspec/workflows/goal.md'), '**Input Pass**:').includes(

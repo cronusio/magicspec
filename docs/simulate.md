@@ -68,7 +68,7 @@ The scope is optional. Left out, every scenario of the workspace runs, and the f
 
 ## 4. How a Run Goes
 
-1. **Select** the scenarios the scope names. None exist → nothing runs and nothing is written: the report lists the user-facing statements no scenario verifies and names `/magicspec plan` as the next step, because scenarios are planned with the work.
+1. **Select** the scenarios the scope names. None exist → nothing runs and nothing is written: the report lists the user-facing statements no scenario verifies and names the next step: while a milestone is not done, the command its state calls for, because the tasks write the scenarios of their work; once every milestone is done, `/magicspec simulate explore`, which derives them.
 2. **Decide the mode** of each step. A step is *live* when the product can be started and driven in the session and the instance is local or disposable; otherwise it is *traced* through the code and the specifications (or *skipped*, under `--live-only`). A live step is done the way its actor would do it: setting a state or calling something internal may prepare a step, never stand for it.
 3. **Run** each scenario as its actor, step by step. A step is `pass`, `fail` (the outcome differs from the expectation), `inconclusive` (it could not be observed or traced to an outcome, or no specification states what to expect) or `skipped`. A product that moves on while the agent thinks — a game in real time, a countdown — is held between the agent's looks, or gets the inputs and waits of a step together; an outcome the driving decided is `inconclusive`, not `fail`. An action that gave no answer is not repeated before the state is read. After each live step the role also reads what the product reported while it ran — its log, the console, the requests that failed — and a step whose outcome appeared while the product reported an error it did not show is `inconclusive`. Users who act at the same moment each have a session of their own.
 4. **Record** the run in each scenario's `Last run`: the date, the product's version and one line per step.
@@ -98,7 +98,7 @@ Each verdict comes with the moment that decided it and with proposals that name 
   Experience (app, the agent's judgement): S-1 would put up with — largest proposal: the checkout specification — drop the second address form
 ```
 
-When no step failed, the next step is `/magicspec spec amend` with the largest proposal; when a step failed, the repair comes first and the next step stays `/magicspec fix`. An inconclusive step counts as a failed one here.
+When no step failed, the next step is `/magicspec spec amend` with the largest proposal; when a step failed, the repair comes first and the next step stays `/magicspec fix`. An inconclusive step counts as a failed one here. The proposal is written in `Last run` alone and holds nothing back; where the last line of the finalization names another command, follow the report.
 
 ## 5. Safety
 
@@ -112,7 +112,7 @@ When no step failed, the next step is `/magicspec spec amend` with the largest p
 
 ## 6. Completion Checklist
 
-- Scenarios selected by the scope; none found → nothing run, coverage reported, `/magicspec plan` named
+- Scenarios selected by the scope; none found → nothing run, coverage reported, the command that writes them named
 - Every result labelled `live` or `traced`; a traced pass never counted as live
 - No step run live against anything but a local or disposable instance
 - `Last run` written for every scenario that ran; nothing else edited
@@ -124,4 +124,4 @@ Scenarios are written from the scope items of `product.md` and the `Accept` line
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-12 (v4.1.88).
+Synchronized with engine workflows on 2026-12-22 (v4.1.202).

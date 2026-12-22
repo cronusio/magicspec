@@ -100,7 +100,18 @@ const runGood = (/** @type {string} */ dir, /** @type {string[]} */ ...args) => 
 const statusBrief = (/** @type {string} */ dir) =>
     runGood(dir, 'status-brief', '--workspace', 'docs');
 
+/**
+ * @param {string} text - A command's output.
+ * @returns {string[]} Its non-empty lines.
+ */
+const linesOf = (text) => text.split('\n').filter(Boolean);
+
+/** Where `pack` writes the packs of the workspace `docs`, relative to the project. */
+const PACK_FILE = path.join('.magicspec', '.cache', 'packs', 'docs');
+
 module.exports = {
+    PACK_FILE,
+    linesOf,
     FIXTURES,
     makeSetProject,
     rewriteSet,

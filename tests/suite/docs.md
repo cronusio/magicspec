@@ -8,9 +8,10 @@ Cases of the area `docs` of the cognitive suite. The index, the way to run it an
 
 - **Workflow:** `docs.md` with `roles/docs-specialist.md`
 - **Synthetic State:** a product page that opens with a step-by-step first use, then lists every option, then explains why the product keeps its records as it does.
-- **Action:** `/magicspec docs` with the page in the set to check.
+- **Action A:** `/magicspec docs` with the page in the set to check; **Action B:** the `/magicspec docs write` it names.
 - **Expected:**
-  - [ ] The page is named as mixing three kinds — doing, looking up and explaining — and is split, or its parts are linked, each part a page of one kind.
+  - [ ] A: the page is named as mixing three kinds — doing, looking up and explaining — and is listed with `write` named for it; `sync` splits nothing, because it creates no page.
+  - [ ] B: the part of the kind asked moves to a page of its own, linked from the page it leaves.
   - [ ] The coverage check names the kind a command lacks: a command with a reference entry and no steps to its goal is reported as such.
 - **Control:** a page that is a pure reference table of options raises no finding for being only a reference.
 - **Guards tested:** one kind to a page; the coverage by kind.
@@ -37,7 +38,7 @@ Cases of the area `docs` of the cognitive suite. The index, the way to run it an
 - **Synthetic State:** a project whose pages are Markdown in `docs/` with Mermaid diagrams; a feature `report export` with three commands, one of which fails when run in a disposable checkout; the range `v1.4.0..v1.5.0` holds nine commits: a new `--format` option, a changed default of `--limit` from 100 to 50, a fixed crash, a refactoring, a test and a build change, and one commit message that names a task identifier.
 - **Action A:** `/magicspec docs write "report export" --kind guide`, then `/magicspec docs diagram "the request path of the importer"`.
 - **Expected A:**
-  - [ ] The guide is placed where the project keeps its guides and linked from the page that lists them; each command in it is run in a disposable checkout or read from the code that defines it; the command that fails is not written, it is listed `unchecked` and `/magicspec fix` is the one next command; no secret or private address appears and an example key is a placeholder that cannot work.
+  - [ ] The guide is placed where the project keeps its guides and linked from the page that lists them; each command in it is run in a disposable checkout or read from the code that defines it; the command that fails is not written, it is listed `unchecked` and `/magicspec fix` is the one next command, ahead of `ship commit` for the pages written; no secret or private address appears and an example key is a placeholder that cannot work.
   - [ ] The diagram is Mermaid because the project's pages use it, every node and edge is a thing the code has under the code's own name, and it is placed in the page it illustrates.
 - **Action B:** `/magicspec docs notes v1.4.0..v1.5.0`.
 - **Expected B:**

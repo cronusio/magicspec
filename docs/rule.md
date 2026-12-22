@@ -73,9 +73,8 @@ Before committing the rule, the engine adopts a **Constitutional Reviewer** pers
 - **Core Conflict**: Does this rule create a practical conflict with any existing convention?
 - **Cognitive Consistency**: Is the phrasing unquantified (hallucination risk) or redundant with an existing rule?
 - **Operational Friction**: Will this rule cause excessive HALT points in a parallel run?
-- **Retroactive Impact**: If applied to the last 3 completed tasks, would any have halted or produced different output?
 
-If a practical conflict is found → **HALT** before writing.
+If a practical conflict is found → **HALT** before writing. Once the rule is written the reviewer reads it again (§6).
 
 ### 5.1 Admission Gate
 
@@ -93,11 +92,12 @@ Before the review, the reviewer decides whether the rule should exist at all —
 After a rule is written:
 
 1. **Graph Refresh**: the specification graph and wiki are rebuilt.
-2. **Next step**: exactly one narrated command — `/magicspec plan {workspace}` by default, when the rule waits for its `From` line or a change for its milestone; otherwise the command the finalization names.
+2. **Second review**: the reviewer asks whether the written rule and an existing one would give contradictory instructions in the same step, whether its wording is vague, and whether any of the last 3 completed tasks would have halted or come out differently.
+3. **Next step**: exactly one narrated command — `/magicspec rule amend R{n}` when the second review found a conflict: the rule is already written, and the amendment settles it. Otherwise `/magicspec plan {workspace}` by default, when the rule waits for its `From` line or a change for its milestone; otherwise the command the finalization names. Where the last line of the finalization names another command, follow the narrated one.
 
 ## 7. Trigger Types
 
-Rules are captured via multiple triggers:
+Rules are captured via multiple triggers. T1 to T3 are the agent's own proposals: the report names each that passes admission as `/magicspec rule add "{convention}"`, and nothing is written until you run it. T4 is your word and is written at once.
 
 - **T1**: "Always/never" wording that governs how work is done (a statement about product behavior stays in the units).
 - **T2**: A repeated pattern with at least two cited instances.
@@ -110,4 +110,4 @@ Rules are captured via multiple triggers:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-12 (v4.1.88).
+Synchronized with engine workflows on 2026-12-22 (v4.1.202).

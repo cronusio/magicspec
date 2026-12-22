@@ -8,6 +8,7 @@ require('./lib/commands').guardArgv('pack', module);
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadDocSet, computePack, locateSet, notSetLine, DEFAULT_BUDGET } = require('./check-docs');
+const { builderLine } = require('./lib/builder-choice');
 const { countTokens } = require('./lib/count-tokens');
 const { fileNamesIn } = require('./lib/created-files');
 const { resolveProjectRoot, resolveDesignRoot, runMain } = require('./utils');
@@ -21,14 +22,15 @@ const { resolveProjectRoot, resolveDesignRoot, runMain } = require('./utils');
 // as its profile states them, then the task, then the preamble of the component it builds, the
 // units of its Consumes and Context, the units they reference or whose names they use, each
 // verbatim; then **Done before this task**, the files the tasks it is After created, as built,
-// read from the project; and last the task's **Done when** line again, because the end of a long
+// read from the project, whole while they fit in a budget of their own and by path and size beyond
+// it, since the chain of After grows as long as the project lives; and last the task's **Done when** line again, because the end of a long
 // text is read with the beginning and the middle is not, and the check is what the builder works toward.
 //
 // The pack is written to `.magicspec/.cache/packs/{workspace}/{task}.md`, a rebuildable cache
 // that `clean-cache` removes, and the line printed gives its size against the budget. The budget
 // counts the computed units only, without the task, the stack's tools and Done before this task;
 // a pack over the budget is written all the same and says so, because the checker, not this
-// script, is the gate.
+// script, is the gate. The last line printed names who builds the task (lib/builder-choice.js).
 //
 // Usage:
 //   node skills/magicspec/scripts/executor.js pack <task> [--include <file>]...
@@ -43,11 +45,12 @@ const CONTAINMENT_LINE =
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * The tasks a task is After, directly or not, in the order of the task list.
+ * The tasks a task is After, directly or not, in the order of the task list, each with its
+ * distance: 1 for a task it names itself, 2 for one that such a task names.
  *
  * @param {{ address: string, after: string[] }[]} tasks - Every task of the set.
  * @param {string} address - The task.
- * @returns {string[]} Their addresses.
+ * @returns {Map<string, number>} The distance by address.
  */
 function afterClosure(tasks, address) {
     const byAddress = new Map(
@@ -56,17 +59,27 @@ function afterClosure(tasks, address) {
             t,
         ]),
     );
-    const seen = new Set();
-    const stack = [
-        ...(byAddress.get(address)?.after ?? []),
-    ];
-    while (stack.length) {
-        const a = /** @type {string} */ (stack.pop());
-        if (seen.has(a)) continue;
-        seen.add(a);
-        stack.push(...(byAddress.get(a)?.after ?? []));
+    /** @type {Map<string, number>} */
+    const distance = new Map();
+    let level = byAddress.get(address)?.after ?? [];
+    for (let far = 1; level.length; far++) {
+        const fresh = level.filter((a) => !distance.has(a));
+        for (const a of fresh) distance.set(a, far);
+        level = fresh.flatMap((a) => byAddress.get(a)?.after ?? []);
     }
-    return tasks.map((t) => t.address).filter((a) => seen.has(a));
+    return new Map(
+        tasks.flatMap((t) => {
+            const far = distance.get(t.address);
+            return far === undefined
+                ? []
+                : [
+                      [
+                          t.address,
+                          far,
+                      ],
+                  ];
+        }),
+    );
 }
 
 /**
@@ -125,24 +138,72 @@ function fenceFor(text) {
 }
 
 /**
- * The text of Done before this task: each file as built, in a fenced block under its name.
+ * A file of Done before this task: its rank says how soon it takes its share of the budget.
+ *
+ * @typedef {{ name: string, rank: number }} Earlier
+ */
+
+/** The rank of a file the caller added: shown whole, whatever is left. */
+const ALWAYS = -1;
+
+/**
+ * Done before this task: each file as built, in a fenced block under its name, in the order given.
+ * The files take the budget by their rank; one that no longer fits is named with its size, to be
+ * read in the project.
  *
  * @param {string} projectRoot
- * @param {string[]} names - Paths, in the order they are shown; a file named twice is shown once.
- * @returns {string}
+ * @param {Earlier[]} files - In the order they are shown; a file named twice is shown once.
+ * @param {number} budget - In tokens.
+ * @returns {{ text: string, shown: number, named: number }}
  */
-function doneBeforeText(projectRoot, names) {
-    const shown = new Set();
-    const parts = [];
-    for (const name of names) {
+function doneBefore(projectRoot, files, budget) {
+    /** @type {Map<string, { name: string, rank: number, block: string, size: number }>} */
+    const found = new Map();
+    for (const { name, rank } of files) {
         const built = readBuilt(projectRoot, name);
-        if (!built || shown.has(built.name)) continue;
-        shown.add(built.name);
+        if (!built) continue;
+        const earlier = found.get(built.name);
+        if (earlier) {
+            earlier.rank = Math.min(earlier.rank, rank);
+            continue;
+        }
         const lang = path.extname(built.name).slice(1);
         const fence = fenceFor(built.text);
-        parts.push(`## As built: \`${built.name}\`\n\n${fence}${lang}\n${built.text}\n${fence}`);
+        const block = `## As built: \`${built.name}\`\n\n${fence}${lang}\n${built.text}\n${fence}`;
+        found.set(built.name, {
+            name: built.name,
+            rank,
+            block,
+            size: countTokens(block),
+        });
     }
-    return parts.join('\n\n');
+    let left = budget;
+    const whole = new Set();
+    for (const file of [
+        ...found.values(),
+    ].sort((a, b) => a.rank - b.rank)) {
+        if (file.rank !== ALWAYS && file.size > left) continue;
+        whole.add(file.name);
+        left -= file.size;
+    }
+    const all = [
+        ...found.values(),
+    ];
+    const named = all.filter((f) => !whole.has(f.name));
+    const parts = all.filter((f) => whole.has(f.name)).map((f) => f.block);
+    if (named.length)
+        parts.push(
+            [
+                '## Built and not shown: read in the project what the task needs',
+                '',
+                ...named.map((f) => `- \`${f.name}\` (${f.size} tokens)`),
+            ].join('\n'),
+        );
+    return {
+        text: parts.join('\n\n'),
+        shown: whole.size,
+        named: named.length,
+    };
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -150,13 +211,15 @@ function doneBeforeText(projectRoot, names) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * The files the pack shows as built: those of the component a revising or extending milestone
- * changes, the ones the earlier tasks created, and the ones the caller added.
+ * The files built before the task: those of the component a revising or extending milestone
+ * changes, the ones the earlier tasks created, and the ones the caller added. The files the task
+ * itself writes rank first, then those of the tasks it names under After, then the component's,
+ * then the rest by their distance.
  *
  * @param {ReturnType<typeof loadDocSet>} set
  * @param {import('./check-docs').Task} task
  * @param {string[]} included
- * @returns {string[]}
+ * @returns {Earlier[]}
  */
 function builtFiles(set, task, included) {
     const milestone = set.milestones.find((m) => m.address === task.address.split('.')[0]);
@@ -168,14 +231,24 @@ function builtFiles(set, task, included) {
             ...milestone.revises,
         ].includes(builds);
     const component = revising ? mapFiles(set.read('memory/map.md'), builds) : [];
-    const before = new Set(afterClosure(set.tasks, task.address));
-    const created = set.tasks
-        .filter((t) => before.has(t.address))
-        .flatMap((t) => fileNamesIn(t.creates ?? ''));
+    const before = afterClosure(set.tasks, task.address);
+    const own = new Set(fileNamesIn(task.creates ?? ''));
+    const earlier = (/** @type {string} */ name, /** @type {number} */ rank) => ({
+        name,
+        rank: own.has(name) ? 0 : rank,
+    });
     return [
-        ...component,
-        ...created,
-        ...included,
+        ...component.map((name) => earlier(name, 2)),
+        ...set.tasks.flatMap((t) => {
+            const far = before.get(t.address);
+            if (far === undefined) return [];
+            const rank = far === 1 ? 1 : far + 1;
+            return fileNamesIn(t.creates ?? '').map((name) => earlier(name, rank));
+        }),
+        ...included.map((name) => ({
+            name,
+            rank: ALWAYS,
+        })),
     ];
 }
 
@@ -266,8 +339,14 @@ function buildPack(workspaceDir, workspace, address, included) {
         text: set.packText(a, task.stack),
         pulled: !explicit.has(a),
     }));
-    const done = doneBeforeText(projectRoot, builtFiles(set, task, included));
-    const body = packFile(address, set.stackTools(task.stack), set.packText(address), parts, done);
+    const done = doneBefore(projectRoot, builtFiles(set, task, included), DEFAULT_BUDGET);
+    const body = packFile(
+        address,
+        set.stackTools(task.stack),
+        set.packText(address),
+        parts,
+        done.text,
+    );
     const { designAbs } = resolveDesignRoot(projectRoot);
     const out = path.join(designAbs, '.cache', 'packs', workspace, `${address}.md`);
     fs.mkdirSync(path.dirname(out), {
@@ -278,9 +357,10 @@ function buildPack(workspaceDir, workspace, address, included) {
     const pulled = parts.filter((p) => p.pulled).length;
     const verdict = size > DEFAULT_BUDGET ? ` — over the budget by ${size - DEFAULT_BUDGET}` : '';
     console.log(
-        `${address}: pack ${size} / ${DEFAULT_BUDGET} tokens (${parts.length} units, ${pulled} by reference)${verdict}; done before ${countTokens(done)} tokens; file ${countTokens(body)} tokens`,
+        `${address}: pack ${size} / ${DEFAULT_BUDGET} tokens (${parts.length} units, ${pulled} by reference)${verdict}; done before ${countTokens(done.text)} tokens${done.named ? ` (${done.shown} files shown, ${done.named} named)` : ''}; file ${countTokens(body)} tokens`,
     );
     console.log(`  written to ${path.relative(projectRoot, out).split(path.sep).join('/')}`);
+    console.log(builderLine(projectRoot));
     return 0;
 }
 

@@ -42,5 +42,8 @@
     "session": true,
     "freshAbove": 150,
     "models": null
+  },
+  "run": {
+    "builder": "auto"
   }
 }

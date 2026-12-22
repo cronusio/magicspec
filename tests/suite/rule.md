@@ -55,10 +55,24 @@ Cases of the area `rule` of the cognitive suite. The index, the way to run it an
 
 - **Workflow:** `status.md` (Retrospective) with `roles/retrospective-analyst.md`
 - **Synthetic State:** a project whose `rules.md` holds a rule that no check names and no review or session has acted on in the recorded range, beside a rule the review cited twice.
-- **Action:** `/magicspec status` with the retrospective gate.
+- **Action:** `/magicspec status retro`.
 - **Expected:**
   - [ ] The unused rule is named as a candidate for removal or for a pointer to a document, with the record that shows nothing acted on it.
   - [ ] The removal is offered through `/magicspec rule` and its confirmation; nothing is deleted by the retrospective.
 - **Control:** the rule the review cited twice is not named.
 - **Guards tested:** what always loads is paid for; the removal through `rule`.
 - **Regression for:** none yet — new with the always-read line.
+
+### T490 — A Rule Found to Conflict After Its Write Leaves One Next Step
+
+- **Workflow:** `rule.md` (Post-Write Impact, Finalization) with `help.md` (Step 4, The previous step)
+- **Synthetic State:** a workspace past its first version whose plan has milestones; the person types "every change goes through a pull request", and the review after the write finds that R4 has the chore lane commit directly.
+- **Action:** `/magicspec rule "every change goes through a pull request"`; then a bare `/magicspec rule`.
+- **Expected:**
+  - [ ] The rule is written as the person stated it, and the report says that it is already written, with which rule it conflicts and at which step.
+  - [ ] The finalization still runs and its output is shown as printed, although its last line names `/magicspec plan`.
+  - [ ] The report names one next step, `/magicspec rule amend R{n}`, and says that it is the one to follow where the two differ.
+  - [ ] The bare command takes the amendment as its argument and opens no form.
+- **Control:** with no conflict the one next step is `/magicspec plan {workspace}`, the same command the finalization names.
+- **Guards tested:** one next step in a report; the halt after a write ends neither the steps nor the finalization; the previous step is read from the report.
+- **Regression for:** a report that could name `rule amend`, `plan` and the line of the finalization, with nothing that told which holds (C122).
