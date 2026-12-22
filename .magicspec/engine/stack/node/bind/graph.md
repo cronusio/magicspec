@@ -45,3 +45,13 @@ The subcommands `build-spec-graph.js`, `export-wiki.js`, `detect-communities.js`
 - Realizes: graph.6
 - Accept: `biome check skills/magicspec/scripts/clean-cache.js` reports nothing
 - Rev: 3 — C32
+
+### graph.b5 — The page
+
+`toHTML` of `build-spec-graph.js` writes `.magicspec/.graph/graph.html` for `--html`. The data stand in the page as JSON escaped for a script; vis-network draws them, loaded from unpkg.com at `VIS_NETWORK_VERSION` with `VIS_NETWORK_INTEGRITY`. A node carries its own colour and no `group`, since the library lays the colours of a group over it at each update. A search runs 150 ms after the last key and makes one `update` of the edges and one of the nodes, each with every item, because each call redraws the graph; an edge that touches no match is `hidden`. The library's keys are bound to its own frame (`bindToWindow: false`), which has a role, a name and a focus outline. Names have a stroke in the colour of the page. With `prefers-reduced-motion` the physics stop once the layout is done.
+
+- Defines: —
+- Visibility: internal
+- Realizes: graph.7
+- Accept: the cases of graph.7 run the script of a built page against a stand-in of the library and count its updates; `biome check skills/magicspec/scripts/build-spec-graph.js` reports nothing
+- Rev: 1 — C125

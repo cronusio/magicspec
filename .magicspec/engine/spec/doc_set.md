@@ -44,10 +44,10 @@ The checker reports a change without a valid kind or status, a fix, revision or 
 
 ### doc_set.6 — The pack of a task
 
-`pack <task>` writes the task's computed context to a rebuildable cache — a line keeping the documents out of what the task creates, the tools of its stack, the task, the preamble of the component it builds, the units it consumes and lists as context, the units they reference or whose names they use, each verbatim, the files the tasks it comes after created, as built, and last the task's check once more, because the end of a long text is read and its middle is not — and prints its size against the budget; a pack over the budget is written all the same and says so.
+`pack <task>` writes the task's computed context to a rebuildable cache — a line keeping the documents out of what the task creates, the tools of its stack, the task, the preamble of the component it builds, the units it consumes and lists as context, the units they reference or whose names they use, each verbatim, the files the tasks it comes after created, as built (doc_set.10), and last the task's check once more, because the end of a long text is read and its middle is not — and prints its size against the budget; a pack over the budget is written all the same and says so.
 
 - Accept: the pack of a fixture task holds its Context units verbatim and the files of the task it is After, ends with the task's `Done when` line, and the printed line gives the size and the budget
-- Rev: 2 — C50
+- Rev: 3 — C121
 
 ### doc_set.7 — A milestone recorded as built
 
@@ -61,3 +61,18 @@ The checker reports a change without a valid kind or status, a fix, revision or 
 `check-log` reads every committed version of the changes file, oldest first, and the file as it stands, and reports a change whose status went back or that moved after being recorded satisfied; it writes nothing.
 
 - Accept: a history in which a change goes from built back to placed yields one finding naming the change
+
+### doc_set.9 — The pack names who builds the task
+
+After the size of the pack `pack` prints one line that names who builds the task and why, by the setting `run.builder`. `session` names the session and `subagent` a subagent, each because the settings say so. `auto`, the default, names a subagent only where the host records the context of the session (kernel.12) and it is past the limit `nextSteps.freshAbove`, since each call of the build reads that context again; otherwise it names the session and says which reason holds: the context is within the limit, the limit is off, or the host records no size. The command starts no builder and changes no setting.
+
+- Accept: with a session record of 200 thousand tokens the line of `auto` names a subagent and the size, with one of 40 thousand the session and the size, with the limit at 0 and with no record the session and that reason; `subagent` and `session` are named whatever the record says
+- Rev: 1 — C119
+
+### doc_set.10 — What stands already is shown while it is small, and named when it is not
+
+The part of a pack that shows the files built before the task has a budget of its own, as large as that of the computed units. The files the task itself writes come first, then those of the tasks it directly comes after, then those of the component it changes, then the rest, the nearest task first; each is shown whole while it fits in what is left of the budget, and one that does not fit is named by its path and size in one list, to be read in the project. A file the caller adds is always shown whole. The printed line says how many files are shown and how many are named.
+
+- Accept: with earlier files of 3 and of 30 thousand tokens the pack shows the first whole and names the second with its size, and stays under twice the budget; a file given with `--include` is shown whole whatever its size; a set whose earlier files all fit gives the pack it gave before; the largest pack file of this repository is under 25 thousand tokens
+- Assumption: a file named by its path is read by a builder that needs it, since it has the project before it — if wrong: the budget of this part is raised
+- Rev: 1 — C121

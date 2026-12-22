@@ -49,3 +49,13 @@ The graph holds a node per unit of each set, contained by its workspace, an edge
 - Accept: after `clean-cache` the diagnostics sink and the feedback notes are unchanged and the extraction cache is gone
 - Rev: 2 — C32
 
+### graph.7 — The page of the graph
+
+On request `build-spec-graph` writes one page that a browser opens: the graph, a legend, a summary, a search and an inspector that shows a node with all it is joined to. The colour and the shape of a node say its type, as the legend shows them, and stay so whatever is searched.
+
+A search says how many nodes match or that none does, lists the first fifty, the nearest first, and sets the other nodes and the edges between them back; a match opened from the list is brought to the middle and shown in the inspector, so every node can be reached without a pointer. A thousand nodes are searched within a second of the last key. Keys typed into a field act on the field alone, and the graph takes keys only while it has the focus. Text has a contrast of 4.5, and a part of the interface or a line of the graph 3; a name stays readable where it lies over another node. For a person who asked for less motion the graph is laid out and then still.
+
+The page holds the data and loads the library that draws them from a public address, one release of it held by its hash. Without the library the page says so and still shows the summary.
+
+- Accept: on the page of a graph of a thousand nodes the last key of a word is answered within a second, and after the search is emptied each node has the colour of its type; the search of a word no node holds says that none matches; a node is found, opened and read with the keyboard alone; `-` typed into the field leaves the graph as it was; the contrast check passes for each colour of the page; with reduced motion two pictures taken a second apart after the layout are equal
+- Rev: 1 — C125

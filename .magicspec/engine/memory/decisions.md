@@ -41,3 +41,19 @@
 - Why: the owner chose on 2026-12-03 to carry the sibling project's steward scripts as bash and adapt only what names that project, so a repair in either repository reaches the other; bash is outside Biome and the type check (S1, S2 cover JavaScript), so the scripts are checked by `bash -n` and by their harness module, which runs them with the bash Git for Windows provides
 - Affects: steward.b1, steward.b3
 - Moves to: stays
+
+## D7 — A part of the interface asked for at AAA is refused, not judged at AA
+
+- Layer: stack
+- Why: the binding gives the ratios of AAA for text and large text only, and WCAG 2.2 states the contrast of a part of the interface at AA alone; judging it at 3 would answer a question about AAA with the figure of AA, and inventing a figure would state a requirement nobody set
+- Rejected: taking 4.5 as for large text; passing the pair at 3 with a note
+- Affects: M105.T4, roles.b3
+- Moves to: roles.b3
+
+## D8 — A role's check is held by the type check and by Fallow through its harness case
+
+- Layer: stack
+- Why: the harness case of a check requires its file by a fixed path, so the type check follows it and Fallow reaches it with neither configuration changed; a check without a case is then reported as an unreachable file, which is wanted
+- Rejected: the folder of the checks in the include of the type check and among the entry points of Fallow, which would widen the directories the type check is stated over and hide a check no case runs
+- Affects: M105.T4, roles.b3
+- Moves to: stays

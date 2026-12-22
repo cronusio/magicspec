@@ -1290,3 +1290,157 @@
 - Changes: workflows.43 — each body has a ceiling of its own, and growth past it is a decision (added); workflows.b4 — the ceilings and the case that holds them (added)
 - Built by: M103
 - Why: the always-on text has a budget and has kept it, while the bodies have none and grow with every change
+
+## C119 — A run says who builds a task, and a subagent is taken where it pays
+
+- Source: the person's choice of 2026-12-22, after the measure of 2026-12-20: `run` asks for a fresh subagent as its builder and none was ever started
+- Kind: revision
+- Status: built
+- Affects: kernel.11, kernel.12, kernel.b7, kernel.b8, doc_set.9, doc_set.b2, finalizer.b8, roles.19, workflows.5, workflows.44, workflows.b1, community
+- Changes: kernel.11 — the setting of the builder (revised); kernel.12, kernel.b8 — the record of the host is read in one place (added, moved out of finalizer.b8); kernel.b7 — the key (revised); doc_set.9 — the line that names the builder (added); doc_set.b2 — its module (revised); finalizer.b8 — reads the record there (revised); roles.19 — a dispatch only for a subagent (revised); workflows.5 — tasks run side by side only with subagents (revised); workflows.44 — the run follows the line, and asks for no builder the host withholds (added); workflows.b1 — realizes it (revised); community — the guides of `run` and of the document set say who builds a task
+- Built by: M104
+- Evidence: the run body names the builder as "a fresh subagent where the host has one", in a clause of a sentence about what the builder receives, and takes the parallel mode for granted; in the records of this repository 46 tasks were started and no subagent built one, and no run said so. One host tells its agent to start a subagent only when the person asks, which outranks a clause of a command body. Reckoned on 44 of those tasks, a subagent would have saved 17 to 33 per cent of the cost of building, gained by the tasks of eight calls and more, while the shorter ones would have cost more
+- Why: a builder that is promised and never started leaves the person with neither its saving nor a word about it, and one started always would cost more than it saves on a short task
+
+## C120 — A role can carry its own checks
+
+- Source: the Backlog entry on roles as packages, taken by the person's choice of 2026-12-22
+- Kind: revision
+- Status: built
+- Affects: roles.8, roles.40, roles.b2, roles.b3, kernel.13, kernel.b9, integrity.4, integrity.b2
+- Changes: roles.8 — a card's folder may hold checks, started through the runner and never by a host (revised: it held no program); roles.40 — the contrast of an interface is computed (added); roles.b2 — the table of checks and its pre-flight codes (revised); roles.b3 — the contrast check (added); kernel.13, kernel.b9 — the runner of a role's check (added); integrity.4, integrity.b2 — the pre-flight compares the checks with the table (revised)
+- Built by: M105
+- Evidence: roles.8 states that a card holds no program. The card of the interface designer asks for contrast as a verifiable statement and for contrast measured on the rendered colours, and names nothing that measures it: a ratio of luminances is no figure a reader gets right by looking
+- Why: the automation of one role had no place but among the commands of the whole engine, so the one figure its gate rests on was left to an estimate
+
+## C121 — The pack names a built file that is too large to show
+
+- Source: found on 2026-12-22 while the tasks of M104 were packed
+- Kind: fix
+- Status: built
+- Affects: doc_set.6, doc_set.10, doc_set.b2, community
+- Changes: doc_set.6 — the files built before the task are shown as doc_set.10 states (revised); doc_set.10 — a budget for them, the nearest first, the rest named by path and size (added); doc_set.b2 — the same (revised); community — the guide of the document set shows the list
+- Built by: M104
+- Evidence: doc_set.6 shows every file the tasks before it created, whole, along the whole chain of `After`, which crosses milestones, and the budget counts the computed units alone. The packs of the ten tasks of M104 and M105 hold 1.5 to 3.8 thousand tokens of units and are files of 185 to 259 thousand tokens, more than a builder's whole context should be; the line `pack` prints says so and nothing acts on it
+- Why: the pack is the one text a builder is given, and in a project that lives long it grew past any use, so that a subagent told to read it would cost more than the session it was to relieve
+
+## C122 — A report names one next step, its own
+
+- Source: feedback note n7, recorded on 4.1.182
+- Kind: fix
+- Status: built
+- Affects: workflows.10, workflows.b2, community
+- Changes: workflows.10 — a report names one next step of its own, and it holds where the finalization's line names another (revised); workflows.b2 — the order of the steps of `rule` and the clause of the previous step in `help` (revised); community — the guide of `rule` says what follows a conflict found after the write
+- Built by: M106
+- Evidence: workflows.10 is silent about a report whose own step differs from the finalization's line. In `rule.md` the review after the write names `/magicspec rule amend R{n}`, the bullet of the next step names `/magicspec plan {workspace}` by default and "exactly ONE next command", and the finalization prints a third line; the bodies of `ship`, `docs`, `measure` and `review` state "where the two differ, follow the report's" and `rule` does not. The next bare `rule` then took the amendment while the last line on the screen named the plan
+- Why: the command a person types next acts on the step the report named, so two steps in one report make that act a guess
+
+## C123 — A rule the agent proposes is named, not asked about
+
+- Source: the maintenance test of 2026-12-22, the crisis "The Withheld Builder"
+- Kind: fix
+- Status: built
+- Affects: workflows.3, workflows.b1
+- Changes: workflows.3 — what becomes of a convention the agent itself proposes inside `spec` (revised); workflows.b1 — the table of the triggers says it (revised)
+- Built by: M106
+- Evidence: constitution.4 and workflows.10 allow a question for consent, at idea intake and at command intake alone; `spec.md` marks three of the four triggers of a rule "Propose & Wait" and has each "offer \"do not adopt\" among its at most three options", and groups a stated rule "with the dispatch proposal for atomic approval" while the dispatch waits for none
+- Why: a run that nobody watches stops at that question, and a rule taken without an answer would be one nobody chose
+
+## C124 — The shared context module says the load as it runs
+
+- Source: the maintenance test of 2026-12-22, the crisis "The Withheld Builder"
+- Kind: fix
+- Status: built
+- Affects: workflows
+- Changes: none — workflows.2 and workflows.42 state the one call of the load and the live lines it prints
+- Built by: M106
+- Evidence: workflows.2 — `context-load` is the one call of the load. `references/context.md` still orders "load in this exact order", the rules before the live lines, and calls that order an invariant, while the call that chooses the workspace prints the live lines before any rule can be read: `context-load --command status` prints the `Next` line in its first three lines. The same module says that seven commands choose their workspace through the chain, while fifteen bodies call `context-load`
+- Why: an order that no run can keep is either ignored, which teaches a reader to ignore the rest, or kept by loading twice
+
+## C125 — The page of the graph can be used at the size of a real project
+
+- Source: the check of the interface designer's role on a rendered product, on 2026-12-22: the page of this repository's own graph, 943 nodes and 6871 edges, in Chromium at 1366 by 768 and 375 by 740
+- Kind: fix
+- Status: built
+- Affects: graph.7, graph.b5, workflows, community
+- Changes: graph.7 — what the page shows, how it answers and what it needs (added); graph.b5 — how it is made (added); workflows — the graph mode says what the colours mean and that the library is loaded; community — the guide says the same
+- Built by: M107
+- Evidence: no unit states anything about the page. Seen on it: each key typed into the search froze it for 3.8 to 4.2 seconds; after a search the units were red, the files yellow and the workspace light blue, and stayed so when the search was emptied, against the legend; `-` and the arrow keys typed into the field moved the graph; a node could be opened by a click on the canvas alone; the search said neither how many nodes match nor that none does; with reduced motion asked for the graph never came to rest; the contrast check gives the hint of the field 3.45 where 4.5 is needed, its border 2.13, the edge of the button 2.38 and the lines of the graph 2.28 and 1.35 where 3 is needed, and a name over another node 1.32. The body of `analyze` and the guide call the page self-contained and coloured by community; it is coloured by type and loads its library from unpkg.com
+- Why: the page is the one picture a person is given of a large project, and at that size its search could not be typed into
+
+## C126 — The interface designer times the answer and judges the least favourable colour
+
+- Source: the same check on a rendered product
+- Kind: revision
+- Status: built
+- Affects: roles.16, roles.40, roles.b3
+- Changes: roles.16 — how soon a key or a press is answered at the most content (revised); roles.40 — a background whose colour varies is judged where it is worst (revised); roles.b3 — the refusal says so (revised)
+- Built by: M106
+- Evidence: roles.16 lists the extremes of content and the ways of input and no time, so the worst defect of the page, four seconds for a key, was met by accident and by no step of the card. roles.40 has a translucent background refused with "give the colour that is seen", and over the graph no one colour is seen
+- Why: a view that shows a thousand items and freezes on each key passes every statement the card asks for
+
+## C127 — The cognitive cases stand on the texts that ship
+
+- Source: the maintenance test of 2026-12-22
+- Kind: fix
+- Status: built
+- Affects: dev_skill
+- Changes: none — dev_skill.2 states what a case is; the cases follow the texts
+- Built by: M106
+- Evidence: dev_skill.2 — a case states its synthetic state and passes only if the body as written gives the outcome. T437, T462 and T471 expect briefs and tasks built side by side from "a host with subagents" or from no word about it, while the run now takes the builder from the line of `pack`; T253, T281, T336, T353 and T372 cite two specification files, a stage and a step that no longer exist; no case covers who builds, the one next step of `rule` or a computed contrast
+- Why: a reader sent to a text that is not there judges from memory
+
+## C128 — A task that waits for an answer holds back only itself
+
+- Source: the maintenance test of 2026-12-22, a run of the whole cognitive suite
+- Kind: revision
+- Status: built
+- Affects: workflows.4, workflows.5, workflows.b1, roles, community
+- Changes: workflows.4 — a task a run handed back is corrected, and an open question is recorded for its task and stops nothing else (revised); workflows.5 — which command resolves which obstacle, and the run goes on with the next ready task (revised); workflows.b1 — the lines of a waiting task (revised); roles — the debugger records an ambiguity for `spec`; community — the guides of `run`, `task` and the document set say the same
+- Built by: M108
+- Evidence: workflows.5 — "A task that cannot be done and a milestone whose observation does not hold are each an `- Open:` line that ends with the one command resolving it". Reproduced on a disposable set: one unit with a question made `check-docs` exit 1, the run refused the whole set for it, and the finalization named `/magicspec run` again, down to the task that waited; a line `- Open: M2.T3 — …; /magicspec task` was taken by no step of `task`, which looked at lines of milestones alone, and was moved on by the finalization as if it had been answered; an ambiguous unit was sent to `/magicspec plan`, which writes no unit, and so was a missing `After`, which stands in the task file
+- Why: one question stopped every task of a project, and the command named for it led back to the same refusal
+
+## C129 — A step a body names can be carried out where it is named
+
+- Source: the same run of the suite
+- Kind: revision
+- Status: built
+- Affects: workflows.10, workflows.14, workflows.b2, roles, community
+- Changes: workflows.10 — a named step is one the command can carry out, and what a body tells to write is what the document check reads (revised); workflows.14 — a version kept local is published as it is (revised); workflows.b2 — where the rules stand (revised); roles — the input pass of the prompt engineer records an uncertain point as an `- Open:` line; community — the guides of `simulate`, `ship`, `docs` and `status`
+- Built by: M108
+- Evidence: workflows.10 — "each body whose report can differ from the finalization's line says which of the two holds". Found: `simulate` without a scenario named `/magicspec plan`, which writes none; a proposal of the experience pass was an `- Open:` line of a unit that no finalization read and no stage removed; `ship release` after *keep it local* would have raised the version again; `push` of the default branch named `pr`, which has nothing to open there; a containment leak was sent to `plan` and `task`, which plan and write only what a unit asks for; the handoff of the written set named the plan it had just written; the table of `status` knew no held task and no scenario of a repair; two texts told an installation to run `update-engine-meta`, which is refused there; `docs` gave two next steps with no order between them; and every body told to record an uncertain point as a `TBD` comment, which `check-docs` reports as `a template comment left in a neutral document`
+- Why: a command named with nothing to do there costs a session and ends where it began
+
+## C130 — The cognitive cases stand on the texts, second reading
+
+- Source: the same run of the suite
+- Kind: fix
+- Status: built
+- Affects: dev_skill
+- Changes: none — dev_skill.2 states what a case is; the cases follow the texts
+- Built by: M108
+- Evidence: dev_skill.2 — a case passes only if the body as written gives the outcome. Eleven of 259 cases failed: T119 expected a report of a folder that lies below the top level, T280 read an unknown bare word as a directive, T298 gave a defect report to `spec`, T252 kept a fix of the constitution from being applied, T188 asked for a sentence the workflow does not hold, T451 had `sync` split a page, T409 placed the score and a label where the report does not, T134 named a table that is gone, and T235, T322 and T398 followed the faults of C129; thirty more used names of earlier versions (a phase, a registry, a plan gate, the filter C15) or pointed at three cases that do not exist
+- Why: a case that names what is gone passes or fails by the reader's memory
+
+## C131 — A dead end does not hide the command its task waits for
+
+- Source: the second pass of the same run
+- Kind: fix
+- Status: built
+- Affects: finalizer.5, finalizer.b4
+- Changes: finalizer.5 — which of several lines gives the step (revised); finalizer.b4 — the function that chooses it (revised)
+- Built by: M108
+- Evidence: finalizer.5 — "An `- Open:` line on a milestone or task not done that ends with a command makes that command the step". A task keeps the lines of its dead ends, each ending with `/magicspec run`, and after its third return gains one ending with `/magicspec plan`. Reproduced: with both kinds the step was `/magicspec run`, the first in the file, which passes over the task and ends at the same step
+- Why: the rule that ends a loop of returns led into another one
+
+## C132 — A folder no workspace covers is found beside the covered ones
+
+- Source: the maintenance test of 2026-12-22, case T119; the person asked what was to be done about it
+- Kind: revision
+- Status: built
+- Affects: audit.6, audit.b4, workflows, community, dev_skill
+- Changes: audit.6 — a folder covered in part is looked into, and a `scope` entry is read as every other script reads it (revised); audit.b4 — the matcher and the walk (revised); workflows — the step of the audit says the same; community — the guide of `analyze`; dev_skill — case T119 expects the folder again
+- Built by: M109
+- Evidence: audit.6 — "a top-level folder no workspace's `scope` covers". Reproduced on a disposable project with the scopes `packages/api/`, `packages/web/` and `./lib`: `packages/shared/` gave no line, `lib/` was reported although a scope names it, and with the scope `packages/w*` the pattern was reported as a path that does not exist, while `compilePathSet` reads both spellings everywhere else
+- Why: in a repository of packages the folder nobody answers for lies beside the packages, not at the top

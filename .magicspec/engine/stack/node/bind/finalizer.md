@@ -38,13 +38,13 @@ On a significant run `finalize.js` takes `withFileLock` once and raises the patc
 
 ### finalizer.b4 — The next step and the report
 
-`finalize.js --workflow=<name>` runs significance, the version and the live memory, then prints its outcome (a skipped run names the whitelist), the diagnostics digest, the pending feedback notes, the commands beside the next step and last the line `Next: /magicspec {command} {argument} — {demand} reasoning` (`handoffLine`); it clears the record of the command in flight. Exit non-zero is a warning to its caller. The step is `computeNextAction` of `lib/next-action.js`, which the status briefing calls too: `simulationNextAction` first, on the findings `readSimulationFindings` of `lib/simulation-findings.js` reads from the result and the mode of each step line, the rest of the line being the observed text, and `nextStep` of `lib/doc-set-state.js` after it, the engine's work queue last, which reads the `Open` lines of `memory/state.md`, names `spec` for the first version where `product.md` is missing and for the stack layer where only that is, and, for a milestone without tasks, takes one not done whose `Needs` are done, of the highest priority, ties to the plan order, else names the observation of the first milestone not done whose tasks are written.
+`finalize.js --workflow=<name>` runs significance, the version and the live memory, then prints its outcome (a skipped run names the whitelist), the diagnostics digest, the pending feedback notes, the commands beside the next step and last the line `Next: /magicspec {command} {argument} — {demand} reasoning` (`handoffLine`); it clears the record of the command in flight. Exit non-zero is a warning to its caller. The step is `computeNextAction` of `lib/next-action.js`, which the status briefing calls too: `simulationNextAction` first, on the findings `readSimulationFindings` of `lib/simulation-findings.js` reads from the result and the mode of each step line, the rest of the line being the observed text, and `nextStep` of `lib/doc-set-state.js` after it, the engine's work queue last, which reads the `Open` lines of `memory/state.md`, takes the one `blockingLine` chooses, names `spec` for the first version where `product.md` is missing and for the stack layer where only that is, and, for a milestone without tasks, takes one not done whose `Needs` are done, of the highest priority, ties to the plan order, else names the observation of the first milestone not done whose tasks are written.
 
 - Defines: handoffLine
 - Visibility: interface
 - Realizes: finalizer.5, finalizer.7
-- Accept: `biome check skills/magicspec/scripts/finalize.js` reports nothing; the harness module of the finalizer passes with the cases of an Open line; the finalize harness cases of a simulation with findings, one of them a step line that ends with `specification gap`, of a set without a stack layer and of a workspace without `product.md` pass; the finalize harness case of the stage a workspace waits for names the tasks of the milestone of highest priority and the observation of a milestone another one needs
-- Rev: 9 — C112
+- Accept: `biome check skills/magicspec/scripts/finalize.js` reports nothing; the harness module of the finalizer passes with the cases of an Open line, a dead end beside another line of its task among them; the finalize harness cases of a simulation with findings, one of them a step line that ends with `specification gap`, of a set without a stack layer and of a workspace without `product.md` pass; the finalize harness case of the stage a workspace waits for names the tasks of the milestone of highest priority and the observation of a milestone another one needs
+- Rev: 10 — C131
 
 ### finalizer.b5 — Phase archival
 
@@ -78,10 +78,10 @@ On a significant run `finalize.js` takes `withFileLock` once and raises the patc
 
 ### finalizer.b8 — The advice on the session and the model
 
-`lib/session-advice.js` exports `sessionAdvice(input)`, which takes the demand of the next step and of the finalized command, detects the host through `detectHost` of `lib/feedback.js`, reads the size and the model of a Claude Code session from the tail of its log, and returns the block or null; `finalize.js` prints it between the pending notes and the commands beside the next step.
+`lib/session-advice.js` exports `sessionAdvice(input)`, which takes the demand of the next step and of the finalized command, detects the host through `detectHost` of `lib/feedback.js`, takes the size and the model of the session from `recordedSession` (kernel.b8), and returns the block or null; `finalize.js` prints it between the pending notes and the commands beside the next step.
 
 - Defines: sessionAdvice
 - Visibility: internal
 - Realizes: finalizer.10
 - Accept: `biome check` of the file reports nothing and the finalize case of the advice passes
-- Rev: 1 — C115
+- Rev: 2 — C119

@@ -67,10 +67,30 @@ The command table holds an entry, with its usage and options, for every subcomma
 
 ### kernel.b7 — The settings file
 
-`lib/settings.js` exports `SETTINGS` — per key its kind, its default and the environment variable that outranks it (`finalization.enabled` ← `MAGIC_FINALIZE`, `checks.drift` ← `MAGIC_DRIFT_CHECK`, `checks.resume` ← `MAGIC_RESUME_CHECK`, `checks.decisionAutonomy` ← `MAGIC_DECISION_AUTONOMY`, `checks.replan` ← `MAGIC_POST_TASK_REPLAN`) — and `readSettings(projectRoot)`, which returns each value with its source; `RETIRED` names the keys an earlier version wrote, which are accepted and ignored (`finalization.autoChangelog`); every subcommand that read a setting from `workspace.json` or an environment variable reads it here. `settings.js` prints the settings in force (`--json` for the structured form) and writes nothing; `templates/settings.json` carries every key with its default; `check-prerequisites` reports `SETTINGS_UNKNOWN` and `SETTINGS_KIND`.
+`lib/settings.js` exports `SETTINGS` — per key its kind, its default and the environment variable that outranks it (`finalization.enabled` ← `MAGIC_FINALIZE`, `checks.drift` ← `MAGIC_DRIFT_CHECK`, `checks.resume` ← `MAGIC_RESUME_CHECK`, `checks.decisionAutonomy` ← `MAGIC_DECISION_AUTONOMY`, `checks.replan` ← `MAGIC_POST_TASK_REPLAN`; `run.builder` is the choice `auto`, `subagent` or `session`, `auto` by default) — and `readSettings(projectRoot)`, which returns each value with its source; `RETIRED` names the keys an earlier version wrote, which are accepted and ignored (`finalization.autoChangelog`); every subcommand that read a setting from `workspace.json` or an environment variable reads it here. `settings.js` prints the settings in force (`--json` for the structured form) and writes nothing; `templates/settings.json` carries every key with its default; `check-prerequisites` reports `SETTINGS_UNKNOWN` and `SETTINGS_KIND`.
 
 - Defines: SETTINGS, readSettings
 - Visibility: interface
 - Realizes: kernel.11
 - Accept: `biome check` and the type check of the two files report nothing; the settings case passes
-- Rev: 3 — C93
+- Rev: 4 — C119
+
+### kernel.b8 — The record of the host
+
+`lib/host-session.js` exports `recordedSession(env)`, which finds the log of the Claude Code session named by `CLAUDE_CODE_SESSION_ID` under the `projects` folder of `CLAUDE_CONFIG_DIR` or `~/.claude`, reads its last mebibyte and returns `{tokens, model}` of the latest answer that is no side conversation, or null; every fault reads as null. No other host keeps a record the engine reads.
+
+- Defines: recordedSession
+- Visibility: interface
+- Realizes: kernel.12
+- Accept: `biome check` and the type check of the file report nothing; the case of kernel.12 passes
+- Rev: 1 — C119
+
+### kernel.b9 — The runner of role checks
+
+`role-check.js` takes `[role] [check] [value]...`, resolves the file through `namedFiles` of `lib/role-tables.js`, so that no name reaches a path the table does not hold, requires it and prints its `lines`; the exit status is 1 when `ok` is false, when the check throws and when nothing fits the names. The command table holds its entry.
+
+- Defines: —
+- Visibility: interface
+- Realizes: kernel.13
+- Accept: `biome check` and the type check of the file report nothing; the case of kernel.13 passes
+- Rev: 1 — C120

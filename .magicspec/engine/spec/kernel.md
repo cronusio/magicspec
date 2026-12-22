@@ -77,8 +77,22 @@ A scan that matches tokens in text first takes out code spans, fenced blocks and
 
 ### kernel.11 — One file of settings
 
-Every setting a person may change to fit the engine to the project lives in one file of the state folder, `.magicspec/settings.json`: finalization (whether it runs, the version bump, the version and changelog paths), the feedback channel, the semantic ranking of the memory index, the size thresholds of the audit, the switches of the always-on rules (the drift line, the cold-context resume check, the decision posture, the replan after a run), the record of the command in flight and its checkpoints, the refresh of the graph after a change of the state folder, the commands shown beside the next step, and the advice on a new session and a model with the context size past which a new session is advised and the model names it uses. A key that is absent takes its default; the environment variable of a setting, where one exists, outranks the file for one session; a key the engine does not know, and a value of the wrong kind, are each a pre-flight warning, the default standing for the wrong value. `settings` prints every setting in force, its value and where it came from — the file, the environment or the default —, and writes nothing. The registry of workspaces holds no setting, and none is read from it.
+Every setting a person may change to fit the engine to the project lives in one file of the state folder, `.magicspec/settings.json`: finalization (whether it runs, the version bump, the version and changelog paths), the feedback channel, the semantic ranking of the memory index, the size thresholds of the audit, the switches of the always-on rules (the drift line, the cold-context resume check, the decision posture, the replan after a run), the record of the command in flight and its checkpoints, the refresh of the graph after a change of the state folder, the commands shown beside the next step, the advice on a new session and a model with the context size past which a new session is advised and the model names it uses, and who builds a task of `run`. A key that is absent takes its default; the environment variable of a setting, where one exists, outranks the file for one session; a key the engine does not know, and a value of the wrong kind, are each a pre-flight warning, the default standing for the wrong value. `settings` prints every setting in force, its value and where it came from — the file, the environment or the default —, and writes nothing. The registry of workspaces holds no setting, and none is read from it.
 
 - Accept: a fixture whose settings file turns the record of the command in flight off makes `checkpoint --start` write nothing and exit 0; `MAGIC_FINALIZE=0` beside `"finalization": {"enabled": true}` makes `settings` print the value off from the environment; an unknown key and a string where a boolean belongs each yield one pre-flight warning naming the key; a `finalization` key in the registry of workspaces changes nothing
 - Assumption: the state snapshots the request names are the record of the command in flight and its checkpoints — if wrong: the setting is given to the step the request meant, and the record keeps its present behaviour
-- Rev: 4 — C115
+- Rev: 5 — C119
+
+### kernel.12 — What the host recorded of a session
+
+The size of the context, in tokens, and the model of the session the engine is called from are read in one place, from the record the host itself keeps, and nothing else of that record is kept. A host that keeps none, a record that cannot be read and a call outside a session give no answer: never an error and never an estimate.
+
+- Accept: with a record whose last answer of the main conversation was given 200 thousand tokens the reader gives that size and the model, an answer of a subagent written after it being passed over; with no record, and with one that holds no readable line, it gives nothing
+- Rev: 1 — C119
+
+### kernel.13 — A check of a role is run by its name
+
+`role-check` starts a check of a role card by the name of the card and its own, and hands it the values that follow. It runs only a check that the card's table names and the card's folder holds, prints what the check answers, and ends in failure when a value does not pass or cannot be read. Without a check it lists those of the card, without a card those of every card. It writes nothing.
+
+- Accept: a check of a fixture card runs with its values and its failure ends the command in failure; a card with no checks, an unknown card, a check its table does not name and a name that leaves the folder are each refused with one line that lists what there is; with no argument every check is listed with its card
+- Rev: 1 — C120

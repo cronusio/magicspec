@@ -18,13 +18,13 @@ The subcommands `check-docs.js`, `pack.js`, `mark-built.js` and `check-log.js` u
 
 ### doc_set.b2 — The pack
 
-`pack.js` writes the computed context of one task to `.magicspec/.cache/packs/{workspace}/{task}.md` — the containment line, the stack profile's tools, the task, the component preamble, the listed and pulled units verbatim, the files the tasks it is After created as built, and the task's `Done when` line again at the end — and prints its size against the budget. `lib/created-files.js` (`fileNamesIn`) reads the file names out of a Creates field, for `pack.js` and `mark-built.js` alike.
+`pack.js` writes the computed context of one task to `.magicspec/.cache/packs/{workspace}/{task}.md` — the containment line, the stack profile's tools, the task, the component preamble, the listed and pulled units verbatim, the files the tasks it is After created as built, whole while they fit in a second `DEFAULT_BUDGET` and by path and size beyond it, and the task's `Done when` line again at the end — and prints its size against the budget, then the line `Builder: {a subagent | this session} — {reason}` that `lib/builder-choice.js` (`builderLine`) composes from `run.builder`, `nextSteps.freshAbove` and `recordedSession` (kernel.b8). `lib/created-files.js` (`fileNamesIn`) reads the file names out of a Creates field, for `pack.js` and `mark-built.js` alike.
 
-- Defines: fileNamesIn
+- Defines: fileNamesIn, builderLine
 - Visibility: interface
-- Realizes: doc_set.6
-- Accept: `biome check` of the two files reports nothing
-- Rev: 2 — C50
+- Realizes: doc_set.6, doc_set.9, doc_set.10
+- Accept: `biome check` of the three files reports nothing; the case of doc_set.9 passes
+- Rev: 4 — C121
 
 ### doc_set.b3 — Recording a milestone as built
 

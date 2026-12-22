@@ -567,10 +567,25 @@
 - Observed after: M97, M100
 - Revises: finalizer — the first version told from the stack layer (C112); sync — the step and the `Next` line are computed as the finalization does (C114); session — an `Open` line alone is no work to resume (C111)
 
+## M108 — A waiting task holds back only itself, and each named step can be carried out
+
+- Priority: should
+- Works after it: a person whose documents leave one question open still gets every other task built, reads the question with the one command that answers it, and has a task a run handed back corrected by the next `task`; and a command named as the next step does what the text says, after a simulation without scenarios, a release kept local, a push of the default branch, an audit that found a leak and a task that came back three times
+- Observed by: the shipped-text cases of the waiting task and of the named step pass, and so do the case of the handoff of a run and that of the input pass (workflows, roles); the finalize case of the Open lines passes with a dead end beside another line of its task (finalizer); a set with one open question on a disposable copy goes from `run` to `spec`, `plan`, `task` and back to `run` by the lines of `memory/state.md`; the suite layout case passes with the new cases, and the search for the stale names prints nothing (dev_skill); the documentation cases pass (community); each new assertion having failed on the texts as they were; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M106
+- Revises: workflows — a waiting task (C128) and the named step (C129); roles — the debugger's ambiguity (C128) and the uncertain point (C129); finalizer — the line that gives the step (C131); dev_skill — the cases follow the texts (C130); community — the guides (C128, C129)
+
+## M109 — The audit finds a folder nobody covers wherever it lies
+
+- Priority: should
+- Works after it: a person whose repository holds several workspaces reads in the audit each folder that belongs to none of them, also one that lies beside the packages of a workspace, in a few lines however many there are; and a scope written as `./lib` or `tools/*` gives no false line
+- Observed by: the cases of audit.6 pass, the new assertions having failed on the code as it was (audit); `ventilate` on a disposable project with the scopes `packages/api/`, `packages/w*` and `./lib` names `packages/shared` and `infra` and nothing else of the kind (audit); the body and the guide of `analyze` and case T119 say the same (workflows, community, dev_skill); the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M75, M108
+- Revises: audit — folders covered in part and the reading of a `scope` entry (C132); workflows — the step of the audit (C132); community — the guide of `analyze` (C132); dev_skill — case T119 (C132)
+
 ## Backlog
 
-- Roles as packages: a role card becomes a folder with its card, its checks as scripts and the steps it runs, loaded by the workflows that name it and never by the host — could — a concept, weighed in the report of 2026-12-10; it waits for a role that needs a script of its own
-- The guides of `docs/` get their place in this repository's map: 30 files that no row holds once a row at the root no longer holds every file (C107) — could — the audit of M99 names them; the map is written by recording a milestone, so they wait for the next milestone of community that creates or moves a guide, or by a decision that guides need no row
+- none
 
 ## M36 — Nothing of an earlier engine is left
 
@@ -895,3 +910,38 @@
 - Observed by: the context-load case passes over a state with a `Now`, a `Next`, an `Open`, a guard and two `Done` lines (session); the size cases pass over a live state of 34 KB and over the remedies (audit); the shipped-text cases of the live lines and of the ceilings pass (workflows), each new assertion having failed on the text and the code as they were; `context-load --command run` on this repository prints its `Next` line and no `Done` line; the whole regression run and the integrity check of the engine folder are clean after the version event
 - Needs: M73
 - Revises: session — the live lines of the context load (C116); audit — the live state in the size check and its remedies (C117); workflows — the live lines in the bodies (C116) and the ceilings (C118)
+
+## M104 — A run says who builds each task, and a subagent builds where it pays
+
+- Priority: should
+- Works after it: a person who runs a task reads who builds it and why; in a session that has grown past the limit the build goes to a subagent where the host starts one, in a small one it stays in the session, and one setting makes either the rule for every task; the pack a builder reads stays small however long the project has lived; nothing is promised that the host does not do
+- Observed by: the case of kernel.12 passes over a record with a side conversation, no record and an unreadable one (kernel); the case of doc_set.9 passes over the three values of the setting and the five states of the record, the case of doc_set.10 passes over a small, a large and an included file, and every pack of this milestone is a file under 25 thousand tokens that prints the line (doc_set); the finalize case of the advice passes on the moved reader (finalizer); the shipped-text cases of the run body and the orchestrator's card pass (workflows, roles); the settings case passes with the new key (kernel); the documentation cases pass (community); each new assertion having failed on the code and the texts as they were; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M7, M103
+- Revises: kernel — the record of the host and the setting of the builder (C119); doc_set — the line that names the builder (C119) and the budget of the files built before (C121); finalizer — reads the record in its new place (C119); roles — a dispatch only for a subagent (C119); workflows — the run follows the line (C119); community — the guides of `run` and of the document set (C119, C121)
+
+## M105 — A role carries its own checks, and contrast is computed
+
+- Priority: could
+- Works after it: a person whose product has an interface gets each contrast requirement stated and closed with a computed ratio, by a check that lies with the card of the interface designer and is started by its name through the engine's runner; a host loads none of it, and the pre-flight names a check that a card promises and lacks
+- Observed by: the case of kernel.13 passes over a fixture card, a refused name and the list (kernel); the case of roles.40 passes over known pairs, a translucent colour and a refused form (roles); the pre-flight case passes with a check missing and one unlisted, and the pre-flight of this repository reports neither (integrity); each new assertion having failed on the code as it was; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M104
+- Revises: roles — a card's folder may hold checks, and the contrast check (C120); kernel — the runner of a role's check (C120); integrity — the pre-flight compares the checks with the table (C120)
+
+## M106 — A report names one next step, and the shared texts say what the engine does
+
+- Priority: should
+- Works after it: a person who adds a rule reads one next step, and the command typed bare after it takes that one; `spec` goes on without a question about a rule the agent itself proposes; the text of the context load says what the load does; the interface designer finds a view that answers too late; and the cognitive cases judge the texts that ship
+- Observed by: the shipped-text cases of the one next step, of the proposed rule and of the context load pass (workflows); the cases of roles.16 and roles.40 pass with the time of an answer and the least favourable colour (roles); the layout case of the suite passes with the new cases, and no case names a file, a stage or a step that does not exist (dev_skill); the documentation cases pass (community); each new assertion having failed on the texts as they were; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M104
+- Observed after: M105
+- Revises: workflows — one next step (C122), the proposed rule (C123) and the context load (C124); roles — the time of an answer and the least favourable colour (C126); dev_skill — the cases follow the texts (C127); community — the guide of `rule` (C122)
+
+## M107 — The page of the graph can be used at the size of a real project
+
+- Priority: should
+- Works after it: a person opens the page of a graph of a thousand nodes, types a word without waiting, reads how many nodes match, opens one with the keyboard or the pointer and sees what it is joined to, in the colours the legend shows
+- Observed by: the page of this repository's own graph, opened in a browser at 1366 by 768 and 375 by 740, meets each point of the acceptance of graph.7, looked at again after the repair (graph); the cases of graph.7 pass, each having failed on the page as it was; the body of `analyze` and the guide say what the page shows and loads (workflows, community); the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M4, M6, M7
+- Observed after: M105
+- Extends: graph — the page as a stated unit (C125)
+- Revises: workflows — what the graph mode says of the page (C125); community — the guide of the graph (C125)
