@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { TESTS_DIR, cleanup } = require('./lib/base');
-const { listFilesUnder, writeTreeFiles, listShipped, readShipped } = require('./lib/sim');
+const { listFilesUnder, writeTreeFiles, listShipped, readShipped, ruleFor } = require('./lib/sim');
 
 /**
  * The Markdown files of the engine folder and of the documentation, by repository path.
@@ -68,7 +68,7 @@ module.exports = () => {
         if (fs.existsSync(twinPath)) {
             assert.strictEqual(
                 fs.readFileSync(twinPath, 'utf8'),
-                text,
+                ruleFor(text, '.claude/skills'),
                 'the projection under .agents/rules must carry the same routing',
             );
         }
@@ -659,11 +659,14 @@ module.exports = () => {
         if (fs.existsSync(twinPath)) {
             assert.strictEqual(
                 fs.readFileSync(twinPath, 'utf8'),
-                fs.readFileSync(
-                    path.join(repoRoot, 'skills', 'magicspec', 'CONSTITUTION.md'),
-                    'utf8',
+                ruleFor(
+                    fs.readFileSync(
+                        path.join(repoRoot, 'skills', 'magicspec', 'CONSTITUTION.md'),
+                        'utf8',
+                    ),
+                    '.claude/skills',
                 ),
-                'the projection under .agents/rules must carry the same text as the rule source',
+                'the projection under .agents/rules must carry the rule of its host',
             );
         }
     });

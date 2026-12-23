@@ -27,7 +27,7 @@ They run in this order, the graph last, so that the wiki sees what the others wr
 | Area | Source | What it writes |
 | --- | --- | --- |
 | `state` | the tasks and milestones of each set | the `Next` line of its `memory/state.md`; each checker finding is listed as a disagreement with the command of the stage that owns it |
-| `projections` | the installed skill folder | the always-on rule copy and the managed block of each host, and the readme of the state folder (`.magicspec/README.md`), written when missing and rewritten when it carries the engine's marker and holds another text; a readme of your own, without the marker, is left as it is and not listed. A failed engine integrity check skips this area only, and the report says to restore the folder from the release archive |
+| `projections` | the installed skill folder | the always-on rule file of each host, its command lines written with the path of that host's skills folder, and the managed block of each host, and the readme of the state folder (`.magicspec/README.md`), written when missing and rewritten when it carries the engine's marker and holds another text; a readme of your own, without the marker, is left as it is and not listed. A failed engine integrity check skips this area only, and the report says to restore the folder from the release archive |
 | `versions` | the project's version file | the anchors you declared, and nowhere else |
 | `docs` | the files you registered as sources | the blocks you registered, between their markers only |
 | `graph` | the documents of each set | the wiki, then the artifact index, and only when a page changed |
@@ -91,4 +91,4 @@ The maintenance command of the same name runs this pass as its project-state ste
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-23 (v4.1.213).
+Synchronized with engine workflows on 2026-12-23 (v4.1.219).

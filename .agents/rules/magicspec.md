@@ -1,5 +1,7 @@
 # MagicSpec — Constitution <!-- magicspec-rule -->
 
+**First, on a cold context** (a new, cleared or compacted session): before your first tool call, run `node .claude/skills/magicspec/scripts/executor.js resume-state --all` and relay what it prints (§10, with its exemptions). This holds whatever the request is, a question about one file or an edit of one line included: only the script can tell that work was cut off.
+
 Consolidated operational rules for AI agents in projects using the magicspec engine.
 Sections are independent — apply each by its own trigger. Paths are relative to the `magicspec` skill folder (the folder holding its `SKILL.md`); scripts run as `node <that folder>/scripts/executor.js`; `.magicspec/…` is relative to the project root. Settings are keys of `.magicspec/settings.json`.
 
@@ -55,14 +57,14 @@ releases routinely carry behavior-affecting changes.
 ### Auto-Use
 
 - Before architectural / cross-module / "how does X relate to Y" questions, run
-  `node scripts/executor.js build-spec-graph`. Read its god nodes, communities,
+  `node .claude/skills/magicspec/scripts/executor.js build-spec-graph`. Read its god nodes, communities,
   coverage stats. `workflows/analyze.md` §Graph Mode says how to traverse it.
 - If `.magicspec/.graph/wiki/index.md` exists, navigate it instead of raw spec files for
   structure. The graph and the wiki hold no specification text: a question that
   names a mechanic ("what covers Z", "where is P defined") is answered by searching
   `.magicspec/{workspace}/spec/` for it and reading the matching section.
 - After creating or modifying any file in `.magicspec/` during this session, run
-  `node scripts/executor.js export-wiki` to refresh the graph, unless `graph.autoRefresh`
+  `node .claude/skills/magicspec/scripts/executor.js export-wiki` to refresh the graph, unless `graph.autoRefresh`
   is false.
 
 ### On-Demand
@@ -73,7 +75,7 @@ releases routinely carry behavior-affecting changes.
 
 After `/magicspec spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs` complete their
 main steps and **before** their Completion Checklist, run
-`node scripts/executor.js finalize --workflow=<spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs> --workspace={active-workspace}`
+`node .claude/skills/magicspec/scripts/executor.js finalize --workflow=<spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs> --workspace={active-workspace}`
 and display its entire stdout **verbatim** in a fenced block. Skip it for `/magicspec analyze`,
 `/magicspec graph`, `/magicspec help`, `/magicspec sync` and `/magicspec-dev:*`. A non-zero exit is a
 WARNING, never a block.
@@ -83,7 +85,7 @@ Opt-outs, the significance whitelist and the channels:
 ## 4. Milestone Record
 
 A milestone whose `Observed by` holds on what was built is recorded by
-`node scripts/executor.js mark-built M{n}`, never by hand; `workflows/run.md` says when.
+`node .claude/skills/magicspec/scripts/executor.js mark-built M{n}`, never by hand; `workflows/run.md` says when.
 
 ## 5. Post-Task Replan
 
@@ -171,7 +173,7 @@ Before finishing any task that involved magicspec workflows, verify §1–§12 w
       navigated `.magicspec/.graph/wiki/index.md` (if present) instead of raw spec files;
       ran `export-wiki` after any `.magicspec/` change this session.
 - [ ] **§3 Finalization** — after `/magicspec spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs`, ran
-      `node scripts/executor.js finalize --workflow=<...> --workspace={active-workspace}` and displayed its stdout **verbatim**.
+      `node .claude/skills/magicspec/scripts/executor.js finalize --workflow=<...> --workspace={active-workspace}` and displayed its stdout **verbatim**.
 - [ ] **§4 Milestone Record** — recorded every finished milestone with `mark-built`, never by hand.
 - [ ] **§5 Post-Task Replan** — on any drift signal during `/magicspec run`, the
       user-visible next step was exactly ONE command: `/magicspec plan` (with
@@ -215,18 +217,16 @@ effort it could have spared. No report block: that belongs to a fault.
 
 ## 10. Session Resume Check (Cold Context)
 
-A new, cleared or compacted session has no memory of the work in flight; the engine
-recorded it (a `Now` line, `Open` lines, each finalize), so a cold context recovers it.
+The engine records the work in flight (a `Now` line, `Open` lines, each finalize), and the check
+at the head of these rules recovers it.
 
 ### Procedure
 
-Runs **once per cold context**: the first time the agent is about to make a tool
-call while it holds no `memory/state.md` of the workspace in its current context. A
-`/magicspec <command>` invocation already performs the same check in its context load
+Runs **once per cold context**, one that holds no `memory/state.md` of the workspace. A
+`/magicspec <command>` invocation performs the same check in its context load
 (`references/context.md` Post-Resolution, step 3) and does not repeat it.
 
-1. Run `node scripts/executor.js resume-state --all` — no workspace is
-   resolved yet, so it reads every registered workspace.
+1. The check reads every registered workspace, none being resolved yet.
 2. If it prints a line (`▶ Resume [{workspace}]: …`), relay it **verbatim** as one
    informational line — never a prompt, never a menu — and carry on with the
    user's request. The request outranks the recorded `Next` line; narrate any
@@ -252,6 +252,6 @@ becomes permanent and ask (E1); a yes covers only what the question named.
 ## 12. Project Scripts
 
 Between commands as within them, before you do a routine of the project by hand, look at the scripts
-of `.magicspec/.scripts/` (`node scripts/executor.js project-scripts`) and run the one that fits. A
+of `.magicspec/.scripts/` (`node .claude/skills/magicspec/scripts/executor.js project-scripts`) and run the one that fits. A
 routine done a second time becomes one.
 [references/rules/project-scripts.md](references/rules/project-scripts.md) — **read it before you make, change or run one.**

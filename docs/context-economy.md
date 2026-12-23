@@ -6,7 +6,7 @@ An agent turn re-reads the whole context, so the cost of a session is the sum, o
 
 | Surface | Mechanism |
 | --- | --- |
-| Always-on rule | `CONSTITUTION.md` is a kernel (a size budget is pinned by the harness). Sections with a trigger live in `references/rules/` and are read when the trigger fires: finalization and archival, post-task replan, containment, bug reporting. |
+| Always-on rule | `CONSTITUTION.md` is a kernel (a size budget is pinned by the harness) that begins with the check for unfinished work, the one step no trigger can announce. Sections with a trigger live in `references/rules/` and are read when the trigger fires: finalization and archival, post-task replan, containment, bug reporting. |
 | Command bodies | The text of a command is read whole at every start, so each body has a ceiling of its own, pinned by the harness. A body that would pass it moves detail into a module read when its condition holds. |
 | Live memory | A command begins with the live lines of `memory/state.md` (`Now`, `Next`, `Open`, `Guard`), which `context-load` prints. The `Done` lines, one per finished task, are looked up by address and never loaded. |
 | Working documents | `check-bloat` flags the product, the rules, the plan, the changes and the live memory of a workspace over 30 KB (`DOC_BLOAT`) or 60 KB (`DOC_DECOMPOSE`), each with what shortens it. No remedy removes an entry: other documents cite it. Override in `.magicspec/settings.json` under `bloat.doc` (`soft` and `hard`, in KB; `0` turns a tier off). |

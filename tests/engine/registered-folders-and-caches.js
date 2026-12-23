@@ -441,7 +441,11 @@ module.exports = () => {
             path.join(engineFolder, 'references', 'context.md'),
             'utf8',
         );
-        assert.ok(context.includes('context-load --command {command} --text "{request}"'));
+        assert.ok(
+            context.includes(
+                'context-load --command {command} --text "{request}" --argument="{everything typed after the command}"',
+            ),
+        );
         // The chain, in the order of the specification: argument, environment, then the registry's signals.
         const order = [
             '| 1 | **Explicit arg**',

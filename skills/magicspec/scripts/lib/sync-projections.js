@@ -160,7 +160,7 @@ function syncProjections(ctx) {
                 report,
                 'projections',
                 abs,
-                hosts.readRuleSource(),
+                hosts.ruleText(item.host, projectRoot),
                 'rule projection regenerated',
             );
         } else {

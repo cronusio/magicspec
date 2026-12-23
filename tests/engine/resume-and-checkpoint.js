@@ -708,6 +708,7 @@ module.exports = () => {
                 last_step: 'run: M1.T0 done',
                 age_minutes: 180,
                 session: 's',
+                changed_steps: [],
             });
             assert.strictEqual(json.in_flight, true);
         } finally {
@@ -732,6 +733,86 @@ module.exports = () => {
                 '▶ Resume [engine]: /magicspec rule interrupted at start (5 min ago) — /magicspec resume\n',
             );
             assert.deepStrictEqual(treeDigest(path.join(tempDir, '.magicspec')), before);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('resume-state --json lists the steps whose files are missing or were written after the step was recorded, with those files alone, and prints the same line (session.3, C141)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            writeResumeFixture(tempDir, {
+                engine: {},
+            });
+            const recorded = Date.now() - 5 * 60000;
+            const names = [
+                'docs/first.md',
+                'docs/second.md',
+            ];
+            /** Writes a file and sets its time of change `offset` milliseconds from the step's. */
+            const touched = (/** @type {string} */ name, /** @type {number} */ offset) => {
+                writeTreeFile(tempDir, name, 'text\n');
+                const seconds = (recorded + offset) / 1000;
+                fs.utimesSync(path.join(tempDir, name), seconds, seconds);
+            };
+            const step = (/** @type {string} */ name, /** @type {string[]} */ files) => ({
+                step: name,
+                files,
+                at: new Date(recorded).toISOString(),
+            });
+            writeInvocation(tempDir, {
+                command: 'spec',
+                updated: new Date(recorded).toISOString(),
+                steps: [
+                    step('intake', []),
+                    step('written', names),
+                ],
+            });
+            const lines = new Set();
+            const changed = () => {
+                const printed = resumeOf(tempDir);
+                const json = resumeOf(tempDir, '--json');
+                assert.strictEqual(printed.status, 0, printed.stderr);
+                assert.strictEqual(json.status, 0, json.stderr);
+                lines.add(printed.stdout);
+                return JSON.parse(json.stdout).workspaces[0].invocation.changed_steps;
+            };
+            const written = (/** @type {string[]} */ ...files) => [
+                {
+                    step: 'written',
+                    files,
+                },
+            ];
+
+            for (const name of names) touched(name, -1000);
+            assert.deepStrictEqual(changed(), [], 'both files are as the step left them');
+
+            touched(names[0], 0.5);
+            assert.deepStrictEqual(changed(), [], 'inside the millisecond of the step');
+
+            touched(names[0], 2000);
+            assert.deepStrictEqual(changed(), written(names[0]), 'written again');
+
+            touched(names[0], -1000);
+            fs.rmSync(path.join(tempDir, names[1]));
+            assert.deepStrictEqual(changed(), written(names[1]), 'deleted');
+
+            touched(names[0], 2000);
+            assert.deepStrictEqual(changed(), written(...names), 'in the order of the record');
+
+            assert.strictEqual(
+                lines.size,
+                1,
+                [
+                    ...lines,
+                ].join(''),
+            );
+            assert.match(
+                [
+                    ...lines,
+                ][0],
+                /^▶ Resume \[engine\]: \/magicspec spec interrupted at written /,
+            );
         } finally {
             cleanup(tempDir);
         }

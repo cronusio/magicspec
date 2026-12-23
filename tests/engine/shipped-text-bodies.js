@@ -1103,6 +1103,12 @@ module.exports = () => {
             'the table of the next step is the rule the script applies, not a procedure of the body',
         );
         assert.ok(
+            lineWith(status, '2. **Position**')?.includes(
+                'the `Now` line first, a line the live state does not hold printed as `none`',
+            ),
+            'the position of the briefing has no gap to fill',
+        );
+        assert.ok(
             status.includes('☐ Briefing relayed from `status-brief`'),
             'the checklist names the script',
         );
@@ -1394,6 +1400,97 @@ module.exports = () => {
             ),
             'the shared rule on the context size names the line',
         );
+    });
+
+    test('the body of each command that records itself passes what was typed in its context load, and no other body does (session.7, C138)', () => {
+        const source = readShipped('skills/magicspec/scripts/context-load.js');
+        const recording = [
+            ...(/const RECORDING = new Set\(\[([^\]]*)\]/.exec(source)?.[1] ?? '').matchAll(
+                /'([a-z-]+)'/g,
+            ),
+        ].map((match) => match[1]);
+        assert.ok(recording.includes('run') && recording.length > 1, 'the list is read');
+        const folder = path.join(shippedRoot, 'skills', 'magicspec', 'workflows');
+        const calls = new Map(
+            fs
+                .readdirSync(folder)
+                .filter((file) => file.endsWith('.md'))
+                .map((file) => [
+                    file.slice(0, -3),
+                    /`node scripts\/executor\.js context-load [^`]*`/.exec(
+                        readShipped(`skills/magicspec/workflows/${file}`),
+                    )?.[0],
+                ]),
+        );
+        for (const command of recording) {
+            const call = calls.get(command);
+            assert.ok(
+                call?.includes(' --argument="{everything typed after the command}"'),
+                `${command}.md passes the argument in its context load`,
+            );
+        }
+        for (const [command, call] of calls)
+            if (!recording.includes(command))
+                assert.ok(
+                    !call?.includes('--argument'),
+                    `${command}.md starts no record and passes no argument`,
+                );
+    });
+
+    test('resume starts at the first step the structured state lists as changed, names its files and keeps what they hold now (workflows.7, C141)', () => {
+        const step = sectionOf(
+            readShipped('skills/magicspec/workflows/resume.md'),
+            '## Workflow: Resume',
+        );
+        for (const [bullet, needles] of /** @type {[string, string[]][]} */ ([
+            [
+                '- **Where to start**',
+                [
+                    '`changed_steps`',
+                    'the first step it lists',
+                    'what they hold now is read and kept',
+                ],
+            ],
+            [
+                '- **Narrate**',
+                [
+                    'changed since its checkpoint: {files}',
+                ],
+            ],
+        ])) {
+            const line = lineWith(step, bullet) ?? '';
+            for (const needle of needles)
+                assert.ok(line.includes(needle), `${bullet} states: ${needle}`);
+        }
+        assert.doesNotMatch(step, /changed after that time|checkpoint's time|unchanged since/);
+    });
+
+    test('resume with nothing recorded gives the step that closes the briefing and not the line its position holds (workflows.7, C142)', () => {
+        const resume = readShipped('skills/magicspec/workflows/resume.md');
+        for (const [place, line] of [
+            [
+                'Step 4',
+                lineWith(resume, '4. **Nothing recorded**'),
+            ],
+            [
+                'the checklist',
+                lineWith(resume, '☐ Nothing recorded'),
+            ],
+            [
+                'the handoff',
+                lineWith(resume, '- **Nothing to resume**'),
+            ],
+        ]) {
+            assert.ok(
+                line?.includes('the last line of `status-brief`'),
+                `${place} names the step of the briefing`,
+            );
+            assert.doesNotMatch(
+                line,
+                /- Next:|\{Next\}|recorded next step|memory\/state\.md/,
+                place ?? '',
+            );
+        }
     });
 
     test('command bodies: each stays within its ceiling, and growth past it is a decision (workflows.43)', () => {

@@ -28,11 +28,13 @@ Whatever must exist outside the folder for a host to find it is generated from i
 
 | Generated file | For | Source |
 | --- | --- | --- |
-| `<host>/rules/magicspec.md` | Claude Code, Qwen Code | a byte copy of `CONSTITUTION.md` |
+| `<host>/rules/magicspec.md` | Claude Code, Qwen Code | `CONSTITUTION.md`, with each command line of the runner written as a path from the project's root |
 | a managed block in `AGENTS.md` | Codex, Antigravity | one line pointing at `CONSTITUTION.md` |
 | `<host>/skills/magicspec` | any host that needs its own skills folder, unless the engine is a plugin installation | a link to the skill folder |
 
-A generated file that differs from its source is reported as `PROJECTION_STALE`, with `init --host=<name>` as the remedy. A file at one of these paths that carries no marker belongs to you and is never overwritten. No per-command entry is generated in a project: a command entry left by a 3.0.x installation (it carries the entry marker) is reported as `PROJECTION_RETIRED`, and `init` removes exactly the marked ones. `remove` deletes exactly the marked files and the links, and leaves your `.magicspec/` workspace untouched.
+The rule written as a file names no folder of its own, so `node scripts/executor.js` of the source would not be found from the project. Its command lines carry the path of the host's skills folder instead, `node .claude/skills/magicspec/scripts/executor.js` for Claude Code and `node .agents/skills/magicspec/scripts/executor.js` for Qwen Code, and run as they stand; hosts whose rules folders are linked share one file and one path. In a plugin installation the project has no such folder, and the file equals its source.
+
+A generated file that differs from what the engine generates from its source is reported as `PROJECTION_STALE`, with `init --host=<name>` as the remedy. A file at one of these paths that carries no marker belongs to you and is never overwritten. No per-command entry is generated in a project: a command entry left by a 3.0.x installation (it carries the entry marker) is reported as `PROJECTION_RETIRED`, and `init` removes exactly the marked ones. `remove` deletes exactly the marked files and the links, and leaves your `.magicspec/` workspace untouched.
 
 In a plugin installation the folder lies in the host's store of installed plugins, which every update of the plugin replaces by a folder of another name. `init` then makes no link (the host loads the skill from the plugin) and says so; the pointer block and the pre-commit hook name the folder of the installed version, so after an update the pre-flight reports the block as `PROJECTION_STALE` and `init --host=<name>` brings both up to date.
 

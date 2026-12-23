@@ -1,5 +1,7 @@
 # MagicSpec — Constitution <!-- magicspec-rule -->
 
+**First, on a cold context** (a new, cleared or compacted session): before your first tool call, run `node scripts/executor.js resume-state --all` and relay what it prints (§10, with its exemptions). This holds whatever the request is, a question about one file or an edit of one line included: only the script can tell that work was cut off.
+
 Consolidated operational rules for AI agents in projects using the magicspec engine.
 Sections are independent — apply each by its own trigger. Paths are relative to the `magicspec` skill folder (the folder holding its `SKILL.md`); scripts run as `node <that folder>/scripts/executor.js`; `.magicspec/…` is relative to the project root. Settings are keys of `.magicspec/settings.json`.
 
@@ -215,18 +217,16 @@ effort it could have spared. No report block: that belongs to a fault.
 
 ## 10. Session Resume Check (Cold Context)
 
-A new, cleared or compacted session has no memory of the work in flight; the engine
-recorded it (a `Now` line, `Open` lines, each finalize), so a cold context recovers it.
+The engine records the work in flight (a `Now` line, `Open` lines, each finalize), and the check
+at the head of these rules recovers it.
 
 ### Procedure
 
-Runs **once per cold context**: the first time the agent is about to make a tool
-call while it holds no `memory/state.md` of the workspace in its current context. A
-`/magicspec <command>` invocation already performs the same check in its context load
+Runs **once per cold context**, one that holds no `memory/state.md` of the workspace. A
+`/magicspec <command>` invocation performs the same check in its context load
 (`references/context.md` Post-Resolution, step 3) and does not repeat it.
 
-1. Run `node scripts/executor.js resume-state --all` — no workspace is
-   resolved yet, so it reads every registered workspace.
+1. The check reads every registered workspace, none being resolved yet.
 2. If it prints a line (`▶ Resume [{workspace}]: …`), relay it **verbatim** as one
    informational line — never a prompt, never a menu — and carry on with the
    user's request. The request outranks the recorded `Next` line; narrate any

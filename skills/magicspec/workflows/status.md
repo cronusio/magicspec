@@ -58,7 +58,7 @@ Examples: `/magicspec status`, `/magicspec status {workspace}`, `/magicspec stat
 The sections `status-brief` prints, in its order; what each holds:
 
 1. **Header** — the workspace.
-2. **Position** — the `Now` and `Next` lines and the resume line. When `memory/goal.md` records a goal, one more line follows: `Goal: {scope} — {met} met, {open} open, {blocked} blocked`, with `, {k} consent(s) queued` appended when consents wait, or `Goal: {scope} — done` when every criterion is `met`. The scope is spelled as the commands spell it (`"{statement}"`, `M{n}`, `M{n}..M{m}`, `5 tasks`). The briefing shows what the record holds and re-checks nothing; with no recorded goal there is no line.
+2. **Position** — the `Now` and `Next` lines, the `Now` line first, a line the live state does not hold printed as `none`, and the resume line. When `memory/goal.md` records a goal, one more line follows: `Goal: {scope} — {met} met, {open} open, {blocked} blocked`, with `, {k} consent(s) queued` appended when consents wait, or `Goal: {scope} — done` when every criterion is `met`. The scope is spelled as the commands spell it (`"{statement}"`, `M{n}`, `M{n}..M{m}`, `5 tasks`). The briefing shows what the record holds and re-checks nothing; with no recorded goal there is no line.
 3. **Progress** — the milestones of `plan.md` that have a `- Done:` line, of all of them.
 4. **Blockers** — the `Open` lines, then the checker's findings, each with the command whose stage owns it: `plan` for `plan.md` and what a missing milestone causes, `task` for a task file and what a missing task causes, `spec` for the rest, an open question included.
 5. **Recent Decisions** — the last three of `memory/decisions.md`.

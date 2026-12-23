@@ -21,6 +21,7 @@ const {
     skillExec,
     initAllHosts,
     assertRuleCopies,
+    ruleFor,
     walkFiles,
     tableRowsOf,
     routerRows,
@@ -1150,6 +1151,135 @@ module.exports = () => {
         }
     });
 
+    test("each command line of a host's written rule finds the runner from the project root, a second run changes nothing and a plain copy of the source is stale (bootstrap.2, C140)", () => {
+        const dir = makeConsumer();
+        try {
+            const skill = installSkill(dir);
+            const rules = [
+                '.claude/rules/magicspec.md',
+                '.qwen/rules/magicspec.md',
+            ];
+            const read = (/** @type {string} */ rel) =>
+                fs.readFileSync(path.join(dir, rel), 'utf8');
+            const run = (/** @type {string} */ script, /** @type {string[]} */ args) => {
+                const r = skillExec(skill, dir, script, args);
+                assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+                return r.stdout;
+            };
+            const stale = () =>
+                JSON.parse(
+                    run('check-prerequisites', [
+                        '--json',
+                    ]),
+                )
+                    .warnings.filter((w) => w.type === 'PROJECTION_STALE')
+                    .map((w) => w.message);
+            const init = () =>
+                run('init', [
+                    '--host=claude,qwen',
+                ]);
+
+            init();
+            const written = new Map(
+                rules.map((rel) => [
+                    rel,
+                    read(rel),
+                ]),
+            );
+            for (const [rel, text] of written) {
+                assert.ok(!text.includes('node scripts/executor.js'), `${rel}: a bare path`);
+                const paths = [
+                    ...text.matchAll(/node ([^\s`<]+\/executor\.js)/g),
+                ].map((m) => m[1]);
+                assert.ok(paths.length > 1, `${rel}: the command lines are read`);
+                for (const file of paths)
+                    assert.ok(fs.statSync(path.join(dir, file)).isFile(), `${rel}: ${file}`);
+            }
+            init();
+            run('sync', [
+                'projections',
+            ]);
+            for (const [rel, text] of written)
+                assert.strictEqual(read(rel), text, `${rel}: unchanged by init and sync`);
+            assert.deepStrictEqual(stale(), []);
+
+            const [claude] = rules;
+            const source = fs.readFileSync(path.join(skill, 'CONSTITUTION.md'), 'utf8');
+            fs.writeFileSync(path.join(dir, claude), source);
+            assert.strictEqual(stale().length, 1, 'the plain source is stale');
+            run('sync', [
+                'projections',
+            ]);
+            assert.strictEqual(
+                read(claude),
+                written.get(claude),
+                'sync brings the text of its host',
+            );
+
+            // Hosts that share one rule file keep one text, whichever is written last.
+            const shared = path.join(dir, '.qwen', 'rules');
+            fs.rmSync(shared, {
+                recursive: true,
+            });
+            fs.symlinkSync(path.join(dir, '.claude', 'rules'), shared, 'junction');
+            init();
+            assert.strictEqual(read(claude), written.get(claude));
+            assert.deepStrictEqual(stale(), []);
+            removeLink(shared);
+        } finally {
+            removeLink(path.join(dir, '.claude', 'skills', 'magicspec'));
+            cleanup(dir);
+        }
+    });
+
+    test('the check at the head of the written rule, run from the project root as it stands, prints the line of an unfinished command and nothing once it is cleared (constitution.6, C140)', () => {
+        const dir = makeConsumer();
+        try {
+            const skill = installSkill(dir);
+            const run = (/** @type {string} */ script, /** @type {string[]} */ args) => {
+                const r = skillExec(skill, dir, script, args);
+                assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+            };
+            run('init', [
+                '--host=claude',
+            ]);
+            run('checkpoint', [
+                '--start',
+                '--command=spec',
+                '--argument=a booking feature',
+                '--workspace=main',
+            ]);
+            const written = fs.readFileSync(
+                path.join(dir, '.claude', 'rules', 'magicspec.md'),
+                'utf8',
+            );
+            const head = written.split('\n')[2];
+            const command = /`node ([^`]*resume-state --all)`/.exec(head)?.[1];
+            assert.ok(command, `the first paragraph names the check: ${head}`);
+            const check = () =>
+                spawnSync(process.execPath, command.split(' '), {
+                    cwd: dir,
+                    encoding: 'utf8',
+                });
+            const found = check();
+            assert.strictEqual(found.status, 0, found.stderr);
+            assert.match(
+                found.stdout,
+                /^▶ Resume \[main\]: \/magicspec spec a booking feature interrupted at start /,
+            );
+            run('checkpoint', [
+                '--clear',
+                '--workspace=main',
+            ]);
+            const quiet = check();
+            assert.strictEqual(quiet.status, 0, quiet.stderr);
+            assert.strictEqual(quiet.stdout, '');
+        } finally {
+            removeLink(path.join(dir, '.claude', 'skills', 'magicspec'));
+            cleanup(dir);
+        }
+    });
+
     test('refreshProjections rewrites only the projections that fell behind their source and creates none (skill folder)', () => {
         const dir = makeConsumer();
         try {
@@ -1193,8 +1323,11 @@ module.exports = () => {
             );
             assert.strictEqual(
                 fs.readFileSync(path.join(dir, '.claude', 'rules', 'magicspec.md'), 'utf8'),
-                fs.readFileSync(path.join(skill, 'CONSTITUTION.md'), 'utf8'),
-                'the copy equals its source again',
+                ruleFor(
+                    fs.readFileSync(path.join(skill, 'CONSTITUTION.md'), 'utf8'),
+                    '.claude/skills',
+                ),
+                'the copy follows its source again',
             );
             assert.deepStrictEqual(refresh(), [], 'after a refresh nothing is left behind');
         } finally {
@@ -2082,9 +2215,18 @@ module.exports = () => {
                 '--host=claude,antigravity',
             ]);
             assert.strictEqual(run.status, 0, run.stdout + run.stderr);
+            assert.strictEqual(
+                fs.readFileSync(path.join(dir, '.claude', 'rules', 'magicspec.md'), 'utf8'),
+                fs.readFileSync(path.join(skill, 'CONSTITUTION.md'), 'utf8'),
+                'in a plugin installation the rule equals its source',
+            );
             assert.ok(
-                fs.existsSync(path.join(dir, '.claude', 'rules', 'magicspec.md')),
-                'the rule is written',
+                !JSON.parse(
+                    skillExec(skill, dir, 'check-prerequisites', [
+                        '--json',
+                    ]).stdout,
+                ).warnings.some((w) => w.type === 'PROJECTION_STALE'),
+                'and is not stale',
             );
             for (const rel of [
                 '.claude/skills/magicspec',

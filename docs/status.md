@@ -37,7 +37,7 @@ The briefing always renders in this fixed order. A section whose source is unrea
 | # | Section | Source |
 | ---: | --- | --- |
 | 1 | **Header** — the workspace | `workspace.json` |
-| 2 | **Position** — the `Now` and `Next` lines and the resume line; a recorded goal adds one line, `Goal: {scope} — {met} met, {open} open, {blocked} blocked` (or `done`) | `memory/state.md`, `memory/goal.md` |
+| 2 | **Position** — the `Now` and `Next` lines, the `Now` line first, a line the live state does not hold shown as `none`, and the resume line; a recorded goal adds one line, `Goal: {scope} — {met} met, {open} open, {blocked} blocked` (or `done`) | `memory/state.md`, `memory/goal.md` |
 | 3 | **Progress** — the milestones done, of all of them | `plan.md`, `memory/state.md` |
 | 4 | **Blockers** — the `Open` lines, then the checker's findings, each with the command of the stage that owns it | `memory/state.md`, `check-docs` |
 | 5 | **Recent Decisions** — the last three | `memory/decisions.md` |
@@ -97,4 +97,4 @@ With no argument the workspace resolves through the standard priority chain. Pas
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-23 (v4.1.213).
+Synchronized with engine workflows on 2026-12-23 (v4.1.219).

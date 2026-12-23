@@ -117,7 +117,8 @@ function goalOf(dir) {
 }
 
 /**
- * The position: the `Now` and `Next` lines, the resume line and the goal line.
+ * The position: the `Now` and `Next` lines, the `Now` line first and `none` for one the live state
+ * does not hold, so nobody who relays it has a gap to fill; then the resume line and the goal line.
  *
  * @param {string} workspace
  * @param {string} dir - The workspace folder.
@@ -125,10 +126,20 @@ function goalOf(dir) {
  * @returns {string[]}
  */
 function positionLines(workspace, dir, stateText) {
-    const lines = stateText
-        .split(/\r?\n/)
-        .filter((line) => /^- (Now|Next):/.test(line))
-        .map((line) => line.slice(2).trimEnd());
+    const held = stateText.split(/\r?\n/);
+    const lines = [
+        'Now',
+        'Next',
+    ].flatMap((label) => {
+        const found = held
+            .filter((line) => line.startsWith(`- ${label}:`))
+            .map((line) => line.slice(2).trimEnd());
+        return found.length > 0
+            ? found
+            : [
+                  `${label}: none`,
+              ];
+    });
     const {
         inspectWorkspace,
         hasResumeLine,

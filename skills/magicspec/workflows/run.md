@@ -32,7 +32,7 @@ Examples: `/magicspec run`, `/magicspec run {workspace}`, `/magicspec run "M3.T1
 
 **Scope:** code execution and the live records of the tasks in `memory/`. The plan is `/magicspec plan`, decomposition into tasks `/magicspec task`. Specification authoring by `/magicspec spec`. Health auditing by `/magicspec analyze`.
 
-- **Chore lane**: a change that alters no specified behaviour — a test for behaviour that exists, tooling, the environment, a licence, a dependency bump, housekeeping, a cleanup that keeps behaviour — is carried here as one recorded task with its check, with no unit, no milestone and no task file. A change that alters specified behaviour is `goal`'s. See `workflows/run.md §Chore Lane`.
+- **Chore lane**: a change that alters no specified behaviour is carried here as one recorded task with its check; one that does is `goal`'s. See `workflows/run.md §Chore Lane`.
 - **Scope path**: `--scope {path}` keeps the edits of the invocation inside the path. See `workflows/run.md §Scope Path`.
 
 - **Reads**: the pack of each task, the `Open` lines of `memory/state.md` and the code. Not the plan unless a guard below sends the run back to it. A missing record of an earlier stage is reported as a finding and never guessed.
@@ -63,7 +63,7 @@ Parse `[arg]` to determine execution mode:
 
 ## Core Invariants (Mandatory)
 
-1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command run [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
+1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command run [--workspace {name}] --text "{request}" --argument="{everything typed after the command}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value; `--argument` is left out when nothing was typed), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
 2. **Rules First**: read `rules.md` of the workspace and its `stack/{stack}/rules.md` before any code edit. Adhere to project conventions.
 2.5. **Live Memory**: before any execution, take the live lines of `memory/state.md` of the workspace (`context.md` §Post-Resolution step 2).
    - An `- Open:` line is shown before work that touches what it names, and the ones that name a task go to its builder.

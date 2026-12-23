@@ -18,7 +18,7 @@ Three kinds of unfinished work, and `resume` takes them in this order:
 
 | Record | Written when | Resumed by |
 | --- | --- | --- |
-| **Interrupted command** | While a command that writes runs: its name and argument, the steps it completed, the files they wrote, and the answers you gave to its questions | Re-entering that command from the step after its last checkpoint |
+| **Interrupted command** | While a command that writes runs: its name, the argument as you typed it, the steps it completed, the files they wrote, and the answers you gave to its questions | Re-entering that command from the step after its last checkpoint |
 | **Task in flight** | A task is started (the `- Now:` line of `memory/state.md`) | Running that task |
 | **Recorded goal** | `/magicspec goal` records it (`memory/goal.md`) | Continuing the goal |
 
@@ -26,11 +26,11 @@ The record of a running command is a small file under `.magicspec/.cache/`, neve
 
 ## 3. What Resuming Does
 
-- The steps already done are not redone; if a file a step wrote is missing or has changed since, the work restarts from that step.
+- The steps already done are not redone; if a file a step wrote is missing or has changed since, the work restarts from that step, and the line that says where it starts names the file. What the file holds now is read and kept.
 - Answers you already gave are used as given: you are not asked the same question again.
 - A confirmation for a destructive action or a release is never carried over: it is asked again.
 - A record that points at something that no longer exists is reported, removed, and nothing runs.
-- With nothing to resume, it says so, names the recorded `- Next:` line and runs nothing: `resume` continues work, it does not start the next stage.
+- With nothing to resume, it says so, names the next step the briefing of `status` gives and runs nothing: `resume` continues work, it does not start the next stage.
 
 ## 4. You Do Not Have to Remember It
 
@@ -54,4 +54,4 @@ Session notes are kept on request: `/magicspec resume save ["{note}"]` saves the
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-23 (v4.1.213).
+Synchronized with engine workflows on 2026-12-23 (v4.1.219).

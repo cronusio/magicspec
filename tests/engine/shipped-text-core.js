@@ -316,6 +316,29 @@ module.exports = () => {
         );
     });
 
+    test('shipped text: the rule text begins with the check for unfinished work, ahead of the caution and every section, and keeps each exemption once (constitution.6, C140)', () => {
+        const rules = readShipped('skills/magicspec/CONSTITUTION.md');
+        const [heading, , paragraph] = rules.split('\n');
+        assert.ok(heading.includes('<!-- magicspec-rule -->'));
+        for (const needle of [
+            '`node scripts/executor.js resume-state --all`',
+            'before your first tool call',
+            'a question about one file',
+            'an edit of one line',
+            'only the script can tell that work was cut off',
+        ])
+            assert.ok(paragraph.includes(needle), `the first paragraph states: ${needle}`);
+        const caution = rules.indexOf('> [!CAUTION]');
+        assert.ok(rules.indexOf(paragraph) < caution && caution < rules.indexOf('\n## 1.'));
+        for (const exemption of [
+            'MAGIC_RESUME_CHECK=0',
+            '`/magicspec status` — its briefing',
+            'there is nothing to resume',
+            'does not repeat it',
+        ])
+            assert.strictEqual(rules.split(exemption).length, 2, `once: ${exemption}`);
+    });
+
     test('shipped text: every mutating body names its checkpoints, the context load starts the record and every unfinished end clears it ((b), H15)', () => {
         const body = (name) => readShipped(`skills/magicspec/workflows/${name}.md`);
         const named = (text) => [

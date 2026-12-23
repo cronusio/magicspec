@@ -1388,6 +1388,66 @@ module.exports = () => {
         }
     });
 
+    test('document set: status-brief prints Now: none or Next: none for a line the live state does not hold, the Now line first (session.9, C139)', () => {
+        const dir = makeSetProject('good');
+        try {
+            const state = '.magicspec/docs/memory/state.md';
+            /** The lines of the position that the live state gives, and the last line. */
+            const read = () => {
+                const lines = linesOf(statusBrief(dir).trimEnd());
+                const position = lines.slice(
+                    1,
+                    lines.findIndex((l) => l.startsWith('Progress:')),
+                );
+                return {
+                    position: position.filter((l) => /^(Now|Next):/.test(l)),
+                    last: lines.at(-1),
+                };
+            };
+            const computed = () => {
+                const r = simExec(dir, [
+                    'finalize',
+                    '--workflow=run',
+                    '--workspace=docs',
+                    '--dry-run',
+                ]);
+                assert.strictEqual(r.status, 0, r.stderr);
+                return `Next: ${r.stdout.match(/### Next step\n\n(.*)\n/)?.[1]}`;
+            };
+
+            writeIn(dir, state, '# State\n\n- Next: waiting for the design review\n');
+            assert.deepStrictEqual(read(), {
+                position: [
+                    'Now: none',
+                    'Next: waiting for the design review',
+                ],
+                last: 'Next: waiting for the design review',
+            });
+
+            for (const absent of [
+                () => writeIn(dir, state, '# State\n\n- Done: M1 — shared types compile\n'),
+                () => fs.rmSync(path.join(dir, state)),
+            ]) {
+                absent();
+                assert.deepStrictEqual(read(), {
+                    position: [
+                        'Now: none',
+                        'Next: none',
+                    ],
+                    last: computed(),
+                });
+            }
+
+            writeIn(dir, state, '# State\n\n- Next: M2.T1\n- Now: M2.T1\n');
+            assert.deepStrictEqual(read().position, [
+                'Now: M2.T1',
+                'Next: M2.T1',
+            ]);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('document set: status-brief prints the sections whose source it cannot read as unavailable and the others in full', () => {
         const dir = makeSetProject('good');
         try {

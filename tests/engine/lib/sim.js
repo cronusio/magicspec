@@ -599,19 +599,34 @@ const initAllHosts = (skillDir, cwd) =>
         '--host=claude,codex,qwen',
     ]);
 
-// The rule copies init writes for the hosts must be byte copies of the always-on rule source,
-// which is returned. `describe` words the failure for a given copy.
+// The rule a host's file holds: the source with the runner written by its path from the project's
+// root through that host's skills folder.
+const ruleFor = (source, skills) =>
+    source.replaceAll('node scripts/executor.js', `node ${skills}/magicspec/scripts/executor.js`);
+
+// The rule copies init writes for the hosts must hold the always-on rule source and differ from it
+// in the runner's path alone; the source is returned. `describe` words the failure for a given copy.
 const assertRuleCopies = (
     skillDir,
     cwd,
-    describe = (rel) => `${rel}: a byte copy of the source`,
+    describe = (rel) => `${rel}: the source with the path of its host`,
 ) => {
     const source = fs.readFileSync(path.join(skillDir, 'CONSTITUTION.md'), 'utf8');
-    for (const rel of [
-        '.claude/rules/magicspec.md',
-        '.qwen/rules/magicspec.md',
+    for (const [rel, skills] of [
+        [
+            '.claude/rules/magicspec.md',
+            '.claude/skills',
+        ],
+        [
+            '.qwen/rules/magicspec.md',
+            '.agents/skills',
+        ],
     ]) {
-        assert.strictEqual(fs.readFileSync(path.join(cwd, rel), 'utf8'), source, describe(rel));
+        assert.strictEqual(
+            fs.readFileSync(path.join(cwd, rel), 'utf8'),
+            ruleFor(source, skills),
+            describe(rel),
+        );
     }
     return source;
 };
@@ -992,6 +1007,7 @@ module.exports = {
     skillExec,
     initAllHosts,
     assertRuleCopies,
+    ruleFor,
     walkFiles,
     tableRowsOf,
     routerRows,

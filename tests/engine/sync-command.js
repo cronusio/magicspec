@@ -16,6 +16,7 @@ const {
     treeHashes,
     simPutter,
     sameTree,
+    ruleFor,
 } = require('./lib/sim');
 
 module.exports = () => {
@@ -391,8 +392,8 @@ module.exports = () => {
             );
             assert.strictEqual(
                 fs.readFileSync(path.join(dir, rulePath), 'utf8'),
-                hosts.readRuleSource(),
-                'the projection equals the source',
+                hosts.ruleText('claude', dir),
+                'the projection is the rule of its host',
             );
             const before = treeHashes(dir);
             const second = syncRun(dir, [
@@ -400,6 +401,27 @@ module.exports = () => {
             ]);
             assert.ok(sameTree(before, treeHashes(dir)), 'a second run writes nothing');
             assert.match(second.stdout, /^\[Sync\] in sync — nothing to write/, second.stdout);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('sync projections: a rule that holds the plain source is rewritten with the path of its host (bootstrap.2, C140)', () => {
+        const dir = makeSyncFixture();
+        try {
+            const hosts = syncHosts();
+            const rulePath = hosts.HOSTS.claude.rule.path;
+            simPutter(dir)(rulePath, readShipped('skills/magicspec/CONSTITUTION.md'));
+            const result = syncRun(dir, [
+                'projections',
+            ]);
+            assert.strictEqual(result.status, 0, result.stderr);
+            const written = fs.readFileSync(path.join(dir, rulePath), 'utf8');
+            assert.ok(
+                written.includes('node .claude/skills/magicspec/scripts/executor.js'),
+                'the runner is named by its path',
+            );
+            assert.ok(!written.includes('node scripts/executor.js'), 'no bare path is left');
         } finally {
             cleanup(dir);
         }
@@ -642,8 +664,8 @@ module.exports = () => {
         if (fs.existsSync(path.join(shippedRoot, '.agents', 'rules', 'magicspec.md'))) {
             assert.strictEqual(
                 readShipped('.agents/rules/magicspec.md'),
-                kernel,
-                'the always-on rule copy of this repository equals the kernel',
+                ruleFor(kernel, '.claude/skills'),
+                'the always-on rule copy of this repository is the kernel with the path of its host',
             );
         }
     });

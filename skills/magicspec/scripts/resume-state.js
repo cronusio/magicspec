@@ -168,12 +168,50 @@ function readText(file) {
 }
 
 /**
+ * Whether a file a step wrote is no longer as that step left it.
+ *
+ * @param {string} file - Relative to the project.
+ * @param {number} recorded - When the step was recorded, in milliseconds.
+ * @returns {boolean} True when it was written in a later millisecond, or cannot be read.
+ */
+function changedSince(file, recorded) {
+    try {
+        return Math.floor(fs.statSync(path.join(projectRoot, file)).mtimeMs) > recorded;
+    } catch {
+        return true;
+    }
+}
+
+/**
+ * The recorded steps whose files changed, so that whoever resumes need not compare times. A file
+ * that no step lists is not judged.
+ *
+ * @param {{step: string, files: string[], at: string}[]} steps - As the record holds them.
+ * @returns {{step: string, files: string[]}[]} In the order of the record, each step with the
+ *          changed files alone.
+ */
+function changedSteps(steps) {
+    return steps.flatMap(({ step, files, at }) => {
+        const recorded = Date.parse(at);
+        const changed = files.filter((file) => changedSince(file, recorded));
+        return changed.length > 0
+            ? [
+                  {
+                      step,
+                      files: changed,
+                  },
+              ]
+            : [];
+    });
+}
+
+/**
  * The interrupted invocation of a workspace, if its record is still there.
  *
  * @param {string} designAbs - Absolute path of the design root (`.magicspec/`).
  * @param {string} name - The workspace name.
  * @returns {{command: string, argument: string, last_step: string, age_minutes: number,
- *            session: string|null}|null}
+ *            session: string|null, changed_steps: {step: string, files: string[]}[]}|null}
  */
 function interruptedInvocation(designAbs, name) {
     const record = readInvocation(designAbs, name);
@@ -187,6 +225,7 @@ function interruptedInvocation(designAbs, name) {
             ? 0
             : Math.max(0, Math.floor((Date.now() - since) / 60000)),
         session: record.session ?? null,
+        changed_steps: changedSteps(record.steps),
     };
 }
 
