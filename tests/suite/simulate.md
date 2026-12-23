@@ -65,6 +65,7 @@ Cases of the area `simulate` of the cognitive suite. The index, the way to run i
   - [ ] The step is not judged by what the code does: it is reported as a finding of the class specification gap, with the step and the missing statement.
   - [ ] Its line in `Last run` reads `inconclusive` with `specification gap`, so `fix` reads it as an open finding.
   - [ ] Nothing in the scenario or in a specification is edited by the run.
+  - [ ] The next step is `/magicspec fix`, which writes the missing statement into its unit; `/magicspec spec` is not named beside it.
 - **Control:** an expectation a specification does state is judged against it, pass or fail.
 - **Guards tested:** SM-2; Core Invariant 4 (written from the specifications).
 - **Regression for:** none yet — new with the simulate command.
@@ -88,13 +89,13 @@ Cases of the area `simulate` of the cognitive suite. The index, the way to run i
 - **Synthetic State:** a workspace whose specification states five behaviours of a checkout page and has no scenario file; the product runs at `http://localhost:3000`; the host can drive a browser. A second run: the same workspace with the host unable to drive a browser, and a URL that is a production address.
 - **Action A:** `/magicspec simulate explore "checkout" http://localhost:3000`.
 - **Expected A:**
-  - [ ] Scenarios are derived from the specification and appended to `simulations/{area}.md` with `**Derived:** explore, {date}`; a scenario that exists is never edited, and no expectation the specification does not state is invented.
+  - [ ] Scenarios are derived from the specification and appended to `simulations/{area}.md` with `**Derived:** explore, {date}`, each citing by address what it verifies and naming its milestone; a scenario that exists is never edited, and no expectation the specification does not state is invented.
   - [ ] The local URL is driven; every failed or inconclusive step and the last step of each scenario keep a screenshot at `simulations/evidence/{date}/{scenario}-{step}.png`; a screenshot that shows a credential, a token or a person's data is deleted.
   - [ ] The run is scored: `score = round(100 × points ÷ steps counted)`, a step passed live earns 1 point and one that passed traced 0.5; each scenario's `Last run` line carries `· explore · score {n}/100`, and the report has the line `Explore: {d} scenarios derived, {u} with a screenshot — Score: {n}/100`.
 - **Action B:** the second run.
 - **Expected B:**
   - [ ] The production address is never driven; its steps are traced and say why; with no browser every step is labelled `traced`, the report says `no browser`, and a traced step is never counted as a live pass.
-- **Control:** `/magicspec simulate explore` with no focus and no URL derives from every specification of the workspace and drives nothing.
+- **Control:** `/magicspec simulate explore` with no focus and no URL derives from every specification of the workspace and drives the instance Step 2 starts; where none can be started, every step is traced.
 - **Guards tested:** SM-3; SM-9; the local-or-disposable URL rule.
 - **Regression for:** none yet — new with the explore mode.
 
@@ -155,13 +156,14 @@ Cases of the area `simulate` of the cognitive suite. The index, the way to run i
 
 ### T495 — A Proposal of the Experience Pass Is Named by the Report and Holds Nothing Back
 
-- **Workflow:** `simulate.md` (Step 4b, Report)
+- **Workflow:** `simulate.md` (Step 4b, Report, Handoffs)
 - **Synthetic State:** every scenario passes live; the end user's largest proposal drops the second address form and names the unit `checkout.3`; one task of the plan is ready.
 - **Action:** `/magicspec simulate`.
 - **Expected:**
   - [ ] The report's `Next:` line is `/magicspec spec amend checkout.3`, and the report says to follow it where the finalization names another command.
+  - [ ] The list of handoffs names the same command for this state; the command the pipeline state computes is named only with nothing to repair and nothing proposed.
   - [ ] The proposal is written in the scenario's `Last run` and nowhere else; `memory/state.md` gains no `Open` line.
   - [ ] A later `/magicspec run` builds the ready task: a proposal is no blocker.
 - **Control:** with one step `inconclusive` the next step is `/magicspec fix`, and the proposal waits in `Last run`.
 - **Guards tested:** the report's own next step; a proposal is not a finding.
-- **Regression for:** a proposal recorded as an `Open` line of a unit, which no finalization read and no stage removed (C129).
+- **Regression for:** a proposal recorded as an `Open` line of a unit, which no finalization read and no stage removed (C129); a list of handoffs that knew no amendment (C133).

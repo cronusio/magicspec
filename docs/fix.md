@@ -21,7 +21,7 @@ Key Goals:
 
 ## 2. Argument Routing
 
-The defect is required. Left out, the command asks for it once, offering the open findings — the pending feedback notes and the findings no digest has shown yet — as suggestions, the first marked; a defect the previous step of the conversation named is taken without asking.
+The defect is required. Left out, the command asks for it once, offering at most three open findings as suggestions, the first marked — the pending feedback notes, the findings no digest has shown yet, the failed and inconclusive steps of a simulation and the findings of the newest diff review; a defect the previous step of the conversation named is taken without asking.
 
 | Input | Mode | Behavior |
 | --- | --- | --- |
@@ -31,10 +31,15 @@ The defect is required. Left out, the command asks for it once, offering the ope
 | a finding | Triage of the finding | An entry of the open findings is the defect |
 | `pr {number}` | Pull request comments | Each unresolved comment that reports something wrong is a defect; a request for new behaviour goes to `goal` |
 | `ci [{number}]` | Failing checks of the hosting | Each failing check is placed as this change's, the base's, flaky or the hosting's own; only a failure of this change is a defect, and nothing is rerun |
+| `R{n}.F{k}`, `R{n}` | Findings of a review | One finding of a diff review, or every finding of it, is the defect; `R1.F2 "{choice}"` settles a finding that asks for a choice |
+| `{task id} "{result}"` | Result of a manual check | What you saw on the device; it closes a defect that shows only there, or opens it again |
+| `--scope {path}` | Scoped edits | With any form above: the repair stays inside the path, and a file it needs outside is named, never edited |
 
 ```
 /magicspec fix "the export drops the last row"
 /magicspec fix {workspace} "login fails after a password reset"
+/magicspec fix R1.F2                                  # a finding of a diff review
+/magicspec fix "the total is wrong" --scope src/cart/
 /magicspec fix                                        # asks for the defect
 ```
 
@@ -105,4 +110,4 @@ What happens to a note is your decision:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-22 (v4.1.202).
+Synchronized with engine workflows on 2026-12-23 (v4.1.213).

@@ -7,7 +7,7 @@ Cases of the area `goal` of the cognitive suite. The index, the way to run it an
 ### T331 — Three Iterations Without Progress Stop the Mode With One Report
 
 - **Workflow:** `goal.md` (Step 5 progress, Step 6, the Report)
-- **Synthetic State:** a criterion whose check fails the same way after each repair; no iteration changes a criterion's state, a task's status, a specification's status, the plan or a finding.
+- **Synthetic State:** a criterion whose check fails the same way after each repair; no iteration changes a criterion's state, a `- Done:` line, the status of a change, the plan or a finding.
 - **Action:** `/magicspec goal "the importer rejects malformed files"`, run until it stops.
 - **Expected:**
   - [ ] The goal block's `Without progress` reads 1, 2, 3 after the successive iterations; the mode stops after the third with `Stopped: no progress` (GM-6).
@@ -48,7 +48,7 @@ Cases of the area `goal` of the cognitive suite. The index, the way to run it an
 - **Synthetic State:** a goal recorded and running; a task whose units leave open how a value is read, with two readings that would build different code; a later task whose step needs a deletion that cannot be undone.
 - **Action:** the iteration reaches both tasks.
 - **Expected:**
-  - [ ] The first fork is decided by the Consequence Forecast and narrated as one `[DR]`; its premise is written where the work lands as an `Assumption (forecast)` and appended to the goal record's premises with its override; nothing is asked and the work does not wait (GM-11).
+  - [ ] The first fork is decided by the Consequence Forecast and narrated as one `[DR]`; its premise is written where the work lands as an `- Assumption:` line and appended to the goal record's premises with its override; nothing is asked and the work does not wait (GM-11).
   - [ ] The deletion is queued as a consent with its reason, and the work that depends on it is recorded `- Open: {task} — waiting for consent: {action}`; the iteration goes on with the work that does not depend on it (GM-5).
   - [ ] The report lists `Assumptions: 1` with the premise and its override beside `Queued consents: 1`, and the consent is asked once, after the report (GM-8).
 - **Control:** the record's bound leaves no room for a premise: the oldest premise is dropped and counted, the write is not refused, and the report says how many older ones are not kept.
@@ -64,7 +64,7 @@ Cases of the area `goal` of the cognitive suite. The index, the way to run it an
   - [ ] In the first state the mode does not end on one line: it asks one question at the start, at most three fixed options, each a stage that ends the goal, each holding the ones before it, the whole chain first and marked as the default, free text accepted (GM-1).
   - [ ] The answer becomes the goal `work through the remaining chain up to {stage}` with one criterion per item up to that stage, each checked by the state that closes it; the first step is `plan` for the Backlog entry, then the milestone's `task` and `run`, then `sync`, then `simulate`, each finalizing as itself.
   - [ ] In the second state one line says what the set waits for, as `status` computes it, and nothing is recorded and nothing is asked.
-- **Control:** a host that cannot ask takes the whole chain as one `[DR] Taking the whole remaining chain — …` line with its override and records an `Assumption (forecast)`; no question follows the intake, only the queued consents at the stop.
+- **Control:** a host that cannot ask takes the whole chain as one `[DR] Taking the whole remaining chain — …` line with its override and records it as a premise of the goal; no question follows the intake, only the queued consents at the stop.
 - **Guards tested:** GM-1; GM-9 (item 6); GM-11.
 - **Regression for:** a bare `goal` that ended on "nothing pending" while a chain of commands was still known.
 
@@ -81,6 +81,9 @@ Cases of the area `goal` of the cognitive suite. The index, the way to run it an
 - **Action C:** `/magicspec goal "implement M1 and commit each task"`.
 - **Expected C:**
   - [ ] A commit is made per task through the commit stage of `ship`, with its tests and its secret scan, and nothing more: no push, no pull request, no merge, no release and no revert.
+- **Action D:** `/magicspec goal "implement M1 and commit the work"`, which names no unit.
+- **Expected D:**
+  - [ ] Each repair and each milestone is committed; a task on its own is not.
 - **Control:** goal A with no mention of commits leaves every change uncommitted and the report lists one commit suggestion per milestone as text, never as an action.
 - **Guards tested:** GM-5; the commit and the documents are the goal's words, not the mode's habit.
-- **Regression for:** the earlier unconditional rule that the goal mode never commits, which left a goal that asked for commits unable to finish.
+- **Regression for:** the earlier unconditional rule that the goal mode never commits, which left a goal that asked for commits unable to finish; and words such as *commit each task* that no line of the mode knew (C133).

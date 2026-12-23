@@ -1041,11 +1041,15 @@ module.exports = () => {
         assertStates({
             [`${ROLES}coder.md`]: [
                 '**A run keeps off the person’s data:**',
-                'point it at a folder of its own, or copy that data aside first',
+                'point it at a folder of its own, or copy that data aside first and put back what the run changed',
             ],
             [`${ROLES}app-engineer.md`]: [
                 'Where it calls a server of the product, that server serves',
                 'the way to require an update where it calls a server of the product,',
+                '- A first release with no way to tell an old copy to update, of an application that calls a server of the product or updates itself.',
+            ],
+            'docs/spec.md': [
+                '**Old copies**: for one that calls a server of the product, the oldest version still served and, in the first release, a way to require an update.',
             ],
         });
     });
@@ -1054,7 +1058,7 @@ module.exports = () => {
         assertStates({
             'skills/magicspec/references/rules/reversibility.md': [
                 '| A run of the product |',
-                'the run pointed at a folder of its own, or that data copied aside first',
+                'the run pointed at a folder of its own, or that data copied aside first and put back after',
             ],
         });
     });

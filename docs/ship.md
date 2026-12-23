@@ -21,7 +21,7 @@ With no stage it takes the one the state calls for: uncommitted changes → `com
 | `pr [{number}]` | Opens the pull request of the branch with the smallest account that lets a reviewer judge it (what differs, how it was checked, what cannot be taken back), warning (never refusing) on a missing review or on tasks of the milestones that `memory/state.md` does not record as done, named by address; with a number, takes over that pull request on a new branch |
 | `land [{pull request}]` | Merges once the required checks pass; a merge that starts a deploy asks consent first |
 | `watch [{url or command}]` | Probes the product against the last measurement and names `revert` or `fix` for a confirmed failure |
-| `release [patch\|minor\|major]` | Raises the version, writes the changelog, prepares the packages and tags locally; publishing asks consent. A version kept local is taken up as it is by the next call with no level |
+| `release [patch\|minor\|major]` | Raises the version, writes the changelog, prepares the packages and tags locally; publishing asks consent. A version kept local is taken up as it is by the next call with no level, and a release that stopped before its tag, a failed package for one, goes on with the version it wrote |
 | `revert {commit, tag or state}` | Goes back by a new commit, never by rewriting history |
 
 Consent is asked only before publishing and deploying; naming a stage is the request for what it does. Ship writes version-control state and, in `release`, the version and `CHANGELOG.md`; it writes no code, test or record. A commit message or a pull request may name a task address; the changelog and the product files may not.
@@ -37,4 +37,4 @@ Consent is asked only before publishing and deploying; naming a stage is the req
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-22 (v4.1.202).
+Synchronized with engine workflows on 2026-12-23 (v4.1.213).

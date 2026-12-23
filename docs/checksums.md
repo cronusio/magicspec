@@ -32,15 +32,17 @@ The file is located at `skills/magicspec/.checksums` and uses a flat JSON struct
 
 ### 3.1 Prerequisite Validation
 
-The `check-prerequisites.js` script (executed via the universal `node skills/magicspec/scripts/executor.js check-prerequisites` wrapper) automatically verifies these checksums. This check is integrated as **Step 0** into ALL Magic SDD workflows.
+The `check-prerequisites.js` script (executed via the universal `node skills/magicspec/scripts/executor.js check-prerequisites` wrapper) automatically verifies these checksums. The commands that start with it are `/magicspec analyze`, `/magicspec goal`, `/magicspec rule`, `/magicspec simulate` and, for a chore, `/magicspec run`.
 
-If a mismatch is detected, the workflow surfaces an `ENGINE_INTEGRITY` warning — a **HALT** when the file is in scope (see the Scope Filter in `skills/magicspec/references/init.md` §1) — that says how the file differs:
+If a mismatch is detected, the command surfaces an `ENGINE_INTEGRITY` warning — a **HALT** when the file is in scope (see the Scope Filter in `skills/magicspec/references/init.md` §1), and one more finding of the report in the full audit of `analyze` — that says how the file differs:
 
 > `'skills/magicspec/file.md' has been modified locally (sha256 expected a1b2c3d4e5f6, found 9f8e7d6c5b4a).`
 
 When the bytes are the recorded content with other line endings, the warning says so. That difference is common (`core.autocrlf`, an editor's line-ending setting, a tool that rewrites a file) and invisible in an editor:
 
 > `'skills/magicspec/file.md' has been modified locally: only its line endings differ (found CRLF, the release ships LF; sha256 expected a1b2c3d4e5f6, found 9f8e7d6c5b4a).`
+
+The commands that check the documents learn of a mismatch from `check-docs`: they tell it in one line and go on.
 
 In a user installation the warning ends with the only real remedy: restore `skills/magicspec/` from the release archive. Do **not** regenerate `.checksums` — that would mask the change. `update-engine-meta` is the developer repository's version event and is refused in a user installation.
 

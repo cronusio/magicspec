@@ -134,7 +134,7 @@ does not revert to host-assistant defaults at workflow boundaries.
   wrong wins — waiting for an answer counts as a stall, costlier than any
   reversible rework, except at intake (E6). The winner is narrated as a
   `[DR]`, and a premise only the requester can confirm is written into the
-  spec as `Assumption (forecast)` with its override.
+  spec as an `- Assumption:` line with its override.
 - **E6 (Idea Intake Gate)**: `spec` or `goal` with an idea may ask before writing
   specs — but only after the agent has exhausted what the repository can
   answer, and only when the idea is internally contradictory, admits two
@@ -142,7 +142,7 @@ does not revert to host-assistant defaults at workflow boundaries.
   leaves who it is for, what it must do or where it stops to be invented.
   The survey asks only for intent, each question with a free-text "Other";
   technical realization is never asked. Whatever is left open or delegated
-  ("you decide"), the forecast answers and records as `Assumption (forecast)`.
+  ("you decide"), the forecast answers and records as an `- Assumption:` line.
   The procedure is `workflows/spec.md` §Step 0.5.
 - **E7 (Command Intake)**: `/magicspec` with no command, with `help` or with a
   misspelt command asks which command to run; other text runs as it reads —

@@ -4,9 +4,9 @@ This document explains the automatic initialization process for the Magic SDD en
 
 ## 1. Overview
 
-The Init workflow is an internal, non-user-facing process that ensures the `.magicspec/` directory and its core system files are correctly set up before any workflow executes.
+The Init workflow is an internal, non-user-facing process that ensures the `.magicspec/` directory and its core system files are correctly set up before a command works on them.
 
-> **Full implementation:** `skills/magicspec/references/init.md` — auto-called by Step 0 of all workflows.
+> **Full implementation:** `skills/magicspec/references/init.md` — run by each command whose workflow names it.
 
 Key Goals:
 
@@ -22,7 +22,7 @@ The engine enforces 5 mandatory invariants:
 | # | Invariant | Summary |
 | ---: | --- | --- |
 | 1 | **Context (Zero-Prompt)** | Automatic workspace resolution chain |
-| 2 | **Engine Integrity** | HALT if `check-prerequisites` returns integrity warnings (checksums/ghost registry) |
+| 2 | **Engine Integrity** | An integrity warning of `check-prerequisites` goes through the Scope Filter: HALT when a changed engine file is in scope |
 | 3 | **Silent Default** | Run autonomously; report only brief status or fatal failure |
 | 4 | **Non-Overwriting** | Skips existing files; never mutates user state |
 | 5 | **Versioning** | Engine checksums updated after `skills/magicspec/` modifications |
@@ -36,13 +36,12 @@ The engine enforces 5 mandatory invariants:
 | Result | Action |
 | --- | --- |
 | `ok: true` | Skip silently; return control to calling workflow |
-| `ENGINE_INTEGRITY` / `GHOST_REGISTRY` (in-scope) | **HALT** — engine integrity failure |
-| `ENGINE_INTEGRITY` / `GHOST_REGISTRY` (out-of-scope) | Proceed silently (Scope Filter) |
+| `ENGINE_INTEGRITY` (in-scope) | **HALT** — engine integrity failure |
+| `ENGINE_INTEGRITY` (out-of-scope) | Proceed silently (Scope Filter) |
 | Missing system files (no integrity warnings) | Proceed to Step 2 (Init) |
-| `CONFIG_DRIFT` | Non-blocking advisory: log warning, auto-proceed |
 | Unrecognized failure | **HALT** — investigate manually |
 
-**Scope Filter**: Cross-reference mismatched files against `workspace.json` scope. Out-of-scope mismatches are ignored; in-scope mismatches trigger HALT.
+**Scope Filter**: Cross-reference mismatched files against `workspace.json` scope. Out-of-scope mismatches are ignored; in-scope mismatches trigger HALT. With no registry yet, or a workspace that names no scope, every file is in scope.
 
 **Project root**: every command acts on the project it is run in, from any subdirectory. The executor takes the root from the first of: `--root <dir>`, the `MAGIC_ROOT` environment variable, the nearest ancestor of the working directory that holds the state folder, the nearest ancestor that holds a `.git`, and the working directory itself (a project with neither yet, as at first install). A `--root` that is not a directory stops the command with one message. Paths typed on the command line are relative to the project root.
 
@@ -68,7 +67,7 @@ Another workspace is added later with `executor.js create-workspace --name={name
 
 ### Step 3 — Verify
 
-Ensure the artifacts listed in Step 2 exist. HALT on failure.
+Ensure the registry of workspaces and the live state of the workspace exist. HALT when one is missing. A missing readme or settings file is no failure: a finding says why there is no readme, and every setting has a default.
 
 ### Step 4 — Hint
 
@@ -76,7 +75,7 @@ If `package.json`, `pyproject.toml`, `src/`, or `lib/` detected AND the workspac
 
 ## 4. Key Properties
 
-- **Silent Execution**: Embedded as Step 0 in every workflow. Skips silently if already initialized.
+- **Silent Execution**: Run without a question by each command whose workflow names it. Skips silently if already initialized.
 - **Idempotent**: Only creates missing files; never overwrites existing production data.
 - **Cross-Platform**: Triggered via `node skills/magicspec/scripts/executor.js init` — works identically on Windows and Unix.
 
@@ -86,4 +85,4 @@ Initialization involves writing systemic files to the local directory. The proce
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-10 (v4.1.31).
+Synchronized with engine workflows on 2026-12-22 (v4.1.208).

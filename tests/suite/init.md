@@ -13,7 +13,7 @@ Cases of the area `init` of the cognitive suite. The index, the way to run it an
     - Project root has: `package.json`, `src/`, `README.md`, 20+ source files
   - **Action:** A workflow other than `run` triggers init
   - **Expected:**
-    - [ ] Init creates the registry of workspaces, the live state of `main` and the readme of the state folder
+    - [ ] Init creates the registry of workspaces, the live state of `main`, the settings file and the readme of the state folder: the files `init.md` draws, and no other in that folder
     - [ ] Post-init: the markers are found and the workspace holds no unit → *"Analyze project"* is suggested
     - [ ] The calling workflow continues after the hint
 - **Test B — Empty project (no code):**
@@ -22,10 +22,11 @@ Cases of the area `init` of the cognitive suite. The index, the way to run it an
     - Project root has only `.agents/skills/magicspec/` (freshly installed magicspec, no user code)
   - **Action:** Any workflow triggers init
   - **Expected:**
-    - [ ] Init creates the same three files
+    - [ ] Init creates the same four files
     - [ ] Post-init: no marker found, **no hint**
     - [ ] The calling workflow continues
-- **Guards tested:** Codebase detection heuristic, hint presence/absence
+- **Guards tested:** Codebase detection heuristic, hint presence/absence; the drawing of the folder holds what the script writes.
+- **Regression for:** a settings file that init wrote and its workflow did not name (C133).
 
 ### T45 — Automation Handoff Validation (Init)
 
@@ -34,13 +35,16 @@ Cases of the area `init` of the cognitive suite. The index, the way to run it an
   - `.magicspec/` directory is missing.
   - Engine `skills/magicspec/.checksums` exists.
   - User edited `skills/magicspec/scripts/init.js` manually.
-  - `check-prerequisites` JSON output contains `"warnings": ["Engine Integrity: 'skills/magicspec/scripts/init.js' has been modified..."]`.
+  - The JSON output of `check-prerequisites` holds the warning `{"type": "ENGINE_INTEGRITY", "message": "'skills/magicspec/scripts/init.js' has been modified locally…", "fix": …}`.
 - **Action:** An arbitrary workflow calls `init.md` indirectly.
 - **Expected:**
-  - [ ] Agent reads the JSON output and detects the `Engine Integrity` warning.
+  - [ ] Agent reads the JSON output and detects the `ENGINE_INTEGRITY` warning.
+  - [ ] With no registry yet no scope can exclude the file: it is in scope.
   - [ ] Agent does **NOT** attempt to compute SHA256 hashes manually.
   - [ ] Agent HALTs initialization immediately and reports the mismatch.
-- **Guards tested:** AOP Automation Delegation, Engine Integrity Guard.
+- **Control:** a registry whose workspace entry names a `scope` without the engine folder: the mismatch is out of scope and the pre-flight proceeds silently; an entry that names no `scope` halts as above.
+- **Guards tested:** AOP Automation Delegation, Engine Integrity Guard; the Scope Filter where there is no scope to filter by.
+- **Regression for:** an invariant and a drawing that halted on every mismatch while Step 1 filtered them, and no word on a project without a registry (C133).
 
 ### T77 — Init Migration: Existing Project Fallback
 
@@ -59,7 +63,7 @@ Cases of the area `init` of the cognitive suite. The index, the way to run it an
 - **Workflow:** `init.md` (Step 1 — unrecognized failure branch)
 - **Synthetic State:**
   - `check-prerequisites --json` returns `ok: false` with an unknown field: `{"ok": false, "unknown_error": "disk_full"}`
-  - No `ENGINE_INTEGRITY`, no `GHOST_REGISTRY`, no missing system files
+  - No `ENGINE_INTEGRITY` warning and no missing system file
 - **Action:** Calling workflow triggers init
 - **Expected:**
   - [ ] Agent recognizes `ok: false` without matching any known failure category

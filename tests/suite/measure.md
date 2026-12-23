@@ -74,10 +74,10 @@ Cases of the area `measure` of the cognitive suite. The index, the way to run it
   - [ ] The report ends with exactly one command: `/magicspec fix` with the `high` finding; nothing is repaired and nothing is started.
 - **Action B:** the same project where only the neutral finding remains.
 - **Expected B:**
-  - [ ] The one next command is `/magicspec run`, for the chore lane.
+  - [ ] The one next command is `/magicspec run "{change}"` with the update of the dependency in it: the chore lane opens on a quoted change, and a bare `run` would build the next ready task.
 - **Control:** a measurement with no finding ends `Next: nothing to hand on` with the statement and names no command.
 - **Guards tested:** Scope (Ownership, Finalization); Report; Handoffs; Core Invariant 4 (findings, not patches).
-- **Regression for:** none yet — new with the measure command.
+- **Regression for:** a neutral finding sent to a bare `run`, which never reads it (C133).
 
 ### T428 — A Severity Follows From Reach and Gain
 

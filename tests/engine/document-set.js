@@ -577,9 +577,14 @@ module.exports = () => {
             writeIn(
                 dir,
                 '.magicspec/docs/stack/rust/profile.md',
-                '# Stack: rust\n\n## Vocabulary\n\ncrate\n- Assumption: stack rust; printed\n',
+                '# Stack: rust\n\n## Vocabulary\n\ncrate\n- Assumption: stack rust; printed\n- Assumption (forecast): stack rust; echoed\n',
             );
-            writeIn(dir, '.magicspec/docs/spec/hello.md', '\nA hello is printed by it.\n', true);
+            writeIn(
+                dir,
+                '.magicspec/docs/spec/hello.md',
+                '\nA hello is printed and echoed by it.\n',
+                true,
+            );
             const r = simExec(dir, [
                 'check-docs',
             ]);
@@ -695,6 +700,47 @@ module.exports = () => {
             ]);
             assert.strictEqual(done.status, 0, done.stderr);
             assert.match(readDocs(dir, 'memory/state.md'), /^- Done: M2 — /m);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('document set: mark-built takes a Done line of the milestone edited by hand for its record, as the checker does, and a line of another address for none (doc_set.7)', () => {
+        const dir = makeSetProject('good');
+        try {
+            writeTaskDone(dir);
+            writeIn(
+                dir,
+                '.magicspec/docs/changes.md',
+                '# Changes\n\n## C1 — Greet with hello\n\n- Source: owner\n- Kind: revision\n- Status: built\n- Affects: hello.1\n- Changes: the greeting\n- Built by: M2\n- Evidence: none found\n- Why: clarity\n',
+            );
+            const state = readDocs(dir, 'memory/state.md');
+            const recorded = (/** @type {string} */ line) => {
+                writeIn(
+                    dir,
+                    '.magicspec/docs/memory/state.md',
+                    state.replace('- Next:', () => `${line}\n- Next:`),
+                );
+                runGood(dir, 'mark-built', 'M2');
+                assert.doesNotMatch(
+                    simExec(dir, [
+                        'check-docs',
+                    ]).stdout,
+                    /M2 is not done/,
+                    line,
+                );
+                const before = treeHashes(dir);
+                runGood(dir, 'mark-built', 'M2');
+                assert.ok(sameTree(before, treeHashes(dir)), 'a second run changes no byte');
+                return readDocs(dir, 'memory/state.md').match(/^- Done: M2(?!\.T).*$/gm);
+            };
+            assert.deepStrictEqual(recorded('- Done: M2: greets'), [
+                '- Done: M2: greets',
+            ]);
+            assert.deepStrictEqual(recorded('- Done: M2-M4 — ran'), [
+                '- Done: M2-M4 — ran',
+                '- Done: M2 — the greeting prints',
+            ]);
         } finally {
             cleanup(dir);
         }

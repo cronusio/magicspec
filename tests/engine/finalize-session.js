@@ -1084,10 +1084,15 @@ module.exports = () => {
             writeTreeFile(tempDir, 'CHANGELOG.md', '# Changelog\n');
             assert.deepStrictEqual(list('run', 'run'), [], 'the changelog is no built work');
 
+            // The scenario is the shipped form filled in: what a task writes the reader finds.
+            const form = readShipped('skills/magicspec/templates/simulation.md');
             writeTreeFile(
                 tempDir,
                 '.magicspec/engine/simulations/shop.md',
-                '# Shop\n\n## S-1: Buy\n\n**Milestone:** M1\n\n**Last run:** never\n',
+                form
+                    .replace('S-{n}: {title}', 'S-1: Buy')
+                    .replaceAll('M{n}', 'M1')
+                    .replace(/^\*\*Last run:\*\*[\s\S]*/m, '**Last run:** never\n'),
             );
             writeTreeFile(
                 tempDir,

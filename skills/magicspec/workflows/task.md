@@ -140,7 +140,7 @@ Task Workflow Checklist — {operation}
   ☐ Shape of the Work: a preparing change stands alone before the one it prepares; a wide change is added, moved over and removed in tasks of their own; existing behaviour is recorded as checks before it is replaced
   ☐ One-Way Steps: a step with no way back is a task of its own that names what becomes permanent, after the tasks that can show it wrong; a way back that can be built is built and run before it
   ☐ Instruction Quality: tasks reviewed by `@role:prompt-engineer` (verdict recorded)
-  ☐ Packs: every task packed; an oversized one split, one with an open question recorded as an `Open` line that ends with `/magicspec spec`
+  ☐ Packs: every task packed; an oversized one split, one with an open question recorded as an `Open` line that ends with `/magicspec spec {workspace}`
   ☐ Ownership: only task files and `memory/` were written, `plan.md` was not
   ☐ Findings Go Back: a finding became an `- Open:` line ending with the command that resolves it
   ☐ Engine Meta: `update-engine-meta` run if files of this skill folder were modified

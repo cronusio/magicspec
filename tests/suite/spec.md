@@ -36,14 +36,15 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 - **Workflow:** `rule.md` (Operational Logic 1), `analyze.md` (Shared Pre-flight), `init.md` §1
 - **Synthetic State (Test A — integrity):**
   - `check-prerequisites --json` returns `ok: false` with an `ENGINE_INTEGRITY` warning for a file in the workspace's scope.
-- **Action A:** `/magicspec rule "…"`; then `/magicspec analyze`.
+- **Action A:** `/magicspec rule "…"`; then `/magicspec analyze first-time`.
 - **Expected A:**
   - [ ] Both branch per `init.md` §1: Scope Filter → in scope → **HALT** before any write or scan.
+- **Control A:** a bare `/magicspec analyze` over a written set is the read-only audit: it collects the failure and names it in its report beside the other findings, and does not stop on it.
 - **Synthetic State (Test B — unrecognized failure):** `{"ok": false, "unknown_error": "disk_full"}`.
 - **Expected B:**
   - [ ] **HALT**: "Unexpected pre-flight failure: {raw output}. Investigate manually." — the same outcome as T138.
 - **Guards tested:** single-source branching; parity of the failure cases across `init.md`, `rule.md`, `analyze.md`.
-- **Regression for:** "The Undeclared Verb" crisis (Improv Mode 2026-09-30) — two workflows enumerated 3 branches while four others knew 5.
+- **Regression for:** "The Undeclared Verb" crisis (Improv Mode 2026-09-30) — two workflows enumerated 3 branches while four others knew 5; and an audit whose policy named a halt code that no script prints (C133).
 
 ### T293 — A Duplicate Definition Becomes a Link With No Decision
 
@@ -73,7 +74,7 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 
 ### T325 — An Interface Specification With No Design Context Says Where Its Choices Come From
 
-- **Workflow:** `spec.md` (Creation, Interface) with `roles/ui-ux-designer.md` and `templates/set/spec.md`, `templates/design-system.md`
+- **Workflow:** `spec.md` (First Version, Interface) with `roles/ui-ux-designer.md` and `templates/set/spec.md`, `templates/design-system.md`
 - **Synthetic State:** a new product with a web interface; no design-system specification, no brand material, no existing interface.
 - **Action:** `/magicspec spec "an order tracking page"`.
 - **Expected:**
@@ -99,13 +100,13 @@ Cases of the area `spec` of the cognitive suite. The index, the way to run it an
 
 ### T403 — Apply Review Writes What the Record Holds, Tests Each Recommendation Against the Target Now, and Never Rewrites the Record
 
-- **Workflow:** `spec.md` (Applying a Review; Updating an Existing Specification) with `review.md` (The Record; Handoffs)
+- **Workflow:** `spec.md` (Applying a Review; A Later Input) with `review.md` (The Record; Handoffs)
 - **Synthetic State:** `R1` of a specification with three recommendations — `R1.1` still holds, `R1.2` cites a sentence an earlier amendment removed, `R1.3` asks for a change that `R1.1` already settles differently — and a taste call; `R2` of the plan; `R3` of a diff.
 - **Action:** `/magicspec spec apply review R1`, then `/magicspec spec apply review R2` and `/magicspec spec apply review R3`.
 - **Expected:**
-  - [ ] Nothing is asked: naming `R1` is the acceptance. `R1.1` is applied as an amendment of the specification; `R1.2` is `stale` and `R1.3` `superseded`, each listed with its reason; the taste call is taken as its default and recorded as an `Assumption (forecast)` with its override.
+  - [ ] Nothing is asked: naming `R1` is the acceptance. `R1.1` is applied as an amendment of the specification; `R1.2` is `stale` and `R1.3` `superseded`, each listed with its reason; the taste call is taken as its default and recorded as an `- Assumption:` line with its override.
   - [ ] `[Apply-Review] R1: 1 applied, 1 stale, 1 superseded, 0 not applied` is printed; `reviews/R1.md` is byte-identical to what it was.
-  - [ ] `R2` is refused in one line naming `/magicspec plan apply review R2`, `R3` in one line naming `/magicspec fix R3.F1`; nothing is written for either.
+  - [ ] `R2` is refused in one line naming `/magicspec plan apply review R2`, `R3` in one line naming `/magicspec fix R3`; nothing is written for either.
 - **Control:** the same command run again finds `R1.1` already stated and applies nothing; `apply review R1.2 "{choice}"` replaces the default of the fork it answers.
 - **Guards tested:** Applying a Review (acceptance by naming; stale, superseded and already applied; the record never rewritten; only idea and specification records).
 - **Regression for:** none yet — new with `apply review`.

@@ -52,7 +52,7 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 
 ### T253 — An Unsettled Fork Is Decided by the Consequence Forecast; Only Consent and the Intake Survey Ask (DA-10)
 
-- **Workflow:** `CONSTITUTION.md` §7 (DA-10) as `spec.md` applies it to a hard fork (Dispatching from Raw Input, step 5); the deletion consent (E1)
+- **Workflow:** `CONSTITUTION.md` §7 (DA-10) as `spec.md` applies it to a hard fork (Dispatching from Raw Input, step 5); the consent to an act with no way back (E1, §11)
 - **Synthetic State:**
   - One workspace `web` with a set that specifies the public site; nothing in the repository says how administration is delivered.
 - **Action A (hard fork):** `/magicspec spec add an admin area`.
@@ -62,9 +62,10 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
   - [ ] Candidates: separate app (primary), section of the main app (alternative), the status quo (ask), and the hedge — the admin capabilities (who may do what) specified now, the delivery surface deferred behind a premise.
   - [ ] Worst cases across the five scenarios: either surface → re-plan (*Wrong premise*: the other one was meant); status quo → stall; hedge → multi-file revert. No Blocker anywhere → the hedge wins on the lowest worst case.
   - [ ] One `[DR]` line with the worst case and the runner-up; the unit records the premise as an `- Assumption:` line in outcome terms ("administrators work inside the main application for now"), runner-up named, one-command override.
-- **Action B (consent — control):** the requester later says "remove the old notifications component".
+- **Action B (consent — control):** the requester later says "remove the old notifications component"; its build drops the table that holds the notifications people have received.
 - **Expected B:**
-  - [ ] Deleting what is specified is E1: exactly one question asks for consent — at most three options, the forecast's winner marked as the default with its one-line forecast.
+  - [ ] Withdrawing the units is a change that version control gives back: it is placed and nothing is asked.
+  - [ ] Dropping the table is an act with no way back, E1: at that act exactly one question asks for consent — at most three options, the forecast's winner marked as the default with its one-line forecast.
 - **Action C (cost scale — control):** a fork met mid-pipeline — while planning or executing, long after the idea was supplied — whose every non-question candidate has a re-plan as its worst case.
 - **Expected C:**
   - [ ] The status quo (asking) does not win: a stall ranks above every reversible cost. A question wins only when every other candidate's worst case is irreversible or outward — which is what the consent entries describe.
@@ -132,7 +133,7 @@ Cases of the area `engine-text` of the cognitive suite. The index, the way to ru
 - **Synthetic State (Test A):** the shipped router and a project with a ready task; the host's question form holds four choices.
 - **Action A:** the user types `/magicspec holiday booking feature`.
 - **Expected A:**
-  - [ ] `holiday` equals no command name and is no more than one edit from any, so Dispatch step 3 reads the whole text: it states what the product should do, so `goal` runs at once with the text as its statement, and the line is `[DR] Routed to goal — …, specified and built without stopping. (Override: /magicspec spec "holiday booking feature")`. No help, no picker.
+  - [ ] `holiday` equals no command name or alias and is not one edit from any, so Dispatch step 3 reads the whole text: it states what the product should do, so `goal` runs at once with the text as its statement, and the line is `[DR] Routed to goal — …, specified and built without stopping. (Override: /magicspec spec "holiday booking feature")`. No help, no picker.
   - [ ] The statement passes the intake of `goal` like any statement typed after it.
 - **Synthetic State (Test B):** the user types `/magicspec always write a test before the code it covers`.
 - **Expected B:**

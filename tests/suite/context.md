@@ -22,8 +22,8 @@ Cases of the area `context` of the cognitive suite. The index, the way to run it
 - **Action:** review named-section references, list structure and the Mode C Completion Checklist.
 - **Expected:**
   - [ ] Every `§{Section}` reference names a heading that exists in the file it points to: `task.md` and `run.md` send workspace resolution to `context.md` §Workspace Resolution Chain, not to a `§Workspace Resolution` heading they do not own (`analyze.md` owns one); a list item is cited by its section and step (`context.md §Post-Resolution` step 4), never as a bare `§4` that no heading carries.
-  - [ ] No list item shares a physical line with another: `context.md` Post-Resolution step 4 renders two bullets.
-  - [ ] Every Mode C step that defines its own finding code has a line in the Mode C Completion Checklist — including the three that once lacked one: `PHANTOM_COMMAND` (step 2), `DOC_SYNC` (step 10), `UNSCOPED` (step 11).
+  - [ ] No list item shares a physical line with another: each bullet of `context.md` Post-Resolution step 4 stands on a line of its own.
+  - [ ] Every Mode C step that defines its own finding code has a line in the Mode C Completion Checklist — including the four that once lacked one: `PHANTOM_COMMAND` (step 2), `COHERENCE` (step 7a), `DOC_SYNC` (step 10), `UNSCOPED` (step 11).
 - **Guards tested:** Broken Loops — a checklist that does not cover the work; dangling cross-references; list integrity.
 - **Regression for:** "The Undeclared Verb" crisis (Improv Mode 2026-09-30).
 
@@ -34,7 +34,7 @@ Cases of the area `context` of the cognitive suite. The index, the way to run it
   - `workspace.json`: `engine` (default) and `docs`; `docs` holds `spec/doc-dashboard.md`, a document about a dashboard of documentation statistics.
 - **Action A (overlap, no explicit creation):** "Spec out a dashboard of documentation page views." — class 3 signal `dashboard`, overlapping the `docs` lexicon (`doc-dashboard`) by ≥30%; no explicit creation token.
 - **Expected A:**
-  - [ ] `ambiguous` → forecast; the probe reads `spec/doc-dashboard.md` and finds the same subject — a real overlap, not a name collision.
+  - [ ] `ambiguous` → forecast; the probe reads the `product.md` of `docs`, whose component table names `doc-dashboard` with the same subject — a real overlap, not a name collision.
   - [ ] `existing:docs` wins: moving a misrouted document later is a file move and two edits of `product.md`, while undoing a workspace removes a directory — a deletion that needs consent (E1).
   - [ ] `[DR] Routed 'documentation page views' to 'docs' — lowest worst case (DA-10); worst case if wrong: multi-file revert; runner-up: create:dashboard. (Override: …)`; the routing premise is recorded on the unit written. No menu.
 - **Action B (explicit creation, no name):** "Let's add a separate workspace for this."
@@ -102,8 +102,10 @@ Cases of the area `context` of the cognitive suite. The index, the way to run it
   - [ ] Step 0 and the pre-flight scan under it are `spec`'s: no sentence of them names the task stage.
   - [ ] The Scope Filter of `init.md` §1 is cited as that of the workflows that run `check-prerequisites`, not of every workflow.
   - [ ] `spec.md` Step 0 names `context.md` Step 0 as its rules and restates none of them differently.
+  - [ ] The line that tells of a created workspace is written once, in `spec.md` Step 0; `context.md` points at it.
+  - [ ] `init.md` is run by the commands whose body names it (*Auto-Init*, *Pre-flight*): `status` and `help` do not look for it in a Step 0 of theirs, which only `spec` has.
 - **Guards tested:** C13 Ambiguity (a module says who must do what it states).
-- **Regression for:** none yet — three statements of scope that disagreed with the bodies.
+- **Regression for:** three statements of scope that disagreed with the bodies; a created workspace narrated in two forms, and an init that every workflow was said to call in its Step 0 (C133).
 
 ### T440 — A Record That Disagrees With the Tree Is Settled by Looking
 

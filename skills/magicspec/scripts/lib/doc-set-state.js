@@ -62,6 +62,20 @@ function nothingWritten(tag, dir, instead) {
 }
 
 /**
+ * The address a line of `memory/state.md` names, from the text behind its label. The address of a
+ * milestone or a task ends with its last digit, whatever mark a person put after it; a letter, a
+ * hyphen, or a point with one of them or a digit behind it makes another word of it, and any other
+ * first word is given back as it is.
+ *
+ * @param {string} text - What follows `- Now: `, `- Done: ` or `- Open: `.
+ * @returns {string}
+ */
+function addressOf(text) {
+    const recorded = /^M\d+(?:\.T\d+)?(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}_-])/u.exec(text);
+    return recorded?.[0] ?? /^\S*/.exec(text)?.[0] ?? '';
+}
+
+/**
  * The addresses `memory/state.md` records as done.
  *
  * @param {string} text - `memory/state.md`.
@@ -71,7 +85,7 @@ function doneAddresses(text) {
     return new Set(
         [
             ...text.matchAll(/^- Done: (\S+)/gm),
-        ].map((m) => m[1]),
+        ].map((m) => addressOf(m[1])),
     );
 }
 
@@ -134,7 +148,7 @@ function openLines(stateText) {
     ].map((m) => {
         const text = m[0].trimEnd();
         return {
-            address: m[1],
+            address: addressOf(m[1]),
             text,
             command: /;\s*(\/magicspec [^;]*?)$/.exec(text)?.[1] ?? null,
         };
@@ -320,6 +334,7 @@ module.exports = {
     isRegisteredWorkspace,
     notSetLine,
     nothingWritten,
+    addressOf,
     doneAddresses,
     nextReadyTask,
     openLines,

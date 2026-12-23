@@ -60,7 +60,7 @@ Treat a product that is installed on a person's device as specified work: what i
 ## Anti-patterns
 
 - Changing a contract or a stored format as if everyone had updated.
-- A first release with no way to tell an old copy to update.
+- A first release with no way to tell an old copy to update, of an application that calls a server of the product or updates itself.
 - State the person would miss held only in memory.
 - Asking for every permission at the first start.
 - A key or a secret inside the shipped application.

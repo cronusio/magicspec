@@ -147,7 +147,7 @@ All four core workflows support **argument routing** to scope operations to a sp
 MagicSpec includes built-in "Pre-flight" checks:
 
 - **Consistency Check**: Before planning, `check-docs` verifies that the documents hold together. **After updating the engine, it is highly recommended to run the `/magicspec analyze` command to ensure full synchronization.**
-- **Engine Integrity**: All core logic files are validated against their stored hashes before execution.
+- **Engine Integrity**: The files of the engine are compared with their stored hashes at every commit and by the commands that check them first ([which ones](checksums.md#31-prerequisite-validation)).
 - **One Stage per Command**: Spec → Plan → Task → Run runs one stage per command; each stage writes what the next needs and names it without starting it, so you can open a new chat or switch the model between stages and lose nothing. `/magicspec goal` runs the stages without pausing.
 - **Agent Memory (`memory/state.md`)**: A live record of the task in flight, the next one, what is done and what is open. Every session begins with its live lines, without the finished work. Checkpointed automatically after every workflow: when a workflow reports `checkpoint saved`, ending the session loses nothing. Work left in flight is reported in one line at the start of the next session.
 - **Task Verification**: No task is marked complete without a confirmed completion checklist.

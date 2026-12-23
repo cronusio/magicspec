@@ -114,7 +114,13 @@ The first run writes the neutral layer, has it reviewed by a reader of another s
 
 ## The checker
 
-`check-docs` reads a set without a model: unresolved and duplicate addresses, neutral units that use the stack's words, priorities that contradict the order, components without an owner, packs over their budget, changes without a status or evidence, and more. A set with findings is not handed to a builder, with two exceptions that hold back only what they touch: a change that waits for its milestone, and a question a unit leaves open, which stops the task that needs the unit. The pipeline stages run it themselves; to run it by hand:
+`check-docs` reads a set without a model: unresolved and duplicate addresses, neutral units that use the stack's words, priorities that contradict the order, components without an owner, packs over their budget, changes without a status or evidence, and more. A set with findings is not handed to a builder, with two exceptions that hold back only what they touch: a change that waits for its milestone, and a question a unit leaves open, which stops the task that needs the unit. The pipeline stages run it themselves.
+
+A finished task is not judged by what its units say later. The size of its pack, the names its units use and a question left open on one of them are findings only while the task is still to do: until `memory/state.md` holds a `Done` line for the task or for its milestone. So you can revise a unit after it was built, and only the work ahead is checked against the new text.
+
+You may correct `memory/state.md` by hand. A line counts for the milestone or the task whose address it begins with, whether a dash, a colon, a comma, a semicolon or a full stop follows: `- Done: M2: greets` records `M2` as `- Done: M2 — greets` does. A letter, a digit or a hyphen behind the address makes it another word, so `M2-M4` records no milestone.
+
+To run it by hand:
 
 ```bash
 node <skills folder>/magicspec/scripts/executor.js check-docs --workspace={workspace}

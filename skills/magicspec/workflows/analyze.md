@@ -116,6 +116,7 @@ Mode A writes the set from the code; Modes B, C and D are the audit of a set tha
 - `ok: true` → proceed.
 - `ENGINE_INTEGRITY` warnings → Scope Filter (`init.md §1`). In-scope → **HALT**: *"Engine integrity failure. {the remedy the warning names}"* Out-of-scope → proceed silently.
 - `DOC_SET` findings are the audit's subject, not a reason to halt.
+- A registered workspace has no folder → the layout repair (Mode C, step 13) comes first.
 - Missing `.magicspec/` → silently execute `references/init.md` (do not prompt user), then resume.
 - Unrecognized failure (`ok: false` with no matching category above) → **HALT**: *"Unexpected pre-flight failure: {raw output}. Investigate manually."*
 - Apply Depth Control (Invariant 4): count source files and apply its thresholds before scanning.
@@ -142,9 +143,8 @@ The Shared Pre-flight, then steps 3 to 5 of Mode C (the set, the map against the
 ### [Mode C] Project Ventilation
 
 *Trigger*: `/magicspec analyze`, `/magicspec analyze {workspace}`, "Ventilate", "Ventilate {workspace}".
-*Examples*: `/magicspec analyze`, `/magicspec analyze {workspace}`, "Ventilate {workspace}".
 
-> **Audit Policy**: this mode collects ALL issues (drift, gaps, violations) before reporting. Bypassed HALT conditions in this mode: `ENGINE_INTEGRITY`, `VERSION_DRIFT`. Depth Control does not apply either (Core Invariant 4 — Mode C is read-only; size is noted, not used to choose a scan mode). Report delivery is the only HALT point.
+> **Audit Policy**: this mode collects ALL issues (drift, gaps, violations) before reporting, an `ENGINE_INTEGRITY` warning in scope among them. Depth Control does not apply (Core Invariant 4 — Mode C is read-only; size is noted, not used to choose a scan mode). An unrecognized pre-flight failure halts here as in every mode; past it, report delivery is the only HALT point.
 
 1. **Self-Check**: compare this skill folder against `.checksums`. (Non-halting audit.)
 1a. **The checks that need no judgement**: run `node scripts/executor.js ventilate` once. Its lines are the findings of Router Parity, Phantom Commands, Setting Parity, Link Integrity (`BROKEN_LINK`), the workspace entry (`STRUCTURE`), Wiki Staleness, the Scope Blind-Spot, the bloat test of Rule Retirement, the unconditional classes of step 6 and points 1-3 of step 6a, as the steps below define them: take them as printed and do not run those checks again by reading. Judge only what it sets apart under `For the self-containment test:` — the contextual sub-list of step 6, one line a file — and what no script decides: points 4-5 of step 6a and the rest of each step.
@@ -196,7 +196,7 @@ The Shared Pre-flight, then steps 3 to 5 of Mode C (the set, the map against the
     - **Rule Retirement**: report read-only advisories — `RULE_RETIRE_CANDIDATE {id}: {a|b|c}`: (a) the file or component named in an agent-originated rule's cited evidence no longer exists; (b) superseded: duplicated by a higher tier, a rule shipped in `CONSTITUTION.md` or a unit; (c) deadlock: an `- Open:` line names the rule as a condition the agent cannot satisfy with the tools, access and artifacts it has. And `RULE_BLOAT {id}` for a rule body over 10 non-empty lines. Next step: `→ /magicspec rule remove {id}`, or for RULE_BLOAT `→ /magicspec rule amend {id}`.
     - A user-stated rule, and a rule with no origin record, is checked on (b), (c) and the bloat test only. Ventilation edits nothing (Actionable Guard); Remove keeps its single confirmation.
 13. **Auto-Repair**: apply deterministic fixes immediately and narrate; for ambiguous cases emit one recommended command — never an option menu. Each fix ends with `(Revert: git restore {file})`.
-    - **Workspace layout drift** (a workspace folder differs from the path configured in `workspace.json`) → update `workspace.json` to reflect its actual location on disk; narrate `[Auto-Repair] Workspace layout fixed: '{ws}' path updated to {actual-path}. (Revert: git restore .magicspec/workspace.json)`. Do NOT present A/B/C variant options.
+    - **Workspace layout drift** (exactly one registered workspace has no folder, and exactly one folder of `.magicspec/` with a `product.md` is not registered) → rename that entry of `workspace.json` to the folder's name, in `default` too; narrate `[Auto-Repair] Workspace '{ws}' renamed to '{folder}'. (Revert: git restore .magicspec/workspace.json)`. Any other `STRUCTURE` finding is reported as it stands.
     - **Wiki stale** → auto-run `node scripts/executor.js export-wiki`; narrate `[Auto-Repair] Wiki refreshed.`.
     - **Plan Sync needed** → emit `→ /magicspec plan` (no option menu).
     - **Bloat Advisory**: run `node scripts/executor.js check-bloat --json`. Report any issues as advisory signals (non-halting, token-economy concern), each with the `→` remedy the signal carries. A file read whole costs its size on each read. Include the summary in the Advisory Report under **Document Quality**.
@@ -384,6 +384,7 @@ Analysis Checklist — Mode C: Ventilation, and Mode B
   ☐ Containment Scan: product files scanned for SDD references (CONSTITUTION.md §6 classes, bare forms included); SDD_REFERENCE_LEAK findings reported as advisory with a stated remediation path
   ☐ Scaffold Boundary: product build, CI, packaging, source, and toolchain inspected for dependence on the SDD or engine directories; SDD_SCAFFOLD_COUPLING findings reported as advisory (consumer projects only)
   ☐ Prompt Quality Audit: @role:prompt-engineer sweep over existing AI-facing artifacts performed; advisory only
+  ☐ Coherence: units and plans that share a mechanic compared across every workspace; each COHERENCE finding quotes both sides and names its command
   ☐ Knowledge Graph: build-spec-graph and detect-communities run; God Nodes, Jaccard alignment and split suggestions reported; WIKI_STALE checked
   ☐ Documentation & Version Audit: DOC_SYNC check run (this engine's own repository only; skipped when `scripts/generate-checksums.js` is absent)
   ☐ Scope Blind-Spot: UNSCOPED check run for multi-workspace projects (folders outside every workspace `scope`)

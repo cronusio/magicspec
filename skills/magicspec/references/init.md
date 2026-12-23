@@ -1,11 +1,11 @@
 # Init Workflow
 
-Silent pre-flight check for `.magicspec/` setup. Auto-called by Step 0 of all workflows.
+Silent pre-flight check for `.magicspec/` setup. Each command whose body names it (*Auto-Init*, *Pre-flight*) runs it by itself.
 
 ## Core Invariants (Mandatory)
 
 1. **Context (Zero-Prompt)**: Apply [context.md](context.md) as a whole — every section applies unless it names other workflows.
-2. **Engine Integrity**: HALT if `check-prerequisites --json` returns integrity warnings (Checksums).
+2. **Engine Integrity**: an integrity warning of `check-prerequisites --json` goes through the Scope Filter (Step 1), and a mismatch in scope is a **HALT**.
 3. **Silent Default**: Run autonomously. Report only brief status or fatal failure.
 4. **Non-Overwriting**: Skip existing files. Never mutate user state.
 5. **Versioning**: If this skill folder is modified → `node scripts/executor.js update-engine-meta`.
@@ -16,9 +16,9 @@ Silent pre-flight check for `.magicspec/` setup. Auto-called by Step 0 of all wo
 graph TD
     A[Trigger: Any Workflow] --> B{Pre-reqs OK?}
     B -->|Yes| C[Proceed]
-    B -->|No| D[Engine Integrity Match?]
-    D -->|No| E[HALT: Tampered Engine]
-    D -->|Yes| F[Run node scripts/executor.js init]
+    B -->|No| D{Engine Integrity Match?}
+    D -->|Mismatch in scope| E[HALT: Tampered Engine]
+    D -->|Match, or out of scope| F[Run node scripts/executor.js init]
     F --> G[Verify Artifacts]
     G --> H[Check Existing Codebase?]
     H --> I[Suggest: /magicspec analyze]
@@ -37,17 +37,17 @@ Run `node scripts/executor.js check-prerequisites --json --workspace={active-wor
 
 **Scope Filter** (canonical — a workflow that runs this check cites it as `init.md §1`):
 
-1. Cross-reference each mismatched file against `workspace.json` `scope` for `{active-workspace}`.
+1. Cross-reference each mismatched file against `workspace.json` `scope` for `{active-workspace}`. With no registry yet, or no `scope` in the entry of the workspace, every file is in scope.
 2. **All** mismatches out-of-scope → proceed silently. Log: `"Integrity drift detected in out-of-scope files; ignoring per the Scope Filter"`.
 3. **Any** mismatch in-scope → **HALT**. Report: `"Engine integrity failure (In-Scope): {warning_type}. {the remedy the warning names}"` — for an installation, restoring the skill folder from its release archive; never regenerate the manifest, which would hide the change.
 
 #### 2. Init
 
-Run `node scripts/executor.js init`. It creates the registry of workspaces (`.magicspec/workspace.json`, from `templates/workspace.json`), which registers the first workspace, `main`, and that workspace's live state, `.magicspec/main/memory/state.md` — the one file the workspace holds until the first `/magicspec spec` writes its documents — and the readme of the state folder, `.magicspec/README.md`, from `templates/readme.md`: what the folder is, which engine keeps it, and where to get and how to install that engine. A readme without the engine's readme marker is the project's own and is left as it is; a marked one whose text differs from the installed engine's is rewritten; when the engine folder states no repository address, no readme is written and the finding `README_NOT_WRITTEN` is recorded. With `--host` it also writes each named host's always-on rule and skill link, and in a git repository it installs the pre-commit hook.
+Run `node scripts/executor.js init`. It creates the registry of workspaces (`.magicspec/workspace.json`, from `templates/workspace.json`), which registers the first workspace, `main`, and that workspace's live state, `.magicspec/main/memory/state.md` (the one file the workspace holds until the first `/magicspec spec` writes its documents), the settings file, `.magicspec/settings.json`, from `templates/settings.json`, which holds every setting with its default, and the readme of the state folder, `.magicspec/README.md`, from `templates/readme.md`: what the folder is, which engine keeps it, and where to get and how to install that engine. A readme without the engine's readme marker is the project's own and is left as it is; a marked one whose text differs from the installed engine's is rewritten; when the engine folder states no repository address, no readme is written and the finding `README_NOT_WRITTEN` is recorded. With `--host` it also writes each named host's always-on rule and skill link, and in a git repository it installs the pre-commit hook. Outside the state folder it also keeps one block of `.gitignore` with the lines for the engine and for what is generated from it; the engine's own repository gets none.
 
 #### 3. Verify
 
-Ensure the artifacts listed in Step 2 exist: `.magicspec/workspace.json` and the live state of the default workspace. HALT on failure. A missing readme is not a failure: the finding `README_NOT_WRITTEN` already says why.
+Ensure the artifacts listed in Step 2 exist: `.magicspec/workspace.json` and the live state of the default workspace. HALT on failure. A missing readme is not a failure: the finding `README_NOT_WRITTEN` already says why. Nor is a missing settings file: every setting then takes its default.
 
 #### 4. Hint
 
@@ -55,11 +55,12 @@ If `package.json`, `pyproject.toml`, `src/`, or `lib/` detected AND the workspac
 
 ### Structure Created
 
-`init` provisions a per-workspace layout, never a flat root: the registry of workspaces, the readme of the state folder and the folder of the default workspace.
+`init` provisions a per-workspace layout, never a flat root: the registry of workspaces, the settings file, the readme of the state folder and the folder of the default workspace.
 
 ```plaintext
 .magicspec/
 ├── README.md           (What the folder is and where to get the engine — kept under version control)
+├── settings.json       (Every setting, with its default)
 ├── workspace.json      (Registry of workspaces — the first one registered is `main`)
 └── {workspace}/        (Per-workspace artifacts; default name: main)
     └── memory/
@@ -86,8 +87,8 @@ Per Workspace Intent Routing the script atomically: (1) validates `{name}` again
 
 ```
 Init Checklist
-  ☐ .magicspec/workspace.json present and valid
-  ☐ Engine integrity verified (no checksum mismatch)
+  ☐ .magicspec/workspace.json present and valid; .magicspec/settings.json written
+  ☐ Engine integrity verified (no mismatch in scope)
   ☐ Default workspace provisioned (memory/state.md)
   ☐ Existing codebase check performed; analyzer suggested if applicable
 ```

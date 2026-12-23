@@ -73,7 +73,7 @@ Cases of the area `review` of the cognitive suite. The index, the way to run it 
 - **Action B:** `/magicspec review plan --adversarial --second-pass`.
 - **Expected B:**
   - [ ] The adversarial pass walks the plan through the five scenarios — Expected, Wrong premise, Boundary, Adversarial and Change later — and what it adds is marked `adversarial`.
-  - [ ] The second pass runs in a sub-agent given only the plan, the constitution and the lens table, never the first pass's scores or recommendations.
+  - [ ] The second pass runs in a sub-agent given only the plan, the rules and the lens table, never the first pass's scores or recommendations.
   - [ ] Scores that differ by more than two points and recommendations only one pass raised are listed as disagreements; what both raised is confirmed.
   - [ ] The record ends in one verdict, `fail` here because a lens scored below 5 in both passes, with what decided it.
 - **Control:** a host that cannot give a clean context skips the second pass in one line and the verdict reads `single pass`.

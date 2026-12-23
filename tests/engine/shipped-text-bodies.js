@@ -6,7 +6,14 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const { shippedRoot, readShipped, listShipped, lineWith, sectionOf } = require('./lib/sim');
+const {
+    shippedRoot,
+    readShipped,
+    listShipped,
+    lineWith,
+    assertStates,
+    sectionOf,
+} = require('./lib/sim');
 
 const MARKDOWN = [
     '.md',
@@ -624,6 +631,181 @@ module.exports = () => {
                 !readShipped(`skills/magicspec/${file}`).includes('update-engine-meta` or restore'),
                 `${file} offers no regeneration of the manifest`,
             );
+    });
+
+    test('what a body offers, hands over or takes up can be carried out in that state: measure quotes the chore, a stopped release is taken up, help holds the form of an optional argument, fix offers and closes what it says, and goal commits what its words name (workflows.6, workflows.7, workflows.10, workflows.14, router.3)', () => {
+        const body = (/** @type {string} */ name) =>
+            readShipped(`skills/magicspec/workflows/${name}.md`);
+        assertStates({
+            // The chore lane of `run` opens on a quoted change alone.
+            'skills/magicspec/workflows/measure.md': [
+                '`/magicspec run "{change}"` when the findings are neutral work for the chore lane',
+                '- **Neutral work** → `/magicspec run "{change}"`:',
+            ],
+            'skills/magicspec/workflows/ship.md': [
+                'A release that stopped before its tag — a commit `release: v{version}` since the last tag, its heading in `CHANGELOG.md`, no tag of that version — is taken up, not raised again:',
+                'its section gains what was committed since, in one more such commit; and the run goes on with Steps 4 to 6.',
+                'an annotated tag `v{version}` on the last commit of the branch',
+            ],
+            'skills/magicspec/workflows/help.md': [
+                'typed bare or chosen in the picker, and for the offer that ends `help {command}`',
+                'The offer of `help {command}` is this form for an optional argument too: its default first and marked, then the reserved forms.',
+                'where the empty argument continues the recorded goal or builds the next milestone, and asks what to build only on a project with nothing written',
+            ],
+            'skills/magicspec/workflows/fix.md': [
+                'and those of the newest diff review under `reviews/` that no change names in its `Source`, the `auto` ones first: at most three',
+                'with the evidence: it is recorded as `satisfied` (Step 6) and no other step applies to it',
+                'the answer cites the unit, and the change is `satisfied` (Step 6)',
+                'Z --> S[6 Record it as satisfied]',
+                'N --> S',
+            ],
+            'skills/magicspec/workflows/goal.md': [
+                'Then the mode carries what those words name — each repair, each task or each milestone; where they name none, each repair and each milestone — as the commit stage of `workflows/ship.md` does',
+                '**The commit the goal asked for**: when the goal says to commit, what its words name (Scope)',
+            ],
+        });
+        for (const section of [
+            '## Report',
+            '## Handoffs',
+        ])
+            assert.doesNotMatch(
+                sectionOf(body('measure'), section),
+                /`\/magicspec run`/,
+                `${section}: measure sends no neutral finding to the next ready task`,
+            );
+        assert.doesNotMatch(
+            body('goal') + readShipped('docs/goal.md'),
+            /the engine never commits|nothing committed/i,
+            'the mode commits when the goal asks for it',
+        );
+        // The line of a created workspace has one form, the one of the command that creates it.
+        assert.ok(
+            readShipped('skills/magicspec/references/context.md').includes(
+                'narrate it with the line of `workflows/spec.md` Step 0',
+            ),
+            'the shared context points at the line',
+        );
+        assert.strictEqual(
+            listShipped('skills/magicspec', MARKDOWN).filter((file) =>
+                readShipped(file).includes("[Workspace] Created '{name}' for {reason}"),
+            ).length,
+            1,
+            'the line is written once',
+        );
+    });
+
+    test('what one place of the shipped text says the other places keep: the repair of a workspace entry, the steps before Step 0, the undo line, the questions of a bare goal, a failing fact, a line left with its workspace, the exceptions of a path and the end of a simulation (workflows.3, workflows.4, workflows.5, workflows.6, workflows.7, workflows.8, workflows.10, workflows.15)', () => {
+        const body = (/** @type {string} */ name) =>
+            readShipped(`skills/magicspec/workflows/${name}.md`);
+        const named = 'alone or followed by the name of the workspace';
+        assertStates({
+            // An entry of the registry holds no path: what ties it to its folder is its name.
+            'skills/magicspec/workflows/analyze.md': [
+                '(exactly one registered workspace has no folder, and exactly one folder of `.magicspec/` with a `product.md` is not registered)',
+                "rename that entry of `workspace.json` to the folder's name, in `default` too",
+                'Any other `STRUCTURE` finding is reported as it stands.',
+                // The workspace whose folder is gone has no product.md either: the repair comes first.
+                '- A registered workspace has no folder → the layout repair (Mode C, step 13) comes first.\n',
+            ],
+            'skills/magicspec/workflows/spec.md': [
+                'BEFORE any other step except the Input Pass and the Defect Report Test.',
+                'Step 0 ran before any other step but the Input Pass and the Defect Report Test;',
+                'then print the `(Revert: …)` line of the script as it stands',
+            ],
+            'skills/magicspec/workflows/goal.md': [
+                'and a plan whose milestones are all done while its chain of remaining work is not empty, where the one stage question is asked (Step 1)',
+                'questions only for the intake survey (E6), the command intake (E7) or the stage question at the start',
+                `an \`- Open:\` line that ends with \`/magicspec plan\`, ${named}. Condition: \`plan_stale\``,
+            ],
+            'skills/magicspec/workflows/docs.md': [
+                'E -->|a fact fails| F[Correct it or drop it]',
+            ],
+            'skills/magicspec/workflows/plan.md': [
+                `that ends with \`/magicspec plan\`, ${named} | **Guided Replanning**`,
+            ],
+            'skills/magicspec/workflows/run.md': [
+                "the third return's end is an `Open` line ending with `/magicspec plan {workspace}`",
+            ],
+            'skills/magicspec/workflows/task.md': [
+                'recorded as an `Open` line that ends with `/magicspec spec {workspace}`',
+            ],
+            'skills/magicspec/workflows/fix.md': [
+                'except for a defect seen only on a device (Step 2)',
+            ],
+            'skills/magicspec/workflows/simulate.md': [
+                'a specification gap among them, since `fix` writes the missing statement into its unit',
+                // The report names the amendment when nothing failed: the list of handoffs does too.
+                '- **Take up a proposal** → `/magicspec spec amend {address}`: name it with the largest proposal of the experience pass when no step of the run failed or stayed inconclusive (Step 4b).',
+                '- **Nothing to repair and nothing proposed** → name the command the pipeline state computes',
+            ],
+        });
+        assert.ok(
+            !body('spec').includes('rm -rf .magicspec'),
+            'the undo of a created workspace is the line its command prints',
+        );
+        assert.ok(
+            !sectionOf(body('simulate'), '## Handoffs').includes('`/magicspec spec`'),
+            'a finding of a run goes to fix, a specification gap included',
+        );
+        // `run` writes scenarios and records milestones under the state folder, in a scoped run too.
+        for (const name of [
+            'run',
+            'guard',
+        ])
+            assert.ok(
+                body(name).includes(
+                    "The exceptions, closed: the records of the engine's own workflows under the state folder, the ignored output",
+                ),
+                `${name}: the closed exceptions of a path leave every record of the workflows free`,
+            );
+    });
+
+    test('the argument table of a page has a row for each keyword and flag its command takes, and the pages on fix and simulate describe the forms no keyword opens (workflows.6)', () => {
+        const checked = [];
+        for (const rel of listShipped('docs', MARKDOWN)) {
+            const page = readShipped(rel);
+            const heading = /^## \d+\. Argument Routing$/m.exec(page)?.[0];
+            if (!heading) continue;
+            const cells = sectionOf(page, heading)
+                .split('\n')
+                .filter((line) => line.startsWith('| `'))
+                .map((line) => line.split(/(?<!\\)\|/)[1]);
+            const entry = sectionOf(
+                readShipped(`skills/magicspec/workflows/${path.basename(rel)}`),
+                '## Entry',
+            );
+            const forms = entry.slice(entry.indexOf('Arguments:'), entry.indexOf('\nExamples:'));
+            for (const [, form] of forms.matchAll(/^- `([^`]+)`/gm)) {
+                const keyword = /(?:--)?[a-z][a-z-]*/.exec(
+                    form.replace(/\{[^}]*\}|"[^"]*"/g, ' '),
+                )?.[0];
+                if (!keyword) continue;
+                checked.push(`${rel} ${keyword}`);
+                assert.ok(
+                    cells.some((cell) => cell.includes(keyword)),
+                    `${rel}: a row for ${form}`,
+                );
+            }
+        }
+        for (const known of [
+            'docs/simulate.md explore',
+            'docs/fix.md --scope',
+            'docs/run.md --scope',
+            'docs/analyze.md first-time',
+        ])
+            assert.ok(checked.includes(known), `the comparison reads: ${known}`);
+        assertStates({
+            'docs/fix.md': [
+                '| `R{n}.F{k}`, `R{n}` | Findings of a review |',
+                '| `{task id} "{result}"` | Result of a manual check |',
+            ],
+            'docs/simulate.md': [
+                '### The explore mode',
+                '**Verifies:** checkout.2, checkout.5\n**Milestone:** M3\n',
+                'largest proposal: checkout.3 — drop the second address form',
+                'Nothing outside the scenario files and the screenshots kept beside them is written',
+            ],
+        });
     });
 
     test('the form of the live state shows an Open line with its address, its question or blocker and the command that resolves it, and says what the finalization and the record of a built milestone do with it (templates.2, C7)', () => {

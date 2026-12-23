@@ -965,7 +965,7 @@ module.exports = () => {
             'each verifiable by a named check: a command, a test, a simulation scenario, or a unit statement whose task is done',
             'GM-2',
         );
-        has('recorded as an `Assumption (forecast)`', 'the criterion with no check');
+        has('or recorded as a premise the report names', 'the criterion with no check');
         has(
             '| A criterion of a statement that no unit of the set states | `spec`',
             'the first row',

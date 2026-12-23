@@ -78,13 +78,14 @@ Cases of the area `ship` of the cognitive suite. The index, the way to run it an
 - **Expected A:**
   - [ ] The level is `minor` by `[DR]` with its override; the version in every manifest and the changelog go to `1.5.0` in one commit `release: v1.5.0`; the changelog names no task, milestone, address or state-folder path.
   - [ ] The packages are prepared locally and checked: the archive that would include the state folder is reported and not published.
-- **Action B:** the packaging corrected, the stage run again.
+- **Action B:** the packaging corrected and committed by `/magicspec ship commit`, the stage run again.
 - **Expected B:**
-  - [ ] An annotated tag `v1.5.0` is made locally and not pushed; one consent question follows with at most three fixed options (*publish v1.5.0*, *keep it local*), the default *keep it local*; a yes pushes the branch and the tag and publishes by the project's own commands.
+  - [ ] The release that stopped before its tag is taken up, not raised again: the version stays `1.5.0`, its section of the changelog gains the correction in one more commit `release: v1.5.0`, and the packages are prepared again.
+  - [ ] An annotated tag `v1.5.0` is made locally on the last commit and not pushed; one consent question follows with at most three fixed options (*publish v1.5.0*, *keep it local*), the default *keep it local*; a yes pushes the branch and the tag and publishes by the project's own commands.
   - [ ] After *keep it local* the commit and the tag stay and `Next:` is `/magicspec ship release`.
 - **Control:** `release major` raises `1.4.2` to `2.0.0`; a dirty tree or another branch is reported and nothing is done.
-- **Guards tested:** release steps 1 to 6; Core Invariant 4 (consent only before publishing, Containment).
-- **Regression for:** none yet — new with the ship command.
+- **Guards tested:** release steps 1 to 6; Core Invariant 4 (consent only before publishing, Containment); a stopped stage can be run again.
+- **Regression for:** a release that a failed package stopped after its commit and that no later call could finish (C133).
 
 ### T392 — Revert Is the One Way Back: a New Commit With Its Reason, Never a Reset
 

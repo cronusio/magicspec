@@ -7,6 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { createTempWorkspace, requireFromFixture, cleanup } = require('./lib/base');
+const { simExec } = require('./lib/sim');
+const { makeSetProject, readDocs, runGood, statusBrief, writeIn } = require('./lib/doc-set');
 
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
@@ -714,6 +716,172 @@ module.exports = () => {
                 'chore: bump 5',
                 'chore: bump 6',
             ]);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    /** The `good` set with the live state given as its lines after that of M1. */
+    const setWithState = (/** @type {string[]} */ ...lines) => {
+        const dir = makeSetProject('good');
+        writeState(dir, lines);
+        return dir;
+    };
+    const writeState = (/** @type {string} */ dir, /** @type {string[]} */ lines) =>
+        writeIn(
+            dir,
+            '.magicspec/docs/memory/state.md',
+            `# State\n\n- Done: M1 — shared types compile\n${lines.join('\n')}\n`,
+        );
+    const labelled = (/** @type {string} */ dir) =>
+        readDocs(dir, 'memory/state.md')
+            .split('\n')
+            .filter((l) => l.startsWith('- '));
+
+    test('state lines: a Done line edited by hand counts whatever mark follows its address, in the briefing and in the checker, and one of another address does not (session.8)', () => {
+        const dir = setWithState();
+        try {
+            writeIn(
+                dir,
+                '.magicspec/docs/changes.md',
+                '# Changes\n\n## C1 — Greet with hello\n\n- Source: owner\n- Kind: revision\n- Status: built\n- Affects: hello.1\n- Changes: the greeting\n- Built by: M2\n- Evidence: none found\n- Why: clarity\n',
+            );
+            for (const [line, counted] of /** @type {const} */ ([
+                [
+                    'M2: greets',
+                    true,
+                ],
+                [
+                    'M2, greets',
+                    true,
+                ],
+                [
+                    'M2; greets',
+                    true,
+                ],
+                [
+                    'M2. Greets',
+                    true,
+                ],
+                [
+                    'M2—greets',
+                    true,
+                ],
+                [
+                    'M2.T1 — ran',
+                    false,
+                ],
+                [
+                    'M2-M4 — ran',
+                    false,
+                ],
+                [
+                    'M20: greets',
+                    false,
+                ],
+                [
+                    'M2a — greets',
+                    false,
+                ],
+            ])) {
+                writeState(dir, [
+                    `- Done: ${line}`,
+                ]);
+                assert.match(
+                    statusBrief(dir),
+                    new RegExp(`^Progress: ${counted ? 2 : 1} of 2 milestones done$`, 'm'),
+                    line,
+                );
+                const findings = simExec(dir, [
+                    'check-docs',
+                ]).stdout;
+                assert.match(findings, /C1 lists hello\.1/, 'the checker read the change');
+                assert.strictEqual(/M2 is not done/.test(findings), !counted, line);
+            }
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('state lines: an Open line edited by hand holds its task back, and --done and --correct take a line edited by hand for the address it names and for no other (session.8)', () => {
+        const waits = '- Open: M2.T1: waits; /magicspec spec docs';
+        const dir = setWithState(waits);
+        try {
+            assert.match(
+                runGood(dir, 'finalize', '--workflow=run', '--workspace=docs'),
+                /^Next: \/magicspec spec docs /m,
+                'the task waits for its answer',
+            );
+            writeState(dir, [
+                '- Now: M2.T1: greet',
+                '- Now: M2.T10: greet twice',
+                waits,
+                '- Open: M2.T10: waits too',
+                '- Open: M2: a consent',
+            ]);
+            const before = readDocs(dir, 'memory/state.md');
+            runGood(dir, 'update-state', '--now', 'M2.T1');
+            assert.strictEqual(readDocs(dir, 'memory/state.md'), before, 'it is in flight');
+            runGood(dir, 'update-state', '--done', 'M2.T1', '--outcome', 'ran');
+            assert.deepStrictEqual(labelled(dir).slice(1), [
+                '- Done: M2.T1 — ran',
+                '- Now: M2.T10: greet twice',
+                '- Open: M2.T10: waits too',
+                '- Open: M2: a consent',
+            ]);
+            writeState(dir, [
+                '- Done: M2.T10: old',
+                '- Done: M2.T1: old',
+            ]);
+            runGood(dir, 'update-state', '--done', 'M2.T1', '--outcome', 'new', '--correct');
+            assert.deepStrictEqual(labelled(dir).slice(1), [
+                '- Done: M2.T10: old',
+                '- Done: M2.T1 — new',
+            ]);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('state lines: the day of a milestone is that of its Done line edited by hand, so a scenario run after it is not suggested and one run before it is (session.8)', () => {
+        const dir = setWithState('- Done: M2.T1 — ran', '- Done: M2: greets');
+        try {
+            const env = {
+                ...process.env,
+                GIT_AUTHOR_DATE: '2020-01-10T12:00:00+0000',
+                GIT_COMMITTER_DATE: '2020-01-10T12:00:00+0000',
+            };
+            for (const args of [
+                [
+                    'add',
+                    '.magicspec',
+                ],
+                [
+                    'commit',
+                    '-q',
+                    '-m',
+                    'fixture',
+                ],
+            ])
+                assert.strictEqual(
+                    spawnSync('git', args, {
+                        cwd: dir,
+                        env,
+                    }).status,
+                    0,
+                );
+            const suggested = (/** @type {string} */ lastRun) => {
+                writeIn(
+                    dir,
+                    '.magicspec/docs/simulations/area.md',
+                    `## S-1: A greeting\n\n**Milestone:** M2\n\n**Last run:** ${lastRun}\n`,
+                );
+                return runGood(dir, 'finalize', '--workflow=run', '--workspace=docs').includes(
+                    '/magicspec simulate area',
+                );
+            };
+            assert.strictEqual(suggested('2020-01-09'), true, 'run before the milestone');
+            assert.strictEqual(suggested('2020-01-11'), false, 'run after the milestone');
         } finally {
             cleanup(dir);
         }

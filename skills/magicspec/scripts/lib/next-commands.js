@@ -164,7 +164,7 @@ function scenarioRun(context, done) {
     const builtOn = (/** @type {string} */ milestone) => {
         if (!done.has(milestone)) return null;
         history ??= git.addedDays(context.projectRoot, state);
-        for (const [line, day] of history) if (line.includes(`- Done: ${milestone} `)) return day;
+        for (const [line, day] of history) if (doneAddresses(line).has(milestone)) return day;
         return today;
     };
     for (const { area, file } of scenarioFiles(context.wsDir)) {

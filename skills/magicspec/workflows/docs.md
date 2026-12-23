@@ -90,7 +90,7 @@ graph TD
     B --> C[2 Find the facts in the code]
     C --> D[3 Run the kind]
     D --> E[4 Check every fact and scan the pages]
-    E -->|a fact fails| F[Correct it or list it unchecked]
+    E -->|a fact fails| F[Correct it or drop it]
     F --> E
     E --> G[5 HTML form, on request]
     G --> H[Report and the one next command]

@@ -57,7 +57,7 @@ Parse `[arg]` to determine the planning mode:
 | `{workspace}` | Matches a workspace name in `workspace.json` | **Scoped Revalidation**: the plan of that workspace |
 | `"postpone M4"` | Quoted text, or text of several words that matches no workspace name | **Guided Replanning**: the text is an order or membership directive (focus, filter, instruction) |
 | `{workspace} "only new changes"` | First token is a workspace, the rest is quoted text | **Scoped + Guided**: the directive applies within the workspace's scope |
-| an Open line left by a later stage | An `- Open:` line of `memory/state.md` that ends with `/magicspec plan` | **Guided Replanning**: the line is the argument; the invocation names it |
+| an Open line left by a later stage | An `- Open:` line of `memory/state.md` that ends with `/magicspec plan`, alone or followed by the name of the workspace | **Guided Replanning**: the line is the argument; the invocation names it |
 | `apply review [{id}] ["{choice}"]` | The words `apply review`, then a record identifier (`R{n}` or `R{n}.{k}`) or none, then an optional quoted choice | **Review Application**: the recommendations the record holds are the changes this replan makes (Review Application) |
 
 > **Workspace Fallback**: when no workspace is named, resolve via Core Invariant 1 before applying the directive. The plan is written for that one workspace. The directive filters or guides planning but does not replace workspace resolution.

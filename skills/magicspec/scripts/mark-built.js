@@ -42,7 +42,7 @@ const { resolveProjectRoot, runMain } = require('./utils');
  * @returns {string} The new text, or the same text when the line is there.
  */
 function withDoneLine(text, milestone, outcome) {
-    if (new RegExp(`^- Done: ${milestone}(?![.\\d])`, 'm').test(text)) return text;
+    if (doneAddresses(text).has(milestone)) return text;
     const lines = text.split('\n');
     const after = (/** @type {RegExp} */ re) =>
         lines

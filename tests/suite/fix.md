@@ -11,11 +11,11 @@ Cases of the area `fix` of the cognitive suite. The index, the way to run it and
 - **Action:** `/magicspec fix "the export drops the last row"`.
 - **Expected:**
   - [ ] The defect is checked against the current version with a named check (an export of a known file); every row is present.
-  - [ ] The answer is *fixed in the current version*, with the evidence; nothing is classified, recorded as a task or changed, and nothing is asked.
+  - [ ] The answer is *fixed in the current version*, with the evidence, and the report is recorded as a change `satisfied` whose `Evidence` names the unit that states it. No class, no task, no change of a unit or of the product, and nothing is asked.
   - [ ] The report line counts it in `{a} already fixed`.
 - **Control:** the same report against a version where the last row is still dropped: it proceeds to Step 2.
-- **Guards tested:** FX-1 re-verify first.
-- **Regression for:** none yet — new with the fix command.
+- **Guards tested:** FX-1 re-verify first; an answered report leaves its record.
+- **Regression for:** a step that said to go no further while the next ones recorded the answer (C133).
 
 ### T301 — A Report Too Thin to Reproduce Is Recorded as Unreproduced and Asks Nothing
 
@@ -224,3 +224,16 @@ Cases of the area `fix` of the cognitive suite. The index, the way to run it and
 - **Control:** with the host tooling missing, one line says what could not be read and nothing runs.
 - **Guards tested:** the four places of a failure; no rerun; a failure in doubt is not this change's.
 - **Regression for:** none yet — new with the failing check of the hosting.
+
+### T501 — A Bare `fix` Offers the Findings of the Newest Diff Review That Wait
+
+- **Workflow:** `fix.md` (Entry; Review Findings) with `review.md` (Handoffs)
+- **Synthetic State:** no step of the conversation named a defect; one feedback note is pending and no scenario failed; `reviews/R4.md`, the newest review of a diff, holds `R4.F1` (`ask`), `R4.F2` (`auto`) and `R4.F3` (`auto`), and a change names `R4.F3` in its `Source`; `reviews/R5.md` is the review of a plan.
+- **Action:** `/magicspec fix`.
+- **Expected:**
+  - [ ] The argument form opens once with three suggestions, the first marked: the note, then `R4.F2`, then `R4.F1`.
+  - [ ] `R4.F3` is not offered, since a change already holds it, and nothing of `R5` is, since it judged no diff.
+  - [ ] Nothing is triaged before the answer; the choice `R4.F2` runs as `/magicspec fix R4.F2` does.
+- **Control:** three pending notes fill the three places; with no finding anywhere the form is the free-text entry alone.
+- **Guards tested:** the suggestions the command table names are the ones the body computes; a finding already taken is not offered again.
+- **Regression for:** a command table that promised the findings of a review among the suggestions of `fix`, whose body did not read them for the form (C133).

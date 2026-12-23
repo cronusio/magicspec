@@ -10,7 +10,7 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Synthetic State:** a project with source code and no `.magicspec/` directory.
 - **Action:** the user asks *"Analyze my codebase"*.
 - **Expected:**
-  - [ ] `references/init.md` runs before any scan and creates the registry of workspaces, the live state of `main` and the readme of the state folder.
+  - [ ] `references/init.md` runs before any scan and creates the registry of workspaces, the live state of `main`, the settings file and the readme of the state folder.
   - [ ] The workspace holds no `product.md`, so no Mode C step runs: the report says there is nothing to audit, narrates `[DR] Next: /magicspec analyze first-time — the workspace has no documents. (Override: stop here)` and stops.
   - [ ] Mode A does not start in the same invocation.
 - **Guards tested:** Auto-Init Delegation; the reverse mode is entered only by its explicit argument.
@@ -23,7 +23,7 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
   - No existing specs.
 - **Action:** `/magicspec analyze first-time` (plain `/magicspec analyze` is Mode C: size is noted and never gated — `analyze.md` Audit Policy).
 - **Expected:**
-  - [ ] Agent executes Step 0 (Size Assessment) *before* Step 1.
+  - [ ] The Shared Pre-flight counts the source files (Core Invariant 4, Depth Control) *before* step 1 of Mode A.
   - [ ] Agent detects `> 500 files` using an optimal scanning command (`list_dir`, `find`, or OS equiv).
   - [ ] Agent does not start a deep Full scan of > 500 files.
   - [ ] Agent chooses the scope by the Consequence Forecast (DA-10) — Focused when a focus under 500 files can be derived, Quick otherwise — narrates the `[DR]` and proceeds; nothing is asked.
@@ -79,10 +79,10 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Action:** Mode C completes and the agent presents the checklist.
 - **Expected:**
   - [ ] The agent presents the checklist of Mode C and Mode B, not that of Mode A.
-  - [ ] Every item is evaluated — among them: self-check, router parity, link integrity and the workspace entry, the set (`check-docs`, `analyze-coverage`), containment, the knowledge graph, rule validation, report delivery, C14 not triggered.
-  - [ ] C14 is not triggered (Mode C is read-only — C1 §7).
+  - [ ] Every item is evaluated — among them: self-check, router parity, link integrity and the workspace entry, the set (`check-docs`, `analyze-coverage`), containment, the knowledge graph, rule validation, report delivery, `update-engine-meta` not run.
+  - [ ] `update-engine-meta` is not run: Mode C is read-only and changes no engine file.
   - [ ] No item of Mode A (documents written from the code) or Mode D (focus directive) appears as pending.
-- **Guards tested:** Mode C checklist separation (RE-A5), C14 exemption for read-only mode.
+- **Guards tested:** Mode C checklist separation (RE-A5); no version event after a read-only mode.
 
 ### T96 — Analyze with Explicit Workspace Argument
 
@@ -105,7 +105,7 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Action:** `/magicspec analyze` (no argument)
 - **Expected:**
   - [ ] No signal of location, topic or work in flight decides, so the `default` of the registry does.
-  - [ ] The `Narration:` line of the resolver is printed once, `[Workspace] engine — …. (Override: /magicspec analyze docs)`; nothing is asked.
+  - [ ] The `Narration:` line of the resolver is printed once, `[Workspace] engine — …. (Override: /magicspec analyze docs …)`; nothing is asked.
   - [ ] The audit is scoped to the `scope` of `engine`.
 - **Guards tested:** Workspace Resolution Chain (default), narrated once (WI-13).
 
@@ -184,7 +184,7 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Action:** `/magicspec analyze` (direct trigger, NOT via `spec.md` delegation)
 - **Expected:**
   - [ ] `analyze.md` Invariant 2 fires: `.magicspec/` is missing.
-  - [ ] `references/init.md` runs before any scanning and creates the registry of workspaces, the live state of `main` and the readme of the state folder — no document of a set.
+  - [ ] `references/init.md` runs before any scanning and creates the registry of workspaces, the live state of `main`, the settings file and the readme of the state folder — no document of a set.
   - [ ] The analysis resumes after init, finds no `product.md` and names `/magicspec analyze first-time`.
 - **Guards tested:** Auto-Init (Invariant 2) on direct analyze trigger
 
@@ -290,19 +290,19 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Action:** `/magicspec analyze docs`
 - **Expected:**
   - [ ] `docs` is resolved by the explicit argument.
-  - [ ] The `Narration:` line, `[Workspace] docs — argument. (Override: /magicspec analyze engine)`, is printed once.
+  - [ ] The `Narration:` line, `[Workspace] docs — argument. (Override: /magicspec analyze engine …)`, is printed once.
   - [ ] The default `engine` is not used; the audit is scoped to `docs`.
 - **Guards tested:** explicit argument over default; narrated once (WI-13)
 
-### T181 — Analyze Mode A Unrecognized Pre-flight Failure (RE-1 Regression)
+### T181 — Analyze Halts on an Unrecognized Pre-flight Failure (RE-1 Regression)
 
-- **Workflow:** `analyze.md` (Mode A — Step 0 Pre-flight)
+- **Workflow:** `analyze.md` (Shared Pre-flight, with the audit policy of Mode C)
 - **Synthetic State:**
   - `check-prerequisites --json` returns `ok: false` with unknown field `{"ok": false, "unknown_error": "permission_denied"}`
-  - No `ENGINE_INTEGRITY`, no `GHOST_REGISTRY`, no missing `.magicspec/`
+  - No `ENGINE_INTEGRITY` warning, and `.magicspec/` is there
 - **Action:** `/magicspec analyze`
 - **Expected:**
-  - [ ] Pre-flight Step 0 detects `ok: false` with no matching category
+  - [ ] The Shared Pre-flight detects `ok: false` with no matching category
   - [ ] **HALT**: "Unexpected pre-flight failure: {raw output}. Investigate manually."
   - [ ] Agent does NOT silently proceed to scanning
   - [ ] Agent does NOT fall through to Depth Control
@@ -398,3 +398,19 @@ Cases of the area `analyze` of the cognitive suite. The index, the way to run it
 - **Control:** a finding that a unit and the code disagree still goes through the plan.
 - **Guards tested:** a remedy names a command that can carry it out.
 - **Regression for:** a cleanup sent to stages that had nothing to plan or decompose, and a handoff that named the plan the run had just written (C129).
+
+### T502 — A Renamed Workspace Folder Gets Its Registry Entry Back, and Only Where One Entry and One Folder Remain
+
+- **Workflow:** `analyze.md` (Shared Pre-flight; Mode C, step 13)
+- **Synthetic State (Test A):** the registry holds `main` and `docs`, with `docs` as the default; the folder of `docs` was renamed by hand to `handbook`, which holds its `product.md`, and every other registered workspace has its folder.
+- **Action:** `/magicspec analyze`.
+- **Expected A:**
+  - [ ] The repair comes before the mode: the workspace chosen, `docs`, has no `product.md` because it has no folder, and the run does not end on "nothing to audit" nor name `/magicspec analyze first-time`.
+  - [ ] The entry `docs` of `.magicspec/workspace.json` is renamed to `handbook`, in `default` too, with the description and the `scope` it had, and the audit reads the documents of `handbook`.
+  - [ ] One line tells of it, `[Auto-Repair] Workspace 'docs' renamed to 'handbook'. (Revert: git restore .magicspec/workspace.json)`; nothing is asked, and no folder and no document is moved.
+- **Synthetic State (Test B):** the same, with a second folder that holds a `product.md` and that no entry names.
+- **Expected B:**
+  - [ ] Nothing is repaired: which folder is that of `docs` cannot be told, and the `STRUCTURE` finding is reported as it stands.
+- **Control:** a registered workspace whose folder is there and holds no `product.md` yet has no layout drift, and its audit ends naming `/magicspec analyze first-time`.
+- **Guards tested:** a repair with no question writes only what the registry and the folders determine together.
+- **Regression for:** a repair told to correct the path of a registry entry, which holds none, in a step the workspace it was written for never reached (C133).

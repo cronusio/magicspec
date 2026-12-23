@@ -75,7 +75,7 @@ Skip Step 0 entirely on any of:
 | Outcome | Action |
 | --- | --- |
 | `existing:{name}` | Enter Resolution Chain. After resolution, run Workspace Fit Validation before dispatching artifacts. |
-| `create:{name}` | Invoke `node scripts/executor.js create-workspace --name={name}`. Narrate: `[Workspace] Created '{name}' for {reason}. Dispatching {artifact} now.` Then enter Resolution Chain with `{name}`. |
+| `create:{name}` | Invoke `node scripts/executor.js create-workspace --name={name}`, narrate it with the line of `workflows/spec.md` Step 0, then enter Resolution Chain with `{name}`. |
 | `ambiguous` | Run the forecast of the Ambiguity Gate and follow the winner's branch (`create:{X}` or `existing:{Y}`); the routing premise goes onto the unit written. |
 
 ## Workspace Resolution Chain

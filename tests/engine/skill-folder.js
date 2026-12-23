@@ -407,7 +407,7 @@ module.exports = () => {
         );
         assert.ok(
             help.includes(
-                '`goal`: its *Entry*, where the empty argument continues the recorded goal or builds the next ready task',
+                '`goal`: its *Entry*, where the empty argument continues the recorded goal or builds the next milestone, and asks what to build only on a project with nothing written',
             ),
             'help says the empty argument of goal runs a default and is not a form',
         );

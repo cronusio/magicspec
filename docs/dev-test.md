@@ -90,7 +90,7 @@ This reads the index, that area's file and the text its cases cite, and not the 
 
 Engine integrity verified via `check-prerequisites`. If checksums mismatch in-scope → **HALT** — simulating tampered files produces unreliable results.
 
-**Read-Before-Claim Gate**: All workflow files that will be evaluated are read and checksummed before any analysis begins. Any claim about a file not read in this step is automatically invalid.
+**Read-Before-Claim Gate**: All workflow files that will be evaluated are read, and listed with their line counts, before any analysis begins. Any claim about a file not read in this step is automatically invalid.
 
 ## 5. Logic Audit & AOP
 
@@ -133,7 +133,7 @@ If simulation reveals a logical flaw, the engine decides and fixes it in the sam
 4. **Engine Meta Gate**: Checksums must be regenerated **before** reporting (blocking step).
 5. **Succession**: Run `/magicspec-dev:test test` post-fix. Max 2 rounds — if second pass still finds new failures, report remaining issues and stop.
 
-Each finding is reported as one Decision Record line, `[DR] {finding} → {verdict}: {decision} — {criterion}. (Override: git restore {files})`. When no fix candidate passes the harness, the defect is reported with the failing evidence and nothing is changed. Only a destructive or irreversible action, or a fix that needs an amendment of the core constitution, stops the run for a question.
+Each finding is reported as one Decision Record line, `[DR] {finding} → {verdict}: {decision} — {criterion}. (Override: git restore {files})`. When no fix candidate passes the harness, the defect is reported with the failing evidence and nothing is changed. Only a destructive or irreversible action stops the run for a question; a fix of the engine's constitution is applied like any other and named in the report.
 
 > **Context Bleed Warning**: The LLM that just wrote fixes has inherent bias toward confirming they work. For unbiased verification, the engine recommends starting a new chat session and running `/magicspec-dev:test test` independently.
 
@@ -146,4 +146,4 @@ Each finding is reported as one Decision Record line, `[DR] {finding} → {verdi
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-10-29 (v3.0.0).
+Synchronized with engine workflows on 2026-12-22 (v4.1.208).

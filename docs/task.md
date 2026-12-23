@@ -101,10 +101,10 @@ After every task session, the engine verifies:
 - A finding of the plan or of a unit ended the run with the owning command named and nothing written.
 - Every binding unit of the milestone is built by exactly one task.
 - Every task states observable results and names its tests.
-- Every task was packed; an oversized one split, one with an open question recorded as an open item that ends with `/magicspec spec`.
+- Every task was packed; an oversized one split, one with an open question recorded as an open item that ends with `/magicspec spec {workspace}`.
 - Only task files and `memory/` were written; `plan.md` was not.
 - The next command was named, not started.
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-22 (v4.1.202).
+Synchronized with engine workflows on 2026-12-23 (v4.1.213).

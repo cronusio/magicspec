@@ -7,7 +7,22 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { TESTS_DIR, cleanup } = require('./lib/base');
-const { listFilesUnder, writeTreeFiles } = require('./lib/sim');
+const { listFilesUnder, writeTreeFiles, listShipped, readShipped } = require('./lib/sim');
+
+/**
+ * The Markdown files of the engine folder and of the documentation, by repository path.
+ *
+ * @returns {string[]}
+ */
+const shippedPages = () =>
+    [
+        'skills/magicspec',
+        'docs',
+    ].flatMap((root) =>
+        listShipped(root, [
+            '.md',
+        ]),
+    );
 
 module.exports = () => {
     test('question routing: skills/magicspec/CONSTITUTION.md sends a mechanic named in a question to the specification text and a structural one to the graph, in both copies', () => {
@@ -450,6 +465,110 @@ module.exports = () => {
             .slice(checklistAt)
             .find((l) => l.startsWith('  ☐ Setting Parity: PHANTOM_SETTING'));
         assert.ok(entry, 'the Mode C checklist must carry the setting-parity entry');
+    });
+
+    test('shipped text: each finding code a step of the audit defines has its line in the checklist, and the audit names no halt it does not have (T234, T237)', () => {
+        const lines = analyzeWorkflowLines();
+        const at = (/** @type {string} */ start) => lines.findIndex((l) => l.startsWith(start));
+        const steps = lines.slice(at('### [Mode C]'), at('### [Mode D]')).join('\n');
+        const checklist = lines
+            .slice(at('Analysis Checklist — Mode C'), at('Analysis Checklist — Mode D'))
+            .join('\n');
+        // A code whose line says it in words; every other code stands in the checklist by its name.
+        const words = {
+            BROKEN_LINK: '☐ Link Integrity',
+            BOUNDARY_DRIFT: 'Jaccard alignment and split suggestions reported',
+            RULE_RETIRE_CANDIDATE: 'rule retirement findings reported',
+            RULE_BLOAT: 'rule retirement findings reported',
+            ENGINE_INTEGRITY: '☐ Self-check complete: engine integrity status noted',
+        };
+        const notFindings = [
+            'COPY',
+        ];
+        const codes = [
+            ...new Set(
+                [
+                    ...steps.matchAll(/`([A-Z]+(?:_[A-Z]+)*)(?: [^`]*)?`/g),
+                ].map((m) => m[1]),
+            ),
+        ].filter((code) => !notFindings.includes(code));
+        assert.ok(
+            codes.includes('COHERENCE') && codes.includes('UNSCOPED'),
+            'the scan reads the codes of the steps',
+        );
+        assert.deepStrictEqual(
+            codes.filter((code) => !checklist.includes(words[code] ?? code)),
+            [],
+            'a finding code without a checklist line',
+        );
+        const policy = lines.find((l) => l.startsWith('> **Audit Policy**')) ?? '';
+        for (const needle of [
+            'before reporting, an `ENGINE_INTEGRITY` warning in scope among them',
+            'An unrecognized pre-flight failure halts here as in every mode; past it, report delivery is the only HALT point.',
+        ])
+            assert.ok(policy.includes(needle), `the audit policy states: ${needle}`);
+    });
+
+    test('the page on checksums names exactly the commands whose body runs the pre-flight, and no shipped text or page puts that check into every workflow (integrity.5)', () => {
+        const running = shippedPages()
+            .filter((rel) => rel.startsWith('skills/magicspec/workflows/'))
+            .filter((rel) => readShipped(rel).includes('executor.js check-prerequisites'))
+            .map((rel) => path.basename(rel, '.md'));
+        const named = /The commands that start with it are ([^\n]*?)\.(?:\s|$)/.exec(
+            readShipped('docs/checksums.md'),
+        );
+        assert.deepStrictEqual(
+            [
+                ...(named?.[1] ?? '').matchAll(/`\/magicspec ([a-z]+)`/g),
+            ]
+                .map((m) => m[1])
+                .sort(),
+            running.sort(),
+            'the commands the page names and the bodies that run the pre-flight',
+        );
+        assert.ok(
+            readShipped('skills/magicspec/references/init.md').includes(
+                'Each command whose body names it (*Auto-Init*, *Pre-flight*) runs it by itself.',
+            ),
+            'the module says who runs it',
+        );
+        const everyWorkflow = /Step 0\W+(?:of|in|into) (?:all|every)\b|halts all workflows/i;
+        assert.deepStrictEqual(
+            shippedPages().filter((rel) => everyWorkflow.test(readShipped(rel))),
+            [],
+            'a text that puts the check into every workflow',
+        );
+    });
+
+    test('shipped text and pages: every integrity or drift code they name is one a script prints or the audit judges (T235)', () => {
+        const printed = listShipped('skills/magicspec/scripts', [
+            '.js',
+        ])
+            .map(readShipped)
+            .join('\n');
+        // The audit itself draws this one from the scores `detect-communities` prints.
+        const judged = [
+            'BOUNDARY_DRIFT',
+        ];
+        const unknown = (/** @type {string} */ text) =>
+            [
+                ...text.matchAll(/\b[A-Z]+(?:_[A-Z]+)*_(?:DRIFT|INTEGRITY|REGISTRY|MISMATCH)\b/g),
+            ]
+                .map((m) => m[0])
+                .filter((code) => !printed.includes(code) && !judged.includes(code));
+        assert.deepStrictEqual(
+            unknown('a `NO_SUCH_DRIFT` beside `ENGINE_INTEGRITY` and `BOUNDARY_DRIFT`'),
+            [
+                'NO_SUCH_DRIFT',
+            ],
+            'the scan tells a code no script prints from the others',
+        );
+        assert.deepStrictEqual(
+            shippedPages().flatMap((rel) =>
+                unknown(readShipped(rel)).map((code) => `${rel}: ${code}`),
+            ),
+            [],
+        );
     });
 
     // ───────────────────────────────────────────────────────────────────────────

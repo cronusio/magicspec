@@ -42,8 +42,8 @@ graph TD
     H --> I[Engine Meta Gate]
     I --> J{Succession: regression?}
     J -->|clean| K[Report & Complete]
-    J -->|new issues, round ≤2| H
-    J -->|round >2| K
+    J -->|first pass, new issues| H
+    J -->|second pass, new issues| K
 ```
 
 ### 0. Pre-flight (Mandatory — All Modes)

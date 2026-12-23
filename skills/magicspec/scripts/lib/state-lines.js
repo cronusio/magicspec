@@ -10,6 +10,8 @@
 // workspace's live memory; the readers (`resume-state`, `finalize`, `resolve-workspace`, the hosts'
 // guard hooks) parse the shapes written here.
 
+const { addressOf } = require('./doc-set-state');
+
 /** The most dead ends kept for one task; the oldest goes first. */
 const MAX_DEAD_ENDS = 5;
 
@@ -87,7 +89,8 @@ function placed(lines, line, label) {
 
 /**
  * Whether a line of a label names an address: the address, then the end of the line or the dash that
- * opens its text. A space alone does not end an address, since the title of a chore holds spaces.
+ * opens its text, or the address its readers take from it (`addressOf`), which a line edited by hand
+ * may end with another mark. The title of a chore is compared whole, since it holds spaces.
  *
  * @param {string} line
  * @param {string} label
@@ -95,8 +98,10 @@ function placed(lines, line, label) {
  * @returns {boolean}
  */
 function names(line, label, address) {
-    const head = `- ${label}: ${address}`;
-    return line === head || line.startsWith(`${head} — `);
+    const head = `- ${label}: `;
+    if (!line.startsWith(head)) return false;
+    const named = line.slice(head.length);
+    return named === address || named.startsWith(`${address} — `) || addressOf(named) === address;
 }
 
 /**
@@ -124,10 +129,10 @@ function oneLine(value, what) {
  * @returns {string}
  */
 function setNow(text, task) {
-    const line = `- Now: ${oneLine(task, 'the task')}`;
+    const at = oneLine(task, 'the task');
     const { lines, eol } = split(orEmpty(text));
-    if (lines.includes(line)) return join(lines, eol);
-    return join(placed(lines, line, 'Now'), eol);
+    if (lines.some((l) => names(l, 'Now', at))) return join(lines, eol);
+    return join(placed(lines, `- Now: ${at}`, 'Now'), eol);
 }
 
 /**

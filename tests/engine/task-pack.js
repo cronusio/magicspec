@@ -14,7 +14,15 @@ const fs = require('fs');
 const path = require('path');
 const { cleanup, hostRecord } = require('./lib/base');
 const { simExec } = require('./lib/sim');
-const { PACK_FILE, linesOf, makeSetProject, writeIn } = require('./lib/doc-set');
+const {
+    PACK_FILE,
+    linesOf,
+    makeSetProject,
+    rewriteSet,
+    writeIn,
+    docsFile,
+    writeTaskDone,
+} = require('./lib/doc-set');
 
 // The first line of every pack: the documents stay out of what the task creates.
 const CONTAINMENT =
@@ -553,6 +561,196 @@ module.exports = () => {
                 other.stdout,
                 /done before 0 tokens/,
                 'a milestone that does not revise gets none',
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    // ───────────────────────────────────────────────────────────────────────
+    // A Finished Task Is Not Judged by What Its Units Say Later
+    // ───────────────────────────────────────────────────────────────────────
+
+    /** The findings of the document check, its exit code and its summary agreeing with them. */
+    const findingsOf = (/** @type {string} */ dir) => {
+        const r = simExec(dir, [
+            'check-docs',
+        ]);
+        const lines = linesOf(r.stdout);
+        assert.strictEqual(r.status, lines.length ? 1 : 0, r.stdout + r.stderr);
+        assert.match(r.stderr, new RegExp(`, ${lines.length} findings$`, 'm'));
+        return lines;
+    };
+
+    /** Replaces the live state by one that records M1 and the addresses given as done. */
+    const recordDone = (/** @type {string} */ dir, /** @type {string[]} */ ...addresses) =>
+        writeIn(
+            dir,
+            '.magicspec/docs/memory/state.md',
+            `# State\n\n${[
+                'M1',
+                ...addresses,
+            ]
+                .map((address) => `- Done: ${address} — it holds\n`)
+                .join('')}`,
+        );
+
+    /**
+     * The good set with a stack layer: core defines `Greeting`, hello defines `greet` and
+     * `greet_twice`, and M2 has one task for each of the two, neither coming after the other.
+     */
+    const makeTwoTaskSet = () => {
+        const dir = makeSetProject('good');
+        fs.rmSync(docsFile(dir, 'tasks'), {
+            recursive: true,
+        });
+        const unit = (
+            /** @type {string} */ address,
+            /** @type {string} */ name,
+            /** @type {string} */ realizes,
+        ) =>
+            `### ${address} — The item\n\n\`${name}\` is public.\n\n- Defines: ${name}\n- Realizes: ${realizes}\n- Accept: compiles\n`;
+        const task = (/** @type {number} */ n, /** @type {string} */ context) =>
+            `## M2.T${n} — Part ${n}\n\n- Goal: build part ${n}\n- Priority: must\n- After: —\n- Builds: hello\n- Consumes: map:core\n- Context: ${context}\n- Produces: hello.b${n} → users\n- Creates: src/part${n}.rs and its unit test\n- Done when: the output is "hello" — Observe: unit test\n`;
+        const files = {
+            'bind/core.md': `# core — binding\n\n## Units\n\n${unit('core.b1', 'Greeting', '—')}`,
+            'bind/hello.md': `# hello — binding\n\n## Units\n\n${unit('hello.b1', 'greet', 'hello.1')}\n${unit('hello.b2', 'greet_twice', 'hello.1')}`,
+            'tasks/M2.md': `# M2 — Greeting tasks\n\n${task(1, 'hello.1, hello.b1, D1')}\n${task(2, 'hello.b2, R1')}`,
+        };
+        for (const [rel, text] of Object.entries(files))
+            writeIn(dir, `.magicspec/docs/stack/rust/${rel}`, text);
+        recordDone(dir);
+        assert.deepStrictEqual(findingsOf(dir), [], 'the set is clean before a unit changes');
+        return dir;
+    };
+
+    /** Adds words to the text of a binding unit of hello, as a later revision of it does. */
+    const reviseBinding = (
+        /** @type {string} */ dir,
+        /** @type {string} */ name,
+        /** @type {string} */ words,
+    ) =>
+        rewriteSet(
+            dir,
+            'stack/rust/bind/hello.md',
+            `\`${name}\` is public.`,
+            `\`${name}\` is public. ${words}`,
+        );
+
+    const LATER_NAME =
+        'M2.T1 produces hello.b1, which uses greet_twice of hello.b2, produced only by M2.T2 after it';
+    const FOREIGN_NAME =
+        'M2.T1 produces hello.b1, which uses Greeting of core.b1, but does not consume it';
+
+    for (const [what, words, expected] of /** @type {[string, string, RegExp][]} */ ([
+        [
+            'whose pack outgrew the budget',
+            'filler '.repeat(6000),
+            /^M2\.T1: computed pack is \d+ tokens, budget 10000$/,
+        ],
+        [
+            'whose unit takes a later name',
+            'It calls `greet_twice`.',
+            new RegExp(`^${LATER_NAME}$`),
+        ],
+        [
+            'whose unit takes a name of another component',
+            'It returns `Greeting`.',
+            new RegExp(`^${FOREIGN_NAME}$`),
+        ],
+    ])) {
+        test(`document set: a task ${what} is a finding only while it is still to do (doc_set.3)`, () => {
+            const dir = makeTwoTaskSet();
+            try {
+                reviseBinding(dir, 'greet', words);
+                const found = findingsOf(dir);
+                assert.strictEqual(found.length, 1, found.join('\n'));
+                assert.match(found[0], expected);
+                recordDone(dir, 'M2.T1');
+                assert.deepStrictEqual(findingsOf(dir), [], 'the task is finished');
+                recordDone(dir, 'M2');
+                assert.deepStrictEqual(findingsOf(dir), [], 'its milestone alone is recorded');
+            } finally {
+                cleanup(dir);
+            }
+        });
+    }
+
+    test('document set: a finished task beside one still to do takes nothing from the findings of that one (doc_set.3)', () => {
+        const dir = makeTwoTaskSet();
+        try {
+            reviseBinding(
+                dir,
+                'greet_twice',
+                `It calls \`greet\` and returns \`Greeting\`. ${'filler '.repeat(6000)}`,
+            );
+            recordDone(dir, 'M2.T1');
+            const found = findingsOf(dir);
+            assert.strictEqual(found.length, 3, found.join('\n'));
+            assert.match(found[0], /^M2\.T2: computed pack is \d+ tokens, budget 10000$/);
+            // The one producer of the name is finished, and still counts as its producer.
+            assert.strictEqual(
+                found[1],
+                'M2.T2 produces hello.b2, which uses greet of hello.b1, produced only by M2.T1 after it',
+            );
+            assert.strictEqual(
+                found[2],
+                'M2.T2 produces hello.b2, which uses Greeting of core.b1, but does not consume it',
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('document set: an open question holds back a task still to do and no finished one (doc_set.5)', () => {
+        const dir = makeTwoTaskSet();
+        try {
+            rewriteSet(
+                dir,
+                'spec/hello.md',
+                '- Accept: the output is "hello"',
+                '- Accept: the output is "hello"\n- Open: in which language?',
+            );
+            const question = 'M2.T1: its pack holds hello.1, which has an open question';
+            const asked = findingsOf(dir);
+            assert.ok(asked.includes(question), asked.join('\n'));
+            recordDone(dir, 'M2.T2');
+            assert.deepStrictEqual(findingsOf(dir), [
+                question,
+            ]);
+            recordDone(dir, 'M2.T1', 'M2.T2');
+            assert.deepStrictEqual(findingsOf(dir), [], 'both tasks are finished');
+            recordDone(dir, 'M2');
+            assert.deepStrictEqual(findingsOf(dir), [], 'their milestone alone is recorded');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('document set: a finished task builds its revised unit until its milestone is recorded (doc_set.5)', () => {
+        const dir = makeSetProject('good');
+        try {
+            writeTaskDone(dir);
+            rewriteSet(
+                dir,
+                'spec/hello.md',
+                '- Accept: the output is "hello"',
+                '- Accept: the output is "hello"\n- Rev: 2 — C1\n- Was (rev 1): `greet()` printed "hi".',
+            );
+            rewriteSet(dir, 'tasks/M2.md', 'hello.1, R1, D1', 'hello.1, C1, R1, D1');
+            writeIn(dir, '.magicspec/docs/memory/map.md', '| map:hello | src | hello.1 |\n', true);
+            writeIn(
+                dir,
+                '.magicspec/docs/changes.md',
+                '# Changes\n\n## C1 — Greet with hello\n\n- Source: owner\n- Kind: revision\n- Status: placed\n- Affects: hello.1\n- Changes: the greeting\n- Built by: M2\n- Evidence: none found\n- Why: clarity\n',
+            );
+            assert.deepStrictEqual(findingsOf(dir), []);
+            // With the milestone recorded and the map not brought up to date, nobody is left to build it.
+            writeIn(dir, '.magicspec/docs/memory/state.md', '- Done: M2 — greets\n', true);
+            assert.ok(
+                findingsOf(dir).includes(
+                    'hello.1 is stale (rev 2; the map has rev 1) and no task still to do builds it',
+                ),
             );
         } finally {
             cleanup(dir);

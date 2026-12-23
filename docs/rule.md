@@ -102,7 +102,7 @@ Rules are captured via multiple triggers. T1 to T3 are the agent's own proposals
 - **T1**: "Always/never" wording that governs how work is done (a statement about product behavior stays in the units).
 - **T2**: A repeated pattern with at least two cited instances.
 - **T3**: An audit finding whose class recurs after being fixed where it occurred.
-- **T4**: Explicit user declarations ("From now on, use..."). Also captured during Spec Workflow work, which hands it to this workflow (see [spec.md §6.4](spec.md#64-rule-capture)).
+- **T4**: A rule you state ("From now on, use..."). Stated beside other work it is handed to this workflow too: after `/magicspec spec` when you mark it with "remember that" or "project rule:" (see [spec.md §6.4](spec.md#64-rule-capture)), after `/magicspec plan` and `/magicspec task` also with "from now on".
 
 ## 8. Maintenance
 
@@ -110,4 +110,4 @@ Rules are captured via multiple triggers. T1 to T3 are the agent's own proposals
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-22 (v4.1.202).
+Synchronized with engine workflows on 2026-12-23 (v4.1.213).

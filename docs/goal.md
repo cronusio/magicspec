@@ -95,7 +95,7 @@ Next: /magicspec goal — per step reasoning
 
 The `Assumptions` lines are the choices the engine had to make for you while it worked, each with the command that changes it. They are printed only when there are any.
 
-Commit suggestions are text only. The engine never commits: every change stays uncommitted for you to review.
+Commit suggestions are text only: every change stays uncommitted for you to review, unless your goal asks for commits ("commit each task", "commit per milestone"). Then each repair, task or milestone your words name is committed once its tests and the scan for secrets pass, and nothing is pushed, merged or released.
 
 ## 7. Resuming
 
@@ -109,8 +109,8 @@ The goal and its criteria are written to the workspace's live memory after every
 - Criteria with named checks; the live memory updated after every iteration
 - Every step run as its own workflow; no gate relaxed
 - Consent queued, never performed or skipped silently; asked one at a time after the report
-- A stop on exactly one condition; one report; nothing committed
+- A stop on exactly one condition; one report; commits only when the goal asked for them, and nothing pushed
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-22 (v4.1.202).
+Synchronized with engine workflows on 2026-12-23 (v4.1.213).

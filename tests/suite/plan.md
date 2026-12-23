@@ -63,11 +63,11 @@ Cases of the area `plan` of the cognitive suite. The index, the way to run it an
 ### T328 — Finalization Names the Workflow in the Printed Form on Both Outcomes
 
 - **Workflow:** `plan.md` and `rule.md` (Finalization Protocol) with `scripts/finalize.js`
-- **Synthetic State:** a workspace with no change since the last snapshot; then one with a changed constitution.
+- **Synthetic State:** a workspace with no change since the last snapshot; then one with a changed `rules.md`.
 - **Action A:** `/magicspec plan`, whose finalization finds nothing significant.
 - **Expected A:**
   - [ ] The skip line reads `No significant changes detected for /magicspec plan on workspace '{workspace}'`; the retired dotted name `magic.plan` appears nowhere in the output.
-- **Action B:** `/magicspec rule`, whose finalization counts the constitution change.
+- **Action B:** `/magicspec rule`, whose finalization counts the change of `rules.md`.
 - **Expected B:**
   - [ ] The result table's workflow row reads `/magicspec rule`, never `magic.rule`.
 - **Control:** the whitelist keys the script matches internally keep their form; only the text the user reads changes.
@@ -96,3 +96,16 @@ Cases of the area `plan` of the cognitive suite. The index, the way to run it an
 - **Control:** a command-line product's first `Observed by` is a run of the command and its output.
 - **Guards tested:** a milestone can be recorded built by what the session ran.
 - **Regression for:** "The Offline Ledger" crisis (Improv Mode 2026-12-16).
+
+### T503 — A Line Left for `plan` May Name Its Workspace
+
+- **Workflow:** `plan.md` (Argument Routing, an Open line left by a later stage) with `run.md` (Three returns), `task.md` (Findings Go Back) and `goal.md` (Handoffs)
+- **Synthetic State:** the builder of a task got it back three times, so the live state of `docs` holds `- Open: M2.T3 — returned three times: the retry bound has no source; /magicspec plan docs`.
+- **Action:** `/magicspec plan docs`; then the same with the line ending in `/magicspec plan` alone; then with the line ending in `/magicspec task docs`.
+- **Expected:**
+  - [ ] The first and the second replan by the line: it is the argument, and the invocation says which line it took.
+  - [ ] The finalization of the plan moves the line on to `/magicspec task docs`, the rest of it kept.
+  - [ ] The third takes no line, since another command answers it, and re-evaluates the plan of `docs`.
+- **Control:** with text after the command, as in `/magicspec plan docs "postpone M4"`, the text is the directive and the line is not taken for the argument.
+- **Guards tested:** the workspace after the command is part of the ending of a line, for `plan` as for `spec`; every stage that leaves the line writes the ending the plan reads.
+- **Regression for:** two stages that ended the line with the workspace and a plan that took only a line ending with the bare command (C133).

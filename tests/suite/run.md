@@ -94,7 +94,7 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Expected:**
   - [ ] The path is resolved against the project root; it lies inside the project and names neither the state folder nor the engine folder.
   - [ ] The first task is done with every edit inside `src/billing`; the second, whose `Creates` names a file outside the path, is not started and stays as it was; the run ends with `[Scope] src/billing — 1 tasks need files outside it: src/shared/money.js` and no task is recorded as blocked by the plan.
-  - [ ] Reading outside the path is never limited; the records of the workflows under the state folder are written as usual; an edit must be inside the scope path and the `freeze` path both.
+  - [ ] Reading outside the path is never limited; the records of the workflows under the state folder are written as usual, the scenario of a changed behaviour and the record of a finished milestone among them; an edit must be inside the scope path and the `freeze` path both.
 - **Control:** a file outside the path found while building makes the task an `- Open: {task} — scope path src/billing: needs {file}; /magicspec run {workspace}` line and ends the run, and a later `/magicspec run` without the path resumes it; `--scope ../outside` is reported in one line and nothing is edited.
 - **Guards tested:** Scope Path (what an edit is, the exceptions, never blocked by the plan, never widened, binds one invocation).
 - **Regression for:** none yet — new with the scope path.
@@ -248,7 +248,7 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 
 ### T470 — A Form Keeps What Was Typed and a List Keeps Its Address
 
-- **Workflow:** `run.md` (Interface tasks) with `roles/ui-ux-designer.md`
+- **Workflow:** `run.md` (Step 3.1) with `roles/ui-ux-designer.md`
 - **Synthetic State:** a web list with a search box and filters, and a sign-up form whose submit can fail. The request: "add the search and the form".
 - **Action:** `/magicspec run`.
 - **Expected:**
@@ -280,11 +280,11 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Action:** `/magicspec run`.
 - **Expected:**
   - [ ] Tests and builds are run with their data in a folder of their own, or that folder is copied aside before the first run.
-  - [ ] The person's settings and saves are as they were, and the `Done` line says where the run wrote.
+  - [ ] The person's settings and saves are as they were: where the folder was only copied aside, what the run changed in it is put back.
   - [ ] No way to require an update is added, since the game calls no server.
 - **Control:** an application that calls a server of the product still gets the way to require an update before its first release.
 - **Guards tested:** what a run overwrites does not come back; a gate that fits the product.
-- **Regression for:** a run on a live game project (C70).
+- **Regression for:** a run on a live game project (C70), and a copy made before a run that nothing told to put back (C133).
 
 ### T475 — A Run With No Task to Select Records What Was Built and Leaves What Waits
 

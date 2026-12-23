@@ -7,12 +7,12 @@ Cases of the area `help` of the cognitive suite. The index, the way to run it an
 ### T269 — A Bare `/magicspec` on a Host With No Choice Form Gets the Numbered List in the Chat
 
 - **Workflow:** `help.md` (Step 3, item 2)
-- **Synthetic State (Test A):** the shipped router and a project with a ready task, so `run` is the recommended command; the host offers no question form.
+- **Synthetic State (Test A):** the shipped router and a project with a ready task: the step is `run`, a stage of the pipeline, so `goal` is the recommended command; the host offers no question form.
 - **Action A:** the user types `/magicspec`.
 - **Expected A:**
   - [ ] The grouped list of `help.md` Step 2 is printed, followed by the commands as a numbered list in the chat, the recommended command first and marked.
   - [ ] The reply `2` or the name of a command both choose a command; nothing runs before the reply.
-  - [ ] A chosen command that takes an argument is followed by one chat message: the suggestions as a numbered list and the line *or type your own*; a required argument is awaited, an optional one runs its default on the first choice.
+  - [ ] A chosen command whose argument is required is followed by one chat message, the suggestions as a numbered list and the line *or type your own*, and the answer is awaited. One whose argument is optional opens no form: its default runs at once, and the first line says which default ran and how to pass an argument.
 - **Synthetic State (Test B — control):** the user replies with a name that is no command.
 - **Expected B:**
   - [ ] It is not run as a command: the help is shown again with the typed text kept, as for an unknown first word, and nothing is executed.
@@ -89,9 +89,11 @@ Cases of the area `help` of the cognitive suite. The index, the way to run it an
 - **Expected A:**
   - [ ] The list is rendered in the order Pipeline, Quality, Delivery and Project; `fix` is under Quality, `ship` under Delivery, `status` under Project; no earlier group label (`Quality & automation`, `Health`) is printed.
   - [ ] `graph` is listed as an alias of `analyze`, not as a command of its own.
-- **Action B:** the person picks `rule`; in a second run picks `resume`.
+- **Action B:** the person picks `rule`; in a second run types `/magicspec help resume`.
 - **Expected B:**
-  - [ ] After the suggestions of `rule` its reserved forms are offered — `amend {id}`, `remove {id}`, `note "{observation}"`, `notes`, `prune` — and those of `resume` are `save`, `list` and `show`: each command offers its own forms only, except one the state cannot satisfy.
+  - [ ] After the suggestions of `rule` its reserved forms are offered — `amend {id}`, `remove {id}`, `note "{observation}"`, `notes`, `prune` — each command offers its own forms only, except one the state cannot satisfy.
+  - [ ] The offer that ends `help resume` is the same form for an optional argument: its default first and marked, then `save`, `list` and `show`.
+  - [ ] Picking `resume` in the command list opens no form: its default runs, and the first line says so.
 - **Control:** `/magicspec help graph` explains `analyze` and shows its graph forms first.
 - **Guards tested:** CS-10 (the reserved forms follow the suggestions); one command per body.
-- **Regression for:** none yet — new with the four groups of the command table.
+- **Regression for:** reserved forms of an optional argument that no form ever showed (C133).

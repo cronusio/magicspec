@@ -163,7 +163,7 @@ Simulate Workflow Checklist — {operation}
 
 Where this workflow may hand over, and when:
 
-- **Repair what failed** → `/magicspec fix`: name it, with the workspace, when the run has findings; the findings are read from the scenarios' `Last run` records. Condition: `findings`.
+- **Repair what failed** → `/magicspec fix`: name it, with the workspace, when the run has findings, a specification gap among them, since `fix` writes the missing statement into its unit; the findings are read from the scenarios' `Last run` records. Condition: `findings`.
 - **Derive the scenarios** → `/magicspec simulate explore`: name it when no scenario exists and every milestone is done; before that the tasks still to build write them. Condition: `no_scenarios`.
-- **State what a step expects** → `/magicspec spec`: name it when a finding is a specification gap that one statement closes.
-- **Nothing to repair** → name the command the pipeline state computes (`finalize` prints it).
+- **Take up a proposal** → `/magicspec spec amend {address}`: name it with the largest proposal of the experience pass when no step of the run failed or stayed inconclusive (Step 4b). Condition: `proposal`.
+- **Nothing to repair and nothing proposed** → name the command the pipeline state computes (`finalize` prints it).

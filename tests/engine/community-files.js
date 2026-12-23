@@ -164,6 +164,30 @@ module.exports = () => {
         }
     });
 
+    test('the readme and the contribution guide carry the version of the engine beside them (community.2)', () => {
+        const version = readShipped('skills/magicspec/.version').trim();
+        const behind = [
+            {
+                file: 'README.md',
+                shown: /\*\*Active Development\*\* \(v([\d.]+)\)/,
+                sync: 'node scripts/sync-manifests.js',
+            },
+            {
+                file: 'CONTRIBUTING.md',
+                shown: /<!-- generated:version -->v([\d.]+)<!-- \/generated:version -->/,
+                sync: 'node scripts/sync-docs.js',
+            },
+        ]
+            .map(({ file, shown, sync }) => ({
+                file,
+                sync,
+                found: shown.exec(readShipped(file))?.[1] ?? 'no version',
+            }))
+            .filter(({ found }) => found !== version)
+            .map(({ file, sync, found }) => `${file} shows ${found}, not ${version}: run ${sync}`);
+        assert.deepStrictEqual(behind, []);
+    });
+
     test('a guide without markers receives them once, below its prose, and a second run changes nothing', () => {
         const guide = '# Hand-written guide\n\nOnly prose lives here.\n';
         const { dir, run, guidePath } = guideFixture(guide);
@@ -511,7 +535,8 @@ module.exports = () => {
             '`.magicspec/{workspace}/simulations/{area}.md`',
             '## S-{n}: {title}',
             '**Actor:** {a role or persona the product has, from anonymous visitor to administrator}',
-            '**Verifies:** {spec.md} §{section}, {spec.md} §{section}',
+            '**Verifies:** {address}, {address}',
+            '**Milestone:** M{n}',
             '**Preconditions:**',
             '**Steps:**',
             '1. {user action} → expect: {observable outcome}',
@@ -532,6 +557,8 @@ module.exports = () => {
         }
         for (const needle of [
             'no code, no selectors tied to markup, no internal function names',
+            'cited under `Verifies` by its address: a unit (`checkout.2`) or a scope item of `product.md` (`P1`)',
+            '`Milestone` names the milestone that writes or last updates the scenario',
             'a step whose expectation no specification states is not invented here, it is reported as a specification gap',
             'Only `Last run` is written by a run, and a run changes no product code',
             'a traced pass is weaker evidence than a live one',
@@ -712,7 +739,7 @@ module.exports = () => {
                 '## S-1: Pay by card',
                 '',
                 '**Actor:** visitor',
-                '**Verifies:** {spec.md} §{section}',
+                '**Verifies:** {address}',
                 '',
                 '**Steps:**',
                 '',
@@ -1364,7 +1391,7 @@ module.exports = () => {
             'hooked, indifferent, bored or frustrated',
             "the agent's judgement",
             'decided at:',
-            'proposals: {specification}: {change}',
+            'proposals: {address}: {change}',
             'counts only',
         ]) {
             assert.ok(line.includes(needle), `the experience line carries: ${needle}`);

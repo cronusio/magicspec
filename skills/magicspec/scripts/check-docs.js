@@ -14,8 +14,11 @@
  * - a word of a stack's vocabulary in a neutral file;
  * - an HTML comment left in a neutral file;
  * - a task without Builds or Priority, whose Done when has no `Observe:`,
- *   that is After a task of lower priority, or whose computed pack exceeds the
- *   budget (default 10000 tokens);
+ *   or that is After a task of lower priority;
+ * - a task still to do whose computed pack exceeds the budget (default 10000
+ *   tokens) or holds a unit with an open question, or that produces a unit
+ *   using a name only a later task produces, or a name of another component it
+ *   does not consume; a finished task is not judged by what its units say now;
  * - a milestone without Priority, that Needs a milestone of lower priority,
  *   whose Observed by omits a component it closes or names a component closed
  *   later; a component closed by no milestone or by more than one; a
@@ -39,7 +42,7 @@ require('./lib/commands').guardArgv('check-docs', module);
 const fs = require('node:fs');
 const path = require('node:path');
 const { countTokens } = require('./lib/count-tokens');
-const { notSetLine } = require('./lib/doc-set-state');
+const { doneAddresses, notSetLine } = require('./lib/doc-set-state');
 const { warningLine } = require('./lib/engine-integrity');
 const {
     resolveProjectRoot,
@@ -223,6 +226,8 @@ class DocSet {
         this.mapRevs = new Map();
         /** @type {{ address: string, where: string, api: string }[]} the map's rows, with the path of each */
         this.mapRows = [];
+        /** @type {Set<string>} the tasks and milestones the live state records as done */
+        this.done = new Set();
         /** @type {{ address: string, kind: string | null, status: string | null, affects: string[], assets: string[], builtBy: string[], source: string }[]} */
         this.changes = [];
         /** @type {string[]} */
@@ -579,12 +584,13 @@ function parseSpecs(set) {
  */
 function addVocabulary(set, profile) {
     const vocab = sections(profile, 2).find((s) => /^## Vocabulary/.test(s.heading));
-    // A mark (`- Assumption:`, `- Open:`) kept in the section is a sentence, not words.
+    // A mark (`- Assumption:`, `- Open:`) kept in the section is a sentence, not words; a set
+    // written earlier may qualify it, as in `- Assumption (forecast):`.
     const words = vocab
         ? vocab.text
               .split(/\r?\n/)
               .slice(1)
-              .filter((line) => !/^\s*-\s*(Assumption|Open):/.test(line))
+              .filter((line) => !/^\s*-\s*(Assumption|Open)(\s*\([^)]*\))?:/.test(line))
               .join(' ')
         : '';
     for (const word of words.split(/[,;]/)) {
@@ -913,6 +919,7 @@ function parseRulesAndMemory(set) {
         set.refer('memory/decisions.md', address, 'Affects', addressList(field(text, 'Affects')));
         set.refer('memory/decisions.md', address, 'Moves to', addressList(field(text, 'Moves to')));
     }
+    set.done = doneAddresses(set.read('memory/state.md') ?? '');
     parseMap(set);
 }
 
@@ -1237,6 +1244,25 @@ function checkTaskExtends(set, task, byAddress) {
 }
 
 /**
+ * @param {string} task - A task address.
+ * @returns {string} The milestone it belongs to.
+ */
+function milestoneOf(task) {
+    return task.split('.')[0];
+}
+
+/**
+ * Whether a task is still to do: neither it nor its milestone is recorded as done. The units may be
+ * revised after a task was built, so only a task still to do is judged by their present text.
+ * @param {DocSet} set
+ * @param {Task} task
+ * @returns {boolean}
+ */
+function isTaskToDo(set, task) {
+    return !set.done.has(task.address) && !set.done.has(milestoneOf(task.address));
+}
+
+/**
  * @param {DocSet} set
  * @param {number} budget
  */
@@ -1251,7 +1277,7 @@ function checkTasks(set, budget) {
         checkTaskFields(set, task);
         checkTaskOrder(set, task, byAddress);
         checkTaskExtends(set, task, byAddress);
-        const tokens = packTokens(set, task.address);
+        const tokens = isTaskToDo(set, task) ? packTokens(set, task.address) : 0;
         if (tokens > budget)
             set.findings.push(
                 `${task.address}: computed pack is ${tokens} tokens, budget ${budget}`,
@@ -1325,7 +1351,8 @@ function checkProducedUnit(set, task, unit, producers, done) {
 
 /**
  * A binding unit a task produces uses only names defined by units that this
- * task or a task it is After produces — or by units no task produces.
+ * task or a task it is After produces — or by units no task produces. A finished
+ * task is passed over, yet counts among the producers.
  * @param {DocSet} set
  * @param {Map<string, Task>} byAddress
  */
@@ -1344,7 +1371,7 @@ function checkProducedNames(set, byAddress) {
             m.needs,
         ]),
     );
-    for (const task of set.tasks) {
+    for (const task of set.tasks.filter((t) => isTaskToDo(set, t))) {
         const done = doneBefore(set, task, byAddress, milestoneNeeds);
         for (const unit of task.produces) checkProducedUnit(set, task, unit, producers, done);
     }
@@ -1402,7 +1429,7 @@ function checkConsumedUnit(set, task, unit, byName) {
 /**
  * A binding unit a task produces uses names that other components' binding
  * units define: the task must list each defining unit under Consumes, or the
- * builder has to guess the name's shape.
+ * builder has to guess the name's shape. A finished task is passed over.
  * @param {DocSet} set
  */
 function checkConsumedNames(set) {
@@ -1411,7 +1438,7 @@ function checkConsumedNames(set) {
     const producerCount = new Map();
     for (const t of set.tasks)
         for (const u of t.produces) producerCount.set(u, (producerCount.get(u) ?? 0) + 1);
-    for (const task of set.tasks) {
+    for (const task of set.tasks.filter((t) => isTaskToDo(set, t))) {
         // A unit several tasks produce in turn is checked where it is first produced, by its own task list.
         for (const unit of task.produces.filter((u) => (producerCount.get(u) ?? 0) <= 1))
             checkConsumedUnit(set, task, unit, byName);
@@ -2045,20 +2072,11 @@ function componentOfUnit(set, address) {
  * @typedef {DocSet['changes'][number]} Change
  * @typedef {{ rev: number, change: string | null, withdrawn: string | null, replacedBy: string | null }} Revision
  * @typedef {{
- *   done: Set<string>,
  *   byChange: Map<string, Change>,
  *   byMilestone: Map<string, Milestone>,
  *   revs: Map<string, Revision>,
  * }} ChangeContext
  */
-
-/**
- * @param {string} task - A task address.
- * @returns {string} The milestone it belongs to.
- */
-function milestoneOf(task) {
-    return task.split('.')[0];
-}
 
 /**
  * The number of a change address.
@@ -2203,11 +2221,10 @@ function checkOwners(set, ctx, c, units) {
 /**
  * A change is built only when the milestones under Built by are done.
  * @param {DocSet} set
- * @param {ChangeContext} ctx
  * @param {Change} c
  */
-function checkBuilt(set, ctx, c) {
-    for (const b of c.builtBy.filter((m) => !ctx.done.has(m)))
+function checkBuilt(set, c) {
+    for (const b of c.builtBy.filter((m) => !set.done.has(m)))
         set.findings.push(`changes.md: ${c.address} is built, but ${b} is not done`);
 }
 
@@ -2246,7 +2263,7 @@ function checkPlacedChange(set, ctx, c) {
     const units = c.affects.filter((a) => !set.componentDeps.has(a));
     for (const a of units) checkAffectedUnit(set, ctx, c, a);
     if (c.kind !== 'clarification') checkOwners(set, ctx, c, units);
-    if (c.status === 'built') checkBuilt(set, ctx, c);
+    if (c.status === 'built') checkBuilt(set, c);
     checkBuilders(set, c);
 }
 
@@ -2339,7 +2356,8 @@ function mapSaid(built) {
 }
 
 /**
- * A unit newer than the map is built by a task still to do, and shows the builder the revision that is built.
+ * A unit newer than the map is built by a task of a milestone not recorded yet, and shows the
+ * builder the revision that is built.
  * @param {DocSet} set
  * @param {ChangeContext} ctx
  * @param {Task[]} openTasks
@@ -2368,7 +2386,8 @@ function checkStaleUnit(set, ctx, openTasks, address, r, key) {
 }
 
 /**
- * Every stale unit of a component the map records is built by a task still to do.
+ * Every stale unit of a component the map records is built by a task of a milestone not recorded
+ * yet: the map takes a unit's revision only when the milestone is recorded.
  * @param {DocSet} set
  * @param {ChangeContext} ctx
  * @param {Task[]} openTasks
@@ -2390,10 +2409,9 @@ function checkStaleUnits(set, ctx, openTasks) {
 /**
  * A unit with an open question makes the task that needs it not ready.
  * @param {DocSet} set
- * @param {Task[]} openTasks
  */
-function checkOpenQuestions(set, openTasks) {
-    for (const t of openTasks) {
+function checkOpenQuestions(set) {
+    for (const t of set.tasks.filter((task) => isTaskToDo(set, task))) {
         for (const a of computePack(set, t.address).filter((u) =>
             /^- Open: /m.test(set.packText(u, t.stack)),
         ))
@@ -2404,19 +2422,13 @@ function checkOpenQuestions(set, openTasks) {
 /**
  * Changes after the first version (§8): kinds and statuses, revisions that
  * name their change, placed changes with the milestones that build them, no
- * mention of a withdrawn unit, every stale unit in a task still to do, no open
- * question in the pack of a task still to do.
+ * mention of a withdrawn unit, every stale unit in a task of a milestone not
+ * recorded yet, no open question in the pack of a task still to do.
  * @param {DocSet} set
  */
 function checkChanges(set) {
-    const state = set.read('memory/state.md') ?? '';
     /** @type {ChangeContext} */
     const ctx = {
-        done: new Set(
-            [
-                ...state.matchAll(/^- Done: (M\d+)(?![.\d])/gm),
-            ].map((m) => m[1]),
-        ),
         byChange: new Map(
             set.changes.map((c) => [
                 c.address,
@@ -2434,9 +2446,9 @@ function checkChanges(set) {
     collectRevisions(set, ctx);
     for (const c of set.changes) checkChange(set, ctx, c);
     checkWithdrawnMentions(set, ctx.revs);
-    const openTasks = set.tasks.filter((t) => !ctx.done.has(milestoneOf(t.address)));
+    const openTasks = set.tasks.filter((t) => !set.done.has(milestoneOf(t.address)));
     checkStaleUnits(set, ctx, openTasks);
-    checkOpenQuestions(set, openTasks);
+    checkOpenQuestions(set);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

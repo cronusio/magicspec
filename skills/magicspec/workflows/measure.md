@@ -158,7 +158,7 @@ End the invocation with one report in this layout, then the finalization output:
 Next: {one command}
 ```
 
-A kind that was not measured has no line. `{change}` is the signed change since the last run, or `first run`. With `--branch` the performance line ends `— before and after on {ref}`. The `Next:` line is exactly one command, named and not started: `/magicspec fix {the first finding}` for the most severe finding that changes behaviour, `/magicspec run` when the findings are neutral work for the chore lane, `/magicspec spec` when a performance budget was missing, and otherwise `Next: nothing to hand on — {the statement}` with no command.
+A kind that was not measured has no line. `{change}` is the signed change since the last run, or `first run`. With `--branch` the performance line ends `— before and after on {ref}`. The `Next:` line is exactly one command, named and not started: `/magicspec fix {the first finding}` for the most severe finding that changes behaviour, `/magicspec run "{change}"` when the findings are neutral work for the chore lane, `/magicspec spec` when a performance budget was missing, and otherwise `Next: nothing to hand on — {the statement}` with no command.
 
 ## Finalization Protocol (Mandatory)
 
@@ -200,6 +200,6 @@ Measure Workflow Checklist — {kinds}
 Where this workflow may hand over, and when:
 
 - **Repair a finding** → `/magicspec fix`: name it with the finding, the most severe that changes behaviour first; a security finding with its exploit scenario is the defect, and its remediation the proposed repair.
-- **Neutral work** → `/magicspec run`: a finding that changes no behaviour (a dependency bump, a hardening of configuration, a merged duplicate) is work for the chore lane of `run`; name it when the findings are all of that kind.
+- **Neutral work** → `/magicspec run "{change}"`: a finding that changes no behaviour (a dependency bump, a hardening of configuration, a merged duplicate) is work for the chore lane of `run`, which opens on a quoted change; name it with the first one when the findings are all of that kind.
 - **A missing budget** → `/magicspec spec`: when `performance` found nothing to measure against, one recommendation to state a figure in a unit.
 - **Nothing to hand on** → end with the statement; a later `/magicspec measure` records the change against this run.

@@ -53,7 +53,7 @@ The engine actively protects the integrity of the documents throughout the proje
 - **One Fact, One Address**: Every fact lives in one unit (a rule is `R1`, a behaviour of the component `hello` is `hello.1`, a task is `M2.T1`). Everything else refers to it, and the checker reports an address that resolves to nothing or to two units.
 - **Observable Checks**: A requirement has an `Accept` line, a task a `Done when` with the way to observe it, a milestone an `Observed by`. Nothing is done until it is observed.
 - **Ordered History**: `check-log` reads the committed history of `changes.md` and reports a change whose status went back.
-- **Engine Integrity**: Core engine files are checksummed. Any untracked modification halts all workflows until the engine state is reconciled.
+- **Engine Integrity**: Core engine files are checksummed. The checks report a changed one, and a command that checks the engine before it works stops on it when it lies in the scope of the workspace (see [Engine Integrity & Checksums](checksums.md)).
 
 ### Self-Improving Feedback Loop
 

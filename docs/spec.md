@@ -65,7 +65,7 @@ Occasionally the agent will ask you something first. It runs two checks, in this
 
 **What you will never be asked.** Anything technical is the agent's job, not yours — which database, which library, what to name the files, which algorithm. If you are ever asked a question that needs engineering knowledge to answer, that is a defect in the question.
 
-**How it ends.** The conversation continues only while it is making progress — each round has to settle more than it opens. Answer **"you decide"** at any point and the agent takes its recommended answer for whatever is still open, writes the specification, and notes each such choice under *Constraints & Assumptions* as *Assumption (forecast)*, with the single command that switches to the other answer. When the questions are done, it says in one paragraph what it understood and writes the specification in the same step — if that paragraph is off, correct it before planning starts.
+**How it ends.** The conversation continues only while it is making progress — each round has to settle more than it opens. Answer **"you decide"** at any point and the agent takes its recommended answer for whatever is still open, writes the specification, and notes each such choice as an `- Assumption:` line on the requirement it shapes, with the single command that switches to the other answer. When the questions are done, it says in one paragraph what it understood and writes the specification in the same step — if that paragraph is off, correct it before planning starts.
 
 Your answers are not stored separately. They go straight into the specification's own wording, so the finished document reads as a set of decisions rather than a transcript.
 
@@ -170,7 +170,7 @@ Nothing is deployed, applied or published to a real place without your consent f
 
 When the product is installed on a person's device — a command-line program, a library or a package is not one, and is written as in Tool Design — the `app-engineer` role writes what stays true once a copy is out of reach:
 
-- **Old copies**: the oldest version still served, and a way to require an update in the first release.
+- **Old copies**: for one that calls a server of the product, the oldest version still served and, in the first release, a way to require an update.
 - **Data and interruption**: stored data carried across skipped versions, a draft that survives the system ending the application, what works with no network.
 - **For good**: the identifier and the signing key, kept with a backup and never made anew by a build.
 
@@ -230,4 +230,4 @@ When the input carries a standing rule ("remember that...", "project rule:"), th
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-22 (v4.1.202).
+Synchronized with engine workflows on 2026-12-23 (v4.1.213).

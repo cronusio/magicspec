@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync, execFileSync } = require('child_process');
 const { createTempWorkspace, cleanup, generateChecksums, copyTemplates } = require('./lib/base');
-const { simPutter, makeSimConsumer, simExec } = require('./lib/sim');
+const { simPutter, makeSimConsumer, simExec, readShipped } = require('./lib/sim');
 
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
@@ -105,6 +105,56 @@ module.exports = () => {
         } finally {
             cleanup(tempDir);
         }
+    });
+
+    test('init.md draws exactly what init writes into the state folder, and says when a changed engine file stops it (bootstrap.1, integrity.5)', () => {
+        const module_ = readShipped('skills/magicspec/references/init.md');
+        const drawn = module_.slice(
+            module_.indexOf('```plaintext'),
+            module_.indexOf('```', module_.indexOf('```plaintext') + 3),
+        );
+        const named = [
+            ...drawn.matchAll(/^[├└]── (\S+)/gm),
+        ].map((m) => m[1].replace('{workspace}/', 'main'));
+        const tempDir = createTempWorkspace();
+        try {
+            copyTemplates(
+                tempDir,
+                'workspace.json',
+                'settings.json',
+                path.join('set', 'state.md'),
+                'readme.md',
+            );
+            execFileSync(
+                process.execPath,
+                [
+                    path.join(tempDir, 'skills', 'magicspec', 'scripts', 'init.js'),
+                ],
+                {
+                    cwd: tempDir,
+                    encoding: 'utf8',
+                },
+            );
+            assert.deepStrictEqual(
+                named.sort(),
+                fs.readdirSync(path.join(tempDir, '.magicspec')).sort(),
+                'the drawing of init.md and the folder init leaves',
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+        for (const needle of [
+            'the settings file, `.magicspec/settings.json`, from `templates/settings.json`',
+            'one block of `.gitignore`',
+            'an integrity warning of `check-prerequisites --json` goes through the Scope Filter (Step 1), and a mismatch in scope is a **HALT**',
+            'With no registry yet, or no `scope` in the entry of the workspace, every file is in scope.',
+            'D -->|Mismatch in scope| E[HALT: Tampered Engine]',
+        ])
+            assert.ok(module_.includes(needle), `init.md states: ${needle}`);
+        assert.ok(
+            !/HALT if `check-prerequisites/.test(module_ + readShipped('docs/init.md')),
+            'no line stops on every integrity warning',
+        );
     });
 
     test("init.js gives the state folder the engine's readme with the repository address of the engine folder, leaves a readme of the project's own, rewrites a stale marked one but not one whose line endings alone differ, and writes none with a finding when the engine folder states no address (bootstrap.8, bootstrap.b5, C10)", () => {

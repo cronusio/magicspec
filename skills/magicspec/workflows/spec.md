@@ -110,13 +110,13 @@ Text that reaches this workflow by any route — typed, entered in the argument 
 
 ### Step 0: Workspace Intent Detection (Mandatory Pre-Step)
 
-> Governed by the Workspace Intent Routing protocol. Run for every spec create/update/dispatch operation BEFORE any other step except the Input Pass.
+> Governed by the Workspace Intent Routing protocol. Run for every spec create/update/dispatch operation BEFORE any other step except the Input Pass and the Defect Report Test.
 
 Apply `context.md` §Step 0 Workspace Intent Detection:
 
 1. Scan the user's most recent input + the workflow argument for signal classes (creation token, stack delta, domain delta).
 2. Resolve to one of `existing:{name}` · `create:{name}` · `ambiguous`.
-3. On `create:{name}` → invoke `create-workspace` BEFORE any spec authoring. Narrate: `[Workspace] Created '{name}' for {reason} (mentioned: {signal-token}). Dispatching the new units to .magicspec/{name}/. (Revert: git restore .magicspec/workspace.json && rm -rf .magicspec/{name})`.
+3. On `create:{name}` → invoke `create-workspace` BEFORE any spec authoring. Narrate: `[Workspace] Created '{name}' for {reason} (mentioned: {signal-token}). Dispatching the new units to .magicspec/{name}/.`, then print the `(Revert: …)` line of the script as it stands.
 4. On `ambiguous` → resolve it by the Consequence Forecast (DA-10) over `create:{X}`, `existing:{Y}` and no dispatch, exactly as `context.md` §Ambiguity Gate states; narrate `[DR] Routed '{artifact}' to '{winner}' — {criterion}; worst case if wrong: {cost}; runner-up: {candidate}. (Override: /magicspec spec {runner-up-workspace} …)` and record the routing premise as an `- Assumption:` line on the unit written. Nothing is asked.
 5. On `existing:{name}` → proceed with `{name}` resolved by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command spec [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain). Apply the Workspace Fit Validation of `context.md` just before the actual file write (Writing the Documents). Only this workflow may create a workspace; every other command routes among the registered ones.
 
@@ -274,7 +274,7 @@ Report once: `[Apply-Review] {id}: {a} applied, {s} stale, {u} superseded, {n} n
 
 1. **Check**: run `node scripts/executor.js check-docs --workspace={active-workspace}` after the neutral layer, after the cross-stack review, after the stack layer, and after each of Record and Place; correct what it reports before going on. A placed change waits for its milestone and tasks, so the findings that only a missing milestone or task causes (a change without its milestone, a component or scope item no milestone covers, a new rule without `From`, a stale unit no task builds) may remain; no other may.
 2. **Review**: `@role:spec-critic` reviews the units and changes written; a finding is corrected and checked again as in step 1.
-3. **Coherence check (first stage of the review)**: before any lens, `@role:spec-critic` runs step 1 of its card for the written or substantively changed units. They are compared with every other unit that shares a mechanic with them — found by searching the names they introduce or use across every workspace and by the graph's neighbours, not only through the addresses they name — for contradictions, duplicate definitions and interaction gaps. A contradiction or an interaction gap is resolved in this invocation: change the other unit, revise this one, or decide by the Consequence Forecast and record the premise as an `Assumption (forecast)`; the check then re-runs until it reports no blocking finding. A duplicate definition becomes a link. A contradiction a change declares as a supersession is reported as `superseded` and does not block. The check prints `[Coherence] {N} artifacts compared — {k} findings` and one line per finding.
+3. **Coherence check (first stage of the review)**: before any lens, `@role:spec-critic` runs step 1 of its card for the written or substantively changed units. They are compared with every other unit that shares a mechanic with them — found by searching the names they introduce or use across every workspace and by the graph's neighbours, not only through the addresses they name — for contradictions, duplicate definitions and interaction gaps. A contradiction or an interaction gap is resolved in this invocation: change the other unit, revise this one, or decide by the Consequence Forecast and record the premise as an `- Assumption:` line; the check then re-runs until it reports no blocking finding. A duplicate definition becomes a link. A contradiction a change declares as a supersession is reported as `superseded` and does not block. The check prints `[Coherence] {N} artifacts compared — {k} findings` and one line per finding.
 
 **Spec Council (Multi-Angle Evaluation)**:
 For major changes or high-stakes architectural ones, `@role:spec-critic` evaluates the units across 5 contrasting lenses:
@@ -334,7 +334,7 @@ After all workflow steps (incl. Graph Refresh) and **before** the Completion Che
 Checklist — {task description}
   ☐ Defect Report Test: a defect report was routed to `fix` with one `[DR]` line and nothing was written here; an idea, or a text routed once before, continued at Step 0
   ☐ Input Pass (IP): the prose of the invocation passed through `@role:prompt-engineer` before Step 0, silent when its reading agreed; at most one `[Intake] Understood as:` line printed
-  ☐ Workspace Routing: Step 0 ran before any other step but the Input Pass; an existing workspace was chosen by `context-load`, and with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
+  ☐ Workspace Routing: Step 0 ran before any other step but the Input Pass and the Defect Report Test; an existing workspace was chosen by `context-load`, and with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ No implementation code in specs (pseudo-code for logic; contracts & references permitted)
   ☐ First version: neutral layer, cross-stack review and stack layer written; the stack chosen by the forecast narrated, never asked
   ☐ Later input: recorded in `changes.md` before any unit changed; placed with new revisions, or `satisfied` with its stating units; no unit edited in place

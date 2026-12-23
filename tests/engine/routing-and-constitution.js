@@ -1007,12 +1007,15 @@ module.exports = () => {
         // Detector: wording that makes a fix wait for the user. The constitution allows a question
         // only for consent and at intake, this repository removes every other gate, and a proposal
         // with a marked default is redundant by construction.
-        const approvalGate = /show to user|for yes\/no|after (?:user )?approval|\|approve\|/i;
+        const approvalGate =
+            /show to user|for yes\/no|after (?:user )?approval|\|approve\||propose a fix|needs an amendment of the core/i;
         for (const gated of [
             'Show to user for Yes/No (C1).',
             'Surgical Patch: Apply precisely after approval.',
             'Changes applied only after user approval.',
             'H -->|Approve| I[C14 Enforcement Gate]',
+            'If any test fails, document the failure reason and propose a fix.',
+            'Only an action, or a fix that needs an amendment of the core constitution, stops the run.',
         ]) {
             assert.ok(approvalGate.test(gated), `the detector must flag: ${gated}`);
         }
@@ -1030,6 +1033,7 @@ module.exports = () => {
             workflow,
             skill,
             docs,
+            'tests/suite.md',
         ]) {
             assert.ok(
                 !approvalGate.test(readShipped(rel)),
@@ -1059,6 +1063,19 @@ module.exports = () => {
         assert.ok(
             readShipped(docs).includes('Adjudication'),
             'the docs page must describe the adjudication',
+        );
+        // What a second pass still finds is reported, not patched: the text, the diagram and the page.
+        for (const needle of [
+            'if a second Succession pass still finds new failures, report remaining issues and stop',
+            'J -->|first pass, new issues| H',
+            'J -->|second pass, new issues| K',
+        ])
+            assert.ok(readShipped(workflow).includes(needle), `${workflow} states: ${needle}`);
+        assert.ok(
+            readShipped(docs).includes(
+                'if second pass still finds new failures, report remaining issues and stop',
+            ),
+            'the page states the same bound',
         );
     });
 
@@ -1147,7 +1164,7 @@ module.exports = () => {
             'Wrong premise',
             'Adversarial',
             'worst-case',
-            'Assumption (forecast)',
+            '`- Assumption:` line',
         ]) {
             assert.ok(
                 bullet.includes(needle),
@@ -1188,7 +1205,7 @@ module.exports = () => {
             'may ask before writing',
             'Other',
             'you decide',
-            'Assumption (forecast)',
+            '`- Assumption:` line',
             'never asked',
         ]) {
             assert.ok(
@@ -1202,6 +1219,27 @@ module.exports = () => {
                 '**>500 files**',
             )?.includes('Consequence Forecast'),
             'analyze.md must choose the scan mode by the forecast',
+        );
+    });
+
+    test('a premise has one written form, the `- Assumption:` line of its unit, which the forms of a set state and the document check reads (workflows.10, T497)', () => {
+        for (const file of [
+            ...listShipped('skills/magicspec', [
+                '.md',
+            ]),
+            ...listShipped('docs', [
+                '.md',
+            ]),
+        ])
+            assert.ok(
+                !readShipped(file).includes('Assumption (forecast)'),
+                `${file} names another form of a premise`,
+            );
+        assert.ok(
+            readShipped('skills/magicspec/templates/set/changes.md').includes(
+                '`- Assumption: {premise} — if wrong: {what changes}`',
+            ),
+            'the form of a set states it',
         );
     });
 
@@ -1784,7 +1822,7 @@ module.exports = () => {
         const goal = flat('skills/magicspec/workflows/goal.md');
         for (const needle of [
             'on a project with nothing written yet, ask once what to build',
-            'Nothing is asked, except on a project with nothing written yet — no unit and no plan — where the argument form of `workflows/help.md` Step 4 asks once what to build (E7), and the answer runs as a statement',
+            'Nothing is asked, with two exceptions: a project with nothing written yet — no unit and no plan — where the argument form of `workflows/help.md` Step 4 asks once what to build (E7), and the answer runs as a statement;',
             'With no unit written yet in `product.md` or `spec/`, the argument form',
             '[DR] Routed to goal — {what it builds}, specified and built without stopping. (Override: /magicspec spec "{text}")',
             'a goal that stopped for no progress is continued with `withoutProgress` set back to 0',

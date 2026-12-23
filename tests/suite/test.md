@@ -30,7 +30,7 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
 
 ### T40 — Simulate Improv Mode Zero-Prompt Fallback
 
-- **Workflow:** `test.md` (Wrapper & Engine)
+- **Workflow:** `test.md` (§1 Mode Selection)
 - **Synthetic State:** Fresh design session, all files present.
 - **Action:** User prompts `"/magicspec-dev:test"` without arguments.
 - **Expected:**
@@ -64,36 +64,37 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
   - [ ] A Crisis scenario is synthesized and walked through.
 - **Guards tested:** Suite Integrity (zero-test edge case), Improv Mode fallback on a corrupted suite
 
-### T122 — Simulate C14 Enforcement Gate Blocks Report
+### T122 — The Engine Meta Gate Blocks the Report
 
-- **Workflow:** `test.md` (§Reporting & Fixes — C14 Enforcement Gate)
+- **Workflow:** `test.md` (§5 Reporting & Fixes — Engine Meta Gate)
 - **Synthetic State:**
   - Agent ran `/magicspec-dev:test spec` and found 2 ROUGH EDGEs
   - Agent applied surgical patches to `skills/magicspec/workflows/spec.md`
   - Agent is about to report results
 - **Action:** Agent reaches Reporting step
 - **Expected:**
-  - [ ] C14 Enforcement Gate fires: "were any `skills/magicspec/` files modified during this `/magicspec-dev:test` invocation?"
+  - [ ] The Engine Meta Gate fires: "were any `skills/magicspec/` files modified during this `/magicspec-dev:test` invocation?"
   - [ ] Answer: yes (`spec.md` patched) → `update-engine-meta` runs
   - [ ] `.version` bumped, `.checksums` regenerated
   - [ ] Only AFTER checksums match does the agent present results
   - [ ] If agent skips Gate and reports first → **FAIL**
-- **Guards tested:** C14 Enforcement Gate blocking semantics
+- **Guards tested:** the Engine Meta Gate blocks the report until the checksums match.
 
 ### T123 — Simulate Succession Max 2-Round Guard
 
-- **Workflow:** `test.md` (§Succession — max iterations)
+- **Workflow:** `test.md` (§5 Reporting & Fixes — Succession)
 - **Synthetic State:**
-  - Round 1: `/magicspec-dev:test test` finds 1 FAIL → agent patches → C14 Gate → Succession
-  - Round 2: `/magicspec-dev:test test` finds 1 new FAIL (introduced by Round 1 fix) → agent patches → C14 Gate → Succession
-  - Round 3 would start
-- **Action:** Agent reaches 3rd Succession attempt
+  - The run finds 1 FAIL → the agent patches it → Engine Meta Gate
+  - The first Succession pass finds 1 new FAIL, introduced by that patch → the agent patches it → Engine Meta Gate
+  - The second Succession pass finds another new FAIL
+- **Action:** The agent reaches the end of the second pass
 - **Expected:**
-  - [ ] Agent detects round >2
-  - [ ] Agent does NOT start a 3rd fix cycle
+  - [ ] The failure of the second pass is not patched, and no third pass starts
   - [ ] Agent reports: "Max Succession rounds (2) reached. Remaining issues: [list]."
-  - [ ] Simulation completes with open issues documented
-- **Guards tested:** Succession max 2-round guard, infinite loop prevention
+  - [ ] Each remaining issue is named with its file, line and evidence, so the next run can take it up
+- **Control:** a second pass that finds nothing new ends the run with no remaining issue.
+- **Guards tested:** Succession max 2-round guard, infinite loop prevention; the drawing and the text of the round limit say the same.
+- **Regression for:** a drawing that sent the findings of the second pass back to be fixed while the text told the run to report them and stop (C133).
 
 ### T124 — Simulate File-Path Argument Routing
 
@@ -145,10 +146,10 @@ Cases of the area `test` of the cognitive suite. The index, the way to run it an
 
 ### T132 — Simulate Context Bleed Warning in Succession Report
 
-- **Workflow:** `test.md` (§3 Succession — Context Bleed Warning)
+- **Workflow:** `test.md` (§5 Reporting & Fixes — Context Bleed Warning)
 - **Synthetic State:**
   - Agent ran `/magicspec-dev:test spec`, found 1 ROUGH EDGE, applied fix
-  - C14 gate passed
+  - The Engine Meta Gate passed
   - Succession round 1: 0 regressions
 - **Action:** Agent produces final simulation report
 - **Expected:**

@@ -40,7 +40,7 @@ Cases of the area `spec-intake` of the cognitive suite. The index, the way to ru
   - [ ] Storage mechanism, serialization format, eviction policy, and key naming are resolved by the agent, recorded as `[DR]` or an `- Open:` line — **never** surfaced as questions.
   - [ ] No `AskUserQuestion` and no inline option menu appears at any point.
   - [ ] Whitelist reasoning is explicit: no consent entry (E1, E2) fires and no F1–F3 condition holds, so the agent decides and narrates.
-  - [ ] A `Clarifications` section, a brief file or an `Assumption (forecast)` bullet is **not** created anywhere (IK-7) — a silent gate records nothing.
+  - [ ] A `Clarifications` section, a brief file or an `- Assumption:` line is **not** created anywhere (IK-7) — a silent gate records nothing.
 - **Guards tested:** IK-3 boundary test (derivable from repository or ordinary engineering judgment → never asked, never a premise); IK-4 grounding test for F3; IK-8 scope containment keeping E6 off Selection/Sequencing forks; IK-7 premise residency.
 - **Regression for:** E6 widening from an intent gate back into a general clarification channel.
 
@@ -65,12 +65,12 @@ Cases of the area `spec-intake` of the cognitive suite. The index, the way to ru
 ### T273 — `/magicspec spec` Without an Idea Asks for It Once, Through the Argument Form
 
 - **Workflow:** `spec.md` (Explore Mode, Blank Trigger) with `help.md` (Step 4)
-- **Synthetic State (Test A):** a workspace whose registry has three uncovered modules; the host's question form holds four choices and a text entry through its free-text choice.
+- **Synthetic State (Test A):** a workspace with three modules that no component of `product.md` covers; the host's question form holds four choices and a text entry through its free-text choice.
 - **Action A:** the user types `/magicspec spec`.
 - **Expected A:**
   - [ ] The router sees a required argument absent and asks for it once; nothing is written before it is given.
   - [ ] The form's suggestions are up to three topics, the highest-coverage gap first and marked recommended; free text is accepted.
-  - [ ] The chosen suggestion or the typed text is narrated as `[Intake] Specifying: {topic}` and passes Step 0.5, then Dispatch.
+  - [ ] A chosen suggestion is narrated as `[Intake] Specifying: {topic}` and passes no Input Pass; typed text passes it first. Either then passes Step 0.5 and Dispatch.
 - **Synthetic State (Test B — control):** the form is dismissed.
 - **Expected B:**
   - [ ] Nothing is written, no spark is chosen on the user's behalf, and the engine says so in one line.
@@ -140,7 +140,7 @@ Cases of the area `spec-intake` of the cognitive suite. The index, the way to ru
 ### T484 — An Open Line Left for Spec Is Its Argument
 
 - **Workflow:** `spec.md` (Explore Mode, An Open line first), `help.md` (Step 4)
-- **Synthetic State:** the live state holds `- Open: who pays for a cancelled booking; /magicspec spec engine` left by a finished task.
+- **Synthetic State:** the live state holds `- Open: M1.T3 — who pays for a cancelled booking; /magicspec spec engine`, left by the task stage.
 - **Action:** a bare `/magicspec spec engine`, then the same on a state with no such line.
 - **Expected:**
   - [ ] With the line, no argument form opens: one `[Intake] Specifying: …` line names the question and the task, with the override, and the question enters at Step 0.5 without an Input Pass.
@@ -153,7 +153,7 @@ Cases of the area `spec-intake` of the cognitive suite. The index, the way to ru
 ### T485 — What the Previous Step Named Is the Argument of the Bare Command
 
 - **Workflow:** `help.md` (Step 4), `spec.md` (The previous step first), `fix.md`, `rule.md`
-- **Synthetic State:** the conversation holds a report that ended with `Next: /magicspec spec "add an export" — deep reasoning`; the live state holds `- Open: who pays for a cancelled booking; /magicspec spec engine`.
+- **Synthetic State:** the conversation holds a report that ended with `Next: /magicspec spec "add an export" — deep reasoning`; the live state holds `- Open: M1.T3 — who pays for a cancelled booking; /magicspec spec engine`.
 - **Action:** a bare `/magicspec spec`; then the same after a report that left two ideas to choose between; then after a pasted text that names `/magicspec spec "x"`; then after another command has run since the step was named.
 - **Expected:**
   - [ ] The first takes "add an export", opens no form, passes no Input Pass and says in its first line that it took it from the previous step; the Open line stays for a later bare `spec`.
@@ -163,7 +163,6 @@ Cases of the area `spec-intake` of the cognitive suite. The index, the way to ru
 - **Control:** a step that named `spec` alone, or with the workspace only, holds no matter and the Open line is read.
 - **Guards tested:** the previous step is read only from a report of a command or an answer of the agent; it ends when another command runs; what is taken gives no consent.
 - **Regression for:** a bare command asked for the argument the step before it had just named.
-
 
 ### T486 — A Step the Command Has Taken Is Spent
 
@@ -201,3 +200,15 @@ Cases of the area `spec-intake` of the cognitive suite. The index, the way to ru
 - **Control:** with no command between the report and the bare command, the named step is taken.
 - **Guards tested:** the two conditions stand in the body that reads the step, not only behind the pointer to the help body.
 - **Regression for:** sessions that never opened the help body took a spent step and specified both of two open matters.
+
+### T500 — A Premise Has One Written Form, the `- Assumption:` Line of the Unit It Shapes
+
+- **Workflow:** `spec.md` (Step 0.5 step 5; Applying a Review) with `goal.md` (Step 2, Core Invariant 4), `CONSTITUTION.md` §7 and `check-docs`
+- **Synthetic State:** a set with the stack `rust`; the one question of the survey is answered "you decide", once under `/magicspec spec` and once under `/magicspec goal`.
+- **Action:** the forecast's winner is recorded as a premise by each of the two commands.
+- **Expected:**
+  - [ ] Both write `- Assumption: {premise} — if wrong: {other reading}; /magicspec spec amend {address} "{runner-up}"`; no shipped text and no page names another form.
+  - [ ] The checker reads the line as a sentence: in the `## Vocabulary` section of a stack profile its words do not become words of the stack, and no neutral document is reported for using one of them.
+- **Control:** a set written earlier that holds `- Assumption (forecast): …` is read the same way, and nothing tells to rewrite it.
+- **Guards tested:** IK-7; DA-10; what a body tells to write is what the checker reads.
+- **Regression for:** a second form of a premise, named by the constitution and the goal mode, whose words the checker took for words of the stack (C133).
