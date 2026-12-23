@@ -8,13 +8,13 @@ The Markdown and JSON forms under `skills/magicspec/templates/`; no code.
 
 ### templates.b1 — The forms beside the document set
 
-`skills/magicspec/templates/` holds `workspace.json`, `settings.json`, `readme.md`, `changelog.md`, `retrospective.md`, `simulation.md`, `role.md` and `design-system.md`, placeholders written as `{name}`; `workspace.json` declares the default workspace and the workspaces with their scopes and formats, and no setting; `settings.json` carries every setting of kernel.b7 with its default.
+`skills/magicspec/templates/` holds `workspace.json`, `settings.json`, `readme.md`, `changelog.md`, `retrospective.md`, `simulation.md`, `role.md` and `design-system.md`, placeholders written as `{name}`; `workspace.json` declares the default workspace and the workspaces with their scopes and formats, and no setting; `settings.json` carries every setting of kernel.b7 with its default; `simulation.md` holds `**Verifies:** {address}, {address}` and `**Milestone:** M{n}`, the line the finalization reads.
 
 - Defines: —
 - Visibility: interface
 - Realizes: templates.1, templates.4
 - Accept: each file exists, both JSON forms parse, and the harness case shows the settings form equal to the defaults of `SETTINGS`
-- Rev: 2 — C28
+- Rev: 3 — C133
 
 ### templates.b2 — The forms of the document set
 

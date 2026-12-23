@@ -36,10 +36,10 @@ The manifest leaves out the version file and every file the project's version-co
 
 ### integrity.5 — What stops a workflow
 
-Of the pre-flight warnings, only an engine integrity failure, a missing role card and a role card that hands off to nothing fail the check, as does a required artifact that is missing; every other warning, the findings of the document set among them, is reported and the workflow proceeds.
+Of the pre-flight warnings, only an engine integrity failure, a missing role card and a role card that hands off to nothing fail the check, as does a required artifact that is missing; every other warning, the findings of the document set among them, is reported and the workflow proceeds. A command that runs the check stops on a changed engine file only when the file lies in the scope of its workspace; where there is no registry yet, or the entry of the workspace names no scope, every file does. The full audit does not stop on such a file and lists it with its other findings, and a command that reads the check of the documents alone tells of a changed file in one line and goes on.
 
-- Accept: a workspace whose only warning is a finding of the document set passes the check with the warning listed; one with a changed engine file fails it
-- Rev: 2 — C31
+- Accept: a workspace whose only warning is a finding of the document set passes the check with the warning listed; one with a changed engine file fails it; the silent initialization says what lies in scope without a registry and without a scope, no text and no page has every command run the check, and the page on the checksums names exactly the commands that do
+- Rev: 3 — C133
 
 ### integrity.6 — A scan that tells quotation from use
 

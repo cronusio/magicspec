@@ -57,13 +57,13 @@ The subcommands `checkpoint.js`, `resume-state.js`, `generate-context.js`, `cont
 
 ### session.b6 — The state writer
 
-`lib/state-lines.js` exports `setNow`, `setDone`, `correctDone`, `addOpen`, `addDeadEnd` and `setGuard`, each a pure function from the text of `memory/state.md` to the new text, keeping the lines it does not own; `update-state.js` maps `--now`, `--done` with `--outcome` and, with `--correct`, onto `correctDone`, which throws on an address with a `Now` line, no `Done` line or more than one, `--open` with `--text` and `--command`, `--dead-end` with `--text` and `--guard` with `--path` onto them, building the change before the lock so a refused value writes nothing and writes under `withFileLock`, beside its goal options.
+`lib/state-lines.js` exports `setNow`, `setDone`, `correctDone`, `addOpen`, `addDeadEnd` and `setGuard`, each a pure function from the text of `memory/state.md` to the new text, keeping the lines it does not own; `update-state.js` maps `--now`, `--done` with `--outcome` and, with `--correct`, onto `correctDone`, which throws on an address with a `Now` line, no `Done` line or more than one, `--open` with `--text` and `--command`, `--dead-end` with `--text` and `--guard` with `--path` onto them, building the change before the lock so a refused value writes nothing and writes under `withFileLock`, beside its goal options. The address of a line is read by one function of `lib/doc-set-state.js`, `addressOf`, which cuts a milestone or a task address after its last digit and gives any other first word back as it is: `doneAddresses` and `openLines` of that file, `names` of `lib/state-lines.js`, `withDoneLine` of `mark-built.js` and the day of a `Done` line in `lib/next-commands.js` all ask it, and none keeps a pattern of its own.
 
 - Defines: setNow, setDone, correctDone, addOpen, addDeadEnd, setGuard
 - Visibility: interface
 - Realizes: session.8
 - Accept: `biome check` of the two files reports nothing; the harness case of session.8 passes, two writers in parallel included
-- Rev: 2 — C99
+- Rev: 3 — C136
 
 ### session.b7 — The briefing
 

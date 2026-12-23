@@ -23,9 +23,10 @@ The suite is an index and one file per area; each case states its synthetic stat
 
 ### dev_skill.3 — The fresh literal reader
 
-`test` runs the simulation by a fresh reader at the lowest reasoning tier the host offers, reports the files it opened, and treats a divergence seen only at the lowest tier as a finding about the text.
+`test` repairs what it finds in the same run and hands no finding over. Where the session allows an agent of its own for it, the literal reading that decides whether a wording is at fault is taken by a fresh reader at the lowest reasoning tier the host offers, which sees only the text and the state and reports the files it opened. A divergence seen only at that tier is a finding about the text once a second reader of the same tier meets it.
 
-- Accept: the test body names the tier rule and the report of opened files
+- Accept: the test body names the tier rule, the report of opened files and the second reader, and applies a repair in the same run
+- Rev: 2 — C134
 
 ### dev_skill.4 — A repair is proven
 

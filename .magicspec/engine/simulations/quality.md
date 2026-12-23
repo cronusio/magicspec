@@ -69,7 +69,7 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 4. Choose the whole chain → expect: `plan`, `task` and `run` follow one another for the change, each finalizing as itself, and the change reads `built` at the end (printed).
 5. With every milestone done and the chain empty, `/magicspec goal` once more → expect: one line says what the set waits for, nothing is asked and no goal is recorded (printed).
 
-**Variants:** a goal recorded with a criterion not yet met → a bare `goal` continues it with one `Continuing:` line and takes no milestone (composed). A host that cannot ask takes the whole chain as one `[DR]` line with its override and an `Assumption (forecast)` (composed).
+**Variants:** a goal recorded with a criterion not yet met → a bare `goal` continues it with one `Continuing:` line and takes no milestone (composed). A host that cannot ask takes the whole chain as one `[DR]` line with its override and records it as a premise of the goal (composed).
 
 **Last run:** 2026-12-19 · v4.1.174
 

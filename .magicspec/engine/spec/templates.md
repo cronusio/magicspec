@@ -10,10 +10,10 @@ Every artifact a workflow or a subcommand creates is written from a form in the 
 
 ### templates.1 — The forms beside the document set
 
-The engine ships, beside the forms of the document set, one form each for the registry of workspaces, the changelog, a retrospective, a scenario file, a role card and a design system; a form's placeholders are replaced when it is instantiated. It ships no form that no subcommand or workflow instantiates.
+The engine ships, beside the forms of the document set, one form each for the registry of workspaces, the changelog, a retrospective, a scenario file, a role card and a design system; a form's placeholders are replaced when it is instantiated. The form of a scenario cites what the scenario verifies by address and names the milestone that writes or last updates it, since the step after a milestone is found by that line. It ships no form that no subcommand or workflow instantiates.
 
-- Accept: initializing a fresh project produces the registry of workspaces from its form with no placeholder left and every file of the template folder is named by a subcommand, a workflow or a rule
-- Rev: 4 — C32
+- Accept: initializing a fresh project produces the registry of workspaces from its form with no placeholder left and every file of the template folder is named by a subcommand, a workflow or a rule; a scenario written from its form is among those the finalization suggests to run after its milestone
+- Rev: 5 — C133
 
 ### templates.2 — The thirteen forms of the document set
 

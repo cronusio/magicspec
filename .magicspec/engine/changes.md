@@ -1444,3 +1444,58 @@
 - Built by: M109
 - Evidence: audit.6 — "a top-level folder no workspace's `scope` covers". Reproduced on a disposable project with the scopes `packages/api/`, `packages/web/` and `./lib`: `packages/shared/` gave no line, `lib/` was reported although a scope names it, and with the scope `packages/w*` the pattern was reported as a path that does not exist, while `compilePathSet` reads both spellings everywhere else
 - Why: in a repository of packages the folder nobody answers for lies beside the packages, not at the top
+
+## C133 — What one place of the engine says, the other places keep
+
+- Source: the maintenance test of 2026-12-22, a further run of the whole cognitive suite
+- Kind: revision
+- Status: built
+- Affects: workflows.4, workflows.5, workflows.6, workflows.7, workflows.8, workflows.10, workflows.14, workflows.b1, workflows.b2, workflows.b3, router.3, router.6, roles.39, integrity.5, integrity.b2, templates.1, templates.b1, doc_set, constitution, community
+- Changes: workflows.4 — a line left for `plan` may name its workspace (revised); workflows.5 — what a scope path leaves free (revised); workflows.6 — what `fix` offers, how it closes a report that needs no repair, and what follows a simulation (revised); workflows.7 — what a goal commits (revised); workflows.8 — a renamed workspace folder (revised); workflows.10 — the one form of a premise and the listed handovers (revised); workflows.14 — a release that stopped before its tag (revised); workflows.b1, workflows.b2, workflows.b3 — where each of these stands (revised); router.3 — the form that ends the help of one command (revised); router.6 — the command an idea runs (revised); roles.39 — a copy is put back (revised); integrity.5 — what a changed engine file stops (revised); integrity.b2 — where that is decided (revised); templates.1 — what the form of a scenario names (revised); templates.b1 — its two lines (revised); doc_set — a mark with a qualifier in a section of words is read as a sentence; constitution — the form of a premise and the row on a run of the product; community — the guides of `fix`, `goal`, `init`, `rule`, `run`, `ship`, `simulate`, `spec` and `task`, the pages on the checksums and on the conception, and the index
+- Built by: M110
+- Evidence: workflows.10 — "A step a body names is one the named command can carry out in the state it is named in". Reproduced on disposable projects: a release whose package failed could not be finished, since the next `release` came to the same version and `release-changelog` refuses a heading that stands already; a scenario written from its form held no milestone, so no finalization ever suggested it; a set with a premise written as the constitution said, `Assumption (forecast)`, had its words taken for words of the stack by `check-docs`; the audit was told to correct the path of a registry entry, which holds none, and stopped earlier for the very workspace whose folder was renamed. Found by reading one text against the other: neutral work went from `measure` to a bare `run`, which builds the next task; the command table promised the findings of a review among the suggestions of `fix`, whose body did not read them; a report answered as fixed went "no further" while a later step records it; the goal mode said that the engine never commits and that it commits when asked; `run` and `task` left a line ending with `/magicspec plan {workspace}` and `plan` took the bare ending alone; the exceptions of a scope path spared one folder of the records while `fix` writes others; the audit had no line for `COHERENCE` in its checklist and named two codes no script prints; the init module halted on every changed file and filtered them by scope one step later, and six places of the texts and the pages had every command run that check while five bodies do; a drawing of `docs` listed a fact that failed as unchecked while its step drops it; the handovers of `simulate` named `spec` for a gap its report sends to `fix`; a copy of a person's data was made before a run and never put back; and the pages of `fix` and `simulate` left out four forms of their argument
+- Why: each text reads well alone, and the person who follows one is turned back by the next
+
+## C134 — The cognitive cases stand on the texts, third reading
+
+- Source: the same run of the suite
+- Kind: fix
+- Status: built
+- Affects: dev_skill.3, dev_skill.b1, dev_skill
+- Changes: dev_skill.3 — the repair in the same run and the reader of the reading test (revised); dev_skill.b1 — the same (revised); dev_skill — the cases, the index and the drawing of the second pass follow the texts
+- Built by: M110
+- Evidence: dev_skill.2 — a case passes only if the body as written gives the outcome. Forty-four of 266 cases needed a correction. Some expected what no text says: T253 asked for a consent to withdraw what is specified, which version control gives back; T269 had the picker recommend `run` where it recommends `goal`; T409 had an exploration without a URL drive nothing; T421 sent the probe to a document the workspace does not hold; T45 quoted a warning in a form no script prints; T123 patched what the second pass still finds, as a drawing of the body said and its text forbids. Others followed the faults of C133, among them T212, T234, T254, T300, T375, T386, T391, T398, T403, T406, T410, T415, T474 and T495, and the rest pointed at a section, a step, a status or a code that is gone. No case covered a workspace folder renamed by hand, a line left for `plan` with its workspace, the one form of a premise or a review whose findings wait for `fix`. dev_skill.3 — "`test` runs the simulation by a fresh reader", and its binding had it hand a finding to `fix`: the body repairs in the same run, which a harness case pins, and asks for that reader in the reading test alone
+- Why: a case that names what is gone passes or fails by the reader's memory
+
+## C135 — A finished task is not judged by what its units say later
+
+- Source: feedback note n9, recorded on engine 4.1.208: `check-docs` counts the pack of a finished task against the budget, a finding no stage can close
+- Kind: fix
+- Status: built
+- Affects: doc_set.3, doc_set.5, doc_set.b1
+- Changes: doc_set.3 — the size of the pack and the two checks on the names of a produced unit are for a task still to do, and what that is (revised); doc_set.5 — the open question follows the same reading, and the builder of a revised unit is looked for in every milestone without a Done line (revised); doc_set.b1 — the one function that decides it and who asks it (revised)
+- Built by: M111
+- Evidence: doc_set.3 — "The checker reports a task […] whose computed pack exceeds the budget", without regard to whether it is built; doc_set.5 — "a task still to do whose pack holds an open question", which the code read as a task of a milestone not done. Reproduced on engine 4.1.208 in disposable projects with the clean fixture set, whose one task is `M2.T1`: with `- Done: M2.T1` in the live state, and again with `- Done: M2`, 6000 words added to `D1` of its Context gave `M2.T1: computed pack is 10617 tokens, budget 10000` and exit 1; with `- Done: M2.T1` alone, an `- Open:` line on `hello.1` gave `M2.T1: its pack holds hello.1, which has an open question` and exit 1. On a copy of this set, whose milestone M1 is done, the name `SETTINGS` added to the text of `kernel.b1` gave `M1.T1 produces kernel.b1, which uses SETTINGS of kernel.b7, produced only by M104.T1 after it`, and `isGitRepo` added to `diagnostics.b1` gave `M1.T4 produces diagnostics.b1, which uses isGitRepo of kernel.b3, but does not consume it`. Cause confirmed on a copy of the checker: with the four checks passing over a finished task each of these findings was gone and the exit was 0, and each stayed for the same task without its Done line
+- Why: a set with a finding is not handed to a builder, and nothing is left to split or reorder in a task that is built
+
+## C136 — A state line edited by hand is read the same way everywhere
+
+- Source: finding F1 of review R6, 2026-12-22
+- Kind: fix
+- Status: built
+- Affects: session.8, session.b6, doc_set.b3
+- Changes: session.8 — how the address of a line is read when a person wrote the line, for every reader and writer (revised); session.b6 — the one function that reads it and who asks it (revised); doc_set.b3 — `mark-built` asks `doneAddresses` for the milestone's Done line (revised)
+- Built by: M112
+- Evidence: none found — session.8 says that the lines keep the shapes their readers parse and nothing of a line a person edited. Reproduced on engine 4.1.210 in disposable projects with the clean fixture set, M1 done and a built change `C1` built by `M2`. With `- Done: M2.T1 — greet prints` and `- Done: M2: greets`, `check-docs` printed `C1 is built, but M2 is not done`, the briefing counted 1 of 2 milestones, and `mark-built M2` exited 0, added no line and left the finding; with a comma after the address the same, with ` — ` or nothing after it no such finding. Cause confirmed: `doneAddresses` takes the first word whole and so records `M2:`, while `withDoneLine` of `mark-built.js` looks for `M2` with no digit or point behind it. The same reading stands at three more places, two of them reproduced: `openLines`, where `- Open: M2.T1: waits; /magicspec spec docs` did not hold its task and the next step was to build it; `names` of `lib/state-lines.js`, where `--done M2.T1` left that line, and a line `- Now: M2.T1: greet`, standing, and `--correct` found no Done line in `- Done: M2.T1: old`; and the day of a Done line in `lib/next-commands.js`, read in the code
+- Why: a person may edit the live state, and one command must not call done what another calls open
+
+## C137 — The guides carry the version of the engine they describe
+
+- Source: finding F2 of review R6, 2026-12-22
+- Kind: fix
+- Status: built
+- Affects: community
+- Changes: none — community.1 and community.2 state that the version of the readme and the generated blocks of the contribution guide match their sources
+- Built by: M113
+- Evidence: community.2 — "its generated blocks (version, commands, workspaces) match their sources". On engine 4.1.210 the version block of `CONTRIBUTING.md` reads 4.1.208, and so do the sync notes of 19 guides in `docs/`; the readme reads 4.1.210. In a disposable copy of the tree `node scripts/sync-docs.js` brought the block and the notes of the 17 guides that a body of the engine stands behind to 4.1.210 and changed nothing else. Cause confirmed: a version event raises the version and leaves these files alone, the last build ran the version sync of the readme without the documentation sync, and no check compares either file with the engine, so five commits before 4.1.202 carried 4.1.88 in both files while the engine stood at 4.1.174 to 4.1.187. The repair is the documentation sync after the last version event of the milestone, and a harness case that the version in the readme and in the block of the contribution guide is the engine's
+- Why: a person who reads the guide is told a version that is not the one beside it

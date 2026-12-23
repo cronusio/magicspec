@@ -17,13 +17,13 @@ The subcommands `update-engine-meta.js` and `check-prerequisites.js` under `skil
 
 ### integrity.b2 — The pre-flight check
 
-`check-prerequisites.js` prints, with `--json`, one object holding the required artifacts that exist, the warnings — each with its `code` (`ENGINE_INTEGRITY`, `ENGINE_LINE_ENDINGS`, `PROJECTION_STALE`, the `ROLE_` codes, those of a card's fragments and checks among them, the `SETTINGS_` codes, `WORKSPACE_NAME_RESERVED` and `DOC_SET`) and its remedy — and an overall status; a missing required artifact, `ENGINE_INTEGRITY`, `ROLE_MISSING` and `ROLE_HANDOFF_DANGLING` fail it, nothing else. It lists the set's documents as the required artifacts and reports a workspace registered under a reserved name with its remedy.
+`check-prerequisites.js` prints, with `--json`, one object holding the required artifacts that exist, the warnings — each with its `code` (`ENGINE_INTEGRITY`, `ENGINE_LINE_ENDINGS`, `PROJECTION_STALE`, the `ROLE_` codes, those of a card's fragments and checks among them, the `SETTINGS_` codes, `WORKSPACE_NAME_RESERVED` and `DOC_SET`) and its remedy — and an overall status; a missing required artifact, `ENGINE_INTEGRITY`, `ROLE_MISSING` and `ROLE_HANDOFF_DANGLING` fail it, nothing else. What a command does with a failed check is the Scope Filter of `references/init.md` (workflows.b3). It lists the set's documents as the required artifacts and reports a workspace registered under a reserved name with its remedy.
 
 - Defines: —
 - Visibility: interface
 - Realizes: integrity.4, integrity.5
 - Accept: `biome check skills/magicspec/scripts/check-prerequisites.js` reports nothing
-- Rev: 5 — C120
+- Rev: 6 — C133
 
 ### integrity.b3 — The comparison and its warning line
 

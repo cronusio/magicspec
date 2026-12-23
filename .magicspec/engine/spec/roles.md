@@ -278,10 +278,10 @@ The interface designer has a field checked when it is left and a failed submit k
 
 ### roles.39 — A run leaves the person's data as it was
 
-The coder, before a run of the product or its tests that saves settings, state or logs where the person keeps their own, points it at a folder of its own or copies that data aside.
+The coder, before a run of the product or its tests that saves settings, state or logs where the person keeps their own, points it at a folder of its own, or copies that data aside and puts back what the run changed.
 
-- Accept: the card states where such data lies, the two ways of keeping it and that what is overwritten does not come back
-- Rev: 1 — C70
+- Accept: the card states where such data lies, the two ways of keeping it, that a copy is put back after the run and that what is overwritten does not come back
+- Rev: 2 — C133
 
 ### roles.40 — Contrast is computed, not judged by eye
 

@@ -8,13 +8,13 @@ The subcommands `check-docs.js`, `pack.js`, `mark-built.js` and `check-log.js` u
 
 ### doc_set.b1 — The checker
 
-`check-docs.js` locates the set of the resolved workspace (`locateSet`; `notSetLine` for a folder that is no registered workspace), reads it into one structure (`loadDocSet`: addresses, units, fields, components, milestones, tasks, changes, the map) and runs every check (`checkDocSet`), printing one finding per line on stdout and the summary line on stderr, exit 1 on any finding. `computePack` gives the units of one task's pack and `DEFAULT_BUDGET` is 10000; tokens are counted by the kernel's shared counter. `checkRealized`, `checkTaskExtends` and the scope rule `checkScopeItem` (priority or above) are among its checks.
+`check-docs.js` locates the set of the resolved workspace (`locateSet`; `notSetLine` for a folder that is no registered workspace), reads it into one structure (`loadDocSet`: addresses, units, fields, components, milestones, tasks, changes, the map) and runs every check (`checkDocSet`), printing one finding per line on stdout and the summary line on stderr, exit 1 on any finding. `computePack` gives the units of one task's pack and `DEFAULT_BUDGET` is 10000; tokens are counted by the kernel's shared counter. `checkRealized`, `checkTaskExtends` and the scope rule `checkScopeItem` (priority or above) are among its checks. One function, `isTaskToDo`, decides from the Done lines (`doneAddresses` of `lib/doc-set-state.js`) whether a task is still to do; the size of the pack, `checkProducedNames`, `checkConsumedNames` and `checkOpenQuestions` pass over a finished task, while the producers of a name are still counted over every task and `checkStaleUnits` over the tasks of every milestone without a Done line.
 
 - Defines: locateSet, notSetLine, loadDocSet, checkDocSet, computePack, DEFAULT_BUDGET
 - Visibility: interface
 - Realizes: doc_set.1, doc_set.2, doc_set.3, doc_set.4, doc_set.5
-- Accept: `biome check skills/magicspec/scripts/check-docs.js` reports nothing and `pnpm run typecheck` exits 0; the harness cases of the three checks pass
-- Rev: 3 — C32
+- Accept: `biome check skills/magicspec/scripts/check-docs.js` reports nothing and `pnpm run typecheck` exits 0; the harness cases of the three checks and those of a finished task pass
+- Rev: 4 — C135
 
 ### doc_set.b2 — The pack
 
@@ -28,13 +28,13 @@ The subcommands `check-docs.js`, `pack.js`, `mark-built.js` and `check-log.js` u
 
 ### doc_set.b3 — Recording a milestone as built
 
-`mark-built.js M{n}` refuses a milestone with a must or should task that has no Done line in the live state (`doneAddresses`), and otherwise appends `- Done: M{n} — {outcome}` to `memory/state.md`, adds a `map:{key}` row per component it builds from the names `fileNamesIn` of `lib/created-files.js` finds in the Creates of its tasks, kept only where the project holds the file and completed with the folder of the name before when it has none, brings the names of a standing row up to date while the milestone has no Done line yet, records each unit's revision in the row's Provides, moves its changes from `placed` to `built` and removes their `Was` lines; it writes nothing on a second run. It removes the `- Open:` lines whose address is the milestone or one of its tasks. `unitsBuiltBy` and `claimedWith` pick the units the milestone's tasks build, `unbuiltUnits` the units a placed change names that it does not build, `writeEmptyMap` creates a missing map, and the text rewritten is replaced through a function; the test files come from `TEST_FILE` of `lib/created-files.js`, which `lib/doc-set-coverage.js` also reads.
+`mark-built.js M{n}` refuses a milestone with a must or should task that has no Done line in the live state (`doneAddresses`), and otherwise appends `- Done: M{n} — {outcome}` to `memory/state.md`, adds a `map:{key}` row per component it builds from the names `fileNamesIn` of `lib/created-files.js` finds in the Creates of its tasks, kept only where the project holds the file and completed with the folder of the name before when it has none, brings the names of a standing row up to date while the milestone has no Done line yet, records each unit's revision in the row's Provides, moves its changes from `placed` to `built` and removes their `Was` lines; it writes nothing on a second run. Whether the milestone has its Done line is asked of `doneAddresses` alone, so a line edited by hand is one record for this command and for the checker (session.b6). It removes the `- Open:` lines whose address is the milestone or one of its tasks. `unitsBuiltBy` and `claimedWith` pick the units the milestone's tasks build, `unbuiltUnits` the units a placed change names that it does not build, `writeEmptyMap` creates a missing map, and the text rewritten is replaced through a function; the test files come from `TEST_FILE` of `lib/created-files.js`, which `lib/doc-set-coverage.js` also reads.
 
 - Defines: —
 - Visibility: interface
 - Realizes: doc_set.7
-- Accept: `biome check skills/magicspec/scripts/mark-built.js` reports nothing; the harness module of the document set passes with the case of an Open line and the case of a task not done; the harness case of an unbuilt change, of a dollar sequence and of a missing map passes; the cases of a word that names no file, of a name without its folder and of a removed file in a standing row pass
-- Rev: 5 — C108
+- Accept: `biome check skills/magicspec/scripts/mark-built.js` reports nothing; the harness module of the document set passes with the case of an Open line and the case of a task not done; the harness case of an unbuilt change, of a dollar sequence and of a missing map passes; the cases of a word that names no file, of a name without its folder and of a removed file in a standing row pass; a milestone whose Done line has a colon after the address gains no second line
+- Rev: 6 — C136
 
 ### doc_set.b4 — The status order of changes
 

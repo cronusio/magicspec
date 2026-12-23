@@ -24,10 +24,10 @@ The checker reports an address defined twice, an address that resolves to nothin
 
 ### doc_set.3 — Tasks and their packs
 
-The checker reports a task without Builds or a valid priority, whose Done when has no observation, whose Creates names no tests, that comes after a task of lower priority, whose computed pack exceeds the budget (10000 tokens unless given, a token being counted as the number of UTF-16 code units of the text divided by four, rounded up), that produces a unit using a name only a later task produces, or that produces a unit using another component's name without consuming it. It also reports a task that extends a file a task of its own milestone creates without being after it, directly or through the tasks it is after.
+The checker reports a task without Builds or a valid priority, whose Done when has no observation, whose Creates names no tests, that comes after a task of lower priority, or that extends a file a task of its own milestone creates without being after it, directly or through the tasks it is after. Of a task still to do it also reports that its computed pack exceeds the budget (10000 tokens unless given, a token being counted as the number of UTF-16 code units of the text divided by four, rounded up), that it produces a unit using a name only a later task produces, and that it produces a unit using another component's name without consuming it. These three are read from the present text of the units, which may be revised after the task was built, so a finished task yields none of them. A task is still to do while the live state holds neither a Done line of its own nor one of its milestone.
 
-- Accept: a task whose pack exceeds the given budget yields a finding with its size and the budget; a task whose Creates reads `(extends M2.T1)` and whose After omits `M2.T1` yields its finding
-- Rev: 2 — C20
+- Accept: a task whose pack exceeds the given budget yields a finding with its size and the budget; a task whose Creates reads `(extends M2.T1)` and whose After omits `M2.T1` yields its finding; a task whose pack exceeds the budget, one that produces a unit using a later name and one that uses another component's name each yield no finding once the task, or only its milestone, has a Done line, and the summary ends with 0 findings
+- Rev: 3 — C135
 
 ### doc_set.4 — Milestones and rules
 
@@ -38,9 +38,10 @@ The checker reports a milestone without a valid priority or that needs one of lo
 
 ### doc_set.5 — Changes
 
-The checker reports a change without a valid kind or status, a fix, revision or satisfied change without evidence, a placed change no milestone builds, a revised unit that keeps no line of its built revision, a unit newer than the map that no task still to do builds, a mention of a withdrawn unit, a satisfied change that carries work, an asset no task creates, and a task still to do whose pack holds an open question.
+The checker reports a change without a valid kind or status, a fix, revision or satisfied change without evidence, a placed change no milestone builds, a revised unit that keeps no line of its built revision, a unit newer than the map that no task of a milestone without a Done line builds, a mention of a withdrawn unit, a satisfied change that carries work, an asset no task creates, and a task still to do (doc_set.3) whose pack holds an open question. A finished task of a milestone without a Done line counts as the builder of its units, because the map takes their revision only when the milestone is recorded.
 
-- Accept: a placed change with no building milestone yields a finding naming it
+- Accept: a placed change with no building milestone yields a finding naming it; an open question in the pack of a finished task whose milestone has no Done line yields no finding, and in the pack of a task still to do it does; a revised unit that such a finished task builds yields no finding that a builder is missing
+- Rev: 2 — C135
 
 ### doc_set.6 — The pack of a task
 

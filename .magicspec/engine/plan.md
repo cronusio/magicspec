@@ -583,6 +583,39 @@
 - Needs: M75, M108
 - Revises: audit — folders covered in part and the reading of a `scope` entry (C132); workflows — the step of the audit (C132); community — the guide of `analyze` (C132); dev_skill — case T119 (C132)
 
+## M110 — What one place of the engine says, the other places keep
+
+- Priority: should
+- Works after it: a person who follows the step one text names is not turned back by another: a release that stopped on a failed package goes on with the version it wrote, the findings of a review are offered by `fix`, a workspace whose folder was renamed by hand is taken back by the next audit, a scenario written from its form is suggested after its milestone, and a changed engine file stops a command only where its workspace answers for that file
+- Observed by: the shipped-text cases of what can be carried out in that state, of what the other places keep, of the one form of a premise and of the argument tables of the pages pass (workflows, router, constitution, community); the case of the run that keeps off the person's data passes with that data put back (roles); the cases of the page on the checksums and of the folder `init` draws pass (integrity); the case of the commands beside the next step passes on a scenario written from its form (templates); the case of the marks in a vocabulary section passes with a qualified one (doc_set); the suite layout case passes with 270 cases (dev_skill); each new assertion having failed on the text or the code as it was; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M108, M109
+- Revises: workflows — the line left for `plan`, the scope path, what `fix` offers, what a goal commits, the renamed folder, the stopped release (C133); router — the form of the help and the command an idea runs (C133); roles — a copy put back (C133); integrity — what a changed file stops (C133); templates — the form of a scenario (C133); doc_set — a qualified mark (C133); constitution — the form of a premise (C133); community — the guides (C133); dev_skill — the cases, and the reader of the reading test (C134)
+
+## M111 — A finished task holds nothing back
+
+- Priority: should
+- Works after it: a person who revises what a finished task was built from goes on with the next work: the checker measures and questions only the tasks still to do, so a unit that grew, gained an open question or took a new name after the build gives no finding that no stage can close, and a fault of a task still to do is reported as before
+- Observed by: the cases of doc_set.3 and doc_set.5 pass over the size of the pack, the open question, a later name and a name of another component, each with the task still to do, with the task finished and, where it applies, with its milestone alone recorded, and a unit revised while its milestone is under way is still seen as built by its finished task (doc_set); each new assertion that a finished task yields no finding having failed on the code as it was, but for the open question of a recorded milestone, which held before; on a disposable copy of a set whose finished task has a pack over the budget, `check-docs` exits 0 and the context load of `run` counts 0 findings; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M110
+- Revises: doc_set — which tasks the checks on the present text of the units are for (C135)
+
+## M112 — A state line edited by hand means the same to every command
+
+- Priority: should
+- Works after it: a person who corrects the live state by hand, and writes a colon, a comma or a dash after the address, has the line read as the record it is: a finished milestone counts in the briefing, gives no false finding and gains no second line, a task that waits for an answer is not offered for the build, and finishing it removes its line; an address that only begins the same stays another address
+- Observed by: the harness case of session.8 passes on lines edited by hand — with `- Done: M2: greets` the briefing counts the milestone, the checker gives no finding that it is not done and `mark-built M2` leaves one Done line; `- Open: M2.T1: waits; …` holds its task back from the next step, and `--done M2.T1` removes it and a `Now` line written the same way; `--correct` replaces such a Done line; `M2` beside `M2.T1`, `M2.T1` beside `M2.T10` and `M2-M4` are told apart, and the title of a chore is still compared whole (session, doc_set); the day of such a Done line is found for the scenario suggested beside the next step; the scenario in which the briefing agrees with the last stage holds for a line edited by hand; a search of the engine's scripts finds no other pattern that reads the address of a state line; each new assertion that such a line is read having failed on the code as it was; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M97, M111
+- Revises: session — one reading of the address of a state line (C136); doc_set — recording a milestone asks that reading (C136)
+
+## M113 — The readme and the contribution guide carry the engine's version
+
+- Priority: should
+- Works after it: a person who opens the readme, the contribution guide or the guide of a command reads the version of the engine that lies beside it, and whoever raises the version and forgets the guides is told so by the regression run, with the command that brings them up to date
+- Observed by: a harness case compares the version in the readme and in the version block of the contribution guide with the engine's and passes; it fails, naming the file and the command, with the version block as it stood before the repair; after the documentation sync the guides that a body of the engine stands behind name the engine's version, and a second run of the sync changes no byte (community); the whole regression run is clean, and no version event follows the sync
+- Needs: M110
+- Observed after: M112
+- Revises: community — the version in the readme and the guides is checked against the engine's (C137)
+
 ## Backlog
 
 - none

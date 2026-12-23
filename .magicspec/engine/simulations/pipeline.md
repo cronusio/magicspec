@@ -75,8 +75,8 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 ## S-15: An idea on a 4.0 workspace reaches a built first milestone
 
 **Actor:** a developer working in a project where the engine is installed
-**Verifies:** P2, P11, workflows.3, workflows.4, workflows.5, doc_set.1, doc_set.3, doc_set.6, doc_set.7, finalizer.5
-**Milestone:** M6
+**Verifies:** P2, P11, workflows.3, workflows.4, workflows.5, doc_set.1, doc_set.3, doc_set.5, doc_set.6, doc_set.7, finalizer.5
+**Milestone:** M6, M111
 **Preconditions:** a disposable project with the engine installed, one registered workspace, no document in it and no product code. The stages are typed one at a time.
 
 **Steps:**
@@ -88,7 +88,7 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 5. `/magicspec run` → expect: each task is built from its pack by a builder that reads the pack file and the workspace and nothing else of the documents, and is recorded done in `memory/state.md` only once its observations hold (composed; `run.md` §Steps, 3 and 4).
 6. The same invocation closes the milestone → expect: the milestone's `Observed by` is run on the built product (composed; step 5); `mark-built M1` prints how many map rows it wrote, `memory/state.md` gains `- Done: M1`, and `memory/map.md` names for each built component its files, never a task address (printed; doc_set.7); the finalization writes the `Next` line and ends naming the stage the set waits for (printed; finalizer.5).
 
-**Variants:** an input after the first version, "an item due today is listed first": `/magicspec spec` records it in `changes.md` before editing a unit, edits the units at a new revision and sets the change `placed` (composed; `spec.md` §A Later Input); until the later stages run, `check-docs` reports only the change without its milestone and its stale units (printed; `spec.md` §Check and Review, step 1); the invocation ends with `Next: /magicspec plan {workspace} — deep reasoning` (printed). A stack not named by the idea: the stack is chosen by the forecast and narrated as `[DR] Stack: {stack} — {criterion}.`, kept as an `- Assumption:` line on the profile, the layer is written and the invocation ends naming `/magicspec plan` (printed); a set that has only its neutral layer ends naming `/magicspec spec {workspace}` to write the stack layer (printed).
+**Variants:** an input after the first version, "an item due today is listed first": `/magicspec spec` records it in `changes.md` before editing a unit, edits the units at a new revision and sets the change `placed` (composed; `spec.md` §A Later Input); until the later stages run, `check-docs` reports only the change without its milestone and its stale units (printed; `spec.md` §Check and Review, step 1); the invocation ends with `Next: /magicspec plan {workspace} — deep reasoning` (printed). A stack not named by the idea: the stack is chosen by the forecast and narrated as `[DR] Stack: {stack} — {criterion}.`, kept as an `- Assumption:` line on the profile, the layer is written and the invocation ends naming `/magicspec plan` (printed); a set that has only its neutral layer ends naming `/magicspec spec {workspace}` to write the stack layer (printed). A unit revised after its task was built, so that the pack of the finished task outgrows the budget: `check-docs` exits 0 with a summary of 0 findings and the context load of `/magicspec run` counts 0 findings, so the next work goes on; without the `Done` lines of the task and of its milestone `check-docs` exits 1 and names the task, the size of its pack and the budget (printed; doc_set.3).
 
 **Last run:** 2026-12-19 · v4.1.174
 

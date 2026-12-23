@@ -5,8 +5,8 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 ## S-7: The status briefing reads and changes nothing, and agrees with the line the last stage printed
 
 **Actor:** a developer working in a project where the engine is installed
-**Verifies:** P6, workflows.8, session.4, finalizer.5
-**Milestone:** M6
+**Verifies:** P6, workflows.8, session.4, session.8, finalizer.5
+**Milestone:** M6, M112
 **Preconditions:** a disposable project: a scratch directory outside this repository, holding its own copy of the engine folder, initialised there, with one workspace in the 4.0 format, a written set, a plan and the tasks of its first milestone, two of them. The first task is done; the session ended while the second was in flight: `memory/state.md` carries its `- Now:` line, and the `Next` line holds a task address or `none`.
 
 **Steps:**
@@ -16,7 +16,7 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 3. Take the digest again → expect: it equals the baseline: no file was written, no version moved and no finalization output was printed (printed).
 4. Compare the briefing with the `Now` and `Next` lines of `memory/state.md` → expect: both are shown as written, and the one recommendation is `/magicspec run {workspace}`, computed from the state and given its `[DR] Next:` line, since a task is ready (composed).
 
-**Variants:** the `Next` line has been replaced by a note in the person's own words that names no command ("waiting for the design review") → the briefing replays the note as written and adds no command of its own (composed).
+**Variants:** the `Next` line has been replaced by a note in the person's own words that names no command ("waiting for the design review") → the briefing replays the note as written and adds no command of its own (composed); the person has put a colon after the address of the `Done` line of the first task and added `- Open: {second task}: which wording; /magicspec spec {workspace}` with the `Now` line removed → the first task is not offered again, the blocker is shown as written, and the one recommendation is `/magicspec spec {workspace}`, the command the finalization of the last stage names for the same state (printed).
 
 **Last run:** 2026-12-19 · v4.1.174
 
