@@ -634,6 +634,15 @@
 - Observed after: M114
 - Revises: constitution — the check at the head of the rule and the place of the caution (C140); bootstrap — the text of the rule for each host (C140); sync — the rule is compared with that text (C140); community — the guides of the rule and its copies (C140)
 
+## M116 — A steward's run left for the night finishes its work
+
+- Priority: should
+- Works after it: a maintainer who starts `/magicspec-dev steward` after a session that left changes behind, and goes away, finds these changes committed and pushed first, the pull requests worked on top of them, and one report; work that could not be carried is whole on a branch the report names or untouched where it was, no pull request was merged over it, and no question stopped the run
+- Observed by: the harness cases of the local work pass against fixture repositories with a real remote and a stub of the hosting service's client — the state, the files, the refused credential, the move forward, the conflict that leaves the branch as it was, the work set aside, and the merge refused over the same file and made over another (steward); the case over the steward's texts passes, holding the first step, that no step waits for an answer and the newest main line as the start of a change (steward); the page on the steward says the same and the documentation cases pass (community); each new assertion having failed on the scripts and the texts as they were; the whole regression run is clean and no version event follows, the engine folder being unchanged
+- Needs: M16, M89
+- Observed after: M115
+- Revises: steward — the local work first, and a run that waits for nobody (C143); community — the page on the steward (C143)
+
 ## Backlog
 
 - none
