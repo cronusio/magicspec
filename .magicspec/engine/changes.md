@@ -1499,3 +1499,58 @@
 - Built by: M113
 - Evidence: community.2 — "its generated blocks (version, commands, workspaces) match their sources". On engine 4.1.210 the version block of `CONTRIBUTING.md` reads 4.1.208, and so do the sync notes of 19 guides in `docs/`; the readme reads 4.1.210. In a disposable copy of the tree `node scripts/sync-docs.js` brought the block and the notes of the 17 guides that a body of the engine stands behind to 4.1.210 and changed nothing else. Cause confirmed: a version event raises the version and leaves these files alone, the last build ran the version sync of the readme without the documentation sync, and no check compares either file with the engine, so five commits before 4.1.202 carried 4.1.88 in both files while the engine stood at 4.1.174 to 4.1.187. The repair is the documentation sync after the last version event of the milestone, and a harness case that the version in the readme and in the block of the contribution guide is the engine's
 - Why: a person who reads the guide is told a version that is not the one beside it
+
+## C138 — A command that was cut off is resumed with what was typed after it
+
+- Source: `S-21` of `simulations/session.md`, step 1, last run of 2026-12-23 on engine 4.1.213
+- Kind: fix
+- Status: built
+- Affects: workflows
+- Changes: none — session.1 and session.7 state that the record names the command and its argument as entered
+- Built by: M114
+- Evidence: session.1 — "`--start` names the command and its argument". Reproduced in new sessions on disposable projects: `/magicspec spec "…"`, `/magicspec task "…"` and `/magicspec fix "…"`, each ended once `.magicspec/.cache/invocation/main.json` stood, left `"argument": ""` in five of five; the `fix` resumed then asked for the defect again and the `spec` went on as one typed with no idea. Cause confirmed: the call of `context-load` that the eight recording bodies write out (`spec`, `plan`, `task`, `run`, `fix`, `simulate`, `rule`, `goal`) names `--text` and not `--argument`, which only the context module mentions in passing, and the sessions ran the call as the body writes it. With `--argument="{everything typed after the command}"` added to that call in a scratch copy, three of three sessions kept it word for word, the workspace and `--scope src/` included; a fourth was ended by the usage limit of the account before it made the call. The check: a harness case that each body whose command records itself names `--argument` in its call of `context-load`, and step 1 of S-21, whose expectation is to name the argument
+- Why: the person's own words are the one thing a later session cannot find again
+
+## C139 — The briefing shows an absent line as none
+
+- Source: `S-7` of `simulations/session.md`, step 4, last run of 2026-12-23 on engine 4.1.213
+- Kind: fix
+- Status: built
+- Affects: session.9, session.b7, workflows, community
+- Changes: session.9 — a `Now` or `Next` line the live state does not hold is printed as `none` (revised); session.b7 — the same (revised); workflows — the step of `status` that says what the position holds; community — the guide of `status`
+- Built by: M114
+- Evidence: session.9 — "the position: the `Now` and `Next` lines", silent on a state without one. Reproduced on a disposable project whose live state holds `- Next: waiting for the design review` and no `Now` line: `status-brief` printed no `Now:` line, and two of three new sessions wrote `Now: waiting for the design review`; on states without the line two others wrote `Now: —`. Cause confirmed: the body promises both lines and the script leaves one out, so the agent fills it. With `Now: none` printed in a scratch copy three of three sessions relayed it and the note. The check: `status-brief` on that live state prints `Now: none`
+- Why: a briefing that invents a task in flight is worse than one that is short
+
+## C140 — A new session checks for unfinished work before its first tool call
+
+- Source: `S-21` of `simulations/session.md`, step 3, last run of 2026-12-23 on engine 4.1.213
+- Kind: fix
+- Status: built
+- Affects: constitution.1, constitution.6, constitution.b1, bootstrap.2, bootstrap.b1, sync, community
+- Changes: constitution.1 — the caution stands ahead of the first section and no longer opens the text (revised); constitution.6 — the check begins the rule text and its command runs as written (revised); constitution.b1 — the paragraph and what §10 keeps (revised); bootstrap.2 — the rule of a host names the runner by its path from the project's root (revised); bootstrap.b1 — the one function that gives that text (revised); sync — the projection is compared with that text; community — the guides that describe the rule and its copies, where they say it equals its source
+- Built by: M115
+- Evidence: constitution.6 — "On a new, cleared or compacted session the agent runs the resume check once before its first tool use". Reproduced on a disposable project with the record of an unfinished `spec`: in six of six new sessions with a short question or a one-line edit, two of them on a larger model, no session ran `resume-state`, although one asked for it quoted the rule. Two causes confirmed, one change at a time in a scratch copy. The place: with one paragraph at the head of the rule six of six sessions tried the check. The path: the rule writes `node scripts/executor.js`, relative to a folder it does not name, and three of those six looked for it in a folder of the user's home and took the failure for silence; with `node .claude/skills/magicspec/scripts/executor.js` written out five of six sessions ran it and relayed the line, and the sixth, a question on the larger model, did not try. The check: the head of the rule by a harness case, the command line of the projected copy run in a fixture project, and step 3 of S-21 in several new sessions
+- Why: a person who comes back does not know that there is something to resume, and the rule exists to say it
+
+## C141 — A file changed since its checkpoint is seen when the command is resumed
+
+- Source: `S-21` of `simulations/session.md`, step 4, last run of 2026-12-23 on engine 4.1.213, its variant
+- Kind: fix
+- Status: built
+- Affects: session.3, session.b2, workflows.7, workflows, community
+- Changes: session.3 — the structured form lists the steps whose files are missing or changed (revised); session.b2 — how that is computed (revised); workflows.7 — where `resume` starts then (revised); workflows — the resume body; community — the guide of `resume`
+- Built by: M114
+- Evidence: none found — session.3 and workflows.7 say that a command continues from its last checkpoint and nothing of a file changed since. Reproduced on a disposable project: with a `written` checkpoint that lists the documents and a unit then added by hand to one of them, `resume-state --json` printed the last step and nothing of the files, and a new session called the checkpoint clean and went on from the review; another, whose files had changed after the checkpoint, went on as well and gave its own reason. Cause confirmed: the body of `resume` tells the agent to compare the times and no script gives them, so what was compared is whether the files exist. In a scratch copy `resume-state --json` listed the step and the one changed file; that a session acts on it was not observed, since the usage limit of the account ended the three trials. The variant of S-21 changes the file of a step that was cut before its checkpoint, which no record can show: there the command goes on at the writing step and keeps the file, and the variant belongs after a checkpoint. The check: the harness case of the structured form, and the variant of S-21 so placed
+- Why: a decision a person wrote into a document between two sessions must not be passed over
+
+## C142 — Resuming with nothing recorded names the step the briefing names
+
+- Source: `S-22` of `simulations/session.md`, step 2, last run of 2026-12-23 on engine 4.1.213
+- Kind: fix
+- Status: built
+- Affects: workflows.7, workflows, community
+- Changes: workflows.7 — what `resume` names when nothing is recorded (revised); workflows — the resume body; community — the guide of `resume`
+- Built by: M114
+- Evidence: none found — no unit states what `resume` names then; the body relays the recorded `- Next:` line, and finalization writes `- Next: none` where the step is to observe a milestone. Reproduced on a disposable project whose two tasks are done and whose milestone is not observed: two of three new sessions printed `Next: none` and one named `/magicspec spec`, while `status-brief` names `/magicspec run main`. Cause confirmed: with the `Next:` line of `status-brief` in place of the recorded one in a scratch copy, three of three sessions named `/magicspec run main` and started nothing. The check: a harness case on the resume body, and step 2 of S-22, whose expectation is to name the step of the briefing
+- Why: a person who asks what is left is told that nothing is, while a step is waiting

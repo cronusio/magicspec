@@ -18,13 +18,13 @@ The subcommands `checkpoint.js`, `resume-state.js`, `generate-context.js`, `cont
 
 ### session.b2 — What there is to resume
 
-`resume-state.js` prints, for the resolved workspace or with `--all` for every registered one, one line `▶ Resume [{workspace}]: …` per finding in order — an unfinished command record, the `Now` line of `memory/state.md`, an unfinished goal — each naming `/magicspec resume`; it prints nothing when nothing is found, writes nothing, records an unreadable `memory/state.md` as a finding and exits 0. `inspectWorkspace` treats a goal whose criteria are all met and that queues no consent as finished, and `--json` carries `now` and `open`. One exported test decides whether there is a line — an unfinished record, a `Now` line or an unfinished goal, never an `Open` line alone — and the printed form here, `context-load.js` and `status-brief.js` ask it.
+`resume-state.js` prints, for the resolved workspace or with `--all` for every registered one, one line `▶ Resume [{workspace}]: …` per finding in order — an unfinished command record, the `Now` line of `memory/state.md`, an unfinished goal — each naming `/magicspec resume`; it prints nothing when nothing is found, writes nothing, records an unreadable `memory/state.md` as a finding and exits 0. `inspectWorkspace` treats a goal whose criteria are all met and that queues no consent as finished, and `--json` carries `now` and `open`. One exported test decides whether there is a line — an unfinished record, a `Now` line or an unfinished goal, never an `Open` line alone — and the printed form here, `context-load.js` and `status-brief.js` ask it. `interruptedInvocation` adds `changed_steps`, an array of `{ step, files }` in the order of the record that holds the files of a step whose `mtimeMs`, cut to whole milliseconds, is later than its `at`, or that cannot be read; it is empty when there is none.
 
 - Defines: —
 - Visibility: interface
 - Realizes: session.3, session.4
 - Accept: `biome check skills/magicspec/scripts/resume-state.js` reports nothing; the harness case of a met goal prints nothing, and so do the three callers on a live state with one `Open` line alone
-- Rev: 5 — C111
+- Rev: 6 — C141
 
 ### session.b3 — The goal block
 
@@ -67,13 +67,13 @@ The subcommands `checkpoint.js`, `resume-state.js`, `generate-context.js`, `cont
 
 ### session.b7 — The briefing
 
-`status-brief.js` reads `memory/state.md`, `memory/goal.md`, `plan.md`, `memory/decisions.md`, the registry and `.version`, runs the checker and `resume-state`'s inspection, and prints the seven sections; its next step is `computeNextAction` of `lib/next-action.js`, which `finalize.js` calls for the step it writes, so the two compute one step by one function. Each section is computed in its own guard.
+`status-brief.js` reads `memory/state.md`, `memory/goal.md`, `plan.md`, `memory/decisions.md`, the registry and `.version`, runs the checker and `resume-state`'s inspection, and prints the seven sections; its next step is `computeNextAction` of `lib/next-action.js`, which `finalize.js` calls for the step it writes, so the two compute one step by one function. Each section is computed in its own guard. The position prints the `Now` and `Next` lines as the file holds them and, for either one it does not hold, that name with `none`.
 
 - Defines: computeNextAction
 - Visibility: interface
 - Realizes: session.9
 - Accept: `biome check skills/magicspec/scripts/status-brief.js` reports nothing; the harness case of session.9 passes
-- Rev: 1 — C78
+- Rev: 2 — C139
 
 ### session.b8 — Counting a goal's progress
 

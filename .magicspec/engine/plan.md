@@ -616,6 +616,24 @@
 - Observed after: M112
 - Revises: community — the version in the readme and the guides is checked against the engine's (C137)
 
+## M114 — A command cut off goes on with what was typed and with what was changed
+
+- Priority: should
+- Works after it: a person whose session ended in the middle of a command takes it up again with the words they typed after it; a document they changed by hand since is read as it stands now and named, not passed over; and with nothing recorded to continue, `resume` names the step the briefing names, while the briefing says `none` for a task in flight or a next step the live state does not hold
+- Observed by: the case of the structured resume state passes over a recorded step whose two files are as they were, one written again and one deleted, and the case of the briefing over a live state with no `Now` line and a note under `Next` (session); the shipped-text cases pass — each body whose command records itself passes the argument as entered in its context load, and the resume body starts at the first changed step, names its files and, with nothing recorded, gives the step that closes the briefing and not the `Next` line of its position — with every body within its ceiling (workflows); the guides of `status` and `resume` say the same and the documentation cases pass (community); each new assertion having failed on the code and the texts as they were; the scenarios of a specification cut off after its survey, with its variant placed after a checkpoint, of a resume with nothing interrupted and of the briefing pass again, live where the session can open new ones in a disposable project and otherwise traced and labelled so; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M101, M112
+- Observed after: M113
+- Revises: session — the steps whose files changed (C141) and the absent line of the position (C139); workflows — the argument in the context load (C138), what `status` says of the position (C139), where `resume` starts (C141) and what it names with nothing recorded (C142); community — the guides of `status` (C139) and `resume` (C141, C142)
+
+## M115 — A new session says that work was cut off
+
+- Priority: should
+- Works after it: a person who comes back and asks about something else is told in one line that a command was cut off and how to continue it, since the rule every session loads begins with that check and writes its command so that it runs as it stands
+- Observed by: the harness cases pass — the paragraph of the check stands before the caution and the first section, and the rule text stays within its 16 KB (constitution); in a fixture project set up for a host that takes the rule as a file, each command line of the runner in the written rule finds the runner from the project's root, the check beside the record of an unfinished command prints the resume line, a second `init` changes no byte, and in a plugin installation the rule equals its source (bootstrap); `sync` changes no byte of a rule `init` wrote and brings an outdated one to that text, and the pre-flight and the version event find no stale rule beside it (sync); the guides that describe the rule and its copies agree and the documentation cases pass (community); each new assertion having failed on the code and the text as they were; in several new sessions of a disposable project that holds the record of an unfinished command, opened with a short question or a small edit, most relay the line, the count reported, live where the session can open them and otherwise traced and labelled so, the assumption of constitution.6 then staying untested; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M37, M110
+- Observed after: M114
+- Revises: constitution — the check at the head of the rule and the place of the caution (C140); bootstrap — the text of the rule for each host (C140); sync — the rule is compared with that text (C140); community — the guides of the rule and its copies (C140)
+
 ## Backlog
 
 - none

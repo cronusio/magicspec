@@ -23,10 +23,10 @@ Every problem of `checkpoint` is one warning and exit 0; with finalization switc
 
 ### session.3 — What there is to resume
 
-`resume-state` reports, from recorded state only, the work a session would be resuming, in this order: the record of a command that did not finish, the `Now` line of the live state when it names a task, and a recorded goal that is not finished. Each line names `/magicspec resume`. An open question is no work in flight: a live state that holds `Open` lines and none of the three prints no line, in the briefing and before a command as here, and a line printed for one of the three may count the questions beside it. With `--all` it reads every registered workspace. A goal all of whose criteria are met and that queues no consent is finished and is not resumed; the structured form reports the `Now` and `Open` lines, the latter also where no line is printed.
+`resume-state` reports, from recorded state only, the work a session would be resuming, in this order: the record of a command that did not finish, the `Now` line of the live state when it names a task, and a recorded goal that is not finished. Each line names `/magicspec resume`. An open question is no work in flight: a live state that holds `Open` lines and none of the three prints no line, in the briefing and before a command as here, and a line printed for one of the three may count the questions beside it. With `--all` it reads every registered workspace. A goal all of whose criteria are met and that queues no consent is finished and is not resumed; the structured form reports the `Now` and `Open` lines, the latter also where no line is printed. For the record of a command that did not finish, the structured form also lists each step that has a file which is missing or was changed after the step was recorded, with those files, so whoever resumes need not compare times; a file that no step lists is not judged.
 
-- Accept: a fixture with an unfinished command record and `- Now: M1.T1` prints the command first, then the task, each naming `/magicspec resume`; a recorded goal whose criteria are all met prints no line, and `--json` on a set with `- Now: M1.T1` reports it in progress; a live state that holds one `Open` line and nothing else of the kind prints no line, while `--json` counts the question with nothing in flight
-- Rev: 4 — C111
+- Accept: a fixture with an unfinished command record and `- Now: M1.T1` prints the command first, then the task, each naming `/magicspec resume`; a recorded goal whose criteria are all met prints no line, and `--json` on a set with `- Now: M1.T1` reports it in progress; a live state that holds one `Open` line and nothing else of the kind prints no line, while `--json` counts the question with nothing in flight; with a recorded step that lists two files, `--json` lists no step while both are as they were, that step with the one file once it was written again, and that step with the other once it was deleted
+- Rev: 5 — C141
 
 ### session.4 — Silent, read-only, never failing
 
@@ -64,10 +64,10 @@ The goal a `goal` run pursues lives in `memory/goal.md` of the workspace: the st
 
 ### session.9 — The briefing is computed
 
-`status-brief` prints the briefing of the status command in its fixed order — the workspace; the position: the `Now` and `Next` lines, the resume line and the goal line; the milestones done of all; the blockers, each with the stage that owns it; the last three decisions; the engine line; and the next step. The next step is `/magicspec goal` while a recorded goal is not finished, then a `Next` line that holds a note in the owner's words, verbatim, then the step finalization computes for the same state, by the same rule. It writes nothing, and a section whose source cannot be read prints `{section}: unavailable ({reason})` while the others print.
+`status-brief` prints the briefing of the status command in its fixed order — the workspace; the position: the `Now` and `Next` lines, the resume line and the goal line; the milestones done of all; the blockers, each with the stage that owns it; the last three decisions; the engine line; and the next step. The next step is `/magicspec goal` while a recorded goal is not finished, then a `Next` line that holds a note in the owner's words, verbatim, then the step finalization computes for the same state, by the same rule. It writes nothing, and a section whose source cannot be read prints `{section}: unavailable ({reason})` while the others print. A live state that holds no `Now` line, or no `Next` line, has it printed as `Now: none` or `Next: none`, so the position always shows both and nobody who relays it has a gap to fill.
 
-- Accept: on a fixture set the briefing's next step equals the step finalization writes for the same state; with an unreadable decisions file the decisions section and the sections computed from the document set that holds it say unavailable, and the workspace, position and engine sections print; the tree is unchanged after the run
-- Rev: 1 — C78
+- Accept: on a fixture set the briefing's next step equals the step finalization writes for the same state; with an unreadable decisions file the decisions section and the sections computed from the document set that holds it say unavailable, and the workspace, position and engine sections print; the tree is unchanged after the run; on a live state with no `Now` line and a note under `Next` the position prints `Now: none` and the note
+- Rev: 2 — C139
 
 ### session.10 — The progress of a goal is counted
 

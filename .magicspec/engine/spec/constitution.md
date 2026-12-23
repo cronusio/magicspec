@@ -12,7 +12,8 @@ The rules an agent follows in every session of a project that installed the engi
 
 The rules state that the engine folder and its projections are read-only for every standard workflow, that an edit is stopped and confirmed as an engine improvement first, and that regenerating a projection through the engine's own generator is not an edit (P18).
 
-- Accept: the rule text opens with that caution, and the bug-reporting section tells the agent not to repair the engine but to emit a formatted report
+- Accept: the rule text holds that caution ahead of its first section, and the bug-reporting section tells the agent not to repair the engine but to emit a formatted report
+- Rev: 1 — C140
 
 ### constitution.2 — Engine upgrade detection
 
@@ -44,10 +45,11 @@ The rules forbid writing a reference to the records into a product file and wiri
 
 ### constitution.6 — The cold-context resume check
 
-On a new, cleared or compacted session the agent runs the resume check once before its first tool use, relays a printed line verbatim as information and carries on, and says nothing when nothing is printed; the check fails open. A script that stops with a `HALT:` line because a move to 4.0 is unfinished is not silence: its line is relayed.
+On a new, cleared or compacted session the agent runs the resume check once before its first tool use, relays a printed line verbatim as information and carries on, and says nothing when nothing is printed; the check fails open. A script that stops with a `HALT:` line because a move to 4.0 is unfinished is not silence: its line is relayed. The rule text begins with this check, ahead of the caution and of every section, in one paragraph that says it holds whatever the request is, a question about one file or an edit of one line included, and that only the script can tell that work was cut off. Its command stands there as it is started from the project's root (bootstrap.2).
 
-- Accept: the section names the subcommand it runs, the line it relays and its exemptions; the section names the unfinished move as the one failure that is relayed
-- Rev: 2 — C20
+- Accept: the section names the subcommand it runs, the line it relays and its exemptions; the section names the unfinished move as the one failure that is relayed; the paragraph stands before the caution and the first section; in a fixture project set up for a host that takes the rule as a file, the command as the projected copy writes it, run from the project's root beside the record of an unfinished command, prints the resume line
+- Assumption: an agent follows a paragraph at the head of the rule where it passes over a late section — if wrong: the check is started by a host's own hook at the start of a session, for the hosts that have one
+- Rev: 3 — C140
 
 ### constitution.7 — A closing checklist
 
