@@ -18,13 +18,13 @@ The maintenance scripts under `scripts/`, run directly or through `scripts/execu
 
 ### maintenance.b2 — The manifest builder
 
-`scripts/generate-checksums.js` walks the engine folder, skips `.checksums` itself, `.version` and every path `.gitignore` excludes, hashes each file with SHA-256 and writes `.checksums` as one JSON object from relative path to hash, the keys sorted by the byte order of their UTF-8 form (a comparison of two paths as `Buffer` values, not `localeCompare`; D3), `/` separating folders, indented by two spaces and ending with a line feed.
+`scripts/generate-checksums.js` walks the engine folder, skips `.checksums` itself, `.version`, every path `.gitignore` excludes, the names of `SYSTEM_FILES` and every link (`lstat`), hashes each file with SHA-256 and writes `.checksums` as one JSON object from relative path to hash, the keys sorted by the byte order of their UTF-8 form (a comparison of two paths as `Buffer` values, not `localeCompare`; D3), `/` separating folders, indented by two spaces and ending with a line feed.
 
 - Defines: —
 - Visibility: interface
 - Realizes: maintenance.1
 - Accept: two runs on an unchanged folder leave `.checksums` byte-identical
-- Rev: 2 — C2
+- Rev: 4 — C155
 
 ### maintenance.b3 — The repository sync
 

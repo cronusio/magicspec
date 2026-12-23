@@ -13,8 +13,8 @@
 - Defines: —
 - Visibility: interface
 - Realizes: router.1, router.2, router.3, router.4, router.5
-- Accept: every body of `skills/magicspec/workflows/` has one row and every row's command has the body of its name; `SKILL.md` and `skills/magicspec-dev/SKILL.md` hold together at most 16200 characters; the shipped-text case of the misspelt word passes
-- Rev: 8 — C89
+- Accept: every body of `skills/magicspec/workflows/` has one row and every row's command has the body of its name; `SKILL.md` and `skills/magicspec-dev/SKILL.md` hold together at most 16500 characters; the shipped-text case of the misspelt word passes
+- Rev: 9 — C144
 
 ### router.b2 — The command entries of the plugin
 

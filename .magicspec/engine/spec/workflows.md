@@ -326,3 +326,10 @@ The body of each command has a ceiling in bytes of its own, set a little above i
 - Accept: the run body takes the builder from the line of `pack`, ties the parallel mode to builders that are subagents, states the small task, the host that starts none unasked and the setting the run leaves alone; its checklist asks that the builder was named
 - Assumption: past 150 thousand tokens of context a subagent repays its start within about eight calls of the build — reckoned from the records of 44 tasks built in this repository, 27 of which it would have paid for with a start of 35 thousand tokens and 18 with one of 60 thousand — if wrong: the limit `nextSteps.freshAbove` is moved, or `run.builder` names the builder
 - Rev: 1 — C119
+
+### workflows.45 — Updating the engine
+
+`update` looks for a newer engine and installs it by one subcommand (bootstrap.9), and relays its report. Typing the command is the request: the body asks nothing, and takes the latest release where no argument is given. It never replaces, downloads or repairs anything by hand where the subcommand refuses or fails, and says what the report names as the way. After a replacement it says that this session still holds the rules of the earlier engine, which a new session loads anew, and names the audit as the one next step; with nothing replaced it names none. It finalizes nothing, since it changes no document of the project, and it commits nothing.
+
+- Accept: the body names the subcommand with both forms and the preview, forbids the replacement by hand, says when a new session is needed and names `/magicspec analyze` only after a replacement; the always-on rule exempts it from the finalization and the drift line; a reader given a report of a refused plugin installation runs nothing else and tells the person the host's own command
+- Rev: 1 — C144

@@ -45,3 +45,13 @@ The case `command bodies: each stays within its ceiling` of `tests/engine/shippe
 - Realizes: workflows.43
 - Accept: the case passes over the shipped bodies, and its comparison gives one line for a body over its ceiling, one for a body without an entry and one for an entry without a body
 - Rev: 1 — C118
+
+### workflows.b5 — The update body
+
+`skills/magicspec/workflows/update.md`, in the shape of `sync.md`: its entry with the forms `edge` and `--dry-run`, the Input Pass line, its invariants, the one step that runs `node scripts/executor.js update [edge] [--dry-run]` and relays its report, its checklist and its handoffs. The card `roles/prompt-engineer.md` names it among the bodies of its Input Pass, `DRIFT_EXEMPT` of `context-load.js` and `WORKFLOWS` of `lib/feedback.js` hold it, and the table of the ceilings (workflows.b4) has its row.
+
+- Defines: —
+- Visibility: interface
+- Realizes: workflows.45
+- Accept: the shipped-text case of the update body passes
+- Rev: 1 — C144

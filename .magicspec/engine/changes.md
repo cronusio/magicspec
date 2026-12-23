@@ -1565,3 +1565,243 @@
 - Built by: M116
 - Evidence: steward.1 to steward.9 say nothing of uncommitted or unpushed work, and neither do the body and its references: the first step reads the hosting service, a merge changes the main line there, and `git switch -c … master` starts a change from a local main line nobody brought up to date. Seen in this repository: on 2026-12-18 pull request 13 was merged at 07:03 while commits lay unpushed on the local main line, and at 09:10 these were rebased with two conflicts. The questions: steward.1 — "It runs only in a session a maintainer started", which the body states as "is in the conversation" and follows with "ask a question only for a decision that has no sensible default"
 - Why: a run left for the night must neither build over work it did not look at nor stop at a question nobody is there to answer
+
+## C144 — The engine is updated by a command
+
+- Source: the owner's request, 2026-12-23 (translated): a command `/magicspec update` to check and update the version of the SDD engine; with no argument it updates from the release, and with some argument, of my choosing, from the branch master
+- Kind: addition
+- Status: built
+- Affects: P17, P18, bootstrap.9, workflows.45, router.1, constitution.2, bootstrap.b6, workflows.b5, router.b1, constitution.b1, community
+- Changes: P17, P18 — the folder is replaced whole on request, never file by file (revised); P29, P30 — the update and the network it needs (added); bootstrap.9 — the update of an installed engine from the latest release or the main line (added); workflows.45 — the body of the command (added); router.1 — the bound of the two routers rises from 16200 to 16500 characters for the new row (revised); constitution.2 — the section names the command and exempts it (revised); bootstrap.b6 — the subcommand and its two modules (added); workflows.b5 — the body and the lists that name every command (added); router.b1 — the same bound (revised); constitution.b1 — the sentences of the sections 1 and 3 and of the caution (revised); community — a guide of the command and the update section of the readme
+- Built by: M117
+- Evidence: constitution.2 names no command that brings a newer engine, and P17 and the readme leave the replacement to the person's hand: download the archive, delete the folder, copy the new one, check it, run `init` for the right hosts
+- Why: an update is seven steps by hand or a prompt to paste, so installed engines stay behind and their defects are met again
+
+## C145 — A finished update is never told as a failed one
+
+- Source: finding F1 of review R7, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: bootstrap.9, bootstrap.b6, sync
+- Changes: bootstrap.9 — what is left to do after the replacement cannot turn the report (revised); bootstrap.b6 — how the temporary folder is removed (revised); sync — the temporary folder of the wiki, removed the same way
+- Built by: M118
+- Evidence: none found — bootstrap.9 says what follows a failed replacement and nothing of a step that fails after a finished one. Reproduced on engine 4.1.221 in a disposable project set up for one host, the engine at 4.0.1, a published release 4.0.2 served by a stub of `fetch`, and `fs.rmSync` made to throw `EBUSY` for the folder `magicspec-update-*`: `update` printed `The engine is now 4.0.2`, then `HALT: The engine was not updated: EBUSY …`, and exited 1 with 4.0.2 in the folder. Cause confirmed: the removal stands in the `finally` of `install` in `update.js`, so its error replaces the return value and reaches the `catch` of `main`; without the stub the same run exits 0. A sibling site, reproduced: with the same error for `magicspec-sync-wiki-*`, `sync graph` ended in a stack trace and exit 1 after its work was done. Two more places of `lib/engine-update.js`, read in the code: the removal of the kept copy after a failed update and after a failed copy, where the error would replace the message that says why. The other removals of the engine's scripts either stand in a `try` or remove a file that is the subject of the command. The check: harness cases that fail the removal, for `update` and for `sync`
+- Why: an agent relays the last line, so the person is told the opposite of what happened
+
+## C146 — An update finds the release after the repository is renamed
+
+- Source: finding F2 of review R7, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: bootstrap.9, bootstrap.b6
+- Changes: bootstrap.9 — the address holds after a rename (revised); bootstrap.b6 — the version is read where the redirects end (revised)
+- Built by: M118
+- Evidence: none found — bootstrap.9 says that the engine folder states the address and nothing of an address that moved. Reproduced on engine 4.1.221 with a stub that answers `releases/latest` as GitHub answers for a renamed repository, with 301 to the same path of the new name and there with 302 to the tag: `update --dry-run` printed `names no release` and exited 1. That GitHub answers so was observed on a repository of another owner renamed long ago. Cause confirmed: `published` asks with `redirect: 'manual'` and reads the tag from the first `location`; the main line is asked with the redirects followed and has no such fault. The check: a harness case with the two redirects
+- Why: every installed engine keeps the address it shipped with, so after a rename none could update itself from a release, and no later release could mend that
+
+## C147 — A file added to the engine folder is an altered engine everywhere
+
+- Source: finding F3 of review R7, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: bootstrap.9, bootstrap.b6, integrity.4, integrity.7, integrity.b3
+- Changes: integrity.4, integrity.7 — an added file is named like a changed or a missing one (revised); integrity.b3 — the one function that says which files count as added (revised); bootstrap.9 — such a file makes the folder altered (revised); bootstrap.b6 — `update` reads it from the same comparison (revised)
+- Built by: M118
+- Evidence: integrity.1 — "exits non-zero on a changed, added or missing file, naming each"; integrity.4, integrity.7 and bootstrap.9 say "differs from its manifest" and leave open whether an added file differs. Reproduced on engine 4.1.221 in a disposable project that commits the engine (`.gitattributes` with the line `init` names), the engine at the version of the release, with one file `references/mine.md` added: `update-engine-meta --check` exited 1 and said to restore the folder, while `update` said `The engine is current … Nothing was changed`, `check-prerequisites` reported no `ENGINE_INTEGRITY` and `check-docs` printed no such line. Cause confirmed: the three ask `compareWithManifest`, which walks the manifest and so never meets a file it does not list, while the check walks the folder. Sibling sites: the two pre-flights, repaired by the same function. In a project that ignores the engine folder, which is the usual one, the check passes over the added file, and so must the comparison. The check: harness cases with an added file, ignored and not, for the four commands
+- Why: the check sends the person to `update`, and `update` sends them away
+
+## C148 — An update that is ended half-way leaves a whole engine or says where one is
+
+- Source: finding F4 of review R7, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: bootstrap.9, bootstrap.b6, workflows
+- Changes: bootstrap.9 — a request to end waits, the place of the copy is printed first, and a copy cut short is not taken for a whole one (revised); bootstrap.b6 — the signals, the line and the name of an unfinished copy (revised); workflows — the update body, which now meets a line before the report: it goes by the line that says the engine is replaced, wherever it stands
+- Built by: M118
+- Evidence: bootstrap.9 — "When the replacement fails at any point, the installed engine is put back as it was"; its binding names the interruption from the keyboard alone. Reproduced on engine 4.1.221 on Windows, where `SIGTERM` ends a process at once, as a host does with a command over its time limit: sent while `workflows/spec.md` was copied, it left 193 of 198 files in the engine folder, the new version among them, exit 1 and not a word, neither what had happened nor where the copy was; the next `update` took the mixture for the previous engine and kept it as that. Sent during the copy that is kept, it left a part of it under `engines/4.0.1/`, and the next update kept the whole one as `4.0.1-2`. Cause confirmed: `replaceEngine` listens to `SIGINT` alone, the place of the copy is printed only in the last report, and `keepEngine` copies straight into the final name. On Linux and macOS the two signals can be caught: that part was traced and not run here, and the harness case runs it on the hosted Linux job or in a container before the task is done. The check: a harness case that sends the signal at the same file — with a whole engine folder where signals can be caught, and with the place of a whole copy printed everywhere — and one that sends it during the copy that is kept
+- Why: a half-filled engine cannot repair itself, and a person who is not told of the copy does not look for it
+
+## C149 — The guards of an update are held by checks
+
+- Source: finding F5 of review R7, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: bootstrap.9, bootstrap.b6
+- Changes: bootstrap.9 — what holds when the `init` of the new engine fails, and that a failed update leaves the project as it was, the copies included (revised); bootstrap.b6 — the exit status and the command it names (revised)
+- Built by: M118
+- Evidence: none found — bootstrap.9 says nothing of an `init` that fails, and its case of a replacement that breaks half-way compares the engine folder alone. The code does what is wanted: with a published engine whose `init` exits 1, `update` named the command to run again and exited 1 with the new engine in place. But no check holds it: on engine 4.1.221, in three copies, the nine cases of `tests/engine/update-command.js` still passed with the second integrity check removed (`proveEngine(engine, projectRoot)`), with exit 0 in place of 1 after a failed `init`, and with the copy kept after a failed update; `scripts/mutation-check.js` reported each SURVIVED. The check: the same three mutations, each to be reported CAUGHT
+- Why: a guard nothing holds is lost at the next change of the file
+
+## C150 — The guide says when an engine is too damaged to update itself
+
+- Source: finding F6 of review R7, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: community
+- Changes: none — community.1 states that the documentation holds one guide per command; the guide of `update` promises what the command cannot do
+- Built by: M118
+- Evidence: none found — no unit says that an engine with any file missing can be updated by its own command, and `docs/update.md` says that one "with files that were changed or are missing" is restored. Reproduced on engine 4.1.221: without `scripts/lib/hosts.js`, which `update` itself needs, the executor stopped with `HALT: The engine is damaged: 1 file(s) it needs are missing` and named the archive, exit 1; the case of a missing file the command does not need is restored. The behaviour is right, since an engine cannot run what it does not hold; the page is wrong. The repair says in the table of the guide, and in its section on where the command does not apply, that an engine too damaged to start is replaced by one of the other ways of the readme. The check: read the two places against the run above
+- Why: a person whose engine does not start is sent to the one command that cannot help
+
+## C151 — The report of an altered engine names the command that repairs it
+
+- Source: finding F7 of review R7, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: integrity.2, integrity.7, integrity.b1, integrity.b3, bootstrap, sync, community
+- Changes: integrity.7 — one remedy, the update command first and the archive after it (revised); integrity.2 — points at it (revised); integrity.b3 — one place words it and four files take it from there (revised); integrity.b1 — the same (revised); bootstrap — the text of the pre-commit hook and of the readme finding; sync — the disagreement it lists; community — the page on the checksums
+- Built by: M118
+- Evidence: integrity.2 — "the one remedy (restore the engine folder from the release)"; integrity.7 — "the one remedy of the installation". Reproduced on engine 4.1.221 in an installation with one line added to `SKILL.md`: `update-engine-meta --check`, `check-docs`, `check-prerequisites` and `sync --dry-run` each name only the archive of the release, as does the text of the hook, although the readme and the page on the checksums name `/magicspec update` first since C144. Cause confirmed: the words stand in five files, `remedies` of `lib/engine-integrity.js` being asked by two, and C144 changed none of them. The remedy of the executor for a file that a command needs and does not find stays the archive, since `update` may need the same file. The check: a harness case over the five reports of an installation, and the cases that pin the words `release archive`, which stay true
+- Why: the command stays unknown at the moment it is needed
+
+## C152 — The command stays until its subcommand has ended
+
+- Source: finding F1 of review R8, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: kernel.14, kernel.b1, bootstrap.9
+- Changes: kernel.14 — the runner ends with its subcommand and hands a request to end on (added); kernel.b1 — how it does so on each system (revised); bootstrap.9 — the command itself waits, not only the process that writes (revised)
+- Built by: M119
+- Evidence: bootstrap.9 — "A request to end the command … waits until the folder is whole"; no unit of the kernel says when the runner ends. Reproduced on engine 4.1.229 in a `node:24-slim` container, each copied file slowed by 15 ms: `SIGTERM`, `SIGINT` and `SIGHUP`, sent to `executor.js update` alone and to its process group while the folder was filled, ended the command with 143, 130 and 129 while the folder held 53 to 55 of 198 files and no report was printed; `update.js` went on in the background and finished a moment later. Cause confirmed: `replaceEngine` holds the signals back in the process of `update.js`, and `executor.js`, which a person and a host start, has no handler; the harness case sent the signal from inside `update.js` to itself. Sibling sites: none — `runEngine` of the update waits for its child by `spawnSync`, and no other script starts one that outlives it. The check: a harness case that signals the runner alone, with a subcommand that holds the request back and one that does not
+- Why: the last line a person has read tells them to put files back by hand into a folder that another process is still filling
+
+## C153 — A file the system puts into a folder is no change of the engine
+
+- Source: finding F2 of review R8, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: integrity.1, integrity.3, integrity.b3, maintenance.1, maintenance.b2, bootstrap.9
+- Changes: integrity.1 — the closed list of such files does not count as added (revised); integrity.3, maintenance.1 — the manifest leaves them out (revised); maintenance.b2 — the builder reads the same list (revised); integrity.b3 — where the list stands (revised); bootstrap.9 — such a file makes no engine altered, by integrity.1 (revised)
+- Built by: M119
+- Evidence: integrity.1 — "exits non-zero on a changed, added or missing file". Reproduced on engine 4.1.229 with one empty `.DS_Store` in the engine folder, in a project that commits the engine and with an engine shared outside the project: `check-prerequisites` answered `ok: false` with `ENGINE_INTEGRITY`, `check-docs` printed its line and `update-engine-meta --check` exited 1; at `48c38bf` the pre-flight answered `ok: true`. Cause confirmed: `addedFiles` knows no such file, and of the ignore rules only the `.gitignore` of the project is read, so a rule in the person's own git settings does not help. Sibling site: the manifest builder would list such a file, repaired by the same list. The check: a harness case with the three names over the four commands, and one over the builder
+- Why: a look into the folder with the file manager stops every command that runs the pre-flight, and the restored engine is altered again at the next look
+
+## C154 — The copy of the previous engine is the user's own
+
+- Source: finding F3 of review R8, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: bootstrap.9, bootstrap.b6
+- Changes: bootstrap.9 — no other user of the machine can change the copy (revised); bootstrap.b6 — the folder of the copy in a project with no state folder, and what a failed update removes (revised)
+- Built by: M119
+- Evidence: bootstrap.9 — "copied to a place of its own that no earlier copy occupies", silent on other users. Reproduced on engine 4.1.229 in a `node:24-slim` container with two users, each with a project that is not set up: after the update of the first, that of the second ended with `HALT: The engine was not updated: EACCES: permission denied, mkdtemp '/tmp/magicspec-engine/partial-…'`; and with that folder made beforehand by the first user and open to all, the first user exchanged the finished copy of the second for a folder of their own under the same name. Cause confirmed: `keepEngine` uses one fixed name in the temporary directory all users share. Sibling sites: the other temporary folders of the engine are made with `mkdtemp`, whose name is new and whose content only the owner can change. The check: a harness case in which something already stands under the old name
+- Why: a second user cannot update at all, and the way back the report names can hold another person's code
+
+## C155 — A link in the engine folder is named and not followed
+
+- Source: finding F4 of review R8, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: integrity.1, integrity.3, integrity.b3, maintenance.1, maintenance.b2
+- Changes: integrity.1 — a link counts as an added file and is not followed (revised); integrity.3, maintenance.1, maintenance.b2 — the manifest leaves links out (revised); integrity.b3 — how the folder is walked (revised)
+- Built by: M119
+- Evidence: integrity.1 — "exits non-zero on a changed, added or missing file, naming each". Reproduced on engine 4.1.229 with a link that leads nowhere in the engine folder and one line added to `SKILL.md`: `check-prerequisites` answered `ok: true`, `check-docs` printed no line, and `update-engine-meta --check` ended with `ENOENT … stat` and named no file. Cause confirmed: `getAllFiles` asks `statSync`, which follows the link and throws, and the pre-flights drop the whole comparison on an error. Sibling sites: the manifest builder and the build of the plugin channel use the same walker, repaired with it. The check: a harness case with such a link beside a changed file
+- Why: an editor that marks an open file by such a link hides every other change of the engine
+
+## C156 — An update that is blocked leaves the installed engine whole
+
+- Source: finding F1 of review R9, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: bootstrap
+- Changes: none — bootstrap.9 states that when the replacement fails at any point the installed engine is put back as it was; the code does so only when what failed it is gone by the time of the way back
+- Built by: M120
+- Evidence: bootstrap.9 — "When the replacement fails at any point, the installed engine is put back as it was", which the code contradicts. Reproduced on engine 4.1.232 with the project and the stubbed release 4.0.2 of `tests/engine/update-command.js`, the engine at 4.0.1 with 198 files, by `update` while one entry of the engine folder could not be removed for as long as the command ran: on Windows with another process whose working directory is `references/`, 176 files were left; on Windows with `workflows/spec.md` held open by a program that lets others read it and not delete it, 5 files, and no command of the engine started afterwards; in a `node:24-slim` container, as a user who may not write in `references/`, 169 files, `SKILL.md` not among them. Each run exited 1 with `the installed engine could not be put back either` and named the copy, which was whole. Cause confirmed: `refill` of `lib/engine-update.js` empties the folder before it copies, and `replaceEngine` puts the engine back by the same `refill`, which throws at the same entry before it copies a file; in a scratch copy whose way back passed over an entry that stays and copied each file that was missing or differed, the same three runs left the 198 files as they were and said that the engine was put back. It was not noticed because the harness fails one copy, once, so nothing stands in the way of its way back. What the repair owes: the way back restores every file whatever entry stays, removes what the copy does not hold where it can, and still frees the space the new files took before it needs it, as it does now, since a disk that is full stays full; a block that can be seen beforehand stops the update before the first file is removed; the message that names the copy stays for an engine that could not be made whole. Sibling sites: none — the other removals of a folder either undo what the same command made, tolerating what stays, or have the removal as their aim (`remove.js`, `clean-cache.js`). The check: harness cases in which the block lasts for the whole run — a removal that is always refused, after which the project is as it was, and a copy to one path that is always refused, after which every other file is back and the message names the whole copy — and the three runs above on Windows and in the container
+- Why: the update a person was told is safe takes the engine away, and what is left may not even start to bring it back
+
+## C157 — A request to end changes neither what an update does nor what it says
+
+- Source: finding F2 of review R9, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: bootstrap.9, bootstrap.b6, bootstrap.b7, community
+- Changes: bootstrap.9 — a request waits until the report, and does not end what the command runs on the way (revised); bootstrap.b6 — the replacement holds no request itself (revised); bootstrap.b7 — where the requests are held and how the check and `init` are started (added); community — the guide of the update says until when a request waits
+- Built by: M120
+- Evidence: bootstrap.9 — "waits until the folder is whole", silent on what follows and on the programs the command starts. Reproduced on engine 4.1.232, with the project and the stubbed release 4.0.2 of `tests/engine/update-command.js`, the engine at 4.0.1 with 198 files, the check of the replaced folder or the `init` of the new engine slowed by 1.5 s. In a `node:24-slim` container: `SIGINT` and `SIGHUP` to the process group during the check gave exit 1, `it fails its own check: ; the installed engine was put back`, the engine at 4.0.1; `SIGINT` and `SIGHUP` to the group and `SIGTERM` to the runner alone during `init` ended the command by the signal with the engine at 4.0.2, no report and the folder `magicspec-update-…` left, and after the first two the rule was not regenerated. On Windows a real Ctrl+C of a console did the same at both moments (exit 1; exit 0xC000013A). Cause confirmed: `replaceEngine` holds the requests only while it runs, and the check and `init` are in the group the terminal signals; in a scratch copy that held them from the copy to the report and started both programs apart, all six runs in the container and both on Windows ended with exit 0 and the whole report. It was not noticed because the harness signals the runner alone, and only while files are copied. What the repair owes: on Windows `detached` opens a console window on the person's screen for the program started in turn, as measured, while `windowsHide` alone keeps Ctrl+C away and shows none. Sibling sites: none — no other script holds a request back. The check: the harness case of the signals extended by both moments and by a signal to the group
+- Why: the person is told of a defect the published engine does not have, or of nothing at all after a line that says to put the old files back
+
+## C158 — A listed file that is a link is judged by its content
+
+- Source: finding F8 of review R9, 2026-12-23
+- Kind: clarification
+- Status: built
+- Affects: integrity.1
+- Changes: integrity.1 — a link in the place of a listed file is judged by the content it leads to; every other link counts as added, as before (revised)
+- Evidence: integrity.1 — "A link in the folder is never followed and counts as an added file, wherever it leads". Observed on engine 4.1.232, on Windows and in a `node:24-slim` container, with `SKILL.md` replaced by a link to a file with the same content: the check exits 0 and `update` says the engine is current; with a line added behind the link the check names `SKILL.md` and exits 1. The code does what the new text says, and the harness case comes with C163, which needs the same fixture
+- Why: an engine that a package manager places as links would otherwise be altered in every file while nothing in it is wrong
+
+## C159 — A file that cannot be read hides no other and is not told at once
+
+- Source: finding F3 of review R9, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: integrity.1, integrity.2, integrity.b1, integrity.b3
+- Changes: integrity.1 — a file that cannot be read is tried again for about a second in all, then counts as changed, and the others are named (revised); integrity.2 — the version event refuses while one cannot be read (revised); integrity.b3 — how the comparison tries again and what it hands on (revised); integrity.b1 — the refusal (revised)
+- Built by: M121
+- Evidence: integrity.1 — "naming each", silent on a file that cannot be read. Reproduced on Windows with `references/init.md` of an installed engine opened by another program that shares it with nobody: held for 0.7 s, `update-engine-meta --check` of `48c38bf` exits 0 and that of 4.1.232 exits 1 with `EBUSY`; with a folder in the place of that file and a line added to `SKILL.md`, the old check names both and the new one says only `EISDIR`, while `check-docs` prints no line in either version. Cause confirmed: `compareWithManifest` hashes with `hashFile`, which throws at the first try and ends the loop, where the check used `hashFileSafe` before; in a scratch copy that tried again within a shared second and counted what stayed unreadable as changed, the file held for 0.7 s was not named, and the folder and `SKILL.md` both were, by `check-docs` too. What the repair owes: `hashFileSafe` waits a second for each file, so a folder with no readable file would hold every pre-flight for minutes, and the second is one for the whole comparison; and the version event must refuse such a file, since it would now raise the version before the manifest builder, traced and not run, stops at the same file. Sibling sites: the same function serves the check that `update` runs right after it wrote the files, where a virus scanner is most likely to hold one, and both pre-flights. The check: harness cases over a file held for a moment, simulated by a first read that fails, a folder in the place of a listed file beside a changed one, and the version event over an unreadable file
+- Why: a commit is stopped, or a good update undone, because a scanner looked at a file for a moment
+
+## C160 — One update at a time replaces an engine
+
+- Source: finding F4 of review R9, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: bootstrap.9, bootstrap.b6, bootstrap.b8, community
+- Changes: bootstrap.9 — a second update is refused while one runs, what is installed is read again under the hold, and the copy goes only when the folder equals it (revised); bootstrap.b6 — the comparison before the copy is removed (revised); bootstrap.b8 — the lock and when it is taken over (added); community — the guide of the update says what a second one answers
+- Built by: M120
+- Evidence: bootstrap.9 — silent on two updates of one engine. Reproduced on engine 4.1.232 on Windows, with the project and the stubbed release 4.0.2 of `tests/engine/update-command.js`, the engine at 4.0.1 with 198 files: of seven pairs started 0.1 to 1.1 s apart, the pair 0.55 s apart ended with a mixture of 199 files at version 4.0.1 while one run had said `The engine is now 4.0.2` with exit 0 and the other `the installed engine was put back as it was, and its copy removed`; the pair 0.25 s apart ended at 4.0.1 after the same report of 4.0.2; in the pair 0.7 s apart one run ended with exit 1 after it had replaced the engine. Cause confirmed: nothing keeps a second run from emptying, copying or checking the folder while the first one does; in a scratch copy with a lock beside the engine folder, the pairs 0.1, 0.25 and 0.55 s apart each ended with the whole engine 4.0.2, one report and one refusal. What the repair owes: `withFileLock` of `lib/file-lock.js` waits 15 s and takes a lock over after 30 s, which a running update on a slow disk can outlast, so the limits differ; a lock left by a killed update must not stop the next one, which is the person's way back; and the installed version is read before the download today, so a run that gets the engine after another could install an older one. Sibling sites: none — `init`, `sync` and `remove` write no file of the engine folder. The check: harness cases in which one update is held half-way while a second one runs, one in which the lock of a process that is gone is taken over, and one in which a newer engine arrives before the lock is taken
+- Why: two sessions, a shared engine or a second try after a host's time limit leave an engine that belongs to no version, told as a success
+
+## C161 — The readme of the state folder follows the installed engine
+
+- Source: finding F5 of review R9, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: bootstrap.b5
+- Changes: bootstrap.b5 — `init` looks at the readme on every run, whichever workspace is resolved (revised)
+- Built by: M120
+- Evidence: bootstrap.8 — "a readme with it whose text differs from the form's is rewritten, so the text follows the installed engine", and bootstrap.9 names the readme among what follows an update; bootstrap.b5 prescribed the branch that breaks both. Reproduced on engine 4.1.232 on Windows and in a `node:24-slim` container with a release whose `templates/readme.md` differs: `update` reported the project as brought in line by `init`, the readme kept its text, `init` run again changed nothing, and `sync projections --dry-run` would write it. Cause confirmed: `init.js` calls `initReadme` only when the resolved folder is the state folder itself, and the runner hands it the default workspace of every project that is set up; in a scratch copy that called it for the state folder in both branches the readme followed the update and `sync` had nothing to write. It was not noticed because the case of the readme starts `init.js` without the runner. Sibling sites: none — the registry, the other file of that branch, exists whenever a workspace is resolved. The check: a harness case that starts `init` through the runner in a project that is set up, and the readme in the case of the update
+- Why: the report says that the project is in line while a file it names is not
+
+## C162 — An engine that holds a link is replaced like any other altered one
+
+- Source: finding F6 of review R9, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: bootstrap.9, bootstrap.b6, community
+- Changes: bootstrap.9 — a link is copied as a link, one that cannot be is named, and nothing is written through one (revised); bootstrap.b6 — how a link is copied, in place of the refusal (revised); community — the guide of the update counts a link among what the copy keeps
+- Built by: M120
+- Evidence: bootstrap.9 — "The installed folder, whatever it holds, is first copied"; bootstrap.b6 — "refuses one that holds a link". Reproduced on engine 4.1.232 on Windows and in a `node:24-slim` container with a link to a folder, one to a file and one that leads nowhere, as an editor makes for an open file, in `references/`: `update-engine-meta --check` names `/magicspec update` as the remedy, `update --dry-run` says `Would replace the engine`, and `update` downloads it and ends with `HALT: … is a link, which is no part of the engine: move it away`; so does a listed file that is a link to altered content. Cause confirmed: `copyTree` throws at a link; in a scratch copy that made the link again in the copy, run on Windows, each of the four was replaced with exit 0, and for the first three the copy was seen to hold the link with its target. What the repair owes: a file copied over a link is written into what the link leads to, so a way back that does not empty the folder first (C156) removes the link before it writes; and Windows may refuse a link to a file without a right the person lacks, which the report names. Sibling sites: none — `copyTree` is the one copier of the engine folder. The check: a harness case over the three links, where the system lets them be made, that also reads what they lead to afterwards
+- Why: every report sends the person to a command that refuses, after a preview that promised
+
+## C163 — The version event refuses what the manifest cannot state
+
+- Source: finding F7 of review R9, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: integrity.2, integrity.b1
+- Changes: integrity.2 — a link in the engine folder stops the version event before the version rises (revised); integrity.b1 — how it is found (revised)
+- Built by: M121
+- Evidence: integrity.2 — "raises the patch version, regenerates the manifest", silent on a link, which integrity.1 counts and integrity.3 leaves out. Reproduced on engine 4.1.232 in a copy of the engine's repository with a link that leads nowhere in `references/`: two runs of `update-engine-meta` raised the version to 4.1.233 and 4.1.234, each said `Engine metadata and version updated` with exit 0, and the check after them exited 1 and named the same command. Found beside it: with `SKILL.md` replaced by a link to its own content and another file edited, one run took `SKILL.md` out of the manifest, the check after it exited 1, and the next run raised the version again. Cause confirmed: the comparison counts a link that the builder passes over, and nothing looks before `bumpVersion`; in a scratch copy that looked for links first, both cases ended with exit 1, the link named, and the version and the manifest as they were. Sibling sites: the file that cannot be read, repaired with C159 at the same place. The check: harness cases over both links in a fixture repository, and over a link in the place of a listed file with the listed content, which the check accepts (C158)
+- Why: a maintainer is told that the remedy worked while each run burns a version, and a manifest without `SKILL.md` could be released
+
+## C164 — Two pages name the update command where they name the archive
+
+- Source: finding F9 of review R9, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: community, maintenance
+- Changes: none — integrity.7 states that the remedy of an altered engine is the same words wherever it is reported, the update command first
+- Built by: M121
+- Evidence: integrity.7 — "That remedy is the same words wherever an altered engine is reported". `docs/sync.md` says in its table of the areas that the report of a failed check "says to restore the folder from the release archive", and further down, in the section on the report, that it names `/magicspec update` before the archive; the user contract of `AGENTS.md` says that drift is resolved by "restoring the folder from the release archive" alone. The behaviour is right and the two texts are behind it since C151. What the repair owes: `AGENTS.md` is one file with `CLAUDE.md` and `CODEX.md` by hard links, which an editor breaks, so they are made again and checked. Sibling sites: searched for the words over the guides, the readme and the engine — the remaining places name the command first or speak of an engine that cannot start, for which the archive is right (C150). The check: a harness case that no page names the archive as the remedy of an altered engine without the command before it
+- Why: a reader of either page takes the longer way, and a page contradicts itself
+
+## C165 — The map leads to the files of the update
+
+- Source: finding F10 of review R9, 2026-12-23
+- Kind: clarification
+- Status: built
+- Affects: bootstrap
+- Changes: none — the row of `bootstrap` in `memory/map.md` gains `update.js`, `lib/engine-update.js`, `lib/zip.js` and `lib/state-readme.js`, which bootstrap.b5 and bootstrap.b6 name
+- Evidence: bootstrap.b6 — names the three files of the update, bootstrap.b5 the fourth; the row held the units and none of the files
+- Why: whoever asks the map where the update lives is led to the files that hold it

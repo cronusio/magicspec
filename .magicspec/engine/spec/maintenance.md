@@ -10,10 +10,10 @@ The repository's own tools, which never ship: they build the manifest the engine
 
 ### maintenance.1 — The manifest builder
 
-`generate-checksums` writes the engine folder's manifest: the fingerprint of every tracked file of the folder except the version file and what the project's version-control ignore file excludes, sorted by path in the byte order of the paths written as UTF-8, with `/` separating folders, so two runs on the same folder write the same bytes.
+`generate-checksums` writes the engine folder's manifest: the fingerprint of every tracked file of the folder except what the manifest leaves out (integrity.3), sorted by path in the byte order of the paths written as UTF-8, with `/` separating folders, so two runs on the same folder write the same bytes.
 
-- Accept: two runs on an unchanged folder write byte-identical manifests with their paths in byte order, and an ignored folder inside the engine folder is absent from it
-- Rev: 2 — C2
+- Accept: two runs on an unchanged folder write byte-identical manifests with their paths in byte order, and an ignored folder inside the engine folder is absent from it, as are a file of the system and a link
+- Rev: 4 — C155
 
 ### maintenance.2 — The repository sync
 

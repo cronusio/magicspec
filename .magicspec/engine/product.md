@@ -22,8 +22,9 @@ A specification-driven development engine for AI coding agents, shipped as one s
 - P14 In (should): maintaining the engine's repository: the manifest builder, the release, the link and mutation checks, the maintenance commands, continuous integration and the stewardship of its issues and pull requests → maintenance, dev_skill, ci, steward
 - P15 In (should): community health files and user documentation → community
 - P16 Out: running or hosting a model; the engine works through whichever agent loads it
-- P17 Out: changing the engine folder inside a project that installed it; that project restores the folder from a release instead
+- P17 Out: changing single files of the engine folder inside a project that installed it; that project replaces the folder whole, by the update command (P29) or from a release, instead (rev 2, C144)
 - P28 In (should): project scripts — a routine of the work on a project, done a second time, becomes a script the project keeps and the agent uses from then on (C96) → session, workflows, constitution
+- P29 In (should): a newer engine is looked for and installed when the person asks, from the latest release or from the main line (C144) → bootstrap, router, workflows, constitution, community
 
 ## Glossary
 
@@ -46,7 +47,7 @@ A specification-driven development engine for AI coding agents, shipped as one s
 | kernel | code | The engine's runner: dispatches a subcommand by name, guards its command line, and holds the helpers every subcommand shares | — |
 | templates | asset | The forms every artifact of a workspace is written from | — |
 | constitution | asset | The always-on session rules loaded at the start of every session, and the rule references they point to | — |
-| bootstrap | code | Sets a project up and takes the engine out: the state folder, workspaces, the workspace routing chain, the host projections and the pre-commit hook | kernel, templates, constitution, diagnostics |
+| bootstrap | code | Sets a project up, updates its engine and takes the engine out: the state folder, workspaces, the workspace routing chain, the host projections and the pre-commit hook | kernel, templates, constitution, diagnostics |
 | integrity | code | The engine version, the manifest check, the pre-flight check of a workspace and the version event after an engine change | kernel, bootstrap, diagnostics, doc_set, maintenance? |
 | diagnostics | code | Records findings in one sink, renders them as a digest, and drafts or submits feedback about the engine | kernel |
 | session | code | The record of the command in flight, the resume check, the goal block, the context summary and the list of the project scripts | kernel, diagnostics |
@@ -68,7 +69,7 @@ A specification-driven development engine for AI coding agents, shipped as one s
 
 ## Cross-cutting decisions
 
-- P18 The engine folder is read-only in a project that installed it; only its own repository changes it, and every change there is a version event that regenerates the manifest — Why: a manifest a user regenerates would hide the corruption it exists to catch
+- P18 The engine folder is read-only in a project that installed it, where it is only replaced whole by another published engine; only its own repository changes it, and every change there is a version event that regenerates the manifest — Why: a manifest a user regenerates would hide the corruption it exists to catch (rev 2, C144)
 - P19 A subcommand answers a request for help or an unknown option before it reads or writes anything — Why: a mistyped option must never reach code that writes
 - P20 The shipped engine builds and runs without the maintenance tools; it may start one as a separate program only after finding it present, and otherwise warns and carries on after finishing what an installed project needs — Why: an installed project has no maintenance folder
 - P21 A non-fatal problem is a recorded finding shown in the next digest; only an objective integrity failure stops a run, naming one recommended path — Why: findings must survive a long transcript, and a stop must say how to resume
@@ -81,3 +82,4 @@ A specification-driven development engine for AI coding agents, shipped as one s
 - P25 Needs: a store kept in a local file, with lexical full-text ranking over stored sections (term-frequency scoring such as BM25) — for memory_index
 - P26 Needs: an embedding service reached over the network, used only when the person configures one — for memory_index
 - P27 Needs: the issue tracker's command-line client, used only to submit feedback the person approved — for diagnostics
+- P30 Needs: the published engine — its latest release and the archive of its main line — fetched over the network, only when the person asks for an update — for bootstrap

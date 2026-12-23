@@ -25,6 +25,7 @@ const PARTS = {
     'project-root-and-graph-folder': 2,
     'sync-command': 2,
     feedback: 2,
+    'update-command': 3,
     'init-sync-context': 2,
     'skill-folder': 2,
     'finalize-state': 2,

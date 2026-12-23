@@ -17,10 +17,10 @@ The rules state that the engine folder and its projections are read-only for eve
 
 ### constitution.2 — Engine upgrade detection
 
-Before every command except those it exempts, the agent compares the engine's version with the snapshot recorded by the last audit in the registry of workspaces; on any difference it prints one informational line recommending the audit and carries on with the requested command, never asking and never diverting. A project with no snapshot there has had no audit, so nothing has drifted. The audit records the snapshot by the script `record-engine-snapshot`, which sets that one key to the engine version and writes nothing when it already holds it.
+Before every command except those it exempts, the agent compares the engine's version with the snapshot recorded by the last audit in the registry of workspaces; on any difference it prints one informational line recommending the audit and carries on with the requested command, never asking and never diverting. The section names the command that brings a newer engine, `/magicspec update` (bootstrap.9), which runs only when the person asks. A project with no snapshot there has had no audit, so nothing has drifted. The audit records the snapshot by the script `record-engine-snapshot`, which sets that one key to the engine version and writes nothing when it already holds it.
 
-- Accept: the section names its exemptions (the audit itself, status, help, sync, an unreadable version, an environment switch), its single drift line, and the registry of workspaces as the place of the snapshot; `record-engine-snapshot` sets the `engineVersion` key to the engine version, keeps every other key of the registry and writes nothing the second time
-- Rev: 4 — C32
+- Accept: the section names its exemptions (the audit itself, status, help, sync, update, an unreadable version, an environment switch), the update command, its single drift line, and the registry of workspaces as the place of the snapshot; `record-engine-snapshot` sets the `engineVersion` key to the engine version, keeps every other key of the registry and writes nothing the second time
+- Rev: 5 — C144
 
 ### constitution.3 — The rules of the work after a workflow
 

@@ -119,3 +119,21 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 - Step 3: pass · live — the same handoff line for both; the report also lists `product.md: missing` for each
 - Step 4: pass · live — nothing printed; both variants passed: the workspace with `product.md` is sent to the stack layer, and the task in flight is announced with `Open 1`
 - Experience: would use · app · the agent's judgement — decided at: step 1, where a new workspace is told what to write first — proposals: none
+
+## S-30: An installed engine is brought to the published one by one command, and back
+
+**Actor:** a developer working in a project where the engine is installed
+**Verifies:** P29, bootstrap.9, workflows.45, router.1
+**Milestone:** M120
+**Preconditions:** a disposable project outside this repository with its own copy of the engine folder in `.claude/skills/`, of a version below the published main line, set up with `init --host=claude`; the network answers. Step 4 needs an installed engine that has the command: until the published one has it, the step is run with the copy kept in step 2.
+
+**Steps:**
+
+1. `/magicspec update edge --dry-run` → expect: one report names the installed and the published version and says that nothing was changed, and no byte of the project differs (printed).
+2. `/magicspec update edge` → expect: one line names the whole copy of the installed engine before the report, which says which engine is installed now, names the copy of the previous one and ends with `/magicspec analyze` as the next step (printed); it is relayed whole, one line says that a new session loads the new rules, nothing is asked and the audit is not started (composed; `update.md` Steps 2 to 4).
+3. `update-engine-meta --check` and `check-prerequisites` in the project → expect: both exit 0 and no projection is stale (printed).
+4. `/magicspec update` → expect: the engine is newer than the latest release and stays, or is current, and no next step is named (printed).
+
+**Variants:** without a network → one `HALT` line, the engine unchanged, and nothing is downloaded or copied by hand (composed; `update.md` Core Invariant 2); the host asks the command to end half-way, or the person presses Ctrl+C after the files were replaced, while the new engine is checked or runs its `init` → the command ends with its whole report and exit 0, the rule in line with the new engine (printed); a second `update` is started while the first one replaces the folder → the second ends with exit 1, says that another update is running and names its lock, changes nothing, and the first one ends with its report (printed); a program works in a folder of the engine for the whole run → the last line names the folder, and every file of the project is as it was (printed); the command ended half-way without being asked, with no report → the place of the whole copy is told as the way back and nothing is copied by hand (composed; `update.md` Step 2); a file of the engine that `update` needs is missing → one `HALT` line names the file and the archive (printed); the files of the copy put in place of the new ones and `init` run again → the earlier version is back and its integrity check passes (printed).
+
+**Last run:** 2026-12-24 · v4.1.238

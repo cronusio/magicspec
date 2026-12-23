@@ -96,3 +96,10 @@ The size of the context, in tokens, and the model of the session the engine is c
 
 - Accept: a check of a fixture card runs with its values and its failure ends the command in failure; a card with no checks, an unknown card, a check its table does not name and a name that leaves the folder are each refused with one line that lists what there is; with no argument every check is listed with its card
 - Rev: 1 — C120
+
+### kernel.14 — A request to end reaches the subcommand
+
+The runner ends when its subcommand has ended and never before it. A request to end that reaches the runner — from the keyboard, a closed terminal or a host whose time limit has passed — reaches the subcommand, which ends at once or, where it holds the request back, when the step it must not leave half done is over. The runner then ends as its subcommand did: with its exit status, or, when the request ended the subcommand, as a program this request ended.
+
+- Accept: on a system where a program can catch the request, one sent to the runner alone while a subcommand holds it back leaves the runner in place until that subcommand has ended, and gives its exit status; one the subcommand does not hold back ends both, and the caller sees an end by that request
+- Rev: 1 — C152

@@ -643,6 +643,49 @@
 - Observed after: M115
 - Revises: steward — the local work first, and a run that waits for nobody (C143); community — the page on the steward (C143)
 
+## M117 — The engine is updated by a command
+
+- Priority: should
+- Works after it: a person types `/magicspec update` in a project that installed the engine and has the latest release, or the state of the main line with `/magicspec update edge`, with the rule of the agent they use regenerated and the previous engine kept; an engine that is current is left alone, and an update that cannot be finished leaves the installed one as it was
+- Observed by: the harness module of the update passes over a published release and a published main line served by a stub — newer, equal, equal but altered, older, previewed, refused, broken half-way — and each case fails without the code it guards (bootstrap); the cases of the router, the bodies and the always-on rule pass with the new command (router, workflows, constitution); the documentation cases pass (community); in a disposable project outside this repository, set up for one host on the published release, `update` reports that it is current and `update edge` installs the published main line, after which the integrity check and the pre-flight of that project pass; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M1, M6, M7, M115
+- Observed after: M2, M116
+- Extends: bootstrap — the update of an installed engine (C144); workflows — the body of the command (C144)
+- Revises: router — the row of the command and the bound of the routers (C144); constitution — the section on a newer engine names the command (C144); community — the guide of the command and the update section of the readme (C144)
+
+## M118 — An update tells what it did, and an altered engine names its repair
+
+- Priority: should
+- Works after it: a person who updates the engine is told what happened and nothing else — an update that is done never ends as a failed one, one that is ended half-way leaves a whole engine or has said where one is, and a release is found after its repository is renamed —; an engine with a file changed, missing or added is an altered one to every command that looks, and each of them names the update command before the archive
+- Observed by: the harness cases of bootstrap.9 pass, those of a folder that cannot be removed, a renamed repository, an added file, a signal half-way, an `init` that fails and a file that arrives altered among them, the signals on a system that can catch them and on one that cannot (bootstrap); the cases of an added file, ignored and not, and of the one remedy pass over the five reports of an installation (integrity, bootstrap, sync); the case of the wiki's folder that cannot be removed passes (sync); the case of the update body passes with the line before the report (workflows); the documentation cases pass, and the guide read against a run with a file missing that the command needs says what that run did (community); each new assertion having failed on the code and the texts as they were, and the mutations of each repair each caught; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M2, M5, M117
+- Revises: bootstrap — the end of an update, its address, its guards and what counts as altered (C145, C146, C147, C148, C149), the texts of the hook and of the readme finding (C151); integrity — an added file is drift everywhere, and one remedy (C147, C151); sync — the wiki's temporary folder (C145) and the disagreement of an altered engine (C151); workflows — the update body meets a line before the report (C148); community — the guide of the update and the page on the checksums (C150, C151)
+
+## M119 — The end of an update and the look at the engine folder hold where people use them
+
+- Priority: should
+- Works after it: a person or a host that ends an update has the command back only when the engine folder is whole; a file that the system leaves in the engine folder stops no command, and a link in it hides no change; on a machine with several users each one updates their own engine, and nobody else can change the copy that is kept
+- Observed by: the harness case that signals the runner alone passes on a system that can catch the signals, with the update as the subcommand and with one that holds nothing back (kernel, bootstrap); the cases of the three files of the system and of a link beside a changed file pass over the pre-flights and the integrity check, with those of the manifest builder (integrity, maintenance); the case of an old folder in the temporary directory passes, and two users of one container update one after the other (bootstrap); the documentation cases pass (community); each new assertion having failed on the code as it was, and the mutations of each repair each caught; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M1, M2, M7, M118
+- Revises: kernel — the runner stays until its subcommand has ended (C152); bootstrap — the command waits, and whose the copy is (C152, C153, C154); integrity — what counts as an added file (C153, C155); maintenance — what the manifest builder passes over (C153, C155); community — the guide of the update (C152, C154)
+
+## M120 — An update leaves a whole engine whatever interrupts it
+
+- Priority: should
+- Works after it: a person who updates the engine keeps one that starts and belongs to one version — when a file or a folder of it is held for as long as the command runs, when Ctrl+C is pressed or the terminal is closed at any moment after the place of the copy was named, and when a second update is started beside the first —, is told what the folder really holds, finds the readme of the state folder in line with the new engine, and is no longer refused over a link in the engine folder
+- Observed by: the harness cases of the update pass (bootstrap): a removal refused for the whole run leaves the project as it was, and one path that can never be written leaves every other file back and names the whole copy; a request to end at the check of the replaced folder and at the `init` of the new engine, to the runner alone and to the group, ends in the report of a finished update; a second update beside a held one changes nothing, the lock of a process that is gone is taken over, and a newer engine that arrived before the lock stays; the three kinds of link are in the copy and what they lead to is unchanged; and `init` through the runner in a project that is set up rewrites the marked readme. Beside them, the three blocked runs of C156 on Windows and in a container keep all 198 files, and a real Ctrl+C in a Windows console at both moments ends in the report with no window opened; the guide of the update says what these runs did, and the documentation cases pass (community); each new assertion having failed on the code as it was, and the mutations of each repair each caught, those of the signals in a container; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M1, M7, M119
+- Revises: bootstrap — the way back that meets a lasting block (C156), a request to end up to the report (C157), one update at a time (C160), the readme on every `init` (C161), a link in the engine folder (C162); community — the guide of the update (C157, C160, C162)
+
+## M121 — The look at the engine folder names everything, and its remedies hold
+
+- Priority: should
+- Works after it: a commit is not stopped and a good update is not undone because another program looked at an engine file for a moment; a file that cannot be read hides no other change; a maintainer whose engine folder holds a link is told which one instead of raising the version again and again; and every page names the update command before the archive
+- Observed by: the harness cases of the comparison pass over a file whose first read fails, a folder in the place of a listed file beside a changed one, many unreadable files within the one second they share, and a link in the place of a listed file with the listed content and with another, in the integrity check and both pre-flights (integrity); the cases of the version event pass over an added link, a link in the place of a listed file and an unreadable file, the version and the manifest unchanged in each (integrity); on Windows a file another program holds for 0.7 s passes the check; the case that no page names the archive as the remedy without the command before it passes (community), and the link check finds the agent files one file by hard links after the edit of their text (maintenance); each new assertion having failed on the code and the texts as they were but that of the link with the listed content, which C158 states as built, and the mutations of each repair each caught; the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M2, M7, M119
+- Observed after: M120
+- Revises: integrity — a file that cannot be read (C159) and what the version event refuses (C159, C163); community — the page on the synchronization (C164); maintenance — the user contract in the agent file (C164)
+
 ## Backlog
 
 - none
