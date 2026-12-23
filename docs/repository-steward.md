@@ -182,8 +182,21 @@ Start it in an agent session in this repository:
 
 Start with `--mode report` after any change to the setup or the profile, and read the report before the first `act` run.
 
+**It starts with your local work.** A run with the scope `all`, `prs` or `#<n>` first looks at what your working copy holds and GitHub lacks: changes not committed, commits not pushed. You can start it right after a session that changed many files and leave. Before it reads an issue or a pull request, the steward
+
+1. looks for credentials in the changes and runs the repository's checks;
+2. commits them on the branch they lie on, `master` included, with the files of `.magicspec/` in a commit of their own;
+3. puts them on top of what `master` gained meanwhile, settles conflicts, and pushes, never by force.
+
+Nothing is discarded. Work that still fails its checks after three rounds of repair goes to a local branch `steward/aside-<date>`. The report names the branch and what failed, and `git switch <branch>` brings the work back. Work that holds a credential, an unfinished merge or rebase, and files another session is writing stay where they are. The run then changes no code, and `act.sh merge` refuses every pull request that changes one of the same files.
+
+To see what a run would find: `bash scripts/steward/local.sh`. To keep local work out of its hands, set `carry_local: approval` under `autonomy:` in `.github/steward.yml`.
+
+**It does not wait for you.** A run asks no question on its way. What only you can decide is in the report under "Waiting for you", with a recommendation, and the run goes on with the next item. The permission prompts of your agent are a different matter: they come from its own settings, and a prompt nobody answers stops the run. Before you leave one alone, choose a permission mode there that does not stop at `git`, `gh`, `node` and `bash scripts/steward/` commands.
+
 **What it does without asking:**
 
+- commits and pushes your local work, as above;
 - labels and moves items on the board;
 - acknowledges issues, asks for information and answers;
 - closes duplicates, spam and issues whose request for information went unanswered;
@@ -247,4 +260,5 @@ Then compare the rulesets with steps 3 and 4, and run `/magicspec-dev steward --
 | A Dependabot pull request stays open | A major version jump, or a change outside the shapes the steward can check | Review and merge it yourself |
 | Branch cleanup run by hand deletes nothing | A manual run is a dry run by default | Run it again with **dry_run** unticked |
 | The readiness issue does not update | The readiness workflow failed | Open its last run under **Actions**. Running `bash scripts/steward/readiness.sh` locally prints the same notice without publishing it |
-| The steward refuses a merge you expected | `act.sh` found a locked path, a stale engine manifest, red checks or a changed head commit | Read the refusal line in the steward's report. A locked path is always merged by a maintainer |
+| The steward refuses a merge you expected | `act.sh` found a locked path, a stale engine manifest, red checks, a changed head commit or a file that changed in your working copy too | Read the refusal line in the steward's report. A locked path is always merged by a maintainer. Over local work: commit and push it, or let the next run carry it |
+| A branch `steward/aside-<date>` appeared | Local work failed its checks and was set aside | `git switch` to it, repair what the report names, and merge it into `master` |

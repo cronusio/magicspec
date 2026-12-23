@@ -406,6 +406,21 @@ checks_green() {
 	return $bad
 }
 
+# Stops when the pull request $1, whose head is $2, changes a file that also changed in this
+# working copy and has not reached GitHub (local.sh files): merging it would leave the
+# maintainer's own work in conflict with the main line. It holds for every author.
+guard_local_work() {
+	local mine theirs shared
+	mine=$(bash "$here/local.sh" files "$2") || fail "cannot read the local work of this copy; nothing was merged"
+	[ -n "$mine" ] || return 0
+	theirs=$(gh api --paginate "repos/$repo/pulls/$1/files" --jq '.[] | .filename, (.previous_filename // empty)' | tr -d '\r') ||
+		fail "cannot list the files of #$1; nothing was merged"
+	[ -n "$theirs" ] || fail "cannot list the files of #$1; nothing was merged"
+	shared=$(LC_ALL=C comm -12 <(printf '%s\n' "$mine") <(printf '%s\n' "$theirs" | LC_ALL=C sort -u))
+	[ -z "$shared" ] ||
+		fail "#$1 changes files that changed here too and are not on GitHub yet ($(printf '%s' "$shared" | head -3 | tr '\n' ' ')); carry the local work first (references/steward/local.md); nothing was merged"
+}
+
 # A merge the script itself refuses, whatever the agent decided: a pull request by someone
 # without admin or maintain permission that changes a protected path (new and old names of every file). The
 # check fails closed: when GitHub does not answer, or the list of files is not the whole list,
@@ -420,6 +435,7 @@ guard_merge() {
 		fail "cannot read #$1; nothing was merged"
 	IFS=$'\t' read -r author is_bot head_sha changed <<<"$info"
 	[ -n "$author" ] && [ -n "$head_sha" ] || fail "cannot read the author and head of #$1; nothing was merged"
+	guard_local_work "$1" "$head_sha"
 	local why
 	why=$(checks_green "$1") || fail "#$1 is not green ($(printf '%s' "$why" | head -3 | tr '\n' ' ')); nothing was merged"
 	if [ "$is_bot" = true ]; then

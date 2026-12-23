@@ -32,7 +32,7 @@ Top-level names are sections; each key is indented once under its section. No ne
 | `triage.priority_examples` | Path of a Markdown file with the project's examples per priority |
 | `review.sensitive_paths` | Paths whose change makes a contributor's workflow run need a maintainer's approval |
 | `merge.method` | `squash`, `merge` or `rebase`; must be allowed by the repository |
-| `autonomy.*` | Levels of the body's § Autonomy; values `allowed` or `approval` |
+| `autonomy.*` | Levels of the body's § Autonomy; values `allowed` or `approval`. `autonomy.carry_local`: with `approval` the local work stays where it is and the report names it |
 | `timing.needs_info_reminder_days`, `timing.needs_info_close_days` | Days to the reminder, then days from the reminder to the close; the reminder workflow `.github/workflows/steward-stale.yml` holds the same numbers |
 | `limits.max_actions` | Outward actions per run |
 | `limits.dispute_rounds` | Exchanges of disagreement before you hand an item to the maintainer |

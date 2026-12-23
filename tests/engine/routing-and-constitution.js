@@ -561,6 +561,7 @@ module.exports = () => {
             [
                 'board',
                 'changes',
+                'local',
                 'profile',
                 'pull-requests',
                 'readiness',
@@ -568,7 +569,7 @@ module.exports = () => {
                 'setup',
                 'triage',
             ].map((name) => `references/steward/${name}.md`),
-            'the body loads the eight references',
+            'the body loads the nine references',
         );
         assert.deepStrictEqual(
             fs.readdirSync(referenceDir).sort(),

@@ -20,12 +20,13 @@ Run `bash scripts/steward/context.sh get ecosystem`, `get ecosystem_used` and `g
 | `none` | nothing above | — | the steps in your `plan` message |
 
 - **Used but not available**: do not change code in this run. Leave the item Ready and report "ecosystem unavailable".
+- A command that would ask what to build, or which way, is answered by its own forecast (`you decide`) and never waits; an act that needs consent leaves the item with `status: needs-maintainer`, and the run takes the next one.
 - Use the ecosystem's own commands for its files; never hand-edit what a command maintains (the registry, the version anchors, the projections, the manifest).
 - Keep planning records out of product files, commit subjects and the messages you post.
 
 ## 3. Branch and Fix
 
-1. Branch from `master`: `git switch -c steward/<n>-<short-slug> master`.
+1. Start from the newest main line, with no local work in the copy (`references/steward/local.md`): `git fetch origin`, then `git switch --no-track -c steward/<n>-<short-slug> origin/master`.
 2. Write the harness case first. It must fail on the base and pass after the change; prove it with `node scripts/mutation-check.js <spec.json>` and keep the result for the pull request description.
 3. Make the smallest change that resolves the item, following `AGENTS.md` and the conventions the ecosystem's commands apply.
    - A change inside `skills/magicspec/` is followed at once by `node skills/magicspec/scripts/executor.js update-engine-meta`, so the pull request carries the version event.
@@ -48,6 +49,7 @@ Run `bash scripts/steward/context.sh get ecosystem`, `get ecosystem_used` and `g
 
 Follow `references/steward/pull-requests.md` § 7. Then:
 
+- `git switch master` and `bash scripts/steward/local.sh integrate`, so that the next change starts on this one.
 - Post the `fixed` message on the item, with state `unreleased`.
 - A fix goes to `master` alone: the earlier release lines are not updated, so nothing is ported to them, and a report about one is answered with that.
 - Board: Done, Finished = today.

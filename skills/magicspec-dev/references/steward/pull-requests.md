@@ -72,13 +72,14 @@ Post one review with `bash scripts/steward/act.sh review <n> approve|request-cha
 2. Re-read the pull request; stop if the maintainer acted since.
 3. `bash scripts/steward/act.sh merge <n> <merge.method> "<Conventional Commit subject> (#<n>)"`. The merge is made for the head commit the script checked; a push after the check turns it down. GitHub's default body is kept; for a squash it lists the commits and their co-authors.
 4. Post the `merged` message; for each issue it closed, post the `fixed` message (closing keywords close issues only when merging into the default branch; close others yourself with the `fixed` message).
-5. Board: the pull request and its issues to Done, Finished set.
-6. An earlier release line is not updated: nothing is ported to it.
-7. Delete its branch with `bash scripts/steward/act.sh delete-branch <head branch>` when the branch is in this repository (not a fork): the script refuses `master`, a maintained line, any `v*` branch, a protected branch, one with an open pull request and one whose tip no merged pull request ends at. A branch the cleanup workflow already removed is not an error.
+5. Bring this copy up to date: on `master`, `bash scripts/steward/local.sh integrate`. A merge refused because its files changed here too waits for the local work (`references/steward/local.md`).
+6. Board: the pull request and its issues to Done, Finished set.
+7. An earlier release line is not updated: nothing is ported to it.
+8. Delete its branch with `bash scripts/steward/act.sh delete-branch <head branch>` when the branch is in this repository (not a fork): the script refuses `master`, a maintained line, any `v*` branch, a protected branch, one with an open pull request and one whose tip no merged pull request ends at. A branch the cleanup workflow already removed is not an error.
 
 ## Edits
 
-- With `maintainerCanModify` true: `gh pr checkout <n> -R {repo}`, make the edits, commit in the project's convention (one commit per kind of edit), `git push`. Do not build or run the contributor's code here; the checks run it.
+- With `maintainerCanModify` true: `gh pr checkout <n> -R {repo}`, with no local work in the copy (`references/steward/local.md`), make the edits, commit in the project's convention (one commit per kind of edit), `git push`. Do not build or run the contributor's code here; the checks run it.
 - Otherwise: create a branch from the contributor's head, add your edits, open a new pull request that says it supersedes `#<n>`, keep the contributor's commits, and add `Co-authored-by: <name> <email>` (from their commits) to your edit commits. Close the original with a link once the new one is open.
 - An edit under `skills/magicspec/` needs the version event, which runs the scripts of the checked-out branch: never make it on a contributor's branch. Request the change instead.
 - Say in a comment what you changed and why, one line per edit.

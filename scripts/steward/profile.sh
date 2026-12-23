@@ -26,6 +26,7 @@ triage.fingerprint=Fingerprint: [0-9a-f]{12}
 triage.priority_examples=
 review.sensitive_paths=.github/
 merge.method=squash
+autonomy.carry_local=allowed
 autonomy.messages=allowed
 autonomy.close_routine=allowed
 autonomy.run_approval=allowed

@@ -242,6 +242,142 @@ const stubGh = (dir, answers) => {
     };
 };
 
+/**
+ * Makes a repository with a real remote: a bare one that stands for GitHub, the working copy
+ * with one pushed commit on `master`, and a second clone that stands for everybody else.
+ *
+ * @param {string} dir - An empty folder.
+ * @returns {{work: string, other: string, origin: string}} The three folders.
+ */
+const initRemote = (dir) => {
+    const [origin, work, other] = [
+        'origin.git',
+        'work',
+        'other',
+    ].map((name) => path.join(dir, name));
+    fs.mkdirSync(work);
+    initRepo(work);
+    git(dir, [
+        'init',
+        '--quiet',
+        '--bare',
+        '--initial-branch=master',
+        origin,
+    ]);
+    git(work, [
+        'remote',
+        'set-url',
+        'origin',
+        origin,
+    ]);
+    writeFiles(work, {
+        'a.txt': 'a\n',
+        'b.txt': 'b\n',
+        '.gitignore': 'ignored/\n',
+    });
+    commitAll(work, 'base');
+    git(work, [
+        'push',
+        '--quiet',
+        '--set-upstream',
+        'origin',
+        'master',
+    ]);
+    // As in a clone: the scripts read the main line from here and ask no network for it.
+    git(work, [
+        'remote',
+        'set-head',
+        'origin',
+        'master',
+    ]);
+    git(dir, [
+        'clone',
+        '--quiet',
+        '--config',
+        'core.autocrlf=false',
+        origin,
+        other,
+    ]);
+    for (const [key, value] of [
+        [
+            'user.name',
+            'Other',
+        ],
+        [
+            'user.email',
+            'other@example.invalid',
+        ],
+        [
+            'core.autocrlf',
+            'false',
+        ],
+        [
+            'commit.gpgsign',
+            'false',
+        ],
+    ])
+        git(other, [
+            'config',
+            key,
+            value,
+        ]);
+    return {
+        work,
+        other,
+        origin,
+    };
+};
+
+/**
+ * Commits files in the second clone and pushes them, as a merged pull request does.
+ *
+ * @param {string} other - The second clone.
+ * @param {Record<string, string>} files - Relative path to content.
+ */
+const pushFromOther = (other, files) => {
+    writeFiles(other, files);
+    commitAll(other, 'merged elsewhere');
+    git(other, [
+        'push',
+        '--quiet',
+        'origin',
+        'master',
+    ]);
+};
+
+/**
+ * Runs `local.sh` in a working copy whose remote answers.
+ *
+ * @param {string} cwd - The working copy.
+ * @param {...string} args - The arguments.
+ * @returns {{status: number | null, stdout: string, stderr: string}} The outcome.
+ */
+const local = (cwd, ...args) =>
+    runSteward('local.sh', args, {
+        cwd,
+        env: {
+            STEWARD_OFFLINE: '0',
+        },
+    });
+
+/**
+ * @param {string} cwd - The working copy.
+ * @returns {Record<string, string>} The state `local.sh` prints, by key.
+ */
+const localState = (cwd) => {
+    const result = local(cwd);
+    assert.strictEqual(result.status, 0, result.stderr);
+    return Object.fromEntries(
+        result.stdout
+            .trim()
+            .split('\n')
+            .map((line) => [
+                line.slice(0, line.indexOf('=')),
+                line.slice(line.indexOf('=') + 1),
+            ]),
+    );
+};
+
 /** The ending every message of the steward carries. */
 const ENDING =
     '_Written by an AI assistant on behalf of the cronusio/magicspec maintainers. A maintainer reads this thread and can step in._\n' +
@@ -933,6 +1069,520 @@ module.exports = () => {
         } finally {
             cleanup(dir);
         }
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // The Local Work
+    // ───────────────────────────────────────────────────────────────────────────
+    test('local.sh prints the state of the working copy and lists every file of the local work (steward.10)', {
+        skip: NO_BASH,
+    }, () => {
+        const dir = tempDir();
+        try {
+            const { work, other } = initRemote(dir);
+            const clean = localState(work);
+            assert.strictEqual(clean.state, 'clean');
+            assert.strictEqual(clean.branch, 'master');
+            assert.strictEqual(clean.fetched, 'yes');
+            assert.strictEqual(local(work, 'files').stdout, '');
+
+            pushFromOther(other, {
+                'c.txt': 'c\n',
+            });
+            const behind = localState(work);
+            assert.strictEqual(behind.state, 'behind', 'the commit of the remote was fetched');
+            assert.strictEqual(behind.behind, '1');
+            assert.strictEqual(
+                local(work, 'files').stdout,
+                '',
+                'a commit of the remote is no local work',
+            );
+
+            writeFiles(work, {
+                'b.txt': 'b, committed\n',
+            });
+            commitAll(work, 'local');
+            writeFiles(work, {
+                'a.txt': 'a, changed\n',
+                'dir/new file.txt': 'new\n',
+                'ignored/x': 'x\n',
+            });
+            const carry = localState(work);
+            assert.strictEqual(carry.state, 'carry');
+            assert.deepStrictEqual(
+                [
+                    carry.changed,
+                    carry.ahead,
+                    carry.behind,
+                    carry.main_ahead,
+                ],
+                [
+                    '2',
+                    '1',
+                    '1',
+                    '1',
+                ],
+            );
+            assert.deepStrictEqual(local(work, 'files').stdout.trim().split('\n'), [
+                'a.txt',
+                'b.txt',
+                'dir/new file.txt',
+            ]);
+            assert.deepStrictEqual(
+                local(
+                    work,
+                    'files',
+                    git(work, [
+                        'rev-parse',
+                        'HEAD',
+                    ]),
+                )
+                    .stdout.trim()
+                    .split('\n'),
+                [
+                    'a.txt',
+                    'dir/new file.txt',
+                ],
+                'a commit named does not count',
+            );
+
+            assert.strictEqual(
+                localState(work).tree,
+                carry.tree,
+                'a second reading of the same copy',
+            );
+            assert.match(
+                git(work, [
+                    'status',
+                    '--porcelain',
+                ]),
+                /^\?\? dir\//m,
+                'reading stages nothing',
+            );
+            writeFiles(work, {
+                'dir/new file.txt': 'new, changed\n',
+            });
+            assert.notStrictEqual(localState(work).tree, carry.tree, 'an untracked file changed');
+
+            commitAll(work, 'more');
+            git(work, [
+                'switch',
+                '--quiet',
+                '--create',
+                'topic',
+                'origin/master',
+            ]);
+            const topic = localState(work);
+            assert.deepStrictEqual(
+                [
+                    topic.state,
+                    topic.ahead,
+                    topic.main_ahead,
+                ],
+                [
+                    'carry',
+                    '0',
+                    '2',
+                ],
+                'the unpushed commits of the main line are seen from another branch',
+            );
+            assert.match(local(work, 'files').stdout, /^b\.txt$/m, 'and so are their files');
+
+            git(work, [
+                'switch',
+                '--quiet',
+                '--detach',
+            ]);
+            assert.strictEqual(localState(work).state, 'blocked');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('local.sh push pushes without force, and refuses local work that holds a credential without printing it (steward.10)', {
+        skip: NO_BASH,
+    }, () => {
+        const dir = tempDir();
+        try {
+            const { work, other, origin } = initRemote(dir);
+            const tip = () =>
+                git(origin, [
+                    'rev-parse',
+                    'master',
+                ]);
+            const base = tip();
+            const token = `ghp_${'a'.repeat(36)}`;
+
+            writeFiles(work, {
+                'new.txt': `token ${token}\n`,
+            });
+            const untracked = local(work, 'scan');
+            assert.strictEqual(untracked.status, 1, 'an untracked file is scanned');
+            assert.match(untracked.stdout, /^new\.txt: something shaped like a credential$/m);
+            assert.match(local(work, 'push').stderr, /not committed; nothing was pushed/);
+
+            commitAll(work, 'holds a token');
+            writeFiles(work, {
+                'new.txt': 'clean\n',
+            });
+            commitAll(work, 'removes it');
+            const refused = local(work, 'push');
+            assert.strictEqual(
+                refused.status,
+                2,
+                'a token in an earlier commit is still pushed with it',
+            );
+            assert.match(refused.stderr, /new\.txt/);
+            assert.ok(
+                !(refused.stdout + refused.stderr).includes(token),
+                'the value is not printed',
+            );
+            assert.strictEqual(tip(), base, 'nothing was pushed');
+
+            git(work, [
+                'reset',
+                '--quiet',
+                '--hard',
+                base,
+            ]);
+            writeFiles(work, {
+                '.env': 'NAME=value\n',
+            });
+            assert.match(local(work, 'scan').stdout, /^\.env: a file that holds credentials/m);
+            fs.rmSync(path.join(work, '.env'));
+
+            writeFiles(work, {
+                'a.txt': 'a, changed\n',
+            });
+            commitAll(work, 'plain');
+            const pushed = local(work, 'push');
+            assert.strictEqual(pushed.status, 0, pushed.stderr);
+            assert.strictEqual(
+                tip(),
+                git(work, [
+                    'rev-parse',
+                    'HEAD',
+                ]),
+            );
+
+            git(other, [
+                'pull',
+                '--quiet',
+                '--ff-only',
+            ]);
+            pushFromOther(other, {
+                'c.txt': 'c\n',
+            });
+            const moved = tip();
+            writeFiles(work, {
+                'b.txt': 'b, changed\n',
+            });
+            commitAll(work, 'behind');
+            assert.notStrictEqual(
+                local(work, 'push').status,
+                0,
+                'a branch that moved is not overwritten',
+            );
+            assert.strictEqual(tip(), moved);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('local.sh integrate moves a branch forward, puts unpushed commits on top, and leaves the branch as it was at a conflict (steward.10)', {
+        skip: NO_BASH,
+    }, () => {
+        const dir = tempDir();
+        try {
+            const { work, other } = initRemote(dir);
+            pushFromOther(other, {
+                'c.txt': 'c\n',
+            });
+            assert.match(local(work, 'integrate').stdout, /moved forward/);
+            assert.ok(fs.existsSync(path.join(work, 'c.txt')));
+
+            writeFiles(work, {
+                'a.txt': 'a, local\n',
+            });
+            const dirty = local(work, 'integrate');
+            assert.strictEqual(dirty.status, 2);
+            assert.match(dirty.stderr, /not committed/);
+            commitAll(work, 'local');
+            pushFromOther(other, {
+                'b.txt': 'b, theirs\n',
+            });
+            const onTop = local(work, 'integrate');
+            assert.strictEqual(onTop.status, 0, onTop.stdout + onTop.stderr);
+            assert.strictEqual(
+                git(work, [
+                    'rev-list',
+                    '--count',
+                    'HEAD..origin/master',
+                ]),
+                '0',
+            );
+            assert.strictEqual(
+                git(work, [
+                    'log',
+                    '-1',
+                    '--format=%s',
+                ]),
+                'local',
+            );
+
+            pushFromOther(other, {
+                'a.txt': 'a, theirs\n',
+            });
+            const before = git(work, [
+                'rev-parse',
+                'HEAD',
+            ]);
+            const conflict = local(work, 'integrate');
+            assert.strictEqual(conflict.status, 1);
+            assert.match(conflict.stdout, /^a\.txt$/m, 'the file in conflict is named');
+            assert.strictEqual(
+                git(work, [
+                    'rev-parse',
+                    'HEAD',
+                ]),
+                before,
+            );
+            const after = localState(work);
+            assert.deepStrictEqual(
+                [
+                    after.branch,
+                    after.operation,
+                    after.changed,
+                ],
+                [
+                    'master',
+                    'none',
+                    '0',
+                ],
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('local.sh aside keeps the whole local work on a branch and returns the main line to its upstream (steward.10)', {
+        skip: NO_BASH,
+    }, () => {
+        const dir = tempDir();
+        try {
+            const { work } = initRemote(dir);
+            assert.strictEqual(
+                local(work, 'aside', 'steward/aside').status,
+                2,
+                'nothing to set aside',
+            );
+            writeFiles(work, {
+                'b.txt': 'b, committed\n',
+            });
+            commitAll(work, 'local');
+            writeFiles(work, {
+                'a.txt': 'a, changed\n',
+                'new.txt': 'new\n',
+            });
+
+            const hook = path.join(work, '.git', 'hooks', 'pre-commit');
+            writeFiles(work, {
+                '.git/hooks/pre-commit': '#!/bin/sh\nexit 1\n',
+            });
+            fs.chmodSync(hook, 0o755);
+            const { tree } = localState(work);
+            const refused = local(work, 'aside', 'steward/aside');
+            assert.strictEqual(refused.status, 2, 'a hook that refuses is not passed over');
+            const kept = localState(work);
+            assert.deepStrictEqual(
+                [
+                    kept.branch,
+                    kept.tree,
+                    kept.ahead,
+                ],
+                [
+                    'master',
+                    tree,
+                    '1',
+                ],
+                'the work is where it was',
+            );
+            assert.strictEqual(
+                git(work, [
+                    'branch',
+                    '--list',
+                    'steward/aside',
+                ]),
+                '',
+            );
+            fs.rmSync(hook);
+
+            const done = local(work, 'aside', 'steward/aside');
+            assert.strictEqual(done.status, 0, done.stderr);
+            assert.strictEqual(localState(work).state, 'clean');
+            assert.strictEqual(
+                git(work, [
+                    'rev-parse',
+                    'master',
+                ]),
+                git(work, [
+                    'rev-parse',
+                    'origin/master',
+                ]),
+            );
+            assert.deepStrictEqual(
+                git(work, [
+                    'diff',
+                    '--name-only',
+                    'master',
+                    'steward/aside',
+                ]).split('\n'),
+                [
+                    'a.txt',
+                    'b.txt',
+                    'new.txt',
+                ],
+            );
+            assert.strictEqual(
+                local(work, 'aside', 'steward/aside').status,
+                2,
+                'a name that is taken is refused',
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('act.sh merge refuses a pull request of any author over a file of the local work and merges one over other files (steward.10)', {
+        skip: NO_BASH,
+    }, () => {
+        const dir = tempDir();
+        try {
+            const { work } = initRemote(dir);
+            const merge = () => {
+                const gh = stubGh(fs.mkdtempSync(path.join(dir, 'gh-')), [
+                    [
+                        'repo view',
+                        'acme/demo',
+                    ],
+                    [
+                        '--json author,headRefOid,changedFiles',
+                        'owner\tfalse\tabc123\t1',
+                    ],
+                    [
+                        'pulls/7/files',
+                        'a.txt',
+                    ],
+                    [
+                        'protection/required_status_checks',
+                        '{}',
+                        1,
+                    ],
+                    [
+                        '--json baseRefName',
+                        'master',
+                    ],
+                    [
+                        '--json statusCheckRollup',
+                        'harness\tSUCCESS',
+                    ],
+                    [
+                        'collaborators/owner/permission',
+                        'admin',
+                    ],
+                ]);
+                const result = runSteward(
+                    'act.sh',
+                    [
+                        'merge',
+                        '7',
+                        'squash',
+                        'fix: a subject',
+                    ],
+                    {
+                        cwd: work,
+                        env: {
+                            ...gh.env,
+                            STEWARD_OFFLINE: '0',
+                        },
+                    },
+                );
+                return {
+                    ...result,
+                    merged: gh.calls().some((call) => call.startsWith('pr merge 7')),
+                };
+            };
+            writeFiles(work, {
+                'b.txt': 'b, changed\n',
+            });
+            const apart = merge();
+            assert.strictEqual(apart.status, 0, apart.stderr);
+            assert.ok(apart.merged, 'a change of another file does not hold the merge back');
+
+            writeFiles(work, {
+                'a.txt': 'a, changed\n',
+            });
+            for (const where of [
+                'uncommitted',
+                'unpushed',
+            ]) {
+                if (where === 'unpushed') commitAll(work, 'local');
+                const over = merge();
+                assert.strictEqual(
+                    over.status,
+                    2,
+                    `an ${where} change of the same file must refuse the merge`,
+                );
+                assert.match(over.stderr, /not on GitHub yet \(a\.txt\)/);
+                assert.ok(!over.merged, 'nothing was merged');
+            }
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test("the steward's run settles the local work before the tracker, waits for no answer and starts a change from the newest main line (steward.1, steward.10)", () => {
+        const read = (/** @type {string} */ rel) =>
+            fs.readFileSync(path.join(ROOT, 'skills', 'magicspec-dev', rel), 'utf8');
+        const body = read('workflows/steward.md');
+        const step = (/** @type {number} */ n) =>
+            body.split('\n').find((line) => line.startsWith(`${n}. **`)) || '';
+        assert.match(
+            step(1),
+            /settle the local work before you read anything of the tracker: `references\/steward\/local\.md`/,
+        );
+        assert.match(step(11), /Never end or pause the run on a question/);
+        assert.match(step(12), /back on the branch the run started on and up to date/);
+        assert.match(body, /a run asks nothing and waits for nothing on its way/);
+        assert.doesNotMatch(body, /always attended|is in the conversation/);
+        assert.match(body, /^Local work {2,}\S/m, 'the report has its line');
+
+        const reference = read('references/steward/local.md');
+        for (const call of [
+            'scan',
+            'integrate',
+            'push',
+            'aside steward/aside-<date>',
+        ])
+            assert.ok(
+                reference.includes(`bash scripts/steward/local.sh ${call}`),
+                `the reference runs ${call}`,
+            );
+        assert.match(reference, /ask nothing about them, and discard nothing/);
+        assert.match(reference, /change no code: skip step 8/);
+
+        assert.match(
+            read('references/steward/changes.md'),
+            /git switch --no-track -c steward\/<n>-<short-slug> origin\/master/,
+        );
+        assert.match(
+            read('references/steward/changes.md'),
+            /answered by its own forecast .* never waits/,
+        );
+        assert.match(
+            read('references/steward/pull-requests.md'),
+            /Bring this copy up to date: on `master`, `bash scripts\/steward\/local\.sh integrate`/,
+        );
     });
 
     // ───────────────────────────────────────────────────────────────────────────
