@@ -44,11 +44,13 @@ When the bytes are the recorded content with other line endings, the warning say
 
 The commands that check the documents learn of a mismatch from `check-docs`: they tell it in one line and go on.
 
-In a user installation the warning ends with the only real remedy: restore `skills/magicspec/` from the release archive. Do **not** regenerate `.checksums` — that would mask the change. `update-engine-meta` is the developer repository's version event and is refused in a user installation.
+In a user installation the warning ends with the remedy, in the same words as every other report of an altered engine (`check-docs`, `update-engine-meta --check`, the pre-commit hook and `/magicspec sync`): `/magicspec update` restores the folder, with `edge` for an engine of the branch `master`, and the release archive is the way where that command cannot run, leaves the engine alone or gets no answer. A file added to the folder counts like a changed or a missing one, unless your project ignores it or a system left it there (`.DS_Store`, `Thumbs.db`, `desktop.ini`). A link in the folder counts as an added file and is not followed; one in the place of a listed file, as some package managers make, counts as changed only when the content it leads to is not the listed one. A file that cannot be read, because another program holds it, is tried again for about a second in all; one that stays unreadable, or a folder in the place of a file, counts as changed, the report says that it cannot be read, and every other file is still compared. Do **not** regenerate `.checksums` — that would mask the change. `update-engine-meta` is the developer repository's version event and is refused in a user installation.
 
 ### 3.2 Update Safety
 
-Before replacing `skills/magicspec/` from a new release archive, compare local files against `skills/magicspec/.checksums`. If local changes are detected, back them up or intentionally vendor them before copying the new engine files.
+[`/magicspec update`](update.md) replaces the folder safely: it proves the new engine first, keeps the previous one with any local changes, and restores an altered engine of the latest release.
+
+Before replacing `skills/magicspec/` by hand from a new release archive, compare local files against `skills/magicspec/.checksums`. If local changes are detected, back them up or intentionally vendor them before copying the new engine files.
 
 ## 4. Maintenance
 
@@ -61,6 +63,8 @@ For **full synchronization** (including automatic version bump in `skills/magics
 ```bash
 node skills/magicspec/scripts/executor.js update-engine-meta
 ```
+
+The command stops before the version rises, names what it found and changes nothing when the folder holds something that the manifest cannot state: a link, one in the place of a listed file included, unless the project ignores it, or a file that cannot be read. Remove the link or put the file itself in its place, close the program that holds the file, and run the command again.
 
 For **manual checksum update only** (without a version bump, developer install only):
 

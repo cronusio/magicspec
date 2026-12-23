@@ -23,12 +23,26 @@ const crypto = require('crypto');
  *
  * Consumers:
  *   - generate-checksums.js — must skip these when building the manifest.
- *   - update-engine-meta.js — must skip these when detecting drift.
- *   - check-prerequisites.js — relies on the manifest above being clean.
+ *   - lib/engine-integrity.js — must skip these when detecting drift.
  */
 const VOLATILE_STATE_FILES = new Set([
     '.version', // bumped on every engine update; drift-detector already skips it
 ]);
+
+/** Files a system leaves in a folder it shows, in lower case: never the engine's, never an edit. */
+const SYSTEM_FILES = new Set([
+    '.ds_store',
+    'thumbs.db',
+    'desktop.ini',
+]);
+
+/**
+ * @param {string} file - A path or a name.
+ * @returns {boolean} Whether a system left it, in whatever letter case.
+ */
+function isSystemFile(file) {
+    return SYSTEM_FILES.has(path.basename(file).toLowerCase());
+}
 
 /**
  * Where the maintenance scripts live, relative to the project root. The one place
@@ -38,6 +52,13 @@ const VOLATILE_STATE_FILES = new Set([
 const MAINTENANCE_SCRIPTS_DIR = [
     'scripts',
 ];
+
+/** The requests to end that a program can catch: the keyboard, another program, a closed terminal. */
+const REQUESTS_TO_END = /** @type {const} */ ([
+    'SIGINT',
+    'SIGTERM',
+    'SIGHUP',
+]);
 
 /** The line that shows which pre-commit hooks the installer wrote (and `remove` may delete). */
 const HOOK_MARKER = '# MagicSpec Pre-commit Hook';
@@ -76,8 +97,8 @@ function realPathOrSelf(target) {
  * never a `require`, so the engine still loads and runs with no maintenance
  * folder. It answers one question — "can this checkout bless an engine change by
  * regenerating `.checksums`?" — and decides which remedy an integrity failure may
- * name: `update-engine-meta` in the developer repo, a restore from the
- * release archive everywhere else. It is the only place the question is asked.
+ * name: `update-engine-meta` in the developer repo, a restore everywhere else.
+ * It is the only place the question is asked.
  *
  * @returns {boolean} True in the developer repository, false in an installation.
  */
@@ -266,7 +287,8 @@ function describeManifestDelta(filePath, expectedHash) {
 }
 
 /**
- * Recursively collects all files in a directory.
+ * Recursively collects all files in a directory. A link is one of them, wherever it leads, and is never
+ * followed.
  *
  * @param {string} dirPath - Root directory to scan.
  * @param {string[]} [ignoreDirs=['history']] - Directory names to skip.
@@ -280,18 +302,13 @@ function getAllFiles(
     ],
     arrayOfFiles = [],
 ) {
-    const files = fs.readdirSync(dirPath);
-    const path = require('path');
-
-    files.forEach((file) => {
-        const fullPath = path.join(dirPath, file);
-        if (fs.statSync(fullPath).isDirectory()) {
-            if (ignoreDirs.includes(file)) return;
-            getAllFiles(fullPath, ignoreDirs, arrayOfFiles);
-        } else {
-            arrayOfFiles.push(fullPath);
-        }
-    });
+    for (const entry of fs.readdirSync(dirPath, {
+        withFileTypes: true,
+    })) {
+        const fullPath = path.join(dirPath, entry.name);
+        if (!entry.isDirectory()) arrayOfFiles.push(fullPath);
+        else if (!ignoreDirs.includes(entry.name)) getAllFiles(fullPath, ignoreDirs, arrayOfFiles);
+    }
 
     return arrayOfFiles;
 }
@@ -461,6 +478,26 @@ function realOrNull(p) {
         return fs.realpathSync.native(p);
     } catch {
         return null;
+    }
+}
+
+/**
+ * Removes a folder a script made for itself. What the script reports is decided by then, so a folder
+ * that another program holds is an answer here and never an error.
+ *
+ * @param {string} dir
+ * @returns {string|null} Why the folder stays, or null when it is gone.
+ */
+function removeFolder(dir) {
+    try {
+        fs.rmSync(dir, {
+            recursive: true,
+            force: true,
+            maxRetries: 3,
+        });
+        return null;
+    } catch (err) {
+        return err.message;
     }
 }
 
@@ -1284,6 +1321,7 @@ module.exports = {
     readTextIfPresent,
     isLink,
     realOrNull,
+    removeFolder,
     runMain,
     WORKSPACE_NAME_RE,
     workspaceNameProblem,
@@ -1292,7 +1330,9 @@ module.exports = {
     registeredWorkspaceNames,
     unregisteredWorkspaceMessage,
     VOLATILE_STATE_FILES,
+    isSystemFile,
     hasEngineWriteTooling,
     maintenanceScript,
     HOOK_MARKER,
+    REQUESTS_TO_END,
 };

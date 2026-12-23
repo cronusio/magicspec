@@ -39,6 +39,8 @@ triggers:
     gate: "Input Pass"
   - workflow: sync.md
     gate: "Input Pass"
+  - workflow: update.md
+    gate: "Input Pass"
   - workflow: review.md
     gate: "Input Pass"
   - workflow: measure.md

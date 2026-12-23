@@ -130,7 +130,18 @@ node .agents/skills/magicspec/scripts/executor.js remove
 
 A plugin installation updates through its agent (`/plugin update magicspec@magicspec` in Claude Code, `codex plugin marketplace upgrade` in Codex); then run `init --host=<your hosts>` again if the pre-flight reports a projection out of date. A folder installation updates as follows.
 
-### 1. With an AI agent (recommended)
+### 1. With the command (recommended)
+
+```plaintext
+/magicspec update          # the latest release
+/magicspec update edge     # the branch master, not released yet
+```
+
+It changes nothing when your engine is current, keeps the previous engine, puts it back when anything fails, and leaves your workspaces alone. Then start a new session and run `/magicspec analyze` when ready. See [Update](./docs/update.md).
+
+An engine that does not know the command yet is updated once by one of the ways below.
+
+### 2. With an AI agent
 
 Paste this prompt into your AI coding assistant, opened in the project:
 
@@ -165,14 +176,14 @@ Do everything yourself, ask me nothing, and stop at the first failure.
    Do not commit anything.
 ````
 
-### 2. By hand
+### 3. By hand
 
 1. Download the new archive from [Releases](https://github.com/cronusio/magicspec/releases/latest).
 2. Replace the `magicspec` skill folder with the archive's `skills/magicspec/`; your `.magicspec/` stays as it is.
 3. Run `init --host=<your hosts>` again: it regenerates any projection that fell behind (reported as `PROJECTION_STALE` until then).
 4. Run `/magicspec analyze` when ready. Until it runs, every command opens with one line noting the engine changed, then carries on.
 
-Never edit the skill folder or regenerate its `.checksums`: on a mismatch, restore the folder from the release archive.
+Never edit the skill folder or regenerate its `.checksums`: on a mismatch, `/magicspec update` restores the folder when it is of the latest release, and `/magicspec update edge` when it is of the branch `master`; otherwise, or when the engine is too damaged to start, restore it from the archive of its release.
 
 ## ⌨️ Commands
 
@@ -197,6 +208,7 @@ Every command is typed as `/magicspec <command> [argument]` (`$magicspec <comman
 | [`/magicspec rule`](./docs/rule.md) | Add or amend project conventions |
 | [`/magicspec status`](./docs/status.md) | Read-only briefing: position, progress, blockers, next command; `retro` for a retrospective |
 | [`/magicspec sync`](./docs/sync.md) | Bring derived state up to date: next step, rule copies, graph, version anchors |
+| [`/magicspec update`](./docs/update.md) | Install a newer engine when one is published; `edge` takes the branch `master` |
 | `/magicspec help` | List the commands, explain one, offer to run it |
 
 The pipeline `spec` → `plan` → `task` → `run` runs one stage per command; each stage writes what the next needs into your project and names the next command. The [documentation](./docs/README.md) covers the workflows, the [SDD philosophy](./docs/conception.md) and the [document set](./docs/document-set.md).
@@ -211,6 +223,6 @@ Questions and bugs: open an [issue](https://github.com/cronusio/magicspec/issues
 
 [MIT](./LICENSE) © Oleg Alexandrov.
 
-**Active Development** (v4.1.219).
+**Active Development** (v4.1.240).
 
 [^1]: Cursor, Gemini CLI, Qwen Code, OpenCode, GitHub Copilot, etc. — any agent that can invoke a skill from a folder or a package, and that can run Node.js scripts in the project.

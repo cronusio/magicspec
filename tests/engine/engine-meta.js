@@ -12,8 +12,9 @@ const {
     generateChecksums,
     runEngineMetaCheck,
     runCheckPrerequisites,
+    removeLink,
 } = require('./lib/base');
-const { sha256Hex, writeTreeFiles } = require('./lib/sim');
+const { sha256Hex, treeDigest, writeTreeFiles } = require('./lib/sim');
 
 // A registry of workspaces that already holds a snapshot, with keys the writer must leave alone.
 const SNAPSHOT_REGISTRY = `${JSON.stringify(
@@ -512,6 +513,12 @@ module.exports = () => {
                 '<!-- local note -->\n',
             );
         if (state === 'deleted') fs.rmSync(path.join(tempDir, 'skills', 'magicspec', 'task.md'));
+        if (state === 'added' || state === 'ignored')
+            writeTreeFiles(tempDir, {
+                'skills/magicspec/references/mine.md': '# mine\n',
+            });
+        if (state === 'ignored')
+            fs.writeFileSync(path.join(tempDir, '.gitignore'), '/skills/magicspec/\n');
     };
 
     const integrityVerdicts = (tempDir) => {
@@ -575,6 +582,14 @@ module.exports = () => {
     //            no word said about it.
     // ───────────────────────────────────────────────────────────────────────────
 
+    // The words of an installation's remedy: the command that restores the engine, then the archive.
+    const assertRemedy = (/** @type {string} */ text, /** @type {string} */ label) => {
+        const command = text.indexOf('/magicspec update');
+        assert.ok(command >= 0, `${label}: the command is named: ${text}`);
+        assert.ok(text.indexOf('/magicspec update edge') > command, `${label}: and edge`);
+        assert.ok(text.indexOf('release archive') > command, `${label}: the archive after it`);
+    };
+
     // A registered workspace whose set holds one fault, so the checker has a finding and exit 1
     // that the warning must leave as they are.
     const runCheckDocs = (tempDir, { faulty = true } = {}) => {
@@ -610,6 +625,556 @@ module.exports = () => {
             warnings: lines.filter((line) => line.startsWith('[ENGINE_INTEGRITY]')),
         };
     };
+
+    test('a file added to the engine folder is drift for both pre-flights and the integrity check, and one the project ignores is not (integrity.4, C147)', () => {
+        for (const userInstallation of [
+            false,
+            true,
+        ]) {
+            for (const state of [
+                'added',
+                'ignored',
+            ]) {
+                const tempDir = createTempWorkspace();
+                try {
+                    makeIntegrityLayout(tempDir, {
+                        userInstallation,
+                        state,
+                    });
+                    const label = `${userInstallation ? 'user installation' : 'developer repository'}, ${state}`;
+                    const { ok, findings, checkStatus } = integrityVerdicts(tempDir);
+                    const { status, warnings } = runCheckDocs(tempDir);
+                    assert.strictEqual(status, 1, `${label}: the finding of the set decides`);
+                    if (state === 'ignored') {
+                        assert.deepStrictEqual(findings, [], label);
+                        assert.deepStrictEqual(warnings, [], label);
+                        assert.strictEqual(checkStatus, 0, label);
+                        continue;
+                    }
+                    assert.strictEqual(ok, false, `${label}: the pre-flight fails`);
+                    assert.deepStrictEqual(
+                        findings.map((w) => w.message.split('.md')[0]),
+                        [
+                            "'skills/magicspec/references/mine",
+                        ],
+                        label,
+                    );
+                    assert.match(findings[0].message, /mine\.md' was added locally/, label);
+                    assert.match(warnings[0], /: references\/mine\.md \(added\)\./, label);
+                    assert.strictEqual(checkStatus, 1, label);
+                } finally {
+                    cleanup(tempDir);
+                }
+            }
+        }
+    });
+
+    test('a file that the system leaves in every folder it shows is no change of the engine, in any letter case (integrity.1, C153)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            makeIntegrityLayout(tempDir, {
+                userInstallation: true,
+                state: 'untouched',
+            });
+            writeTreeFiles(tempDir, {
+                'skills/magicspec/.DS_Store': '',
+                'skills/magicspec/references/thumbs.db': '',
+                'skills/magicspec/scripts/Desktop.ini': '',
+            });
+            const { findings, checkStatus } = integrityVerdicts(tempDir);
+            assert.deepStrictEqual(findings, []);
+            assert.deepStrictEqual(runCheckDocs(tempDir).warnings, []);
+            assert.strictEqual(checkStatus, 0);
+            // A name that only holds one of them is a file like any other.
+            writeTreeFiles(tempDir, {
+                'skills/magicspec/my.DS_Store': '',
+            });
+            assert.match(integrityVerdicts(tempDir).findings[0].message, /my\.DS_Store/);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('a link in the engine folder is an added file that is named and not followed, and hides no changed file beside it (integrity.1, C155)', () => {
+        const tempDir = createTempWorkspace();
+        const engine = path.join(tempDir, 'skills', 'magicspec');
+        const links = [
+            'gone',
+            'templates-again',
+        ].map((name) => path.join(engine, name));
+        try {
+            makeIntegrityLayout(tempDir, {
+                userInstallation: true,
+                state: 'modified',
+            });
+            fs.symlinkSync(path.join(tempDir, 'nowhere'), links[0], 'junction');
+            fs.symlinkSync(path.join(engine, 'scripts'), links[1], 'junction');
+            assert.deepStrictEqual(
+                integrityVerdicts(tempDir).findings.map((w) =>
+                    /magicspec\/(\S+)' (?:has been|was) (\w+)/.exec(w.message)?.slice(1),
+                ),
+                [
+                    [
+                        'spec.md',
+                        'modified',
+                    ],
+                    [
+                        'gone',
+                        'added',
+                    ],
+                    [
+                        'templates-again',
+                        'added',
+                    ],
+                ],
+            );
+            assert.match(
+                runCheckDocs(tempDir).warnings[0],
+                /spec\.md \(modified\), gone \(added\), templates-again \(added\)\./,
+            );
+            const check = runMeta(tempDir, 'update-engine-meta.js', '--check');
+            assert.strictEqual(check.status, 1);
+            for (const name of [
+                'spec.md',
+                'gone',
+                'templates-again',
+            ])
+                assert.ok(check.out.includes(`Detected change in: ${name}`), check.out);
+        } finally {
+            for (const link of links) removeLink(link);
+            cleanup(tempDir);
+        }
+    });
+
+    /**
+     * Runs a step whose programs meet files that cannot be read, as when another program holds one.
+     *
+     * @template T
+     * @param {string} dir - The fixture; what is preloaded is written into it.
+     * @param {Record<string, number>} refused - How many reads of a file fail, by the end of its path.
+     * @param {() => T} step
+     * @returns {T}
+     */
+    const withRefusedReads = (dir, refused, step) => {
+        const preload = path.join(dir, 'refused-reads.cjs');
+        fs.writeFileSync(
+            preload,
+            `const fs = require('node:fs');
+const left = ${JSON.stringify(refused)};
+const read = fs.readFileSync;
+fs.readFileSync = (file, ...rest) => {
+    const name = Object.keys(left).find((end) => String(file).replaceAll('\\\\', '/').endsWith(end));
+    if (name && left[name]-- > 0)
+        throw Object.assign(new Error('EBUSY: resource busy or locked, open'), { code: 'EBUSY' });
+    return read(file, ...rest);
+};
+`,
+        );
+        const before = process.env.NODE_OPTIONS;
+        process.env.NODE_OPTIONS = `--require "${preload.replaceAll('\\', '/')}"`;
+        try {
+            return step();
+        } finally {
+            if (before === undefined) delete process.env.NODE_OPTIONS;
+            else process.env.NODE_OPTIONS = before;
+            fs.rmSync(preload);
+        }
+    };
+    const ALWAYS = 1_000_000;
+
+    test('an engine file that another program holds for a moment is no change, and one that stays unreadable is named as such and hides no other (integrity.1, C159)', () => {
+        const tempDir = createTempWorkspace();
+        const engine = path.join(tempDir, 'skills', 'magicspec');
+        try {
+            makeIntegrityLayout(tempDir, {
+                userInstallation: true,
+                state: 'untouched',
+            });
+            const check = () => runMeta(tempDir, 'update-engine-meta.js', '--check');
+            const held = withRefusedReads(
+                tempDir,
+                {
+                    'magicspec/task.md': 3,
+                },
+                check,
+            );
+            assert.strictEqual(held.status, 0, held.out);
+
+            fs.appendFileSync(path.join(engine, 'spec.md'), 'changed\n');
+            /** @param {string} label @param {<T>(step: () => T) => T} within */
+            const namesBoth = (label, within) => {
+                const { status, out } = within(check);
+                assert.strictEqual(status, 1, label);
+                assert.match(out, /Detected change in: spec\.md$/m, label);
+                assert.match(out, /Detected change in: task\.md \(cannot be read: E\w+\)$/m, label);
+                assert.match(
+                    within(() => runCheckDocs(tempDir)).warnings[0] ?? '',
+                    /spec\.md \(modified\), task\.md \(cannot be read\)\./,
+                    label,
+                );
+                assert.deepStrictEqual(
+                    within(() => runCheckPrerequisites(tempDir))
+                        .warnings.filter((w) => w.type === 'ENGINE_INTEGRITY')
+                        .map((w) =>
+                            /magicspec\/(\S+)' (has been modified|cannot be read)/
+                                .exec(w.message)
+                                ?.slice(1),
+                        ),
+                    [
+                        [
+                            'spec.md',
+                            'has been modified',
+                        ],
+                        [
+                            'task.md',
+                            'cannot be read',
+                        ],
+                    ],
+                    label,
+                );
+            };
+            namesBoth('a file that stays held', (step) =>
+                withRefusedReads(
+                    tempDir,
+                    {
+                        'magicspec/task.md': ALWAYS,
+                    },
+                    step,
+                ),
+            );
+            fs.rmSync(path.join(engine, 'task.md'));
+            fs.mkdirSync(path.join(engine, 'task.md'));
+            namesBoth('a folder in its place', (step) => step());
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('many engine files that stay unreadable are waited for no longer than one (integrity.1, C159)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const names = Array.from(
+                {
+                    length: 20,
+                },
+                (_, i) => `many/f${i}.md`,
+            );
+            writeTreeFiles(
+                tempDir,
+                Object.fromEntries(
+                    names.map((name) => [
+                        `skills/magicspec/${name}`,
+                        name,
+                    ]),
+                ),
+            );
+            makeIntegrityLayout(tempDir, {
+                userInstallation: true,
+                state: 'untouched',
+            });
+            const timed = (/** @type {Record<string, number>} */ refused) =>
+                withRefusedReads(tempDir, refused, () => {
+                    const start = performance.now();
+                    const { status, out } = runMeta(tempDir, 'update-engine-meta.js', '--check');
+                    return {
+                        status,
+                        out,
+                        time: performance.now() - start,
+                    };
+                });
+            const none = timed({});
+            assert.strictEqual(none.status, 0, none.out);
+            const all = timed(
+                Object.fromEntries(
+                    names.map((name) => [
+                        name,
+                        ALWAYS,
+                    ]),
+                ),
+            );
+            assert.strictEqual(all.status, 1);
+            for (const name of names) assert.ok(all.out.includes(`${name} (cannot be read`), name);
+            assert.ok(all.time - none.time < 2000, `${all.time} against ${none.time} ms`);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    /**
+     * Puts a link in the place of an engine file.
+     *
+     * @param {string} tempDir
+     * @param {string} name - The file, relative to the engine folder; it moves out of the folder.
+     * @returns {string|null} Where the content is now, or null when the system refuses the link.
+     */
+    const linkInPlace = (tempDir, name) => {
+        const file = path.join(tempDir, 'skills', 'magicspec', name);
+        const moved = path.join(tempDir, `moved-${name}`);
+        fs.copyFileSync(file, moved);
+        fs.rmSync(file);
+        try {
+            fs.symlinkSync(moved, file, 'file');
+        } catch {
+            return null;
+        }
+        return moved;
+    };
+
+    test('a link in the place of a listed file is judged by the content it leads to (integrity.1, C158)', (t) => {
+        const tempDir = createTempWorkspace();
+        try {
+            makeIntegrityLayout(tempDir, {
+                userInstallation: true,
+                state: 'untouched',
+            });
+            const moved = linkInPlace(tempDir, 'task.md');
+            if (moved === null) {
+                t.skip('this system refuses a link to a file');
+                return;
+            }
+            const same = runMeta(tempDir, 'update-engine-meta.js', '--check');
+            assert.strictEqual(same.status, 0, same.out);
+            fs.appendFileSync(moved, 'changed\n');
+            const other = runMeta(tempDir, 'update-engine-meta.js', '--check');
+            assert.strictEqual(other.status, 1);
+            assert.match(other.out, /Detected change in: task\.md$/m);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    /** Runs the version event in a developer repository and expects it to refuse, with nothing written. */
+    const assertRefused = (/** @type {string} */ tempDir, /** @type {RegExp} */ named) => {
+        const engine = path.join(tempDir, 'skills', 'magicspec');
+        const kept = () =>
+            [
+                '.version',
+                '.checksums',
+            ].map((name) => fs.readFileSync(path.join(engine, name), 'utf8'));
+        const before = kept();
+        const { status, out } = runMeta(tempDir, 'update-engine-meta.js');
+        assert.strictEqual(status, 1, out);
+        assert.match(out, named);
+        assert.match(out, /Nothing was changed/);
+        assert.deepStrictEqual(kept(), before, 'the version and the manifest are as they were');
+    };
+
+    test('the version event names a link in the engine folder and changes nothing, and raises the version once when the link is gone or the project ignores it (integrity.2, C163)', () => {
+        const tempDir = createTempWorkspace();
+        const engine = path.join(tempDir, 'skills', 'magicspec');
+        const link = path.join(engine, 'gone');
+        const version = () => fs.readFileSync(path.join(engine, '.version'), 'utf8');
+        try {
+            makeIntegrityLayout(tempDir, {
+                userInstallation: false,
+                state: 'untouched',
+            });
+            fs.symlinkSync(path.join(tempDir, 'nowhere'), link, 'junction');
+            assertRefused(tempDir, /gone is a link/);
+
+            fs.writeFileSync(path.join(tempDir, '.gitignore'), '/skills/magicspec/gone\n');
+            fs.appendFileSync(path.join(engine, 'spec.md'), 'changed\n');
+            const ignored = runMeta(tempDir, 'update-engine-meta.js');
+            assert.strictEqual(ignored.status, 0, ignored.out);
+            assert.strictEqual(version(), '1.0.1');
+
+            fs.rmSync(path.join(tempDir, '.gitignore'));
+            fs.appendFileSync(path.join(engine, 'spec.md'), 'again\n');
+            assertRefused(tempDir, /gone is a link/);
+            removeLink(link);
+            const run = runMeta(tempDir, 'update-engine-meta.js');
+            assert.strictEqual(run.status, 0, run.out);
+            assert.strictEqual(version(), '1.0.2');
+            assert.strictEqual(runMeta(tempDir, 'update-engine-meta.js', '--check').status, 0);
+        } finally {
+            removeLink(link);
+            cleanup(tempDir);
+        }
+    });
+
+    test('the version event names a link in the place of a listed file, though its content is the listed one, and changes nothing (integrity.2, C163)', (t) => {
+        const tempDir = createTempWorkspace();
+        try {
+            writeTreeFiles(tempDir, {
+                'skills/magicspec/SKILL.md': '# skill\n',
+            });
+            makeIntegrityLayout(tempDir, {
+                userInstallation: false,
+                state: 'modified',
+            });
+            if (linkInPlace(tempDir, 'SKILL.md') === null) {
+                t.skip('this system refuses a link to a file');
+                return;
+            }
+            assertRefused(tempDir, /SKILL\.md is a link/);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('the version event names a file that cannot be read and changes nothing (integrity.2, C159)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            makeIntegrityLayout(tempDir, {
+                userInstallation: false,
+                state: 'modified',
+            });
+            withRefusedReads(
+                tempDir,
+                {
+                    'magicspec/spec.md': ALWAYS,
+                },
+                () => assertRefused(tempDir, /spec\.md cannot be read \(EBUSY\)/),
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('the manifest lists neither a file of the system nor a link of the engine folder, and every other file as before (maintenance.1, C153, C155)', () => {
+        const tempDir = createTempWorkspace();
+        const engine = path.join(tempDir, 'skills', 'magicspec');
+        const link = path.join(engine, 'gone');
+        try {
+            writeTreeFiles(tempDir, {
+                'skills/magicspec/spec.md': '# spec\n',
+            });
+            generateChecksums(tempDir);
+            const manifest = path.join(engine, '.checksums');
+            const before = fs.readFileSync(manifest, 'utf8');
+            assert.ok(before.includes('"spec.md"'));
+            writeTreeFiles(tempDir, {
+                'skills/magicspec/.DS_Store': '',
+            });
+            fs.symlinkSync(path.join(tempDir, 'nowhere'), link, 'junction');
+            generateChecksums(tempDir);
+            assert.strictEqual(fs.readFileSync(manifest, 'utf8'), before);
+        } finally {
+            removeLink(link);
+            cleanup(tempDir);
+        }
+    });
+
+    test('update-engine-meta names each changed, added and missing file with the one remedy of an installation, with --check and without, and writes nothing (integrity.2, C151)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            makeIntegrityLayout(tempDir, {
+                userInstallation: true,
+                state: 'modified',
+            });
+            const engine = path.join(tempDir, 'skills', 'magicspec');
+            fs.writeFileSync(path.join(engine, 'mine.md'), '# mine\n');
+            const engineFiles = () => treeDigest(engine);
+            const drifted = engineFiles();
+            const missing = path.join(engine, 'task.md');
+            for (const without of [
+                false,
+                true,
+            ]) {
+                if (without) fs.rmSync(missing);
+                const before = engineFiles();
+                for (const args of [
+                    [
+                        '--check',
+                    ],
+                    [],
+                ]) {
+                    const run = runMeta(tempDir, 'update-engine-meta.js', ...args);
+                    const label = `${without ? 'with' : 'without'} a missing file, ${args[0] ?? 'write'}`;
+                    assert.strictEqual(run.status, 1, label);
+                    assert.match(run.out, /Detected change in: spec\.md/, label);
+                    assert.match(run.out, /Detected change in: mine\.md/, label);
+                    if (without) assert.match(run.out, /Missing engine file: task\.md/, label);
+                    assertRemedy(run.out, label);
+                    assert.deepStrictEqual(engineFiles(), before, `${label}: nothing written`);
+                }
+            }
+            assert.notDeepStrictEqual(engineFiles(), drifted);
+            fs.rmSync(path.join(engine, '.checksums'));
+            assertRemedy(runMeta(tempDir, 'update-engine-meta.js', '--check').out, 'no manifest');
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('both pre-flights name the update command before the archive in an installation, and the version event in the repository of the engine (integrity.7, C151)', () => {
+        for (const state of [
+            'modified',
+            'deleted',
+            'added',
+            'unlisted',
+        ]) {
+            for (const userInstallation of [
+                false,
+                true,
+            ]) {
+                const tempDir = createTempWorkspace();
+                try {
+                    alteredLayout(tempDir, userInstallation, state);
+                    const [finding] = integrityVerdicts(tempDir).findings;
+                    const [warning] = runCheckDocs(tempDir).warnings;
+                    if (userInstallation) {
+                        assertRemedy(finding.message, `check-prerequisites, ${state}`);
+                        assertRemedy(warning, `check-docs, ${state}`);
+                        continue;
+                    }
+                    assert.match(finding.fix, /update-engine-meta/, state);
+                    assert.match(warning, /executor\.js update-engine-meta/, state);
+                    assert.doesNotMatch(finding.message + warning, /release archive/, state);
+                } finally {
+                    cleanup(tempDir);
+                }
+            }
+        }
+    });
+
+    test('the five reports of an altered engine in an installation name the update command before the archive: both pre-flights, the integrity check, the synchronization and the hook (integrity.7, C151)', () => {
+        const tempDir = createTempWorkspace();
+        const git = (...args) =>
+            spawnSync(
+                'git',
+                [
+                    '-c',
+                    'user.name=t',
+                    '-c',
+                    'user.email=t@example.com',
+                    ...args,
+                ],
+                {
+                    cwd: tempDir,
+                    encoding: 'utf8',
+                },
+            );
+        try {
+            makeIntegrityLayout(tempDir, {
+                userInstallation: true,
+                state: 'untouched',
+            });
+            assert.strictEqual(git('init', '-q').status, 0);
+            assert.strictEqual(runMeta(tempDir, 'executor.js', 'install-hooks').status, 0);
+            fs.appendFileSync(path.join(tempDir, 'skills', 'magicspec', 'spec.md'), 'mine\n');
+            assertRemedy(runCheckDocs(tempDir).warnings.join('\n'), 'check-docs');
+            assertRemedy(
+                runMeta(tempDir, 'executor.js', 'check-prerequisites').out,
+                'check-prerequisites',
+            );
+            assertRemedy(
+                runMeta(tempDir, 'executor.js', 'update-engine-meta', '--check').out,
+                'update-engine-meta --check',
+            );
+            assertRemedy(runMeta(tempDir, 'executor.js', 'sync', '--dry-run').out, 'sync');
+            const commit = git('commit', '--allow-empty', '-m', 'x');
+            assert.notStrictEqual(commit.status, 0, 'the hook stops the commit');
+            const own = commit.stderr
+                .split('\n')
+                .concat(commit.stdout.split('\n'))
+                .filter((line) => line.startsWith('[Magic Sync]'))
+                .join('\n');
+            assertRemedy(own, 'the hook in its own words');
+        } finally {
+            cleanup(tempDir);
+        }
+    });
 
     const alteredLayout = (tempDir, userInstallation, state) => {
         makeIntegrityLayout(tempDir, {

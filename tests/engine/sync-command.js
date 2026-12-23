@@ -466,7 +466,7 @@ module.exports = () => {
         }
     });
 
-    test('sync projections: a failed engine integrity check writes no projection, names the restore, and the other areas still run (§5.4)', () => {
+    test('sync projections: a failed engine integrity check writes no projection, names the restore, and the other areas still run (§5.4, sync.2, C151)', () => {
         const dir = makeSyncFixture();
         try {
             const hosts = syncHosts();
@@ -482,8 +482,14 @@ module.exports = () => {
             assert.strictEqual(result.status, 0, result.stderr);
             assert.ok(result.stdout.includes('the engine integrity check failed'), result.stdout);
             assert.ok(
-                result.stdout.includes('→ restore the folder from the release archive'),
+                /disagree .*templates\/state\.md \(added\).* → Restore .* with \/magicspec update, .*release archive/.test(
+                    result.stdout,
+                ),
                 result.stdout,
+            );
+            assert.ok(
+                result.stdout.trimEnd().endsWith('Next: /magicspec update — light reasoning'),
+                `the command that repairs it takes no workspace: ${result.stdout}`,
             );
             assert.strictEqual(
                 fs.readFileSync(path.join(dir, rulePath), 'utf8'),
@@ -554,6 +560,43 @@ module.exports = () => {
                 tampered.stdout,
             );
             assert.ok(!fs.existsSync(readme), 'no readme is written');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('sync graph: a temporary folder that cannot be removed is a line of the report and never its end (sync.5, C145)', () => {
+        const dir = makeSyncFixture();
+        const held = path.join(dir, 'held.cjs');
+        fs.writeFileSync(
+            held,
+            `const fs = require('node:fs');
+const remove = fs.rmSync;
+fs.rmSync = (dir, ...rest) => {
+    if (String(dir).includes('magicspec-sync-wiki-'))
+        throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY' });
+    return remove(dir, ...rest);
+};
+`,
+        );
+        try {
+            const { status, stdout, stderr } = simExec(
+                dir,
+                [
+                    'sync',
+                    'graph',
+                ],
+                {
+                    env: {
+                        NODE_OPTIONS: `--require "${held.replaceAll('\\', '/')}"`,
+                    },
+                },
+            );
+            const left = /stale\s+(\S.*magicspec-sync-wiki-\w+) — .*EBUSY/.exec(stdout)?.[1];
+            if (left) cleanup(path.resolve(dir, left));
+            assert.strictEqual(status, 0, stdout + stderr);
+            assert.match(stdout, /written +graph: \.magicspec\/\.graph\/wiki\//);
+            assert.ok(left, stdout);
         } finally {
             cleanup(dir);
         }
@@ -645,7 +688,7 @@ module.exports = () => {
         );
         assert.ok(
             kernel.includes(
-                '`/magicspec graph`, `/magicspec help`, `/magicspec sync` and `/magicspec-dev:*`. A non-zero exit is a',
+                '`/magicspec graph`, `/magicspec help`, `/magicspec sync`, `/magicspec update` and `/magicspec-dev:*`. A non-zero exit is a',
             ),
             'finalization is skipped for sync',
         );
@@ -655,7 +698,7 @@ module.exports = () => {
             '> unless the task explicitly states **"Engine Improvement"**. That folder is the distributed',
             '> SDD engine — unauthorized changes corrupt it for every user of this project.',
             '> If you are about to edit any file in it: **STOP** and ask the user',
-            "> to confirm the task is an engine improvement.\n> Regenerating those host copies through the shipped generator (`init`, `sync`) is the engine's own act, not a write by hand.",
+            "> to confirm the task is an engine improvement.\n> Regenerating those host copies through the shipped generator (`init`, `sync`, `update`) is the engine's own act, not a write by hand.",
         ]) {
             assert.ok(kernel.includes(word), `the caution keeps: ${word}`);
         }

@@ -60,6 +60,9 @@ module.exports = () => {
             'update-engine-meta': [
                 '--dir',
             ],
+            update: [
+                '--host',
+            ],
         };
         for (const [name, entry] of Object.entries(COMMANDS)) {
             const source = fs.readFileSync(path.join(SIM_SCRIPTS, `${name}.js`), 'utf8');

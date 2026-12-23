@@ -134,19 +134,29 @@ try {
             `'${ENGINE_REL}/.checksums' is missing.${canRunC14 ? '' : RESTORE_HINT}`,
             canRunC14 ? C14_FIX : null,
         );
-    for (const { file, delta } of engine.modified) {
+    for (const { file, delta, unreadable } of engine.modified) {
         warn(
             'ENGINE_INTEGRITY',
-            `'${ENGINE_REL}/${file}' has been modified locally${integrityDetail(delta)}${canRunC14 ? '' : RESTORE_HINT}`,
+            `'${ENGINE_REL}/${file}' ${unreadable ? `cannot be read (${unreadable}).` : `has been modified locally${integrityDetail(delta)}`}${canRunC14 ? '' : RESTORE_HINT}`,
             canRunC14 ? C14_FIX : null,
         );
     }
-    for (const file of engine.missing) {
-        warn(
-            'ENGINE_INTEGRITY',
-            `'${ENGINE_REL}/${file}' is missing locally.${canRunC14 ? '' : RESTORE_HINT}`,
-            canRunC14 ? C14_FIX : null,
-        );
+    for (const [files, what] of [
+        [
+            engine.missing,
+            'is missing locally',
+        ],
+        [
+            engine.added,
+            'was added locally: the release has no such file',
+        ],
+    ]) {
+        for (const file of files)
+            warn(
+                'ENGINE_INTEGRITY',
+                `'${ENGINE_REL}/${file}' ${what}.${canRunC14 ? '' : RESTORE_HINT}`,
+                canRunC14 ? C14_FIX : null,
+            );
     }
     if (engine.endingsOnly.length > 0) {
         const styles = [

@@ -188,6 +188,38 @@ module.exports = () => {
         assert.deepStrictEqual(behind, []);
     });
 
+    test('no page gives the release archive as the remedy of an altered engine without the update command before it (integrity.7, C164)', () => {
+        const repo = path.join(TESTS_DIR, '..');
+        /** The sentences that send to the archive alone; for an engine that cannot start it is right. */
+        const archiveAlone = (/** @type {string} */ text) =>
+            text.split(/(?<=[.!?|])\s+/).filter((sentence) => {
+                const archive = sentence.search(/\barchive\b/);
+                if (archive === -1 || !/\brestor(?:e|es|ed|ing)\b/i.test(sentence)) return false;
+                const command = sentence.indexOf('/magicspec update');
+                return !(command !== -1 && command < archive) && !/\bstart\b/.test(sentence);
+            });
+        assert.strictEqual(archiveAlone('Restore the folder from the release archive.').length, 1);
+        assert.deepStrictEqual(
+            archiveAlone(
+                'Restore it with `/magicspec update`, or from the archive. An engine that cannot start is restored from the archive.',
+            ),
+            [],
+        );
+        for (const page of [
+            'AGENTS.md',
+            'README.md',
+            ...fs
+                .readdirSync(path.join(repo, 'docs'))
+                .filter((name) => name.endsWith('.md'))
+                .map((name) => `docs/${name}`),
+        ])
+            assert.deepStrictEqual(
+                archiveAlone(fs.readFileSync(path.join(repo, page), 'utf8')),
+                [],
+                page,
+            );
+    });
+
     test('a guide without markers receives them once, below its prose, and a second run changes nothing', () => {
         const guide = '# Hand-written guide\n\nOnly prose lives here.\n';
         const { dir, run, guidePath } = guideFixture(guide);

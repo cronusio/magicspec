@@ -617,6 +617,19 @@ const COMMANDS = {
             },
         },
     },
+    update: {
+        summary:
+            'Replace the installed engine by a newer published one: the latest release, or with `edge` the state of the main branch. Keeps the previous engine; changes nothing when the installed one is current.',
+        positional: [
+            '[edge]',
+        ],
+        options: {
+            '--dry-run': {
+                kind: 'bool',
+                help: 'Say what would be replaced; change nothing',
+            },
+        },
+    },
     'update-engine-meta': {
         summary:
             'Verify engine integrity (--check); in the engine repository also bump the version and regenerate the manifest.',

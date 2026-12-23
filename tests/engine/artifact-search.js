@@ -221,11 +221,12 @@ for (const name of ['http', 'https', 'net']) {
                 /require\('(https?|net)'\)|\bfetch\(/.test(fs.readFileSync(f, 'utf8')),
             );
             assert.deepStrictEqual(
-                networked.map((f) => path.basename(f)),
+                networked.map((f) => path.basename(f)).sort(),
                 [
+                    'engine-update.js',
                     'memory-embed.js',
                 ],
-                'the adapter is the only file that reaches for the network',
+                'only the adapter and the update a person asks for reach for the network',
             );
         } finally {
             cleanup(dir);

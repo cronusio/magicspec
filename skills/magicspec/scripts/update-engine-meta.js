@@ -8,22 +8,20 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const {
-    hashFileSafe,
-    getAllFiles,
-    normalizePath,
     writeFileSafe,
-    VOLATILE_STATE_FILES,
-    loadGitignore,
-    BUILD_NOISE_DIRS,
     hasEngineWriteTooling,
-    describeManifestDelta,
     engineRoot,
     engineRel,
-    executorHint,
     maintenanceScript,
     resolveProjectRoot,
 } = require('./utils');
 const diagnostics = require('./lib/diagnostics');
+const {
+    compareWithManifest,
+    installationRemedy,
+    linksOfEngine,
+    remedies,
+} = require('./lib/engine-integrity');
 const hosts = require('./lib/hosts');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -34,7 +32,6 @@ const magicDir = engineRoot();
 const ENGINE_REL = engineRel();
 const projectRoot = resolveProjectRoot();
 const versionPath = path.join(magicDir, '.version');
-const checksumsPath = path.join(magicDir, '.checksums');
 
 // Arguments parsing
 const args = process.argv.slice(2);
@@ -77,101 +74,9 @@ function refreshHostProjections() {
  * @returns {void}
  */
 function handleMissingChecksums() {
-    if (checkOnly) {
-        console.error(`❌ ${ENGINE_REL}/.checksums missing. Restore ${ENGINE_REL}/ from origin.`);
-        process.exit(1);
-    }
+    if (checkOnly) failCheckOnly(`${ENGINE_REL}/.checksums missing.`);
     console.log('⚠️ Checksums missing. Initializing...');
     runGenerateChecksums();
-}
-
-/**
- * Determines whether a path belongs in the checksum comparison.
- *
- * @param {string} rel - Engine-relative path.
- * @param {string} fullPath - Absolute engine file path.
- * @param {object} oldChecksums - Existing checksum manifest.
- * @param {function(string): boolean} isGitignored - Project gitignore predicate.
- * @returns {boolean|null} Whether it is manifested, or null when excluded.
- */
-function manifestEntryStatus(rel, fullPath, oldChecksums, isGitignored) {
-    if (rel === '.checksums' || VOLATILE_STATE_FILES.has(rel)) return null;
-    const isManifested = Object.hasOwn(oldChecksums, rel);
-    if (!isManifested && isGitignored(normalizePath(path.relative(projectRoot, fullPath))))
-        return null;
-    return isManifested;
-}
-
-/**
- * Compares one eligible engine file with its manifest entry.
- *
- * @param {string} rel - Engine-relative path.
- * @param {string} fullPath - Absolute engine file path.
- * @param {boolean} isManifested - Whether the manifest already lists the path.
- * @param {object} oldChecksums - Existing checksum manifest.
- * @param {{anyChanged: boolean, eolOnly: string[]}} result - Scan state to update.
- * @returns {void}
- */
-function compareEngineFile(rel, fullPath, isManifested, oldChecksums, result) {
-    const currentHash = hashFileSafe(fullPath);
-    if (oldChecksums[rel] === currentHash) return;
-    const delta = isManifested ? describeManifestDelta(fullPath, oldChecksums[rel]) : null;
-    // A checkout that only changes line endings is unchanged from the release bytes.
-    if (delta?.lineEndingsOnly) {
-        result.eolOnly.push(rel);
-        return;
-    }
-    console.log(`✨ Detected change in: ${rel}`);
-    result.anyChanged = true;
-}
-
-/**
- * Adds eligible files from one engine scan zone to the manifest comparison.
- *
- * @param {{dir: string, relBase: string}} zone - Directory and relative-path base.
- * @param {object} oldChecksums - Existing checksum manifest.
- * @param {function(string): boolean} isGitignored - Project gitignore predicate.
- * @param {{anyChanged: boolean, eolOnly: string[], onDisk: Set<string>}} result - Scan state to update.
- * @returns {void}
- */
-function scanEngineZone(zone, oldChecksums, isGitignored, result) {
-    if (!fs.existsSync(zone.dir)) return;
-    const ignoreDirs = [
-        'history',
-        ...BUILD_NOISE_DIRS,
-    ];
-    for (const fullPath of getAllFiles(zone.dir, ignoreDirs)) {
-        const rel = normalizePath(path.relative(zone.relBase, fullPath));
-        const status = manifestEntryStatus(rel, fullPath, oldChecksums, isGitignored);
-        if (status === null) continue;
-        result.onDisk.add(rel);
-        compareEngineFile(rel, fullPath, status, oldChecksums, result);
-    }
-}
-
-/**
- * Scans the engine folder and compares eligible files with the checksum manifest.
- *
- * @param {object} oldChecksums - Existing checksum manifest.
- * @returns {{anyChanged: boolean, eolOnly: string[], onDisk: Set<string>}} Scan results.
- */
-function scanEngineFiles(oldChecksums) {
-    const result = {
-        anyChanged: false,
-        eolOnly: [],
-        onDisk: new Set(),
-    };
-    const isGitignored = loadGitignore(projectRoot);
-    scanEngineZone(
-        {
-            dir: magicDir,
-            relBase: magicDir,
-        },
-        oldChecksums,
-        isGitignored,
-        result,
-    );
-    return result;
 }
 
 /**
@@ -189,40 +94,32 @@ function reportLineEndingOnly(files) {
 }
 
 /**
- * Finds manifest entries that were not present in the disk scan and reports each one.
+ * Names each file that differs from the manifest.
  *
- * @param {object} oldChecksums - Existing checksum manifest.
- * @param {Set<string>} onDisk - Eligible engine paths found on disk.
- * @returns {string[]} Missing engine-relative paths in manifest order.
+ * @param {import('./lib/engine-integrity').Comparison} comparison
+ * @returns {boolean} Whether any does.
  */
-function reportMissingEngineFiles(oldChecksums, onDisk) {
-    const missingFiles = Object.keys(oldChecksums).filter((rel) => !onDisk.has(rel));
-    for (const rel of missingFiles) console.log(`🗑️  Missing engine file: ${rel}`);
-    return missingFiles;
+function reportDrift({ modified, added, missing }) {
+    const changed = [
+        ...modified.map(({ file, unreadable }) =>
+            unreadable ? `${file} (cannot be read: ${unreadable})` : file,
+        ),
+        ...added,
+    ];
+    for (const file of changed) console.log(`✨ Detected change in: ${file}`);
+    for (const file of missing) console.log(`🗑️  Missing engine file: ${file}`);
+    return changed.length + missing.length > 0;
 }
 
 /**
- * Prints the failure guidance for a read-only checksum check.
+ * Ends a read-only check that failed, with the remedy of this installation.
  *
- * @param {string[]} missingFiles - Manifest entries absent from disk.
+ * @param {string} what - What is wrong, as a sentence.
  * @returns {never}
  */
-function failCheckOnly(missingFiles) {
-    if (missingFiles.length > 0) {
-        console.error(
-            `❌ ${missingFiles.length} file(s) listed in ${ENGINE_REL}/.checksums are absent from disk. ` +
-                `Restore ${ENGINE_REL}/ from the release archive.`,
-        );
-    } else if (hasEngineWriteTooling()) {
-        console.error(
-            `❌ Engine drift detected. Run \`${executorHint()} update-engine-meta\` to resolve.`,
-        );
-    } else {
-        console.error(
-            `❌ Engine drift detected. Restore ${ENGINE_REL}/ from the release archive — ` +
-                'do not regenerate .checksums (that would mask the change).',
-        );
-    }
+function failCheckOnly(what) {
+    const { canRunC14, c14Fix, restoreHint } = remedies();
+    console.error(`❌ ${what} ${canRunC14 ? `Run \`${c14Fix}\` to resolve.` : restoreHint}`);
     process.exit(1);
 }
 
@@ -284,14 +181,39 @@ function syncPluginChannel() {
 }
 
 /**
- * Resolves detected engine drift by reporting it or updating the release metadata.
+ * Ends the version event, before anything is written, over what the manifest cannot state: raising
+ * the version would resolve nothing, and the next check would fail again.
  *
- * @param {string[]} missingFiles - Manifest entries absent from disk.
+ * @param {import('./lib/engine-integrity').Comparison} comparison
  * @returns {void}
  */
-function resolveEngineDrift(missingFiles) {
-    if (checkOnly) return failCheckOnly(missingFiles);
+function refuseWhatCannotBeStated({ modified }) {
+    const found = [
+        ...modified
+            .filter(({ unreadable }) => unreadable)
+            .map(({ file, unreadable }) => `${file} cannot be read (${unreadable})`),
+        ...linksOfEngine().map(
+            (file) => `${file} is a link: remove it, or put the file itself in its place`,
+        ),
+    ];
+    if (found.length === 0) return;
+    console.error(
+        '❌ Nothing was changed: the manifest states neither a link nor a file that cannot be read.',
+    );
+    for (const line of found) console.error(`   ${line}`);
+    process.exit(1);
+}
+
+/**
+ * Resolves detected engine drift by reporting it or updating the release metadata.
+ *
+ * @param {import('./lib/engine-integrity').Comparison} comparison
+ * @returns {void}
+ */
+function resolveEngineDrift(comparison) {
+    if (checkOnly) failCheckOnly('Engine drift detected.');
     if (!hasEngineWriteTooling()) refuseUserInstallWrite();
+    refuseWhatCannotBeStated(comparison);
     bumpVersion();
     refreshHostProjections();
     syncEngineVersionSnapshot();
@@ -308,17 +230,14 @@ function resolveEngineDrift(missingFiles) {
 function updateEngineMeta() {
     console.log('🔍 Checking engine integrity...');
 
-    if (!fs.existsSync(checksumsPath)) {
+    const comparison = compareWithManifest();
+    if (comparison.manifestMissing) {
         handleMissingChecksums();
         return;
     }
-
-    const oldChecksums = JSON.parse(fs.readFileSync(checksumsPath, 'utf8'));
-    const scan = scanEngineFiles(oldChecksums);
-    reportLineEndingOnly(scan.eolOnly);
-    const missingFiles = reportMissingEngineFiles(oldChecksums, scan.onDisk);
-    if (scan.anyChanged || missingFiles.length > 0) {
-        resolveEngineDrift(missingFiles);
+    reportLineEndingOnly(comparison.endingsOnly.map(({ file }) => file));
+    if (reportDrift(comparison)) {
+        resolveEngineDrift(comparison);
         return;
     }
     console.log('ℹ️ No changes detected in ' + ENGINE_REL + '/ (checksum-tracked engine core).');
@@ -363,14 +282,14 @@ function runGenerateChecksums() {
             '⚠️  generate-checksums.js not found at scripts/ — this is a user installation.',
         );
         console.warn('   Engine writes (checksums regeneration) are a developer operation.');
-        console.warn(`   To clear drift: restore ${ENGINE_REL}/ from the release archive.`);
+        console.warn(`   ${installationRemedy()}`);
         diagnostics.record({
             severity: 'warning',
             source: 'update-engine-meta',
             code: 'CHECKSUM_TOOLING_UNAVAILABLE',
             message:
                 'scripts/generate-checksums.js not found (user installation); checksum regeneration skipped.',
-            remedy: `To clear drift: restore ${ENGINE_REL}/ from the release archive.`,
+            remedy: installationRemedy(),
         });
         return;
     }

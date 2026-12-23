@@ -1493,6 +1493,41 @@ module.exports = () => {
         }
     });
 
+    test('the update body runs the one script, replaces nothing by hand and names the audit only after a replacement, and the always-on rule exempts it (workflows.45, constitution.2, C148)', () => {
+        const update = readShipped('skills/magicspec/workflows/update.md');
+        for (const needle of [
+            '`node scripts/executor.js update [edge] [--dry-run]`',
+            '- `edge` — the state of the branch `master`',
+            '**Never by hand**: where the script refuses or fails, do not download, copy, delete or edit anything of the skill folder',
+            'no finalization, no version bump, no changelog entry, no commit',
+            'Relay the report verbatim',
+            '**After a replacement** — a line of the output, wherever it stands, says `The engine is now`',
+            '**An output that ends with neither a report nor a `HALT` line**',
+            'the line that says `The installed one is kept whole in`',
+            'Put nothing back yourself',
+            'a new session loads the new ones',
+            'a run that replaced nothing names none',
+        ])
+            assert.ok(update.includes(needle), `the body states: ${needle}`);
+        assert.ok(!/report begins with/.test(update), 'another line stands before the report');
+        // The sentences the body waits for are the ones the script prints.
+        for (const said of [
+            '[Update] The engine is now ',
+            ' The installed one is kept whole in ',
+        ])
+            assert.ok(
+                readShipped('skills/magicspec/scripts/update.js').includes(said),
+                `the script prints the words the body reads: ${said}`,
+            );
+        const rule = readShipped('skills/magicspec/CONSTITUTION.md');
+        for (const needle of [
+            '`/magicspec update` replaces the skill folder by a newer published engine when the user asks',
+            '- `/magicspec update` — it replaces the engine.',
+            '`/magicspec sync`, `/magicspec update` and `/magicspec-dev:*`',
+        ])
+            assert.ok(rule.includes(needle), `the rule states: ${needle}`);
+    });
+
     test('command bodies: each stays within its ceiling, and growth past it is a decision (workflows.43)', () => {
         // In KiB. A body over its ceiling moves detail into a module read when its condition holds,
         // or raises the number here, in the same change.
@@ -1515,6 +1550,7 @@ module.exports = () => {
             status: 15,
             sync: 8,
             task: 22,
+            update: 6,
         };
         /** @param {Record<string, number>} sizes @param {Record<string, number>} limits */
         const faults = (sizes, limits) => [

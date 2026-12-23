@@ -39,7 +39,7 @@ Run `node scripts/executor.js check-prerequisites --json --workspace={active-wor
 
 1. Cross-reference each mismatched file against `workspace.json` `scope` for `{active-workspace}`. With no registry yet, or no `scope` in the entry of the workspace, every file is in scope.
 2. **All** mismatches out-of-scope → proceed silently. Log: `"Integrity drift detected in out-of-scope files; ignoring per the Scope Filter"`.
-3. **Any** mismatch in-scope → **HALT**. Report: `"Engine integrity failure (In-Scope): {warning_type}. {the remedy the warning names}"` — for an installation, restoring the skill folder from its release archive; never regenerate the manifest, which would hide the change.
+3. **Any** mismatch in-scope → **HALT**. Report: `"Engine integrity failure (In-Scope): {warning_type}. {the remedy the warning names}"` — for an installation, `/magicspec update` first and the release archive where that does not apply; never regenerate the manifest, which would hide the change.
 
 #### 2. Init
 

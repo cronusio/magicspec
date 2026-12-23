@@ -13,6 +13,7 @@ const {
     normalizePath,
     writeFileSafe,
     VOLATILE_STATE_FILES,
+    isSystemFile,
     loadGitignore,
     parseFlags,
     BUILD_NOISE_DIRS,
@@ -96,6 +97,8 @@ function run() {
             const rel = normalizePath(path.relative(zone.relBase, fullPath));
             if (rel === CHECKSUMS_FILE) return;
             if (IGNORE_REL_FILES.has(rel)) return;
+            // Neither is ever part of a release: what a system leaves in a folder, and a link.
+            if (isSystemFile(rel) || fs.lstatSync(fullPath).isSymbolicLink()) return;
             if (isGitignored(normalizePath(path.relative(PROJECT_ROOT, fullPath)))) return;
             entries.push({
                 rel,

@@ -64,6 +64,7 @@ const WORKFLOWS = Object.freeze([
     'rule',
     'status',
     'sync',
+    'update',
     'help',
 ]);
 

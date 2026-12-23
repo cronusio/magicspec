@@ -14,6 +14,7 @@ const {
     parseFlags,
     resolveProjectRoot,
     STATE_DIR_NAME,
+    statePath,
 } = require('./utils');
 const diagnostics = require('./lib/diagnostics');
 const { writeLiveState } = require('./lib/doc-set-state');
@@ -141,18 +142,15 @@ function initWorkspace(workspaceDir) {
  * Gives the state folder its readme and prints one line for each outcome but an unchanged one.
  */
 function initReadme() {
-    const result = writeReadme(designDir);
+    const result = writeReadme(statePath(projectRoot));
     const line = readmeLine(result, shown(result.file));
     if (line) console.log(line);
 }
 
-if (isGlobalRegistry) {
-    createRegistry();
-    initReadme();
-    initWorkspace(path.join(designDir, 'main'));
-} else {
-    initWorkspace(designDir);
-}
+if (isGlobalRegistry) createRegistry();
+// Whichever workspace is named: the runner names one in every project that is set up.
+initReadme();
+initWorkspace(isGlobalRegistry ? path.join(designDir, 'main') : designDir);
 createSettings();
 
 // Auto-install Git hooks if in a git repo

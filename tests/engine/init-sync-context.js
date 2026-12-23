@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync, execFileSync } = require('child_process');
 const { createTempWorkspace, cleanup, generateChecksums, copyTemplates } = require('./lib/base');
-const { simPutter, makeSimConsumer, simExec, readShipped } = require('./lib/sim');
+const { simPutter, makeSimConsumer, simExec, readShipped, treeHashes } = require('./lib/sim');
 
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
@@ -571,6 +571,41 @@ module.exports = () => {
             assert.strictEqual(newVersion, '1.0.1');
         } finally {
             cleanup(tempDir);
+        }
+    });
+
+    test('init run as a person runs it in a project that is set up writes a missing readme of the state folder and rewrites a stale one, leaves one of the project, and changes no byte when run again (bootstrap.8, C161)', () => {
+        const dir = makeSimConsumer();
+        try {
+            const readme = path.join(dir, '.magicspec', 'README.md');
+            const init = () => {
+                const { status, stdout, stderr } = simExec(dir, [
+                    'init',
+                ]);
+                assert.strictEqual(status, 0, stderr);
+                return stdout;
+            };
+            init();
+            const text = fs.readFileSync(readme, 'utf8');
+
+            fs.rmSync(readme);
+            assert.match(init(), /Created \.magicspec\/README\.md/);
+            assert.strictEqual(fs.readFileSync(readme, 'utf8'), text, 'written when missing');
+
+            fs.writeFileSync(readme, `${text}\nA line of an earlier engine.\n`);
+            assert.match(init(), /Updated \.magicspec\/README\.md/);
+            assert.strictEqual(fs.readFileSync(readme, 'utf8'), text, 'rewritten when stale');
+
+            const before = treeHashes(dir);
+            init();
+            assert.deepStrictEqual(treeHashes(dir), before, 'a second run changes no byte');
+
+            const own = '# Our records\n';
+            fs.writeFileSync(readme, own);
+            assert.match(init(), /Left alone .*\.magicspec\/README\.md/);
+            assert.strictEqual(fs.readFileSync(readme, 'utf8'), own);
+        } finally {
+            cleanup(dir);
         }
     });
 };

@@ -70,7 +70,7 @@ module.exports = () => {
             .filter((f) => f.endsWith('.md'))
             .map((f) => f.slice(0, -3))
             .sort();
-        assert.strictEqual(bodies.length, 18, 'eighteen shipped bodies');
+        assert.strictEqual(bodies.length, 19, 'nineteen shipped bodies');
         const triggered = [
             ...card.matchAll(/- workflow: (\S+)\.md\n {4}gate: "Input Pass"/g),
         ]

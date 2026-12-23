@@ -197,7 +197,7 @@ module.exports = () => {
                 `${row.name}: the description names the command`,
             );
         }
-        assert.strictEqual(rows.length, 18);
+        assert.strictEqual(rows.length, 19);
         assert.ok(
             !fs.existsSync(path.join(skillSrc, 'workflows', 'context.md')),
             'a shared module is not a command',
@@ -229,6 +229,7 @@ module.exports = () => {
             rule: 'standard',
             status: 'light',
             sync: 'light',
+            update: 'light',
             help: 'light',
         };
         assert.deepStrictEqual(
@@ -1691,7 +1692,7 @@ module.exports = () => {
         }
     });
 
-    test('the router lists eighteen commands in the four groups of the help, a near command says what it is not for, audit and graph are aliases of analyze, and the two routers hold at most 16200 characters and 26 commands (router.1, router.b1)', () => {
+    test('the router lists nineteen commands in the four groups of the help, a near command says what it is not for, audit and graph are aliases of analyze, and the two routers hold at most 16500 characters and 26 commands (router.1, router.b1)', () => {
         const text = fs.readFileSync(path.join(skillSrc, 'SKILL.md'), 'utf8');
         const rows = routerRows();
         const byName = Object.fromEntries(
@@ -1763,6 +1764,7 @@ module.exports = () => {
                     'rule',
                     'status',
                     'sync',
+                    'update',
                 ],
             ],
             [
@@ -1867,13 +1869,13 @@ module.exports = () => {
                 ...devRouter,
             ].length;
         assert.ok(
-            characters <= 16200,
-            `the two routers hold ${characters} characters, limit 16200`,
+            characters <= 16500,
+            `the two routers hold ${characters} characters, limit 16500`,
         );
         const devCommands = require(
             path.join(devScriptsDir, 'init', 'project-dev-skill.js'),
         ).readCommands(path.resolve(skillSrc, '..', '..'));
-        assert.strictEqual(rows.length, 18);
+        assert.strictEqual(rows.length, 19);
         assert.strictEqual(devCommands.length, 5);
         assert.ok(
             rows.length + devCommands.length <= 26,

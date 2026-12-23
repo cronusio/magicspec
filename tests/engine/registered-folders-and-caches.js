@@ -707,6 +707,12 @@ module.exports = () => {
             mark: 'packs',
             rebuildable: true,
         },
+        {
+            cache: '.cache/engines/{version}/',
+            owner: path.join('lib', 'engine-update.js'),
+            mark: "'engines'",
+            rebuildable: false,
+        },
     ];
 
     test('every script that writes a cache is in the inventory, and every row still has its writer', () => {

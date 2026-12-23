@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { resolveProjectRoot, engineRel, HOOK_MARKER } = require('./utils');
+const { installationRemedy } = require('./lib/engine-integrity');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CONFIGURATION
@@ -90,7 +91,7 @@ node ${shellWord(EXECUTOR_REL)} update-engine-meta --check
 
 if [ $? -ne 0 ]; then
   echo "[Magic Sync] Engine drift detected in ${SHOWN_ENGINE}/."
-  echo "[Magic Sync] If this is unintended: restore ${SHOWN_ENGINE}/ from the magicspec release archive."
+  echo "[Magic Sync] If this is unintended: ${inDoubleQuotes(installationRemedy(ENGINE_REL))}"
   echo "[Magic Sync] If this is an engine-improvement task: run 'node ${inDoubleQuotes(shellWord(EXECUTOR_REL))} update-engine-meta' (developer install only)."
   exit 1
 fi

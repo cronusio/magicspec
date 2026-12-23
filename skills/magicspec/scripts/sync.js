@@ -128,7 +128,12 @@ function nextLineOf(report, workspaces) {
         ]
             .map((item) => routerCommandOf(item.command))
             .find(Boolean);
-        if (named) return handoffLine(`Run ${named} ${first.name}`, first.name);
+        // `update` acts on the one engine and takes no workspace.
+        if (named)
+            return handoffLine(
+                named === '/magicspec update' ? named : `${named} ${first.name}`,
+                first.name,
+            );
         return handoffLine(require('./lib/doc-set-sync').recordedSetStep(first), first.name);
     } catch {
         return null; // the report is complete without its last line

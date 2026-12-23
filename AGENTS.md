@@ -30,7 +30,7 @@ This layer contains ONLY the resources the end-user will download and install. N
 
 - **Consumes** the skill folder (read-only — the user invokes its commands as `/magicspec:*`, never edits it).
 - **Verifies** engine integrity through `update-engine-meta --check` (called by the pre-commit hook installed by `init.js`).
-- **Never regenerates** the integrity manifest (`skills/magicspec/.checksums`), never bumps its `.version`, never modifies the folder's content. Drift is resolved by **restoring the folder from the release archive**, not by overwriting checksums (which would mask the corruption that triggered the drift).
+- **Never regenerates** the integrity manifest (`skills/magicspec/.checksums`), never bumps its `.version`, never modifies the folder's content. Drift is resolved by **restoring the folder with `/magicspec update`** (`edge` for an engine of the branch `master`), or from the release archive where that command cannot run, leaves the engine alone or gets no answer, never by overwriting checksums (which would mask the corruption that triggered the drift).
 
 **Constraints**:
 

@@ -67,6 +67,7 @@ graph TD
 | **Resume** | `resume.md` | Continues what a session left unfinished: an interrupted command from its last checkpoint, a task in flight or a recorded goal; `save`, `list` and `show` keep session notes. | [Detailed Guide](resume.md) |
 | **Graph** | `analyze.md` (Graph Mode) | The graph mode of `analyze`, with `/magicspec graph` as its alias. Builds the Specification Knowledge Graph: god nodes, coverage, community detection, wiki export, and the artifact index (`memory-query`) that finds the sections bearing on a question, with their lines and size. | [Detailed Guide](graph.md) |
 | **Sync** | `sync.md` | Brings derived state back in line with its sources — rule projections, the graph and wiki, the next step of live memory, declared version anchors and registered documentation blocks — and reports what needs a judgement instead of settling it. | [Detailed Guide](sync.md) |
+| **Update** | `update.md` | Installs a newer engine when one is published, from the latest release or the branch `master`, and keeps the previous one. | [Detailed Guide](update.md) |
 | **Help** | `help.md` | Lists the commands, explains one and offers to run it; a bare `/magicspec` opens it. | — |
 
 ## 🏗️ Architecture & Directory Structure

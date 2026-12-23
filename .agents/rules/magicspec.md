@@ -12,14 +12,14 @@ Sections are independent — apply each by its own trigger. Paths are relative t
 > SDD engine — unauthorized changes corrupt it for every user of this project.
 > If you are about to edit any file in it: **STOP** and ask the user
 > to confirm the task is an engine improvement.
-> Regenerating those host copies through the shipped generator (`init`, `sync`) is the engine's own act, not a write by hand.
+> Regenerating those host copies through the shipped generator (`init`, `sync`, `update`) is the engine's own act, not a write by hand.
 
 ## 1. Engine Upgrade Detection (Local ↔ Snapshot)
 
-Engine updates ship as release archives on the project's releases page: the user replaces the skill
-folder by hand, so its `.version` changes while the `engineVersion` snapshot in the registry of
-workspaces (`.magicspec/workspace.json`) still holds the previously analyzed value. This section
-detects that by a local comparison and offers to re-validate.
+`/magicspec update` replaces the skill folder by a newer published engine when the user asks, so
+its `.version` changes while the `engineVersion` snapshot in the registry of workspaces
+(`.magicspec/workspace.json`) still holds the previously analyzed value. This section detects that
+by a local comparison and offers to re-validate.
 
 ### Procedure
 
@@ -48,6 +48,7 @@ releases routinely carry behavior-affecting changes.
 - `/magicspec analyze` itself (would recurse).
 - `/magicspec status` — read-only briefing; shows drift as an informational line, never a prompt.
 - `/magicspec help` — read-only list of the commands; a drift line before it would answer a question nobody asked.
+- `/magicspec update` — it replaces the engine.
 - `/magicspec sync` — its report already lists a stale projection or a failed integrity check.
 - Missing or unreadable `.version` → skip silently, do not block work.
 - `MAGIC_DRIFT_CHECK=0` or the setting `checks.drift` false disables this rule.
@@ -77,7 +78,7 @@ After `/magicspec spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs`
 main steps and **before** their Completion Checklist, run
 `node .claude/skills/magicspec/scripts/executor.js finalize --workflow=<spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs> --workspace={active-workspace}`
 and display its entire stdout **verbatim** in a fenced block. Skip it for `/magicspec analyze`,
-`/magicspec graph`, `/magicspec help`, `/magicspec sync` and `/magicspec-dev:*`. A non-zero exit is a
+`/magicspec graph`, `/magicspec help`, `/magicspec sync`, `/magicspec update` and `/magicspec-dev:*`. A non-zero exit is a
 WARNING, never a block.
 Opt-outs, the significance whitelist and the channels:
 [references/rules/finalization.md](references/rules/finalization.md) — read it the first time you finalize in a session.

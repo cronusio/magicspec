@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { engineRoot } = require('../utils');
 const diagnostics = require('./diagnostics');
+const { installationRemedy } = require('./engine-integrity');
 const { readRepository } = require('./feedback-draft');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -109,7 +110,7 @@ function writeReadme(stateDir, source = 'init') {
             code: 'README_NOT_WRITTEN',
             message: `The readme of the state folder was not written: ${reason}.`,
             locus: file,
-            remedy: 'restore the engine folder from the release archive',
+            remedy: installationRemedy(),
         });
         return {
             action: 'not-written',

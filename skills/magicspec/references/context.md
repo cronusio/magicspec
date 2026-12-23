@@ -80,7 +80,7 @@ Skip Step 0 entirely on any of:
 
 ## Workspace Resolution Chain
 
-Every command that acts on one workspace's artifacts chooses it through the chain below; `help`, `sync` and `graph` act on none or on all. The engine computes the chain, so identical input routes identically. One call loads the context:
+Every command that acts on one workspace's artifacts chooses it through the chain below; `help`, `sync`, `update` and `graph` act on none or on all. The engine computes the chain, so identical input routes identically. One call loads the context:
 
 `node scripts/executor.js context-load --command {command} --text "{request}" --argument="{everything typed after the command}"`
 

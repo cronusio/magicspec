@@ -34,6 +34,7 @@ const DRIFT_EXEMPT = new Set([
     'status',
     'help',
     'sync',
+    'update',
 ]);
 
 /** The commands that record themselves before their first write (context module). */

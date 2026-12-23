@@ -46,4 +46,4 @@ The record is `.magicspec/{workspace}/reviews/R{n}.md`. It is the one write: the
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-23 (v4.1.219).
+Synchronized with engine workflows on 2026-12-23 (v4.1.240).

@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execSync, spawnSync } = require('child_process');
+const { execSync, spawn, spawnSync } = require('child_process');
 const { scriptsDir, createTempWorkspace, cleanup, generateChecksums } = require('./lib/base');
 const { gitIn } = require('./lib/sim');
 
@@ -483,7 +483,7 @@ module.exports = () => {
             );
             assert.match(
                 outputOf(half),
-                /restore skills\/magicspec\/ from the magicspec release archive/,
+                /Restore skills\/magicspec\/ with \/magicspec update.*release archive/,
                 'and still says restore',
             );
             assert.doesNotMatch(
@@ -500,5 +500,122 @@ module.exports = () => {
             ])
                 cleanup(dir);
         }
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // A request to end — the runner is signalled as a person or a host signals it,
+    //                    never the script it started
+    // ───────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Starts a stand-in script through the runner, and once it runs lets a request reach the runner.
+     *
+     * @param {string} script - The body of the stand-in; it calls `ready()` when it can be asked, and ends by
+     *   itself, so a runner that leaves it behind fails the case and does not hang it.
+     * @param {(runner: import('node:child_process').ChildProcess) => void} request
+     * @param {string} [preload] - What the runner itself does first.
+     * @returns {Promise<{code: number|null, signal: string|null, over: boolean}>} How the runner
+     *   ended, and whether the script was over by then.
+     */
+    const endedBy = async (script, request, preload = '') => {
+        const dir = createTempWorkspace();
+        try {
+            const scripts = path.join(dir, 'skills', 'magicspec', 'scripts');
+            const over = path.join(dir, 'over');
+            fs.writeFileSync(
+                path.join(scripts, 'check-docs.js'),
+                `const over = () => require('fs').writeFileSync(${JSON.stringify(over)}, '');
+const ready = () => process.stdout.write('ready');
+${script}`,
+            );
+            const first = path.join(dir, 'first.cjs');
+            fs.writeFileSync(first, preload);
+            const runner = spawn(
+                process.execPath,
+                [
+                    '--require',
+                    first,
+                    path.join(scripts, 'executor.js'),
+                    'check-docs',
+                ],
+                {
+                    cwd: dir,
+                    stdio: [
+                        'ignore',
+                        'pipe',
+                        'inherit',
+                    ],
+                },
+            );
+            runner.stdout.once('data', () => request(runner));
+            return await new Promise((resolve) => {
+                runner.on('exit', (code, signal) =>
+                    resolve({
+                        code,
+                        signal,
+                        over: fs.existsSync(over),
+                    }),
+                );
+            });
+        } finally {
+            cleanup(dir);
+        }
+    };
+
+    test('the runner ends with its script and not before it: a request to end that the script holds back is waited for, any other ends both as that request does (kernel.14, C152)', async (t) => {
+        if (process.platform === 'win32') {
+            // No program can send these requests to another here: the runner is told as the console
+            // tells it, and must neither end nor end its script, which the console tells as well.
+            const { code, over } = await endedBy(
+                'ready();\nsetTimeout(() => { over(); process.exit(7); }, 700);',
+                () => {},
+                "setTimeout(() => process.emit('SIGINT', 'SIGINT'), 350);",
+            );
+            assert.deepStrictEqual(
+                {
+                    code,
+                    over,
+                },
+                {
+                    code: 7,
+                    over: true,
+                },
+            );
+            t.diagnostic('the signals themselves can only be caught on another system');
+            return;
+        }
+        await Promise.all(
+            /** @type {const} */ ([
+                'SIGINT',
+                'SIGTERM',
+                'SIGHUP',
+            ]).map(async (signal) => {
+                const request = (/** @type {import('node:child_process').ChildProcess} */ runner) =>
+                    runner.kill(signal);
+                assert.deepStrictEqual(
+                    await endedBy(
+                        `process.on('${signal}', () => setTimeout(() => { over(); process.exit(7); }, 300));
+setTimeout(() => process.exit(9), 3000);
+ready();`,
+                        request,
+                    ),
+                    {
+                        code: 7,
+                        signal: null,
+                        over: true,
+                    },
+                    `${signal}, held back`,
+                );
+                assert.deepStrictEqual(
+                    await endedBy('setTimeout(() => process.exit(9), 3000);\nready();', request),
+                    {
+                        code: null,
+                        signal,
+                        over: false,
+                    },
+                    `${signal}, not held back`,
+                );
+            }),
+        );
     });
 };

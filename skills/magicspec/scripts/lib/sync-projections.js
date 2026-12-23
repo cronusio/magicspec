@@ -9,44 +9,32 @@
 // line with the installed skill folder. The engine integrity check
 // runs first: copies generated from a corrupted folder would spread the
 // corruption, so on a failure no projection is written and the report says
-// to restore the folder from the release archive; the other areas still run.
+// how to restore the folder; the other areas still run.
 // The readme of the state folder and the managed block of `.gitignore` are no
 // projections, but the installed folder generates them too, so they are brought
 // in line here, after the same integrity check.
 
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
 const { statePath } = require('../utils');
 const diagnostics = require('./diagnostics');
+const { alteration, installationRemedy, remedies } = require('./engine-integrity');
 const hosts = require('./hosts');
 const { README_MARKER, readmeText, sameReadme } = require('./state-readme');
 const { writeIfChanged } = require('./sync-report');
 
 /**
- * Runs the read-only integrity check of the installed skill folder.
+ * What is wrong with the installed skill folder, or null when it is as it was published. One that
+ * cannot be compared is no source to copy from either.
  *
- * @returns {{ok: boolean, detail: string}}
+ * @returns {string|null}
  */
-function engineIntegrity() {
-    const result = spawnSync(
-        process.execPath,
-        [
-            path.join(__dirname, '..', 'update-engine-meta.js'),
-            '--check',
-        ],
-        {
-            encoding: 'utf8',
-            env: process.env,
-        },
-    );
-    const detail = `${result.stdout || ''}${result.stderr || ''}`
-        .split('\n')
-        .find((line) => /modified|missing|mismatch|drift/i.test(line));
-    return {
-        ok: result.status === 0,
-        detail: (detail || '').replace(/^\W+/, '').trim(),
-    };
+function engineFault() {
+    try {
+        return alteration();
+    } catch (err) {
+        return `it cannot be compared with its manifest: ${err.message}`;
+    }
 }
 
 /**
@@ -93,7 +81,7 @@ function syncReadme(report, projectRoot) {
             message:
                 'The readme of the state folder was not written: the engine folder lacks the form templates/readme.md or its repository address.',
             locus: abs,
-            remedy: 'restore the engine folder from the release archive',
+            remedy: installationRemedy(),
         });
         return;
     }
@@ -133,13 +121,14 @@ function syncIgnoreBlock(report, projectRoot) {
  */
 function syncProjections(ctx) {
     const { report, projectRoot } = ctx;
-    const integrity = engineIntegrity();
-    if (!integrity.ok) {
+    const fault = engineFault();
+    if (fault) {
+        const { canRunC14, c14Fix, restoreHint } = remedies();
         const engineDir = path.join(__dirname, '..', '..');
         report.disagreements.push({
             location: report.shown(engineDir),
-            difference: `the engine integrity check failed${integrity.detail ? ` (${integrity.detail})` : ''}; no projection was written`,
-            command: 'restore the folder from the release archive',
+            difference: `the engine integrity check failed (${fault}); no projection was written`,
+            command: canRunC14 ? `run \`${c14Fix}\`` : restoreHint,
         });
         return;
     }

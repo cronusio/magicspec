@@ -370,7 +370,25 @@ const child = spawn(command, cmdArgs, {
     cwd: projectRoot,
 });
 
+// A request to end — from the keyboard, a closed terminal, a host whose time limit has passed — is
+// the script's to answer: some of them must not leave a step half done. This process hands it on and
+// stays, so nobody has the command back while its script is still at work. On Windows `kill` would
+// end the script at once, and the console tells it by itself.
+const asked = new Set();
+/** @param {NodeJS.Signals} signal */
+const handOn = (signal) => {
+    asked.add(signal);
+    if (!isWindows) child.kill(signal);
+};
+for (const signal of utils.REQUESTS_TO_END) process.on(signal, handOn);
+
 child.on('exit', (code, signal) => {
+    if (signal && asked.has(signal)) {
+        // Ended by what was asked: whoever asked sees the end they would see without this process.
+        for (const request of utils.REQUESTS_TO_END) process.off(request, handOn);
+        process.kill(process.pid, signal);
+        return;
+    }
     // A child ended by a signal has no exit code; reporting success for it would hide a kill.
     if (code === null) {
         console.error(`Script '${scriptName}' was ended by signal ${signal}.`);

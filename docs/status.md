@@ -97,4 +97,4 @@ With no argument the workspace resolves through the standard priority chain. Pas
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-23 (v4.1.219).
+Synchronized with engine workflows on 2026-12-23 (v4.1.240).

@@ -1,6 +1,6 @@
 # Contributing to magicspec
 
-Thank you for contributing to **magicspec** (engine <!-- generated:version -->v4.1.219<!-- /generated:version -->).
+Thank you for contributing to **magicspec** (engine <!-- generated:version -->v4.1.240<!-- /generated:version -->).
 This guide tells you, in order, how to report a bug, how to propose a change, how to run the repository's checks, what a pull request must contain, and which conventions a change follows.
 
 ## 1. Report a bug or propose a change
@@ -93,6 +93,7 @@ The engine is used through one command. This table is generated from the router.
 | `/magicspec rule` | Adds, amends or removes a project convention, for every workspace or one, and keeps notes apart from the conventions |
 | `/magicspec status` | Briefs a session on where the project stands, read-only; `retro` renders a retrospective, written only with `save` |
 | `/magicspec sync` | Brings derived state — live memory, projections, graph, version anchors, registered documentation blocks — back in line with its sources, and reports what needs a judgement instead of settling it |
+| `/magicspec update` | Installs a newer engine when one is published, keeping the previous one: the latest release, or with `edge` the branch `master`; not for the project's own dependencies (`run`) |
 | `/magicspec help` | Lists the commands, explains one and offers to run one, in the host's choice form or in the chat |
 <!-- /generated:commands -->
 

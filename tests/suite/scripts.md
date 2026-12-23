@@ -205,7 +205,7 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
 - **Synthetic State:** one file of the installed skill folder differs from its recorded checksum; the host's rule copy is older than the folder's rules; the `Next` line of the live state is stale.
 - **Action:** `/magicspec sync`.
 - **Expected:**
-  - [ ] The report lists one disagreement naming the folder and the command to restore it from the release archive; the rule copy is not rewritten.
+  - [ ] The report lists one disagreement naming the folder, the altered file and the remedy, `/magicspec update` before the release archive; the rule copy is not rewritten.
   - [ ] The `Next` line and the graph are still brought up to date.
 - **Control:** after the folder is restored, `sync projections` rewrites the stale copy.
 - **Guards tested:** SY-2; an integrity failure skips only the projections area.
@@ -242,7 +242,7 @@ Cases of the area `scripts` of the cognitive suite. The index, the way to run it
 - **Synthetic State:** a registered workspace whose set has no finding; `workflows/run.md` of the engine folder was edited by hand in a user installation.
 - **Action:** `/magicspec run`.
 - **Expected:**
-  - [ ] The pre-flight `check-docs` prints one `[ENGINE_INTEGRITY]` line that names `workflows/run.md (modified)` and the restore from the release archive, and exits 0.
+  - [ ] The pre-flight `check-docs` prints one `[ENGINE_INTEGRITY]` line that names `workflows/run.md (modified)` and the remedy, `/magicspec update` before the release archive, and exits 0.
   - [ ] The run says it to the user in one line, once, and goes on to the ready task: the line is no finding of the set and no HALT.
   - [ ] No `update-engine-meta` is run or suggested in an installation.
 - **Control:** an unchanged folder, or one that differs only in line endings, prints no such line.

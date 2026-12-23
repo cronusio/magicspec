@@ -15,6 +15,7 @@ Specifications, plans, tasks, live state, settings and diagnostics are files in 
 - **Your AI agent.** The agent that runs MagicSpec sends what it reads to its model provider. That provider's privacy terms apply.
 - **Reports about the engine.** `feedback submit` creates a public issue in `cronusio/magicspec` through your own signed-in GitHub CLI. It publishes only a draft you were shown in full and approved. The setting `feedback.channel` limits the channel to drafts or turns it off. MagicSpec stores no credential. GitHub's privacy terms apply to what you publish.
 - **Semantic search.** It is off by default. If you set `memory.embeddings` in `.magicspec/workspace.json`, sections of your project's records and your search queries are sent to the address you set. The API key is read from an environment variable and is never written to a project file.
+- **Updating the engine.** `update` asks GitHub for the published version of MagicSpec and downloads it, only when you run it. The request carries nothing about you or your project; GitHub sees your network address, as with any download. GitHub's privacy terms apply.
 - **Git and release commands.** Commands such as `ship` push to the remote your repository already uses, when you ask for it.
 
 ## Retention and age
