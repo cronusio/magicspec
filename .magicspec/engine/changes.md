@@ -2143,3 +2143,14 @@
 - Changes: doc_set.7 — a change stays placed until every milestone under its Built by is done, and a unit a later milestone still builds keeps its built revision and its Was line (revised); doc_set.b3 — the functions that decide both (revised)
 - Evidence: doc_set.7 — "moves every change it builds from placed to built", which the first of two milestones satisfies and the merged code does not do
 - Why: the units state what the command does since the repair
+
+## C197 — A draft holds no part of an absolute path
+
+- Source: issue #14 of the repository, an agent feedback report of 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: diagnostics.5, diagnostics.b2
+- Changes: diagnostics.5 — what a draft removes is stated, a path with spaces whole among it (revised); diagnostics.b2 — how the extent of a path is found (revised)
+- Built by: M135
+- Evidence: none found — the units say nothing of what a draft removes. Reproduced on engine 4.1.271, Windows, Node.js: `scrubText` of `lib/feedback-draft.js` turns `C:\Users\Jane Doe\proj\x.js` into `[path removed] Doe\proj\x.js`, and keeps the tail of a POSIX, home or network path the same way, also with `Jane Doe` among the names to redact; a path into the engine folder under a folder with a space reads `Stuffscripts/finalize.js`; a name and a POSIX path in Cyrillic letters and a `file://` address stay as they are. Cause confirmed: the path patterns end at the first space and take Latin letters alone, and the name pattern uses a word boundary that knows Latin letters alone. To keep, each with its check: every credential, mention, reference, image and e-mail address is still removed and an engine file is still named by its path inside the skill folder (the case of EF-8); a web address and a command such as `/magicspec plan` stay; a path in quotes leaves what follows the quote
+- Why: a report that is published must not carry a part of a person's name or folders

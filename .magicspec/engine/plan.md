@@ -1156,3 +1156,11 @@
 - Observed by: the harness case of finalizer.8 walks a failed review: `fix R{n}` in the place of `ship commit`, also beside a handoff to `fix`; neither once a change names the review; `review diff` alone once a file changed; both the commit and nothing of the review after one that passes; the cases of finalizer.8 for a project never reviewed pass as before (finalizer); the guide of `run` and the changelog say the same (community); each new assertion having failed on the code as it was, unless it guards what held already, and the mutations of the change caught; the whole regression run and the integrity check of the engine folder are clean after the version event
 - Needs: M133
 - Revises: finalizer — what is offered while a review failed (C195); community — the guide of `run` and the changelog (C195)
+
+## M135 — A feedback draft holds no part of a path
+
+- Priority: should
+- Works after it: a person who sends the engine a report no longer finds a part of their folders or their name in it, where a folder name holds a space or is not written in Latin letters
+- Observed by: the harness case of diagnostics.5 with paths that hold spaces passes, the case of EF-8 with it, and `feedback draft` of a note whose text holds such a path prints no part of it
+- Needs: M1, M7
+- Revises: diagnostics — what a draft removes and where a path ends (C197); community — the changelog (C197)
