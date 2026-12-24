@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { STATE_DIR_NAME, isDryRun } = require('../utils');
+const { STATE_DIR_NAME, isDryRun, patiently, readTextIfPresent } = require('../utils');
 const { FINALIZING_COMMANDS } = require('./commands');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -337,15 +337,19 @@ function placesFile(projectRoot, env) {
 }
 
 /**
- * Reads the allowances; a missing, unreadable or malformed file holds none.
+ * Reads the allowances; a missing or malformed file holds none.
  *
  * @param {string} file
  * @returns {PlaceAllowance[]}
+ * @throws {Error} When the file is there and the system does not let it be read, so that a change
+ *   writes over no allowance it never saw.
  */
 function readAllowances(file) {
+    const text = readTextIfPresent(file);
+    if (text === null) return [];
     let data;
     try {
-        data = JSON.parse(fs.readFileSync(file, 'utf8'));
+        data = JSON.parse(text);
     } catch {
         return [];
     }
@@ -472,7 +476,12 @@ function placeInForce(projectRoot, script, env = process.env) {
     const { root, file } = placesFile(projectRoot, env);
     if (file === null) return false;
     const sha256 = fingerprint(projectRoot);
-    return readAllowances(file).some((entry) => matches(entry, root, script, sha256));
+    try {
+        return readAllowances(file).some((entry) => matches(entry, root, script, sha256));
+    } catch {
+        // An allowance that cannot be read gives no place, and the command that asked goes on.
+        return false;
+    }
 }
 
 /**
@@ -518,7 +527,7 @@ function writeAllowances(folder, file, places) {
             2,
         )}\n`,
     );
-    fs.renameSync(temporary, file);
+    patiently(() => fs.renameSync(temporary, file));
 }
 
 /**

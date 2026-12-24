@@ -15,6 +15,7 @@ const {
     writeTreeFile,
 } = require('./lib/base');
 const { writeResumeFixture, treeDigest } = require('./lib/sim');
+const { runHeld, ALWAYS } = require('./lib/held');
 
 module.exports = () => {
     const runResumeState = (tempDir, args = []) =>
@@ -1358,6 +1359,48 @@ module.exports = () => {
             const record = JSON.parse(fs.readFileSync(recordOf(tempDir), 'utf8'));
             assert.strictEqual(record.parent, 'goal');
             assert.strictEqual(record.argument, 'ship it');
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('resume-state prints the line of the live memory of each workspace though the record of one cannot be read (kernel.15, record)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            writeResumeFixture(tempDir, {
+                engine: {
+                    now: 'M1.T1',
+                },
+                docs: {
+                    now: 'M2.T1',
+                },
+            });
+            const record = path.join(tempDir, '.magicspec', '.cache', 'invocation', 'engine.json');
+            fs.mkdirSync(path.dirname(record), {
+                recursive: true,
+            });
+            fs.writeFileSync(
+                record,
+                JSON.stringify({
+                    command: 'spec',
+                    steps: [],
+                }),
+            );
+            const { status, out } = runHeld(
+                path.join(tempDir, 'skills', 'magicspec', 'scripts', 'resume-state.js'),
+                [
+                    '--all',
+                ],
+                {
+                    cwd: tempDir,
+                    file: '.cache/invocation/engine.json',
+                    reads: true,
+                    times: ALWAYS,
+                },
+            );
+            assert.strictEqual(status, 0, out);
+            assert.match(out, /Resume \[engine\]: Now M1\.T1/);
+            assert.match(out, /Resume \[docs\]: Now M2\.T1/);
         } finally {
             cleanup(tempDir);
         }

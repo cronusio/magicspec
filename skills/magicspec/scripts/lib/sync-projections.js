@@ -16,7 +16,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { statePath } = require('../utils');
+const { statePath, readTextIfPresent } = require('../utils');
 const diagnostics = require('./diagnostics');
 const { alteration, installationRemedy, remedies } = require('./engine-integrity');
 const hosts = require('./hosts');
@@ -65,12 +65,8 @@ function withCurrentBlock(existing) {
  */
 function syncReadme(report, projectRoot) {
     const abs = statePath(projectRoot, 'README.md');
-    let stored = null;
-    try {
-        stored = fs.readFileSync(abs, 'utf8');
-    } catch {
-        /* absent: written below */
-    }
+    // A readme that cannot be read may be a person's own: only a missing one is written anew.
+    const stored = readTextIfPresent(abs);
     if (stored !== null && !stored.includes(README_MARKER)) return;
     const text = readmeText();
     if (text === null) {

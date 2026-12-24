@@ -5,6 +5,8 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
+const { runHeld, ALWAYS } = require('./lib/held');
 const { TESTS_DIR, createTempWorkspace, requireFromFixture, cleanup } = require('./lib/base');
 const {
     readShipped,
@@ -955,6 +957,281 @@ fs.rmSync = (dir, ...rest) => {
                 ),
             );
             assert.strictEqual(read('docs/guide.md'), 'No markers.\n');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // sync — a file another program holds
+    // ───────────────────────────────────────────────────────────────────────────
+    const OWN_README = '# Ours\n\nWritten by a person.\n';
+    /** The files the areas read or write, each by the end of its path. */
+    const HELD_STATE = '.magicspec/ws/memory/state.md';
+    const HELD_README = '.magicspec/README.md';
+    const HELD_FILES = [
+        HELD_STATE,
+        HELD_README,
+        'VERSION.md',
+        'package.json',
+        'docs/guide.md',
+        'docs/overview.md',
+    ];
+
+    /**
+     * A project whose `Next` line, version anchor and documentation block are behind.
+     * @param {string} readme - The readme of its state folder.
+     */
+    const makeHeldFixture = (readme) => {
+        const dir = makeSyncFixture();
+        const put = simPutter(dir);
+        put(
+            '.magicspec/workspace.json',
+            JSON.stringify({
+                default: 'ws',
+                workspaces: {
+                    ws: {
+                        description: 'The workspace',
+                        format: '4',
+                    },
+                },
+                sync: {
+                    versions: [
+                        {
+                            file: 'VERSION.md',
+                            marker: 'version',
+                            format: 'v{version}',
+                        },
+                        {
+                            file: 'package.json',
+                            json: 'version',
+                        },
+                    ],
+                    docs: [
+                        {
+                            file: 'docs/guide.md',
+                            marker: 'overview',
+                            from: 'docs/overview.md',
+                        },
+                    ],
+                },
+            }),
+        );
+        put('.magicspec/.version', '0.2.0\n');
+        put('package.json', '{\n  "name": "fixture",\n  "version": "0.1.0"\n}\n');
+        put('VERSION.md', '<!-- sync:version -->v0.1.0<!-- /sync:version -->\n');
+        put('docs/overview.md', 'New text.\n');
+        put('docs/guide.md', '<!-- sync:overview -->\nOld.\n<!-- /sync:overview -->\n');
+        put(HELD_README, readme);
+        // The manifest is built from the engine as it is in this project: an altered engine skips the
+        // projections area, and a case run against a changed script would pass for that reason.
+        const built = spawnSync(process.execPath, [
+            path.join(TESTS_DIR, '..', 'scripts', 'generate-checksums.js'),
+            '--dir',
+            path.join(dir, ...SIM_ENGINE_REL.split('/')),
+        ]);
+        assert.strictEqual(built.status, 0, String(built.stderr));
+        return dir;
+    };
+    const heldTexts = (dir) =>
+        Object.fromEntries(
+            HELD_FILES.map((rel) => [
+                rel,
+                fs.readFileSync(path.join(dir, rel), 'utf8'),
+            ]),
+        );
+    /** A run with one file held; `hold` is what `runHeld` takes beside the folder. */
+    const heldSync = (dir, hold) =>
+        runHeld(path.join(dir, ...SIM_ENGINE_REL.split('/'), 'scripts', 'sync.js'), [], {
+            cwd: dir,
+            ...hold,
+        });
+    /** What a run that nothing disturbs leaves of those files. */
+    const undisturbed = (readme) => {
+        const dir = makeHeldFixture(readme);
+        try {
+            const result = syncRun(dir);
+            assert.strictEqual(result.status, 0, result.stderr);
+            const texts = heldTexts(dir);
+            assert.match(texts['VERSION.md'], /v0\.2\.0/, result.stdout);
+            assert.match(texts['docs/guide.md'], /New text\./, result.stdout);
+            assert.match(texts[HELD_STATE], /- Next: M2\.T1/, result.stdout);
+            return texts;
+        } finally {
+            cleanup(dir);
+        }
+    };
+    const staleReadme = () => `${stateReadme().README_MARKER}\nan older text\n`;
+
+    test('sync ends as without the hold though a file it reads is refused for a moment (sync.5, held)', () => {
+        const expected = undisturbed(OWN_README);
+        assert.strictEqual(expected[HELD_README], OWN_README, 'a readme of one\x27s own stays');
+        for (const file of HELD_FILES) {
+            const dir = makeHeldFixture(OWN_README);
+            try {
+                const { status, out } = heldSync(dir, {
+                    file,
+                    reads: 'only',
+                });
+                assert.strictEqual(status, 0, `${file}: ${out}`);
+                assert.deepStrictEqual(heldTexts(dir), expected, `${file}: ${out}`);
+            } finally {
+                cleanup(dir);
+            }
+        }
+    });
+
+    test('sync writes what it writes though the write is refused for a moment (sync.5, held)', () => {
+        const expected = undisturbed(staleReadme());
+        assert.strictEqual(expected[HELD_README], stateReadme().readmeText());
+        for (const file of HELD_FILES.filter((rel) => rel !== 'docs/overview.md')) {
+            const dir = makeHeldFixture(staleReadme());
+            try {
+                const { status, out } = heldSync(dir, {
+                    file,
+                });
+                assert.strictEqual(status, 0, `${file}: ${out}`);
+                assert.deepStrictEqual(heldTexts(dir), expected, `${file}: ${out}`);
+                const before = treeHashes(dir);
+                assert.strictEqual(syncRun(dir).status, 0);
+                assert.ok(sameTree(before, treeHashes(dir)), `${file}: a second run wrote`);
+            } finally {
+                cleanup(dir);
+            }
+        }
+    });
+
+    /** Runs `sync` over each file while it is held to the last, and once more without the hold. */
+    const endsOnEach = (files, readme, hold) => {
+        const expected = undisturbed(readme);
+        for (const file of files) {
+            const dir = makeHeldFixture(readme);
+            try {
+                const before = fs.readFileSync(path.join(dir, file));
+                const { status, out } = heldSync(dir, {
+                    file,
+                    times: ALWAYS,
+                    ...hold,
+                });
+                assert.strictEqual(status, 1, `${file}: ${out}`);
+                const named = out.split('\n').filter((line) => line.includes('sync failed: EBUSY'));
+                assert.strictEqual(named.length, 1, `${file}: ${out}`);
+                assert.ok(named[0].replaceAll('\\', '/').includes(file), out);
+                assert.doesNotMatch(out, /^\s+at /m, file);
+                assert.deepStrictEqual(fs.readFileSync(path.join(dir, file)), before, file);
+                const next = syncRun(dir);
+                assert.strictEqual(next.status, 0, next.stderr);
+                assert.deepStrictEqual(heldTexts(dir), expected, file);
+            } finally {
+                cleanup(dir);
+            }
+        }
+    };
+
+    test('sync ends on a file it can never read with its name and the reason, leaves it, and the next run does the rest (sync.5, held)', () => {
+        endsOnEach(HELD_FILES, OWN_README, {
+            reads: 'only',
+        });
+    });
+
+    test('sync ends on a file whose content it can never read with its name and the reason, and leaves it (kernel.15, content)', () => {
+        endsOnEach(
+            [
+                HELD_STATE,
+                'VERSION.md',
+            ],
+            OWN_README,
+            {
+                content: 'read',
+            },
+        );
+    });
+
+    test('sync leaves each file whole and names it though its content can never be written, and the next run does the rest (kernel.15, content)', () => {
+        endsOnEach(
+            [
+                HELD_STATE,
+                HELD_README,
+                'package.json',
+            ],
+            staleReadme(),
+            {
+                content: 'write',
+            },
+        );
+    });
+
+    test('sync names each registered path that is no file and brings the other entries in line (sync.3, entries)', () => {
+        const wrong = {
+            versions: [
+                {
+                    file: 'docs',
+                    json: 'version',
+                },
+                {
+                    file: 'docs/guide.md/x',
+                    json: 'version',
+                },
+            ],
+            docs: [
+                {
+                    file: 'docs',
+                    marker: 'overview',
+                    from: 'docs/overview.md',
+                },
+                {
+                    file: 'docs/guide.md',
+                    marker: 'overview',
+                    from: 'docs',
+                },
+                {
+                    file: 'docs/guide.md/x',
+                    marker: 'overview',
+                    from: 'docs/overview.md',
+                },
+                {
+                    file: 'docs/guide.md',
+                    marker: 'overview',
+                    from: 'docs/overview.md/x',
+                },
+            ],
+        };
+        const expected = undisturbed(OWN_README);
+        const dir = makeHeldFixture(OWN_README);
+        try {
+            const registry = path.join(dir, '.magicspec', 'workspace.json');
+            const data = JSON.parse(fs.readFileSync(registry, 'utf8'));
+            for (const key of [
+                'versions',
+                'docs',
+            ])
+                data.sync[key].unshift(...wrong[key]);
+            fs.writeFileSync(registry, JSON.stringify(data));
+            const { status, stdout, stderr } = syncRun(dir);
+            assert.strictEqual(status, 0, stdout + stderr);
+            assert.deepStrictEqual(heldTexts(dir), expected, stdout);
+            const lines = stdout.split('\n');
+            for (const place of [
+                'sync.versions[0]',
+                'sync.docs[0]',
+                'sync.docs[1]',
+            ])
+                assert.ok(
+                    lines.some(
+                        (line) =>
+                            line.includes(`workspace.json ${place}`) &&
+                            /`docs` is a folder/.test(line),
+                    ),
+                    `${place}: ${stdout}`,
+                );
+            // A path through a file leads to nothing: it is reported as a missing file is.
+            for (const missing of [
+                /docs\/guide\.md\/x — the anchor file does not exist/,
+                /docs\/guide\.md\/x — the documentation file does not exist/,
+                /the source `docs\/overview\.md\/x` does not exist/,
+            ])
+                assert.match(stdout, missing);
+            assert.match(stdout, /edit the sync section of \.magicspec\/workspace\.json/);
         } finally {
             cleanup(dir);
         }

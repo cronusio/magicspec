@@ -3,7 +3,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { engineRoot } = require('../utils');
+const { engineRoot, overwrite, readTextIfPresent } = require('../utils');
 const diagnostics = require('./diagnostics');
 const { installationRemedy } = require('./engine-integrity');
 const { readRepository } = require('./feedback-draft');
@@ -88,15 +88,12 @@ function sameReadme(stored, text) {
  * @param {string} stateDir - Absolute path of the state folder (`.magicspec`).
  * @param {string} [source] - The script that asks, named in the finding.
  * @returns {{action: 'written'|'replaced'|'unchanged'|'foreign'|'not-written', file: string, reason?: string}}
+ * @throws {Error} When the file is there and the system does not let it be read, or does not let
+ *   the text be written, so that no readme of the project's own is replaced unread.
  */
 function writeReadme(stateDir, source = 'init') {
     const file = path.join(stateDir, 'README.md');
-    let stored = null;
-    try {
-        stored = fs.readFileSync(file, 'utf8');
-    } catch {
-        /* absent: written below */
-    }
+    const stored = readTextIfPresent(file);
     if (stored !== null && !stored.includes(README_MARKER))
         return {
             action: 'foreign',
@@ -126,7 +123,7 @@ function writeReadme(stateDir, source = 'init') {
     fs.mkdirSync(stateDir, {
         recursive: true,
     });
-    fs.writeFileSync(file, text);
+    overwrite(file, text);
     return {
         action: stored === null ? 'written' : 'replaced',
         file,

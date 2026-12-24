@@ -13,12 +13,11 @@
 // the key or the marker is missing, the pair is not unique) is reported with
 // its place and left as it is.
 
-const fs = require('fs');
 const path = require('path');
 const { readSyncConfig } = require('./sync-config');
 const { blockRange, replaceRange, markersOf } = require('./sync-markers');
 const { readVersion } = require('./project-version');
-const { STATE_DIR_NAME } = require('../utils');
+const { STATE_DIR_NAME, readTextIfPresent } = require('../utils');
 const { writeIfChanged } = require('./sync-report');
 const { setting } = require('./settings');
 
@@ -141,10 +140,8 @@ function rewriteAnchor(anchor, text, version) {
  * @returns {void}
  */
 function syncVersionAnchor(anchor, version, report) {
-    let text;
-    try {
-        text = fs.readFileSync(anchor.abs, 'utf8');
-    } catch {
+    const text = readTextIfPresent(anchor.abs);
+    if (text === null) {
         report.disagreements.push({
             location: anchor.file,
             difference: 'the anchor file does not exist',

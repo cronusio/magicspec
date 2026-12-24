@@ -669,6 +669,60 @@ module.exports = () => {
         }
     });
 
+    /** The short name Windows gives a folder, such as `MAGIC-~1`, or null where it gives none. */
+    const shortNameOf = (/** @type {string} */ dir) => {
+        if (process.platform !== 'win32') return null;
+        const res = spawnSync(
+            process.env.ComSpec || 'cmd.exe',
+            [
+                '/d',
+                '/c',
+                `for %I in ("${dir}") do @echo %~sI`,
+            ],
+            {
+                encoding: 'utf8',
+                windowsVerbatimArguments: true,
+            },
+        );
+        const short = res.stdout.trim();
+        return res.status === 0 && short && short.toLowerCase() !== dir.toLowerCase()
+            ? short
+            : null;
+    };
+
+    test('an ignored file stays ignored when the path to the project holds a short Windows name, and one that is not ignored is still named (integrity.1, C166)', (t) => {
+        const tempDir = createTempWorkspace();
+        try {
+            const short = shortNameOf(tempDir);
+            if (short === null) {
+                t.skip('this system gives the folder no short name');
+                return;
+            }
+            makeIntegrityLayout(short, {
+                userInstallation: true,
+                state: 'untouched',
+            });
+            writeTreeFiles(short, {
+                '.gitignore': '.foreign-cache/\n',
+                'skills/magicspec/.foreign-cache/data.bin': 'volatile',
+            });
+            const quiet = runMeta(short, 'update-engine-meta.js', '--check');
+            assert.strictEqual(quiet.status, 0, quiet.out);
+            assert.deepStrictEqual(runCheckDocs(short).warnings, []);
+
+            writeTreeFiles(short, {
+                'skills/magicspec/references/mine.md': '# mine\n',
+            });
+            const named = runMeta(short, 'update-engine-meta.js', '--check');
+            assert.strictEqual(named.status, 1, named.out);
+            assert.match(named.out, /references\/mine\.md/);
+            assert.doesNotMatch(named.out, /foreign-cache/);
+            assert.match(runCheckDocs(short).warnings[0], /: references\/mine\.md \(added\)\./);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
     test('a file that the system leaves in every folder it shows is no change of the engine, in any letter case (integrity.1, C153)', () => {
         const tempDir = createTempWorkspace();
         try {

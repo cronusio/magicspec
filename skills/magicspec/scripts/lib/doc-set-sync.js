@@ -1,12 +1,12 @@
 // @ts-check
 'use strict';
 
-const fs = require('node:fs');
 const path = require('node:path');
 const { loadDocSet, checkDocSet } = require('../check-docs');
 const { withNextLine } = require('./doc-set-state');
 const { computeNextAction } = require('./next-action');
 const { writeIfChanged } = require('./sync-report');
+const { readTextIfPresent } = require('../utils');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DOC SET SYNC (the derived state of a workspace)
@@ -49,11 +49,7 @@ function ownerOf(finding) {
 
 /** The text of a set's live memory, or null when it has none. */
 function stateOf(/** @type {string} */ dir) {
-    try {
-        return fs.readFileSync(path.join(dir, 'memory', 'state.md'), 'utf8');
-    } catch {
-        return null;
-    }
+    return readTextIfPresent(path.join(dir, 'memory', 'state.md'));
 }
 
 /**

@@ -11,8 +11,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
+const path = require('node:path');
 const { cleanup } = require('./lib/base');
-const { simExec } = require('./lib/sim');
+const { simExec, SIM_ENGINE_REL } = require('./lib/sim');
+const { runHeld, ALWAYS } = require('./lib/held');
 const {
     makeSetProject,
     rewriteSet,
@@ -418,4 +420,221 @@ module.exports = () => {
             cleanup(dir);
         }
     });
+
+    /**
+     * Records M3, or M2 on a set with no map, with the first writes of one file refused, and
+     * returns what the record files hold afterwards.
+     */
+    const recordedWithHold = (
+        /** @type {{held: string, times: number, noMap?: boolean, reads?: boolean}} */ {
+            held,
+            times,
+            noMap,
+            reads,
+        },
+    ) => {
+        const dir = makeSetProject('good');
+        try {
+            writeTwoMilestoneChange(dir);
+            if (noMap) fs.rmSync(docsFile(dir, 'memory/map.md'));
+            else
+                recordInOrder(dir, [
+                    'M2',
+                ]);
+            writeIn(
+                dir,
+                '.magicspec/docs/memory/state.md',
+                `${readDocs(dir, 'memory/state.md').trimEnd()}\n- Done: M3.T1 — greet_twice prints\n`,
+            );
+            const { status, out } = runHeld(
+                path.join(dir, ...SIM_ENGINE_REL.split('/'), 'scripts', 'mark-built.js'),
+                [
+                    noMap ? 'M2' : 'M3',
+                ],
+                {
+                    cwd: dir,
+                    file: `.magicspec/docs/${held}`,
+                    times,
+                    reads,
+                    env: {
+                        MAGIC_WORKSPACE_DIR: '.magicspec/docs',
+                    },
+                },
+            );
+            assert.strictEqual(status, 0, `${held}: ${out}`);
+            assert.match(out, /built: map \d+ rows/, `${held}: ${out}`);
+            return [
+                'memory/state.md',
+                'changes.md',
+                'memory/map.md',
+                'spec/hello.md',
+            ].map((rel) => readDocs(dir, rel));
+        } finally {
+            cleanup(dir);
+        }
+    };
+
+    for (const [held, noMap] of /** @type {const} */ ([
+        [
+            'memory/state.md',
+            false,
+        ],
+        [
+            'changes.md',
+            false,
+        ],
+        [
+            'memory/map.md',
+            false,
+        ],
+        [
+            'spec/hello.md',
+            false,
+        ],
+        [
+            'memory/map.md',
+            true,
+        ],
+    ])) {
+        test(`mark-built records the milestone whole though ${held}${noMap ? ', not yet there,' : ''} is refused for a moment (kernel.15, milestone)`, () => {
+            const unheld = recordedWithHold({
+                held,
+                times: 0,
+                noMap,
+            });
+            const afterHold = recordedWithHold({
+                held,
+                times: 3,
+                noMap,
+            });
+            assert.deepStrictEqual(afterHold, unheld);
+        });
+    }
+
+    const RECORD_FILES = [
+        'memory/state.md',
+        'changes.md',
+        'memory/map.md',
+        'spec/hello.md',
+    ];
+
+    for (const held of RECORD_FILES) {
+        test(`mark-built records the milestone whole though ${held} cannot be read for a moment (doc_set.7, held)`, () => {
+            const unheld = recordedWithHold({
+                held,
+                times: 0,
+            });
+            const afterHold = recordedWithHold({
+                held,
+                times: 3,
+                reads: true,
+            });
+            assert.deepStrictEqual(afterHold, unheld);
+        });
+    }
+
+    /** A set in which M2 is ready to be recorded and the map row of its component names a gone file. */
+    const readyToRecord = () => {
+        const dir = makeSetProject('good');
+        writeTwoMilestoneChange(dir);
+        writeIn(
+            dir,
+            '.magicspec/docs/memory/map.md',
+            '# Map\n\n| Address | Where (path) | API (interface files and manifest) | Provides (addresses) |\n| --- | --- | --- | --- |\n| map:hello | . | src/old.rs | hello.1 |\n',
+        );
+        writeIn(dir, 'src/hello.rs', '\n');
+        // The change is built by M2 alone, so recording M2 writes the changes too.
+        rewriteSet(dir, 'changes.md', '- Built by: M2, M3', '- Built by: M2');
+        return dir;
+    };
+
+    /** Runs `mark-built M2`, with one record file refused when a hold is given. */
+    const recordM2 = (
+        /** @type {string} */ dir,
+        /** @type {{held?: string, reads?: boolean, content?: 'read' | 'write'}} */ {
+            held,
+            reads,
+            content,
+        } = {},
+    ) =>
+        runHeld(
+            path.join(dir, ...SIM_ENGINE_REL.split('/'), 'scripts', 'mark-built.js'),
+            [
+                'M2',
+            ],
+            {
+                cwd: dir,
+                file: held ? `.magicspec/docs/${held}` : 'no/such/file',
+                times: ALWAYS,
+                reads,
+                content,
+                env: {
+                    MAGIC_WORKSPACE_DIR: '.magicspec/docs',
+                },
+            },
+        );
+
+    const recordsOf = (/** @type {string} */ dir) => RECORD_FILES.map((rel) => readDocs(dir, rel));
+
+    for (const held of RECORD_FILES) {
+        test(`a milestone's record broken off at ${held} has no Done line, and the next run ends as an undisturbed one (doc_set.7, held)`, () => {
+            const whole = readyToRecord();
+            const broken = readyToRecord();
+            try {
+                assert.strictEqual(recordM2(whole).status, 0);
+                const first = recordM2(broken, {
+                    held,
+                });
+                assert.strictEqual(first.status, 1, first.out);
+                assert.doesNotMatch(readDocs(broken, 'memory/state.md'), /^- Done: M2 /m);
+                const second = recordM2(broken);
+                assert.strictEqual(second.status, 0, second.out);
+                assert.deepStrictEqual(recordsOf(broken), recordsOf(whole));
+                assert.match(readDocs(broken, 'memory/map.md'), /src\/hello\.rs/);
+            } finally {
+                cleanup(whole);
+                cleanup(broken);
+            }
+        });
+
+        test(`mark-built writes nothing and names ${held} when it can never be read (doc_set.7, held)`, () => {
+            const dir = readyToRecord();
+            try {
+                const before = recordsOf(dir);
+                const { status, out } = recordM2(dir, {
+                    held,
+                    reads: true,
+                });
+                assert.strictEqual(status, 1, out);
+                assert.match(out, new RegExp(`EBUSY.*${held.split('/').pop()}`));
+                assert.deepStrictEqual(recordsOf(dir), before);
+            } finally {
+                cleanup(dir);
+            }
+        });
+    }
+
+    for (const held of RECORD_FILES) {
+        test(`mark-built leaves ${held} whole and names it though its content can never be written, and the next run ends as an undisturbed one (kernel.15, content)`, () => {
+            const whole = readyToRecord();
+            const broken = readyToRecord();
+            try {
+                assert.strictEqual(recordM2(whole).status, 0);
+                const before = readDocs(broken, held);
+                const first = recordM2(broken, {
+                    held,
+                    content: 'write',
+                });
+                assert.strictEqual(first.status, 1, first.out);
+                assert.match(first.out, new RegExp(`EBUSY.*${held.split('/').pop()}`));
+                assert.strictEqual(readDocs(broken, held), before, first.out);
+                const second = recordM2(broken);
+                assert.strictEqual(second.status, 0, second.out);
+                assert.deepStrictEqual(recordsOf(broken), recordsOf(whole));
+            } finally {
+                cleanup(whole);
+                cleanup(broken);
+            }
+        });
+    }
 };

@@ -21,6 +21,9 @@ const {
     unregisteredWorkspaceMessage,
     hasEngineWriteTooling,
     normalizePath,
+    overwrite,
+    patiently,
+    readTextIfPresent,
 } = require('./utils');
 const { ensureInitialized, bumpPatch, writeVersion } = require('./lib/project-version');
 const { withFileLock } = require('./lib/file-lock');
@@ -240,7 +243,7 @@ function releaseInvocation(opts, designAbs, workspace, stateResult) {
 function updateSessionState(opts, workspace, wsDir) {
     try {
         const statePath = path.join(wsDir, 'memory', 'state.md');
-        const text = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '# State\n';
+        const text = readTextIfPresent(statePath) ?? '# State\n';
         const { answered, next, nextAction } = computeNextAction({
             workflow: opts.workflow,
             workspace,
@@ -260,7 +263,7 @@ function updateSessionState(opts, workspace, wsDir) {
         fs.mkdirSync(path.dirname(statePath), {
             recursive: true,
         });
-        if (after !== text) fs.writeFileSync(statePath, after);
+        if (after !== text) patiently(() => overwrite(statePath, after));
         return {
             updated: true,
             nextAction,
@@ -346,9 +349,11 @@ function collectChangedFiles(fallbackFiles) {
  * @returns {Object}
  */
 function readState() {
-    if (!fs.existsSync(stateFile)) return {};
+    // A note that cannot be read is not an empty one: the run would write over it.
+    const text = readTextIfPresent(stateFile);
+    if (text === null) return {};
     try {
-        return JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+        return JSON.parse(text);
     } catch {
         return {};
     }

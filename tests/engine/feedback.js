@@ -10,6 +10,7 @@ const {
     TESTS_DIR,
     scriptsDir,
     createTempWorkspace,
+    createFinalizeFixture,
     requireFromFixture,
     cleanup,
 } = require('./lib/base');
@@ -21,6 +22,7 @@ const {
     feedbackRunner,
     channelSetter,
 } = require('./lib/sim');
+const { runHeld, ALWAYS } = require('./lib/held');
 
 module.exports = () => {
     test('feedback note reads the channel setting: off records nothing, draft records, an unrecognized value gives draft and is reported, none of them ever widens', () => {
@@ -1322,5 +1324,239 @@ module.exports = () => {
             ),
             'the whitelist row is in the rule module',
         );
+    });
+    test('feedback note saves the note though the rename onto the store is refused for a moment (kernel.15, notes)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            const scripts = path.join(tempDir, 'skills', 'magicspec', 'scripts');
+            const { status, out } = runHeld(
+                path.join(scripts, 'feedback.js'),
+                [
+                    'note',
+                    '--kind=docs',
+                    '--summary=a step is unclear',
+                    '--tried=read it twice',
+                    '--happened=two readings',
+                ],
+                {
+                    cwd: tempDir,
+                    file: '.cache/feedback.json',
+                },
+            );
+            assert.strictEqual(status, 0, out);
+            const listed = spawnSync(
+                process.execPath,
+                [
+                    path.join(scripts, 'executor.js'),
+                    'feedback',
+                    'list',
+                ],
+                {
+                    cwd: tempDir,
+                    encoding: 'utf8',
+                },
+            );
+            assert.match(listed.stdout, /a step is unclear/, out);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    const DAMAGED = '{"notes":[{"id":"n1","summary":"an old matter"';
+
+    /**
+     * Runs `body` in a project whose store holds two notes. `held` records a third one while
+     * the store is held, the first three reads refused unless `times` says more.
+     *
+     * @param {(held: (times?: number, reads?: boolean | 'only') => {status: number | null, out: string}, store: string, listed: () => string) => void} body
+     * @returns {void}
+     */
+    const withTwoNotes = (body) => {
+        const tempDir = createTempWorkspace();
+        try {
+            const scripts = path.join(tempDir, 'skills', 'magicspec', 'scripts');
+            const note = (/** @type {string} */ summary) => [
+                'note',
+                '--kind=docs',
+                `--summary=${summary}`,
+                '--tried=read it twice',
+                '--happened=two readings',
+            ];
+            const feedback = (/** @type {string[]} */ args) =>
+                spawnSync(
+                    process.execPath,
+                    [
+                        path.join(scripts, 'feedback.js'),
+                        ...args,
+                    ],
+                    {
+                        cwd: tempDir,
+                        encoding: 'utf8',
+                    },
+                ).stdout;
+            feedback(note('the first matter'));
+            feedback(note('the second matter'));
+            body(
+                (times = 3, reads = /** @type {boolean | 'only'} */ (true)) =>
+                    runHeld(path.join(scripts, 'feedback.js'), note('the third matter'), {
+                        cwd: tempDir,
+                        file: '.cache/feedback.json',
+                        reads,
+                        times,
+                    }),
+                path.join(tempDir, '.magicspec', '.cache', 'feedback.json'),
+                () =>
+                    feedback([
+                        'list',
+                    ]),
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    };
+
+    test('feedback note keeps the notes it holds though the store cannot be read for a moment (kernel.15, read notes)', () => {
+        withTwoNotes((held, _store, listed) => {
+            const { status, out } = held();
+            assert.strictEqual(status, 0, out);
+            assert.match(listed(), /first matter[\s\S]*second matter[\s\S]*third matter/, out);
+        });
+    });
+
+    test('a store that can never be read is not written over and is named with the reason (kernel.15, read notes)', () => {
+        withTwoNotes((held, store) => {
+            const before = fs.readFileSync(store);
+            const { status, out } = held(ALWAYS, 'only');
+            assert.strictEqual(status, 0, out);
+            assert.match(out, /\[feedback\] EBUSY.*feedback\.json/, out);
+            assert.deepStrictEqual(fs.readFileSync(store), before);
+        });
+    });
+
+    /**
+     * Runs `body` in a project whose store holds text that does not parse. `note` records a note
+     * while the first `times` renames onto the set-aside copy are refused.
+     *
+     * @param {(run: {note: (times: number) => {status: number | null, out: string}, finalize: (times: number) => {status: number | null, out: string}}, store: string) => void} body
+     * @returns {void}
+     */
+    const withDamagedStore = (body) => {
+        const tempDir = createTempWorkspace();
+        try {
+            const scripts = path.join(tempDir, 'skills', 'magicspec', 'scripts');
+            createFinalizeFixture(tempDir);
+            const store = path.join(tempDir, '.magicspec', '.cache', 'feedback.json');
+            fs.mkdirSync(path.dirname(store), {
+                recursive: true,
+            });
+            fs.writeFileSync(store, DAMAGED);
+            const held = (
+                /** @type {string} */ script,
+                /** @type {string[]} */ args,
+                /** @type {number} */ times,
+            ) =>
+                runHeld(path.join(scripts, script), args, {
+                    cwd: tempDir,
+                    file: '.cache/feedback.json.corrupt-*',
+                    times,
+                });
+            body(
+                {
+                    note: (times) =>
+                        held(
+                            'feedback.js',
+                            [
+                                'note',
+                                '--kind=docs',
+                                '--summary=the new matter',
+                                '--tried=read it twice',
+                                '--happened=two readings',
+                            ],
+                            times,
+                        ),
+                    finalize: (times) =>
+                        held(
+                            'finalize.js',
+                            [
+                                '--workflow=fix',
+                                '--workspace=main',
+                            ],
+                            times,
+                        ),
+                },
+                store,
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    };
+
+    /** The copies set aside beside a store, each with its name and its text. */
+    const setAside = (/** @type {string} */ store) =>
+        fs
+            .readdirSync(path.dirname(store))
+            .filter((name) => name.startsWith('feedback.json.corrupt'))
+            .map((name) => ({
+                name,
+                text: fs.readFileSync(path.join(path.dirname(store), name), 'utf8'),
+            }));
+
+    test('each of two stores damaged one after the other keeps its own copy, and the line names it (diagnostics.5, two stores)', () => {
+        withDamagedStore(({ note }, store) => {
+            const first = note(0);
+            const [one] = setAside(store);
+            assert.strictEqual(one?.text, DAMAGED, first.out);
+            assert.match(one.name, /^feedback\.json\.corrupt-\d{4}-\d\d-\d\dT[\d-]+Z$/);
+            assert.ok(first.out.includes(`set aside as ${one.name}.`), first.out);
+            const again = `${DAMAGED} once more`;
+            fs.writeFileSync(store, again);
+            const second = note(0);
+            const [kept, two, ...more] = setAside(store).sort((a, b) => (a.name < b.name ? -1 : 1));
+            assert.deepStrictEqual(kept, one, second.out);
+            assert.strictEqual(two?.text, again, second.out);
+            assert.ok(second.out.includes(`set aside as ${two.name}.`), second.out);
+            assert.deepStrictEqual(more, []);
+            assert.match(fs.readFileSync(store, 'utf8'), /the new matter/);
+        });
+    });
+
+    test('a damaged store is set aside whole though the rename is refused for a moment (diagnostics.5, damaged)', () => {
+        withDamagedStore(({ note }, store) => {
+            const { status, out } = note(3);
+            assert.strictEqual(status, 0, out);
+            assert.deepStrictEqual(
+                setAside(store).map(({ text }) => text),
+                [
+                    DAMAGED,
+                ],
+                out,
+            );
+            assert.match(fs.readFileSync(store, 'utf8'), /the new matter/, out);
+        });
+    });
+
+    test('a damaged store that cannot be set aside stays as it is and no note is recorded (diagnostics.5, damaged)', () => {
+        withDamagedStore(({ note }, store) => {
+            const { status, out } = note(ALWAYS);
+            assert.strictEqual(status, 0, out);
+            assert.match(
+                out,
+                /\[feedback\] the notes store cannot be parsed \(.+\) nor set aside .*EBUSY/,
+                out,
+            );
+            assert.doesNotMatch(out, /was set aside|Recorded/, out);
+            assert.strictEqual(fs.readFileSync(store, 'utf8'), DAMAGED, out);
+            assert.deepStrictEqual(setAside(store), [], out);
+        });
+    });
+
+    test('a finalization goes on over a damaged store that cannot be set aside (diagnostics.5, damaged)', () => {
+        withDamagedStore(({ finalize }, store) => {
+            const { status, out } = finalize(ALWAYS);
+            assert.strictEqual(status, 0, out);
+            assert.match(out, /Finalization complete|No significant changes detected/, out);
+            assert.doesNotMatch(out, /was set aside|Feedback notes/, out);
+            assert.strictEqual(fs.readFileSync(store, 'utf8'), DAMAGED, out);
+        });
     });
 };

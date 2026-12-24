@@ -111,13 +111,13 @@ function rowPath(cell) {
  */
 
 /**
- * The rows of a set's map that name a path, in the order the map holds them.
+ * Rows of a map that name a path, in their order, with the files each names.
  *
- * @param {string} dir - The folder of the workspace.
+ * @param {{ address: string, where: string, api: string }[]} mapRows - The rows as the set holds them.
  * @param {string} root - The project root.
  * @returns {MapRow[]}
  */
-function mapPathsOf(dir, root) {
+function rowsWithFiles(mapRows, root) {
     /** @type {string[] | null} */
     let listed = null;
     const everyFile = () => {
@@ -135,7 +135,7 @@ function mapPathsOf(dir, root) {
         }
         return files;
     };
-    return loadDocSet(dir).mapRows.flatMap((row) => {
+    return mapRows.flatMap((row) => {
         const where = rowPath(row.where);
         return where === null
             ? []
@@ -147,6 +147,17 @@ function mapPathsOf(dir, root) {
                   },
               ];
     });
+}
+
+/**
+ * The rows of a set's map that name a path, in the order the map holds them.
+ *
+ * @param {string} dir - The folder of the workspace.
+ * @param {string} root - The project root.
+ * @returns {MapRow[]}
+ */
+function mapPathsOf(dir, root) {
+    return rowsWithFiles(loadDocSet(dir).mapRows, root);
 }
 
 /**
@@ -318,5 +329,6 @@ module.exports = {
     mapPathsOf,
     projectFiles,
     rowPath,
+    rowsWithFiles,
     setCoverage,
 };

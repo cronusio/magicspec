@@ -9,6 +9,7 @@ const {
     engineRel,
     normalizePath,
     isLink,
+    overwrite,
     realOrNull,
     STATE_DIR_NAME,
     GRAPH_DIR_NAME,
@@ -271,7 +272,7 @@ function writeProjection(file, content, isOurs) {
     const existing = fs.readFileSync(file, 'utf8');
     if (!isOurs(existing)) return 'foreign';
     if (existing === content) return 'unchanged';
-    fs.writeFileSync(file, content);
+    overwrite(file, content);
     return 'replaced';
 }
 
@@ -294,11 +295,11 @@ function writeBlock(file, block) {
     if (begin !== -1 && end > begin) {
         const next = existing.slice(0, begin) + block + existing.slice(end + BLOCK_END.length);
         if (next === existing) return 'unchanged';
-        fs.writeFileSync(file, next);
+        overwrite(file, next);
         return 'replaced';
     }
     const separator = existing.endsWith('\n') ? '\n' : '\n\n';
-    fs.writeFileSync(file, `${existing}${separator}${block}\n`);
+    overwrite(file, `${existing}${separator}${block}\n`);
     return 'written';
 }
 
@@ -530,7 +531,7 @@ function refreshProjections(rootDir) {
         if (!item.stale || item.kind === 'link') continue;
         const full = path.join(rootDir, item.path);
         if (item.kind === 'rule') {
-            fs.writeFileSync(full, ruleText(item.host, rootDir));
+            overwrite(full, ruleText(item.host, rootDir));
         } else {
             writeBlock(full, pointerBlock());
         }
@@ -602,7 +603,7 @@ function removeManagedBlock(full) {
         .filter(Boolean)
         .join(eol + eol);
     if (rest.trim() === '') fs.unlinkSync(full);
-    else fs.writeFileSync(full, `${rest}${eol}`);
+    else overwrite(full, `${rest}${eol}`);
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -810,7 +811,7 @@ function writeIgnoreBlock(rootDir, lines) {
     const planned = plannedIgnore(rootDir, lines);
     if (planned === null) return 'skipped';
     if (planned.next === planned.text) return 'unchanged';
-    fs.writeFileSync(planned.file, planned.next);
+    overwrite(planned.file, planned.next);
     return 'written';
 }
 

@@ -59,6 +59,8 @@ Next: /magicspec {command} — {demand} reasoning
 
 With nothing to write and nothing to report it is one line: `[Sync] in sync — nothing to write, nothing to report.` Under `--dry-run` the counts line says `(dry run)` and each write reads `would write`.
 
+A file that another program holds for a moment — a virus scanner, an indexer, an editor — is waited for. When it stays held, or the system does not let it be read or written, the run ends with exit 1 and one `❌ sync failed:` line that names the file and the reason, in place of the report. That file keeps its content, also when the other program lets it be read and refuses only a change of it; what was written before it stays, and running `sync` again once the file is free does the rest.
+
 A disagreement names `/magicspec spec`, `plan` or `task` for a finding of the checker, and `/magicspec update` before the release archive for a failed integrity check. `sync` never settles one by itself: picking a winner silently would bury an unreviewed edit.
 
 ## 5. Registering Version Anchors and Documentation Blocks
@@ -83,7 +85,7 @@ A version written in several places, and a block of documentation copied from an
 - A `docs` entry fills the block `marker` of `file` from the project file `from`, whole, or from its own block `fromMarker`.
 - A marker is a lowercase key of letters, digits and hyphens. In the file it reads `<!-- sync:version -->` … `<!-- /sync:version -->`; everything outside the pair is never touched.
 - Generated content never carries a reference to the specification layer — a task identifier, a phase designator, a document or specification file name, a path into the state folder. A source that does is reported and nothing is written.
-- An entry that cannot be used (a missing file or marker, a key that is not a string or occurs twice, a path outside the project) is reported once, with its place, and the other entries still run.
+- An entry that cannot be used (a missing file or marker, a path that is a folder or leads through a file, a key that is not a string or occurs twice, a path outside the project) is reported once, with its place, and the other entries still run.
 
 ## 6. In the Engine's Own Repository
 
@@ -91,4 +93,4 @@ The maintenance command of the same name runs this pass as its project-state ste
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-23 (v4.1.240).
+Synchronized with engine workflows on 2026-12-24 (v4.1.264).

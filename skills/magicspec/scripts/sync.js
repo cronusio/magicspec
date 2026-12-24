@@ -6,7 +6,7 @@ require('./lib/commands').guardArgv('sync', module);
 
 const fs = require('fs');
 const path = require('path');
-const { resolveProjectRoot, STATE_DIR_NAME } = require('./utils');
+const { resolveProjectRoot, runMain, STATE_DIR_NAME } = require('./utils');
 const { createReport, formatReport, routerCommandOf } = require('./lib/sync-report');
 const { readSyncConfig } = require('./lib/sync-config');
 
@@ -186,8 +186,9 @@ function main() {
     return 0;
 }
 
+// A file that another program keeps to itself ends the run with its name and the reason.
 if (require.main === module) {
-    process.exit(main());
+    runMain('sync', main);
 }
 
 module.exports = {

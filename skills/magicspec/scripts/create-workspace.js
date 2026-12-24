@@ -10,6 +10,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const {
     engineRoot,
+    overwrite,
     resolveProjectRoot,
     statePath,
     STATE_DIR_NAME,
@@ -185,7 +186,7 @@ if (makeDefault) {
 
 try {
     const serialized = JSON.stringify(workspaceData, null, 2) + '\n';
-    fs.writeFileSync(workspaceJsonPath, serialized);
+    overwrite(workspaceJsonPath, serialized);
 } catch (err) {
     rollback(`Failed to update workspace.json: ${err.message}`);
 }

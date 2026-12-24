@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { normalizePath, removeFolder } = require('../utils');
+const { normalizePath, removeFolder, patiently } = require('../utils');
 const { zipFiles } = require('./zip');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -57,14 +57,16 @@ function versionOf(dir) {
 }
 
 /**
- * Asks an address and gives the answer its redirects lead to.
+ * Asks an address and gives what `read` takes from the answer its redirects lead to; with no
+ * `read`, the answer itself. A body is read here, so one that breaks off names its address too.
  *
  * @param {string} url
  * @param {number} time - Milliseconds the whole answer may take.
- * @returns {Promise<Response>}
- * @throws {Error} When nothing answers, or the answer is a failure.
+ * @param {(answer: Response) => unknown} [read] - Takes the body.
+ * @returns {Promise<any>}
+ * @throws {Error} When nothing answers, the answer is a failure, or its body does not arrive.
  */
-async function ask(url, time) {
+async function ask(url, time, read = (answer) => answer) {
     let answer;
     try {
         answer = await fetch(url, {
@@ -74,7 +76,11 @@ async function ask(url, time) {
         throw new Error(`${url} did not answer (${err.cause?.code || err.message})`);
     }
     if (answer.status >= 400) throw new Error(`${url} answered ${answer.status}`);
-    return answer;
+    try {
+        return await read(answer);
+    } catch (err) {
+        throw new Error(`the answer of ${url} broke off (${err.cause?.code || err.message})`);
+    }
 }
 
 /**
@@ -88,7 +94,7 @@ async function ask(url, time) {
 async function published(channel, repository) {
     if (channel === 'edge') {
         const file = `${repository}/raw/${MAIN_LINE}/${ENGINE_IN_ARCHIVE}.version`;
-        const version = (await (await ask(file, ANSWER_TIME)).text()).trim();
+        const version = (await ask(file, ANSWER_TIME, (answer) => answer.text())).trim();
         if (!VERSION.test(version)) throw new Error(`${file} states no version`);
         return {
             version,
@@ -195,8 +201,8 @@ function proveEngine(engine, root) {
  *   moved on since it was asked for its version, so there a later one is taken too.
  */
 async function stageEngine({ version, archive, moves }, dir) {
-    const answer = await ask(archive, DOWNLOAD_TIME);
-    const files = zipFiles(Buffer.from(await answer.arrayBuffer()));
+    const bytes = await ask(archive, DOWNLOAD_TIME, (answer) => answer.arrayBuffer());
+    const files = zipFiles(Buffer.from(bytes));
     const engine = path.join(dir, 'magicspec');
     for (const file of files) {
         const inside = file.name.slice(file.name.indexOf('/') + 1);
@@ -223,30 +229,8 @@ async function stageEngine({ version, archive, moves }, dir) {
 // Replacing
 // ───────────────────────────────────────────────────────────────────────────
 
-/** How often, and after how many milliseconds, a step another program holds up is tried again. */
-const TRIES = 10;
-const TRY_AFTER = 100;
 /** The most entries a message names. */
 const NAMED_ENTRIES = 3;
-
-/**
- * Takes a step again while it fails. A program that looks at new files, as a virus scanner does, may
- * hold one for a moment.
- *
- * @param {() => void} step
- * @throws {Error} When the step fails to the last.
- */
-function patiently(step) {
-    for (let left = TRIES; ; left--) {
-        try {
-            step();
-            return;
-        } catch (err) {
-            if (left <= 1) throw err;
-            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, TRY_AFTER);
-        }
-    }
-}
 
 /**
  * @typedef {'folder'|'file'|'link'} Kind

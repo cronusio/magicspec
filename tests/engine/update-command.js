@@ -195,6 +195,17 @@ const waitFor = ({ there, go }) => {
     for (let left = 1000; left > 0 && !fs.existsSync(go); left--)
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
 };
+// A body whose connection ends after its first bytes, as the runtime reports one.
+const broken = () => {
+    let sent = false;
+    return new ReadableStream({
+        pull(body) {
+            if (!sent) body.enqueue(new Uint8Array([80, 75, 3, 4]));
+            else body.error(Object.assign(new TypeError('terminated'), { cause: { code: 'UND_ERR_SOCKET' } }));
+            sent = true;
+        },
+    });
+};
 globalThis.fetch = async (url, { redirect = 'follow' } = {}) => {
     for (;;) {
         fs.appendFileSync(log, url + '\\n');
@@ -204,7 +215,8 @@ globalThis.fetch = async (url, { redirect = 'follow' } = {}) => {
             url = answer.location;
             continue;
         }
-        const response = new Response(answer.file ? fs.readFileSync(answer.file) : (answer.text ?? null), {
+        const whole = () => (answer.file ? fs.readFileSync(answer.file) : (answer.text ?? null));
+        const response = new Response(answer.breaks ? broken() : whole(), {
             status: answer.status ?? 200,
             headers: answer.location ? { location: answer.location } : {},
         });
@@ -259,8 +271,10 @@ if (stays) {
         around(entry);
         refused('EBUSY');
     };
-    fs.unlinkSync = (file) => (slashed(file) === stays ? refused('EBUSY') : unlinkSync(file));
-    fs.rmdirSync = (dir) => (slashed(dir) === stays ? refused('EBUSY') : rmdirSync(dir));
+    // Some releases of the runtime remove through these from within rmSync: they refuse only what lasts.
+    fs.unlinkSync = (file) =>
+        slashed(file) === stays && lasting() ? refused('EBUSY') : unlinkSync(file);
+    fs.rmdirSync = (dir) => (slashed(dir) === stays && lasting() ? refused('EBUSY') : rmdirSync(dir));
 }
 if (hold && new RegExp(hold.script).test(slashed(process.argv[1]))) waitFor(hold);
 if (noLinks) fs.symlinkSync = () => refused('EPERM');
@@ -803,6 +817,46 @@ module.exports = () => {
                 assert.match(out, said);
                 assert.match(out, /HALT: The engine was not updated/);
                 assert.deepStrictEqual(treeDigest(p.root), before, String(said));
+            }
+        } finally {
+            p.drop();
+        }
+    });
+
+    test('update names the address and the reason when the answer breaks off, and leaves the project as it was (bootstrap.9, C168)', () => {
+        const p = project();
+        try {
+            const before = treeDigest(p.root);
+            for (const [form, address] of /** @type {[string[], string][]} */ ([
+                [
+                    [
+                        'update',
+                    ],
+                    `${REPOSITORY}/releases/download/v${RELEASED}/magicspec-v${RELEASED}.zip`,
+                ],
+                [
+                    [
+                        'update',
+                        'edge',
+                    ],
+                    `${REPOSITORY}/raw/master/skills/magicspec/.version`,
+                ],
+            ])) {
+                const { status, out } = p.run(form, {
+                    answers: {
+                        [address]: {
+                            breaks: true,
+                        },
+                    },
+                });
+                assert.strictEqual(status, 1, out);
+                const last = out.trim().split('\n').at(-1);
+                assert.ok(
+                    last.includes(`the answer of ${address} broke off (UND_ERR_SOCKET)`),
+                    out,
+                );
+                assert.match(last, /HALT: The engine was not updated/);
+                assert.deepStrictEqual(treeDigest(p.root), before, address);
             }
         } finally {
             p.drop();

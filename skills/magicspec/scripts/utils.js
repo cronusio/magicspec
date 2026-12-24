@@ -131,6 +131,82 @@ function isDryRun() {
     return v === '1' || v === 'true';
 }
 
+/** How often, and after how many milliseconds, a step another program holds up is tried again. */
+const TRIES = 10;
+const TRY_AFTER = 100;
+
+/**
+ * Takes a step again while it fails. A program that looks at new files, as a virus scanner, an
+ * indexer or an editor does, may hold one for a moment. What the refusal is called differs from
+ * system to system and from kind of hold to kind of hold, so none is singled out.
+ *
+ * @template T
+ * @param {() => T} step
+ * @param {string} [file] - The file the step reads or changes, for a failure that does not name it.
+ * @returns {T}
+ * @throws {Error} When the step fails to the last, with the last failure.
+ */
+function patiently(step, file) {
+    for (let left = TRIES; ; left--) {
+        try {
+            return step();
+        } catch (err) {
+            if (left <= 1) throw file === undefined ? err : naming(err, file);
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, TRY_AFTER);
+        }
+    }
+}
+
+/**
+ * A failure that says which file it is about. The system names no path when it refuses to read or
+ * write a file that is open already, as one whose bytes another program has locked.
+ *
+ * @param {Error} error
+ * @param {string} file
+ * @returns {Error} The same error, with the file in its message.
+ */
+function naming(error, file) {
+    if (error.message.includes(file)) return error;
+    const { message, stack } = error;
+    error.message = `${message} '${file}'`;
+    // The stack was written with the message as it was, and is what an uncaught error prints.
+    error.stack = stack?.replace(message, () => error.message);
+    return error;
+}
+
+/**
+ * Writes a file without emptying it first. The runtime's own write empties a file as it opens it,
+ * so one that another program lets be opened and not changed would be left empty by the refusal.
+ * It is written in its place and not replaced by a rename, which Windows refuses while a program
+ * merely keeps the file open, and which would part a hard link from its twins.
+ *
+ * @param {string} file
+ * @param {string|Buffer} content
+ * @returns {void}
+ * @throws {Error} When the file cannot be written, with its name; its old content is then whole.
+ */
+function overwrite(file, content) {
+    try {
+        const bytes = Buffer.from(content);
+        let handle;
+        try {
+            handle = fs.openSync(file, 'r+');
+        } catch (error) {
+            if (error.code !== 'ENOENT') throw error;
+            fs.writeFileSync(file, bytes);
+            return;
+        }
+        try {
+            fs.writeFileSync(handle, bytes);
+            fs.ftruncateSync(handle, bytes.length);
+        } finally {
+            fs.closeSync(handle);
+        }
+    } catch (error) {
+        throw naming(error, file);
+    }
+}
+
 /**
  * Writes a file, honoring MAGIC_DRY_RUN. In dry-run mode, logs the intended
  * mutation (path + whether content would actually change) and skips the write.
@@ -148,7 +224,7 @@ function writeFileSafe(filePath, content) {
         console.log(`  🧪 [dry-run] ${tag}: ${rel}`);
         return false;
     }
-    fs.writeFileSync(filePath, content);
+    patiently(() => overwrite(filePath, content));
     return true;
 }
 
@@ -1056,18 +1132,23 @@ function isWithinPath(base, target) {
 }
 
 /**
- * The text of a file, or null when it does not exist; any other failure is thrown.
+ * The text of a file, or null when it does not exist, a path that leads through a file included. A read that fails for another reason is taken
+ * again, since another program may hold the file for a moment, and thrown when it fails to the
+ * last: a file that could not be read is never one that is not there.
  *
  * @param {string} file
  * @returns {string | null}
+ * @throws {Error} When the file is there and cannot be read.
  */
 function readTextIfPresent(file) {
-    try {
-        return fs.readFileSync(file, 'utf8');
-    } catch (error) {
-        if (error.code === 'ENOENT') return null;
-        throw error;
-    }
+    return patiently(() => {
+        try {
+            return fs.readFileSync(file, 'utf8');
+        } catch (error) {
+            if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null;
+            throw error;
+        }
+    }, file);
 }
 
 /**
@@ -1286,6 +1367,8 @@ function resolveDesignRoot(rootDir) {
 }
 
 module.exports = {
+    overwrite,
+    patiently,
     hashFile,
     hashFileSafe,
     describeManifestDelta,

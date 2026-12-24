@@ -52,6 +52,34 @@ const mapOf = (...rows) =>
         '',
     ].join('\n');
 
+/**
+ * Gives a project a third milestone whose one task builds `hello`, is done and is not recorded.
+ *
+ * @param {string} dir
+ * @param {string} creates - The files the task creates, as its field names them.
+ * @param {string[]} files - The files that are there.
+ */
+function writeMore(dir, creates, files) {
+    writeTaskDone(dir);
+    rewriteSet(
+        dir,
+        'plan.md',
+        '- Closes: hello',
+        '- Closes: hello\n\n## M3 — More greeting\n\n- Priority: must\n- Works after it: more prints\n- Observed by: a unit test of hello\n- Needs: M2\n- Extends: hello — more',
+    );
+    writeIn(
+        dir,
+        '.magicspec/docs/tasks/M3.md',
+        `# M3 — More greeting tasks\n\n## M3.T1 — More\n\n- Goal: more\n- Priority: must\n- After: —\n- Builds: hello\n- Consumes: —\n- Context: hello.1\n- Produces: —\n- Creates: ${creates}\n- Done when: it prints — Observe: unit test\n`,
+    );
+    writeIn(
+        dir,
+        '.magicspec/docs/memory/state.md',
+        '# State\n\n- Done: M2 — greets\n- Done: M3.T1 — more\n- Next: none\n',
+    );
+    for (const rel of files) writeIn(dir, rel, '\n');
+}
+
 // The argument every script of one workspace is given.
 const HERE = '--workspace={active-workspace}';
 
@@ -943,32 +971,14 @@ module.exports = () => {
         const rowAfter = (/** @type {string} */ before) => {
             const dir = makeSetProject('good');
             try {
-                writeTaskDone(dir);
-                rewriteSet(
-                    dir,
-                    'plan.md',
-                    '- Closes: hello',
-                    '- Closes: hello\n\n## M3 — More greeting\n\n- Priority: must\n- Works after it: more prints\n- Observed by: a unit test of hello\n- Needs: M2\n- Extends: hello — more',
-                );
-                writeIn(
-                    dir,
-                    '.magicspec/docs/tasks/M3.md',
-                    '# M3 — More greeting tasks\n\n## M3.T1 — More\n\n- Goal: more\n- Priority: must\n- After: —\n- Builds: hello\n- Consumes: —\n- Context: hello.1\n- Produces: —\n- Creates: `lib/extra.js`; `tests/extra.test.js`\n- Done when: it prints — Observe: unit test\n',
-                );
-                writeIn(
-                    dir,
-                    '.magicspec/docs/memory/state.md',
-                    '# State\n\n- Done: M2 — greets\n- Done: M3.T1 — more\n- Next: none\n',
-                );
-                for (const rel of [
+                writeMore(dir, '`lib/extra.js`; `tests/extra.test.js`', [
                     'lib/extra.js',
                     'lib/more.js',
                     'src/extra.js',
                     'tests/extra.test.js',
                     'src/sum/sum.js',
                     'src/sum/main.js',
-                ])
-                    writeIn(dir, rel, '\n');
+                ]);
                 writeIn(dir, '.magicspec/docs/memory/map.md', mapOf(before));
                 runGood(dir, 'mark-built', 'M3');
                 const row = readDocs(dir, 'memory/map.md').trimEnd().split('\n').pop();
@@ -998,6 +1008,122 @@ module.exports = () => {
             rowAfter(beside),
             beside,
             'a name without its folder is the file beside the one before it, so it is not added again',
+        );
+    });
+
+    test('document set: mark-built gives a row at the root no file that another row names (doc_set.7, rows)', () => {
+        const dir = makeSetProject('good');
+        try {
+            writeMore(dir, '`lib/extra.js`; `CHANGELOG.md`; `docs/guide.md`', [
+                'lib/extra.js',
+                'CHANGELOG.md',
+                'docs/guide.md',
+                'src/sum/sum.js',
+            ]);
+            writeIn(
+                dir,
+                '.magicspec/docs/memory/map.md',
+                mapOf(
+                    '| map:hello | . | src/sum/sum.js | hello.1 |',
+                    '| map:community | . | CHANGELOG.md | — |',
+                    '| map:guides | docs | guide.md | — |',
+                ),
+            );
+            runGood(dir, 'mark-built', 'M3');
+            const map = readDocs(dir, 'memory/map.md');
+            assert.match(
+                map,
+                /^\| map:hello \| \. \| src\/sum\/sum\.js, lib\/extra\.js \| hello\.1 \|$/m,
+                map,
+            );
+            const recorded = treeHashes(dir);
+            runGood(dir, 'mark-built', 'M3');
+            assert.ok(sameTree(recorded, treeHashes(dir)), 'a second run changed the set');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    /**
+     * The row of `hello` once a milestone whose task creates `creates` is recorded; recording it
+     * again changes no byte, and over the map as it was before gives the same row.
+     *
+     * @param {string[]} creates
+     * @param {string[]} before - The rows of the map.
+     * @returns {string | undefined}
+     */
+    const helloAfter = (creates, ...before) => {
+        const dir = makeSetProject('good');
+        try {
+            writeMore(dir, creates.map((f) => `\`${f}\``).join('; '), [
+                'CHANGELOG.md',
+                'src/sum/sum.js',
+                ...creates,
+            ]);
+            writeIn(dir, '.magicspec/docs/memory/map.md', mapOf(...before));
+            runGood(dir, 'mark-built', 'M3');
+            const recorded = treeHashes(dir);
+            runGood(dir, 'mark-built', 'M3');
+            assert.ok(sameTree(recorded, treeHashes(dir)), 'a second run changed the set');
+            const rowNow = () =>
+                readDocs(dir, 'memory/map.md')
+                    .split('\n')
+                    .find((l) => l.startsWith('| map:hello '));
+            const row = rowNow();
+            writeIn(dir, '.magicspec/docs/memory/map.md', mapOf(...before));
+            runGood(dir, 'mark-built', 'M3');
+            assert.strictEqual(rowNow(), row, 'a row lost and written again is another one');
+            return row;
+        } finally {
+            cleanup(dir);
+        }
+    };
+
+    test('document set: mark-built leaves out of a new row the files another row names, and of its path (doc_set.7, new row)', () => {
+        const other = '| map:community | . | CHANGELOG.md | — |';
+        assert.strictEqual(
+            helloAfter(
+                [
+                    'src/hello.rs',
+                    'CHANGELOG.md',
+                ],
+                other,
+            ),
+            '| map:hello | src | hello.rs | hello.1 |',
+        );
+        assert.strictEqual(
+            helloAfter(
+                [
+                    'src/hello.rs',
+                    'tests/hello.test.js',
+                    'CHANGELOG.md',
+                ],
+                other,
+            ),
+            '| map:hello | src | hello.rs | hello.1 |',
+        );
+        assert.strictEqual(
+            helloAfter(
+                [
+                    'CHANGELOG.md',
+                ],
+                other,
+            ),
+            '| map:hello | . | CHANGELOG.md | hello.1 |',
+            'a row that would name nothing names what the task created',
+        );
+    });
+
+    test('document set: mark-built adds no test to a standing row at the root (doc_set.7, tests)', () => {
+        const tests = [
+            'tests/hello.test.js',
+        ];
+        const standing = '| map:hello | . | src/sum/sum.js | hello.1 |';
+        assert.strictEqual(helloAfter(tests, standing), standing);
+        assert.strictEqual(
+            helloAfter(tests),
+            '| map:hello | tests | hello.test.js | hello.1 |',
+            'a component without a row gets one that names the tests',
         );
     });
 
@@ -2199,6 +2325,122 @@ module.exports = () => {
             assert.strictEqual(removed.status, 0, removed.stderr);
             assert.match(removed.stdout, /Removed:\n {2}\.magicspec\/\.cache\/packs\//);
             assert.ok(!fs.existsSync(path.join(dir, '.magicspec', '.cache', 'packs')));
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    /**
+     * Writes into the set `good` a change and a milestone line that name a review.
+     *
+     * @param {string} dir - The project.
+     * @param {string} source - The words of the Source line of the change.
+     * @param {string} why - The Why line of the change.
+     * @param {string} milestone - What the milestone says of its reason.
+     */
+    const nameReview = (dir, source, why, milestone) => {
+        writeIn(
+            dir,
+            path.join('.magicspec', 'docs', 'changes.md'),
+            [
+                '# Changes',
+                '',
+                '## C1 — Greet on request',
+                '',
+                `- Source: ${source}`,
+                '- Kind: revision',
+                '- Status: satisfied',
+                '- Affects: hello.1',
+                '- Changes: —',
+                '- Built by: —',
+                '- Evidence: none found',
+                `- Why: ${why}`,
+                '',
+            ].join('\n'),
+        );
+        const plan = path.join(dir, '.magicspec', 'docs', 'plan.md');
+        const held = fs.readFileSync(plan, 'utf8').replace(/\n- Why: .*/, '');
+        fs.writeFileSync(plan, held);
+        rewriteSet(dir, 'plan.md', '- Closes: core', `- Closes: core\n- Why: ${milestone}`);
+    };
+
+    test('the identifier of a review record is read as no rule on the Source line of a change and in a milestone (doc_set.2, review)', () => {
+        for (const id of [
+            'R3',
+            'R3.2',
+            'R3.F1',
+        ]) {
+            const dir = makeSetProject('good');
+            try {
+                nameReview(dir, `finding F1 of review ${id}`, 'asked', `the review ${id} asked`);
+                const without = simExec(dir, [
+                    'check-docs',
+                ]);
+                assert.deepStrictEqual(
+                    linesOf(without.stdout).sort(),
+                    [
+                        'changes.md: C1 mentions R3, which is not defined',
+                        'plan.md: M1 mentions R3, which is not defined',
+                    ],
+                    id,
+                );
+                writeIn(dir, path.join('.magicspec', 'docs', 'reviews', 'R3.md'), '# R3\n');
+                const held = simExec(dir, [
+                    'check-docs',
+                ]);
+                assert.strictEqual(held.status, 0, `${id}: ${held.stdout}${held.stderr}`);
+            } finally {
+                cleanup(dir);
+            }
+        }
+    });
+
+    test('a bare number in another line of a change is still a rule, and the two longer forms never are where the record is (doc_set.2, review)', () => {
+        const dir = makeSetProject('good');
+        try {
+            nameReview(dir, 'a request', 'as R3 says, see R3.2', 'asked');
+            writeIn(dir, path.join('.magicspec', 'docs', 'reviews', 'R3.md'), '# R3\n');
+            const r = simExec(dir, [
+                'check-docs',
+            ]);
+            assert.deepStrictEqual(linesOf(r.stdout), [
+                'changes.md: C1 mentions R3, which is not defined',
+            ]);
+            writeIn(dir, path.join('.magicspec', 'docs', 'reviews', 'R1.md'), '# R1\n');
+            const { loadDocSet } = require(
+                path.join(dir, ...SIM_ENGINE_REL.split('/'), 'scripts', 'check-docs.js'),
+            );
+            const set = loadDocSet(path.join(dir, '.magicspec', 'docs'));
+            const refs = (/** @type {string} */ text, /** @type {string} */ address) =>
+                set.inlineRefs(text, address);
+            assert.deepStrictEqual(refs('- Source: review R1.F1 and R1', 'C1'), []);
+            assert.deepStrictEqual(refs('see R1.2 and R1.F1.', 'hello.1'), []);
+            assert.deepStrictEqual(refs('- Why: the rule R1', 'C1'), [
+                'R1',
+            ]);
+            assert.deepStrictEqual(refs('- Why: the rule R1', 'M1'), [
+                'R1',
+            ]);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('the graph holds no reference from a change to a rule that only shares its number with a review (graph.2, review)', () => {
+        const dir = makeSetProject('good');
+        try {
+            writeIn(dir, path.join('.magicspec', 'docs', 'reviews', 'R1.md'), '# R1\n');
+            const toRule = () =>
+                JSON.parse(runGood(dir, 'build-spec-graph', '--json')).edges.some(
+                    (/** @type {{relation: string, from: string, to: string}} */ e) =>
+                        e.relation === 'references' &&
+                        e.from === 'unit:docs:C1' &&
+                        e.to === 'unit:docs:R1',
+                );
+            nameReview(dir, 'finding R1.F1 of review R1', 'asked', 'asked');
+            assert.strictEqual(toRule(), false);
+            nameReview(dir, 'a request', 'as the rule R1 says', 'asked');
+            assert.strictEqual(toRule(), true, 'a rule named in another line stays a reference');
         } finally {
             cleanup(dir);
         }

@@ -1232,6 +1232,9 @@ module.exports = () => {
             'the preview is passed on to it',
             'An area or a workspace named runs the pass alone, there as everywhere',
             'a project that installed the engine has the pass only',
+            'ends it with exit 1 and a `❌ sync failed:` line that names the file and the reason',
+            'Relay that line verbatim in place of the report',
+            'run `/magicspec sync` again once the file is free',
         ])
             assert.ok(run.includes(needle), `the sync steps state: ${needle}`);
         assert.ok(

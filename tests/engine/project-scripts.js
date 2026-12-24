@@ -8,6 +8,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { cleanup, createTempWorkspace, scriptsDir, writeTreeFile } = require('./lib/base');
 const { readShipped, treeDigest } = require('./lib/sim');
+const { runHeld, ALWAYS } = require('./lib/held');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // PROJECT SCRIPTS
@@ -861,5 +862,147 @@ module.exports = () => {
         assertStates(readShipped('docs/run.md'), [
             'A chore that came back becomes a [project script](project-scripts.md)',
         ]);
+    });
+
+    /**
+     * Runs `body` in a project with one script that names a place and a file of allowances that
+     * holds one of another project. `held` runs allowing or withdrawing while that file is held:
+     * withdrawing through the command, allowing through the library, since the command asks for a
+     * terminal.
+     *
+     * @param {(held: (verb: 'allow' | 'withdraw', hold: {reads?: boolean, times?: number}) => {status: number | null, out: string}, file: string, names: () => string[], dir: string, config: string) => void} body
+     * @returns {void}
+     */
+    const withHeldAllowances = (body) => {
+        withScripts(
+            {
+                'prepare.mjs': scriptText({
+                    with: 'before run',
+                }),
+            },
+            (_list, dir, config) => {
+                const file = path.join(config, 'magicspec', 'script-places.json');
+                const other = {
+                    root: path.join(config, 'another-project'),
+                    name: 'other',
+                    place: 'after',
+                    command: 'run',
+                    sha256: 'f'.repeat(64),
+                };
+                writeTreeFile(
+                    config,
+                    'magicspec/script-places.json',
+                    JSON.stringify({
+                        places: [
+                            other,
+                        ],
+                    }),
+                );
+                const scripts = path.join(dir, 'skills', 'magicspec', 'scripts');
+                const agree = path.join(config, 'agree.js');
+                fs.writeFileSync(
+                    agree,
+                    [
+                        `const { allowPlace } = require(${JSON.stringify(path.join(scripts, 'lib', 'project-scripts.js'))});`,
+                        "const result = allowPlace(process.cwd(), 'prepare', () => true);",
+                        'console.log(result.message);',
+                        'process.exit(result.ok ? 0 : 1);',
+                    ].join('\n'),
+                );
+                const held = (
+                    /** @type {'allow' | 'withdraw'} */ verb,
+                    /** @type {{reads?: boolean, times?: number}} */ hold,
+                ) =>
+                    runHeld(
+                        verb === 'allow' ? agree : path.join(scripts, 'project-scripts.js'),
+                        verb === 'allow'
+                            ? []
+                            : [
+                                  '--withdraw',
+                                  'prepare',
+                              ],
+                        {
+                            cwd: dir,
+                            file: 'magicspec/script-places.json',
+                            env: {
+                                XDG_CONFIG_HOME: config,
+                                APPDATA: config,
+                            },
+                            ...hold,
+                        },
+                    );
+                const names = () =>
+                    JSON.parse(fs.readFileSync(file, 'utf8')).places.map(
+                        (/** @type {{name: string}} */ entry) => entry.name,
+                    );
+                body(held, file, names, dir, config);
+            },
+        );
+    };
+
+    test('allowing and withdrawing keep the other allowances though the file cannot be read or replaced for a moment (kernel.15, allowances)', () => {
+        for (const hold of [
+            {
+                reads: true,
+            },
+            {
+                reads: false,
+            },
+        ]) {
+            withHeldAllowances((held, _file, names) => {
+                const allowed = held('allow', hold);
+                assert.strictEqual(allowed.status, 0, allowed.out);
+                assert.deepStrictEqual(
+                    names(),
+                    [
+                        'other',
+                        'prepare',
+                    ],
+                    allowed.out,
+                );
+                const withdrawn = held('withdraw', hold);
+                assert.strictEqual(withdrawn.status, 0, withdrawn.out);
+                assert.deepStrictEqual(
+                    names(),
+                    [
+                        'other',
+                    ],
+                    withdrawn.out,
+                );
+            });
+        }
+    });
+
+    test('allowances that can never be read are not written over and give no place, and the file and the reason are named (kernel.15, allowances)', () => {
+        withHeldAllowances((_held, file, _names, dir, config) => {
+            const before = fs.readFileSync(file);
+            const run = (/** @type {string[]} */ ...args) =>
+                runHeld(
+                    path.join(dir, 'skills', 'magicspec', 'scripts', 'project-scripts.js'),
+                    args,
+                    {
+                        cwd: dir,
+                        file: 'magicspec/script-places.json',
+                        reads: true,
+                        times: ALWAYS,
+                        env: {
+                            XDG_CONFIG_HOME: config,
+                            APPDATA: config,
+                        },
+                    },
+                );
+            for (const verb of [
+                '--allow',
+                '--withdraw',
+            ]) {
+                const { status, out } = run(verb, 'prepare');
+                assert.strictEqual(status, 1, out);
+                assert.match(out, /HALT: EBUSY.*script-places\.json/, out);
+                assert.deepStrictEqual(fs.readFileSync(file), before);
+            }
+            const listed = run();
+            assert.strictEqual(listed.status, 0, listed.out);
+            assert.match(listed.out, /\(not allowed\)/);
+        });
     });
 };

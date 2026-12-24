@@ -56,8 +56,9 @@ const PASSED_OVER = [
  * @returns {{fullPath: string, file: string}[]} Each by its path and by that relative to the folder.
  */
 function filesOfEngine() {
-    const engine = engineRoot();
-    // The engine folder is known by its real path, so the root is compared by its own.
+    // Both are compared by their real paths: a short Windows name or a substituted drive in one
+    // spelling alone would put the folder outside the project, where no ignore rule applies.
+    const engine = realOrNull(engineRoot()) || engineRoot();
     const root = resolveProjectRoot();
     const realRoot = realOrNull(root) || root;
     const isIgnored = loadGitignore(root);

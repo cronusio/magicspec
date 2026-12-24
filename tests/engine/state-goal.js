@@ -6,7 +6,14 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
-const { createTempWorkspace, requireFromFixture, cleanup } = require('./lib/base');
+const {
+    createTempWorkspace,
+    createFinalizeFixture,
+    commitFixture,
+    requireFromFixture,
+    cleanup,
+} = require('./lib/base');
+const { runHeld, ALWAYS } = require('./lib/held');
 const { simExec } = require('./lib/sim');
 const { makeSetProject, readDocs, runGood, statusBrief, writeIn } = require('./lib/doc-set');
 
@@ -1046,6 +1053,381 @@ module.exports = () => {
             assert.match(out, /iteration 1, no states were kept before the step: nothing compared/);
             assert.match(goalText(dir), /^- \*\*Without progress:\*\* 1$/m);
             assert.match(goalText(dir), /^- \*\*Iterations:\*\* 1$/m);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    /**
+     * Runs one writing command twice on projects made alike, the second time with the first three
+     * writes of a file refused, and compares how that file ends.
+     */
+    const endsAsUnheld = (
+        /** @type {() => {dir: string, script: string, args: string[], file: string, reads?: boolean}} */ make,
+    ) => {
+        const ends = [
+            0,
+            3,
+        ].map((times) => {
+            const { dir, script, args, file, reads } = make();
+            try {
+                const { status, out } = runHeld(script, args, {
+                    cwd: dir,
+                    file,
+                    times,
+                    reads,
+                });
+                assert.strictEqual(status, 0, out);
+                return fs.readFileSync(path.join(dir, file), 'utf8');
+            } finally {
+                cleanup(dir);
+            }
+        });
+        assert.strictEqual(ends[1], ends[0]);
+        return ends[1];
+    };
+
+    test('finalization writes its Next line though the live memory is refused for a moment (kernel.15, live memory)', () => {
+        const state = endsAsUnheld(() => {
+            const dir = createTempWorkspace(true);
+            const { wsDir, finalizePath } = createFinalizeFixture(dir);
+            const tasks = path.join(wsDir, 'stack', 'node', 'tasks', 'M1.md');
+            fs.mkdirSync(path.dirname(tasks), {
+                recursive: true,
+            });
+            fs.writeFileSync(path.join(wsDir, 'plan.md'), '# Plan\n\n## M1 — Alpha\n');
+            fs.writeFileSync(tasks, '# M1\n');
+            commitFixture(dir);
+            fs.writeFileSync(tasks, '# M1\n\n## M1.T1 — Do it\n\n- Priority: must\n');
+            return {
+                dir,
+                script: finalizePath,
+                args: [
+                    '--workflow=task',
+                    '--workspace=main',
+                ],
+                file: '.magicspec/main/memory/state.md',
+            };
+        });
+        assert.doesNotMatch(state, /^- Next: none$/m);
+        assert.match(state, /^- Next: /m);
+    });
+
+    test('update-state writes its Open and Done lines and the goal though the file is refused for a moment (kernel.15, live memory)', () => {
+        for (const [name, args, line] of /** @type {const} */ ([
+            [
+                'state.md',
+                [
+                    '--open',
+                    'M1.T1',
+                    '--text',
+                    'which format',
+                    '--command',
+                    'spec docs',
+                ],
+                /^- Open: M1\.T1 — which format/m,
+            ],
+            [
+                'state.md',
+                [
+                    '--done',
+                    'M1.T1',
+                    '--outcome',
+                    'ran and passed',
+                ],
+                /^- Done: M1\.T1 — ran and passed$/m,
+            ],
+            [
+                'goal.md',
+                [
+                    '--goal-file=goal.json',
+                ],
+                /the import works end to end/,
+            ],
+        ])) {
+            const written = endsAsUnheld(() => {
+                const dir = stateProject();
+                fs.writeFileSync(path.join(dir, 'goal.json'), JSON.stringify(GOAL_FIXTURE));
+                return {
+                    dir,
+                    script: path.join(dir, 'skills', 'magicspec', 'scripts', 'update-state.js'),
+                    args: [
+                        '--workspace=.magicspec/docs',
+                        ...args,
+                    ],
+                    file: `.magicspec/docs/memory/${name}`,
+                };
+            });
+            assert.match(written, line);
+        }
+    });
+
+    /** A project whose next `task` finalization is significant, and how that finalization runs. */
+    const toFinalize = ({ history = true } = {}) => {
+        const dir = createTempWorkspace(history);
+        const { designDir, wsDir, finalizePath } = createFinalizeFixture(dir);
+        const tasks = path.join(wsDir, 'stack', 'node', 'tasks', 'M1.md');
+        fs.mkdirSync(path.dirname(tasks), {
+            recursive: true,
+        });
+        fs.writeFileSync(path.join(wsDir, 'plan.md'), '# Plan\n\n## M1 — Alpha\n');
+        fs.writeFileSync(tasks, '# M1\n');
+        if (history) commitFixture(dir);
+        fs.writeFileSync(tasks, '# M1\n\n## M1.T1 — Do it\n\n- Priority: must\n');
+        return {
+            dir,
+            designDir,
+            script: finalizePath,
+            args: [
+                '--workflow=task',
+                '--workspace=main',
+            ],
+            file: '.magicspec/main/memory/state.md',
+        };
+    };
+
+    test('finalization writes its Next line though the live memory cannot be read for a moment (kernel.15, read live memory)', () => {
+        const state = endsAsUnheld(() => ({
+            ...toFinalize(),
+            reads: true,
+        }));
+        assert.doesNotMatch(state, /^- Next: none$/m);
+    });
+
+    test('finalization keeps what the last one saw though its note cannot be read for a moment (kernel.15, read live memory)', () => {
+        // Without a history, what the last run saw is all that says which files are new.
+        const { dir, designDir, script, args } = toFinalize({
+            history: false,
+        });
+        try {
+            const version = () => fs.readFileSync(path.join(designDir, '.version'), 'utf8').trim();
+            const first = runHeld(script, args, {
+                cwd: dir,
+                file: 'no/such/file',
+            });
+            assert.strictEqual(first.status, 0, first.out);
+            assert.strictEqual(version(), '0.1.1', first.out);
+            const again = runHeld(script, args, {
+                cwd: dir,
+                file: '.magicspec/.cache/finalize-state.json',
+                reads: true,
+            });
+            assert.strictEqual(again.status, 0, again.out);
+            assert.match(again.out, /No significant changes/);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('update-state writes its Open and Done lines though the live memory cannot be read for a moment (kernel.15, read live memory)', () => {
+        for (const args of [
+            [
+                '--open',
+                'M1.T1',
+                '--text',
+                'which format',
+                '--command',
+                'spec docs',
+            ],
+            [
+                '--done',
+                'M1.T1',
+                '--outcome',
+                'ran and passed',
+            ],
+        ]) {
+            const written = endsAsUnheld(() => {
+                const dir = stateProject();
+                return {
+                    dir,
+                    script: path.join(dir, 'skills', 'magicspec', 'scripts', 'update-state.js'),
+                    args: [
+                        '--workspace=.magicspec/docs',
+                        ...args,
+                    ],
+                    file: '.magicspec/docs/memory/state.md',
+                    reads: true,
+                };
+            });
+            assert.match(written, /M1\.T1 — /);
+        }
+    });
+
+    test('a live memory that can never be read is left byte for byte and named with the reason (kernel.15, read live memory)', () => {
+        const dir = stateProject();
+        try {
+            const file = path.join(dir, '.magicspec', 'docs', 'memory', 'state.md');
+            const before = fs.readFileSync(file);
+            const { status, out } = runHeld(
+                path.join(dir, 'skills', 'magicspec', 'scripts', 'update-state.js'),
+                [
+                    '--workspace=.magicspec/docs',
+                    '--open',
+                    'M1.T1',
+                    '--text',
+                    'which format',
+                ],
+                {
+                    cwd: dir,
+                    file: '.magicspec/docs/memory/state.md',
+                    times: ALWAYS,
+                    reads: 'only',
+                },
+            );
+            assert.strictEqual(status, 1, out);
+            assert.match(out, /update-state failed: EBUSY.*state\.md/);
+            assert.deepStrictEqual(fs.readFileSync(file), before);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('the goal is removed though its removal is refused for a moment (kernel.15, read live memory)', () => {
+        const dir = stateProject();
+        try {
+            const goal = path.join(dir, '.magicspec', 'docs', 'memory', 'goal.md');
+            fs.writeFileSync(goal, '# Goal\n');
+            const { status, out } = runHeld(
+                path.join(dir, 'skills', 'magicspec', 'scripts', 'update-state.js'),
+                [
+                    '--workspace=.magicspec/docs',
+                    '--goal-clear',
+                ],
+                {
+                    cwd: dir,
+                    file: '.magicspec/docs/memory/goal.md',
+                    reads: true,
+                },
+            );
+            assert.strictEqual(status, 0, out);
+            assert.strictEqual(fs.existsSync(goal), false, out);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    /** A project with an old goal, a new one to record, and how `update-state` runs in it. */
+    const toWrite = () => {
+        const dir = stateProject();
+        fs.writeFileSync(path.join(dir, 'goal.json'), JSON.stringify(GOAL_FIXTURE));
+        writeIn(dir, '.magicspec/docs/memory/goal.md', '# Goal\n\nthe old goal\n');
+        const run = (
+            /** @type {string[]} */ args,
+            /** @type {{file: string, content?: 'read' | 'write'}} */ hold,
+        ) =>
+            runHeld(
+                path.join(dir, 'skills', 'magicspec', 'scripts', 'update-state.js'),
+                [
+                    '--workspace=.magicspec/docs',
+                    ...args,
+                ],
+                {
+                    cwd: dir,
+                    times: ALWAYS,
+                    ...hold,
+                },
+            );
+        return {
+            dir,
+            run,
+        };
+    };
+    const OPEN_LINE = [
+        '--open',
+        'M1.T1',
+        '--text',
+        'which format',
+    ];
+
+    test('update-state leaves the live memory and the goal whole and names them though their content can never be written, and the next run writes them (kernel.15, content)', () => {
+        for (const [name, args] of /** @type {const} */ ([
+            [
+                'state.md',
+                OPEN_LINE,
+            ],
+            [
+                'goal.md',
+                [
+                    '--goal-file=goal.json',
+                ],
+            ],
+        ])) {
+            const [disturbed, undisturbed] = [
+                toWrite(),
+                toWrite(),
+            ];
+            try {
+                const file = `.magicspec/docs/memory/${name}`;
+                const textOf = (/** @type {string} */ dir) =>
+                    fs.readFileSync(path.join(dir, file), 'utf8');
+                const before = textOf(disturbed.dir);
+                const { status, out } = disturbed.run(
+                    [
+                        ...args,
+                    ],
+                    {
+                        file,
+                        content: 'write',
+                    },
+                );
+                assert.strictEqual(status, 1, out);
+                assert.match(out, new RegExp(`update-state failed: EBUSY.*${name}`));
+                assert.strictEqual(textOf(disturbed.dir), before, out);
+                for (const { run } of [
+                    disturbed,
+                    undisturbed,
+                ]) {
+                    const next = run(
+                        [
+                            ...args,
+                        ],
+                        {
+                            file: 'no/such/file',
+                        },
+                    );
+                    assert.strictEqual(next.status, 0, next.out);
+                }
+                assert.strictEqual(textOf(disturbed.dir), textOf(undisturbed.dir));
+            } finally {
+                cleanup(disturbed.dir);
+                cleanup(undisturbed.dir);
+            }
+        }
+    });
+
+    test('update-state names a live memory whose content can never be read and leaves it (kernel.15, content)', () => {
+        const { dir, run } = toWrite();
+        try {
+            const file = '.magicspec/docs/memory/state.md';
+            const before = readDocs(dir, 'memory/state.md');
+            const { status, out } = run(OPEN_LINE, {
+                file,
+                content: 'read',
+            });
+            assert.strictEqual(status, 1, out);
+            assert.match(out, /update-state failed: EBUSY.*state\.md/);
+            assert.strictEqual(readDocs(dir, 'memory/state.md'), before);
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('a file is written over in its place: nothing of a longer text stays, a link to it shows the new one, and a missing one is created (kernel.15, content)', () => {
+        const dir = createTempWorkspace();
+        try {
+            const { overwrite } = requireFromFixture(dir, 'utils.js');
+            const file = path.join(dir, 'record.md');
+            const twin = path.join(dir, 'twin.md');
+            overwrite(file, 'a long text of the past\n');
+            assert.strictEqual(fs.readFileSync(file, 'utf8'), 'a long text of the past\n');
+            fs.linkSync(file, twin);
+            overwrite(file, 'short\n');
+            assert.strictEqual(fs.readFileSync(twin, 'utf8'), 'short\n');
+            // A folder can be opened by nobody for writing: the failure is not waited for and names it.
+            assert.throws(
+                () => overwrite(dir, 'text'),
+                (error) => String(error).includes(dir),
+            );
         } finally {
             cleanup(dir);
         }

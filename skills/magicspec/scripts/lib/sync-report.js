@@ -15,7 +15,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { normalizePath } = require('../utils');
+const { normalizePath, overwrite, patiently, readTextIfPresent } = require('../utils');
 
 // ───────────────────────────────────────────────────────────────────────────
 // Collecting
@@ -58,12 +58,7 @@ function createReport({ dryRun, projectRoot }) {
  * @returns {boolean} True when the content differed.
  */
 function writeIfChanged(report, area, abs, content, what) {
-    let stored = null;
-    try {
-        stored = fs.readFileSync(abs, 'utf8');
-    } catch {
-        /* absent: differs */
-    }
+    const stored = readTextIfPresent(abs);
     if (stored === content) {
         report.inSync += 1;
         return false;
@@ -72,7 +67,7 @@ function writeIfChanged(report, area, abs, content, what) {
         fs.mkdirSync(path.dirname(abs), {
             recursive: true,
         });
-        fs.writeFileSync(abs, content, 'utf8');
+        patiently(() => overwrite(abs, content));
     }
     report.written.push({
         area,

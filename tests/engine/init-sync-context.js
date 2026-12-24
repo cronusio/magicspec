@@ -7,7 +7,15 @@ const fs = require('fs');
 const path = require('path');
 const { execSync, execFileSync } = require('child_process');
 const { createTempWorkspace, cleanup, generateChecksums, copyTemplates } = require('./lib/base');
-const { simPutter, makeSimConsumer, simExec, readShipped, treeHashes } = require('./lib/sim');
+const {
+    SIM_ENGINE_REL,
+    simPutter,
+    makeSimConsumer,
+    simExec,
+    readShipped,
+    treeHashes,
+} = require('./lib/sim');
+const { runHeld, ALWAYS } = require('./lib/held');
 
 module.exports = () => {
     // ───────────────────────────────────────────────────────────────────────────
@@ -608,4 +616,187 @@ module.exports = () => {
             cleanup(dir);
         }
     });
+
+    /**
+     * Runs `body` in a project whose state folder holds a readme of its own. `held` runs `init`
+     * while the readme cannot be read.
+     *
+     * @param {(held: (times: number, reads?: boolean | 'only') => {status: number | null, out: string}, readme: string, own: string) => void} body
+     * @returns {void}
+     */
+    const withOwnReadme = (body) => {
+        const tempDir = createTempWorkspace();
+        try {
+            copyTemplates(
+                tempDir,
+                'workspace.json',
+                'settings.json',
+                path.join('set', 'state.md'),
+                'readme.md',
+            );
+            const readme = path.join(tempDir, '.magicspec', 'README.md');
+            const own = '# Ours\n\nWritten by a person.\n';
+            fs.mkdirSync(path.dirname(readme), {
+                recursive: true,
+            });
+            fs.writeFileSync(readme, own);
+            body(
+                (times, reads = /** @type {boolean | 'only'} */ (true)) =>
+                    runHeld(path.join(tempDir, 'skills', 'magicspec', 'scripts', 'init.js'), [], {
+                        cwd: tempDir,
+                        file: '.magicspec/README.md',
+                        reads,
+                        times,
+                        env: {
+                            MAGIC_WORKSPACE_DIR: '.magicspec',
+                        },
+                    }),
+                readme,
+                own,
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    };
+
+    test("init leaves a readme of the project's own as it is though it cannot be read for a moment, and writes one where there is none (kernel.15, readme)", () => {
+        for (const times of [
+            1,
+            3,
+        ]) {
+            withOwnReadme((held, readme, own) => {
+                const { status, out } = held(times);
+                assert.strictEqual(status, 0, out);
+                assert.strictEqual(fs.readFileSync(readme, 'utf8'), own, out);
+                assert.match(out, /Left alone \(not written by this engine\)/);
+                fs.rmSync(readme);
+                const absent = held(0);
+                assert.strictEqual(absent.status, 0, absent.out);
+                assert.match(fs.readFileSync(readme, 'utf8'), /<!-- magicspec-readme -->/);
+            });
+        }
+    });
+
+    test('a readme that can never be read is left as it is and is named with the reason (kernel.15, readme)', () => {
+        withOwnReadme((held, readme, own) => {
+            const { status, out } = held(ALWAYS, 'only');
+            assert.strictEqual(status, 1, out);
+            assert.match(out, /EBUSY.*README\.md/, out);
+            assert.strictEqual(fs.readFileSync(readme, 'utf8'), own);
+        });
+    });
+
+    const OWNER = '# Our project\n\nText of the owner.\n';
+    /** A command over a file that a person writes as well, from a project that is set up. */
+    const OVER_A_PERSONS_FILE = [
+        {
+            what: 'init over the instructions of the project',
+            file: 'AGENTS.md',
+            script: 'init.js',
+            args: [
+                '--host=codex',
+            ],
+            prepare: (dir) => fs.writeFileSync(path.join(dir, 'AGENTS.md'), OWNER),
+        },
+        {
+            what: 'init over the ignore file of the project',
+            file: '.gitignore',
+            script: 'init.js',
+            args: [],
+            prepare: (dir) => fs.writeFileSync(path.join(dir, '.gitignore'), 'ours/\n'),
+        },
+        {
+            what: 'init over the readme an earlier engine wrote',
+            file: '.magicspec/README.md',
+            script: 'init.js',
+            args: [],
+            prepare: (dir) =>
+                fs.appendFileSync(path.join(dir, '.magicspec', 'README.md'), '\nAn older line.\n'),
+        },
+        {
+            what: 'the removal of the engine over the instructions of the project',
+            file: 'AGENTS.md',
+            script: 'remove.js',
+            args: [],
+            prepare: (dir) => {
+                fs.writeFileSync(path.join(dir, 'AGENTS.md'), OWNER);
+                assert.strictEqual(
+                    simExec(dir, [
+                        'init',
+                        '--host=codex',
+                    ]).status,
+                    0,
+                );
+                assert.match(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), /magicspec/);
+            },
+        },
+        {
+            what: 'create-workspace over the registry',
+            file: '.magicspec/workspace.json',
+            script: 'create-workspace.js',
+            args: [
+                '--name=billing',
+            ],
+            prepare: () => {},
+        },
+    ];
+
+    for (const { what, file, script, args, prepare } of OVER_A_PERSONS_FILE) {
+        test(`${what} leaves it whole and names it though its content can never be written, and the next run ends as an undisturbed one (kernel.15, person)`, () => {
+            const projects = [
+                makeSimConsumer(),
+                makeSimConsumer(),
+            ];
+            const [disturbed, undisturbed] = projects;
+            try {
+                for (const dir of projects) {
+                    assert.strictEqual(
+                        simExec(dir, [
+                            'init',
+                        ]).status,
+                        0,
+                    );
+                    prepare(dir);
+                }
+                const run = (
+                    /** @type {string} */ dir,
+                    /** @type {{file: string, content?: 'write'}} */ hold,
+                ) =>
+                    runHeld(path.join(dir, ...SIM_ENGINE_REL.split('/'), 'scripts', script), args, {
+                        cwd: dir,
+                        times: ALWAYS,
+                        ...hold,
+                    });
+                const before = fs.readFileSync(path.join(disturbed, file));
+                const { status, out } = run(disturbed, {
+                    file,
+                    content: 'write',
+                });
+                assert.strictEqual(status, 1, out);
+                assert.ok(
+                    out
+                        .split('\n')
+                        .some(
+                            (line) =>
+                                line.includes('EBUSY') && line.replaceAll('\\', '/').includes(file),
+                        ),
+                    out,
+                );
+                assert.deepStrictEqual(fs.readFileSync(path.join(disturbed, file)), before, out);
+                assert.ok(!fs.existsSync(path.join(disturbed, '.magicspec', 'billing')), out);
+                for (const dir of projects) {
+                    const next = run(dir, {
+                        file: 'no/such/file',
+                    });
+                    assert.strictEqual(next.status, 0, next.out);
+                }
+                assert.deepStrictEqual(
+                    fs.readFileSync(path.join(disturbed, file), 'utf8'),
+                    fs.readFileSync(path.join(undisturbed, file), 'utf8'),
+                );
+            } finally {
+                for (const dir of projects) cleanup(dir);
+            }
+        });
+    }
 };

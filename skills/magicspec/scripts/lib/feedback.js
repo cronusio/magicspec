@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const { COMMANDS } = require('./commands');
 const { read: readFindings } = require('./diagnostics');
+const { timeInName } = require('./project-version');
 const { readSettings } = require('./settings');
 const {
     engineRoot,
@@ -15,6 +16,8 @@ const {
     resolveProjectRoot,
     statePath,
     writeFileSafe,
+    patiently,
+    readTextIfPresent,
 } = require('../utils');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -157,21 +160,19 @@ function emptyStore() {
 }
 
 /**
- * Loads the store. An absent file is an empty store; an unreadable one is set aside as
- * `feedback.json.corrupt` (so a later write cannot erase what could be recovered) and
- * reported once. A store written before the answered matters were kept has none of them.
+ * Loads the store. An absent file is an empty store; one whose content is damaged is set aside as
+ * `feedback.json.corrupt-{time}` (so neither a later write nor a later copy can erase what could be
+ * recovered) and reported once. A store written before the answered matters were kept has none of them.
  *
  * @param {string} [root] - Project root.
  * @returns {{version: number, nextId: number, nextDraftId: number, notes: Object[], drafts: Object[], answered: Object[]}}
+ * @throws {Error} When the store is there and the system does not let it be read, or it is damaged
+ *   and cannot be set aside, so that no empty store is written over what it holds.
  */
 function loadStore(root) {
     const file = storePath(root);
-    let text;
-    try {
-        text = fs.readFileSync(file, 'utf8');
-    } catch {
-        return emptyStore();
-    }
+    const text = readTextIfPresent(file);
+    if (text === null) return emptyStore();
     try {
         const data = JSON.parse(text);
         if (!data || !Array.isArray(data.notes)) throw new Error('not a notes store');
@@ -188,13 +189,16 @@ function loadStore(root) {
             answered: Array.isArray(data.answered) ? data.answered : [],
         };
     } catch (e) {
+        const copy = `${STORE_FILE}.corrupt-${timeInName()}`;
         try {
-            fs.renameSync(file, `${file}.corrupt`);
-        } catch {
-            /* leave it in place */
+            patiently(() => fs.renameSync(file, path.join(path.dirname(file), copy)));
+        } catch (held) {
+            throw new Error(
+                `the notes store cannot be parsed (${e.message}) nor set aside as ${copy} (${held.message})`,
+            );
         }
         console.warn(
-            `[feedback] The notes store could not be read (${e.message}); it was set aside as ${STORE_FILE}.corrupt.`,
+            `[feedback] The notes store could not be read (${e.message}); it was set aside as ${copy}.`,
         );
         return emptyStore();
     }
@@ -229,7 +233,7 @@ function saveStore(store, root) {
     mkdirSafe(path.dirname(file));
     const tmp = `${file}.tmp`;
     const wrote = writeFileSafe(tmp, `${JSON.stringify(store, null, 2)}\n`);
-    if (wrote) fs.renameSync(tmp, file);
+    if (wrote) patiently(() => fs.renameSync(tmp, file));
     return {
         saved: wrote,
         trimmed,

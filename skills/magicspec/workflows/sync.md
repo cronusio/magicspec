@@ -57,6 +57,7 @@ A set's map is written by `mark-built` alone and is not recomputed here.
    - The areas run in the order state, projections, versions, docs, graph, so that the wiki and the index see what the others wrote.
    - A failed engine integrity check skips `projections` only and is listed with the restore command.
 2. **Relay the report verbatim** in a fenced block: the counts line, one line per write, disagreement and stale file, and the `Next:` line the script prints. With nothing to write and nothing to report the report is one line.
+   - **A run that ended early**: a file the pass may not read or write, held by another program or closed to it, ends it with exit 1 and a `❌ sync failed:` line that names the file and the reason, and no report. Relay that line verbatim in place of the report and say to run `/magicspec sync` again once the file is free: nothing was put in the file's place, what was written before it stays, and the next run does the rest.
 3. **End at the report.** The next step is the one the report names: the command of the first disagreement or stale file, else the step `memory/state.md` records. It is named, never started, and a disagreement is never settled by this workflow.
 
 ## Sync Completion Checklist

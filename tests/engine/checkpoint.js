@@ -13,6 +13,7 @@ const {
     commitFixture,
 } = require('./lib/base');
 const { writeResumeFixture, treeDigest } = require('./lib/sim');
+const { runHeld, ALWAYS } = require('./lib/held');
 
 // ───────────────────────────────────────────────────────────────────────────
 // The invocation record: what `checkpoint` writes while a command runs.
@@ -318,7 +319,12 @@ module.exports = () => {
 
     // One finalize run over a workspace that holds a record owned by `owner`; returns whether the
     // record survived it.
-    const survivesFinalize = ({ owner = 'task', flags = [], stateBlocked = false }) => {
+    const survivesFinalize = ({
+        owner = 'task',
+        flags = [],
+        stateBlocked = false,
+        held = false,
+    }) => {
         const tempDir = createTempWorkspace(true);
         try {
             const { wsDir, finalizePath } = createFinalizeFixture(tempDir, {
@@ -341,24 +347,37 @@ module.exports = () => {
                     steps: [],
                 }),
             );
-            const result = spawnSync(
-                process.execPath,
-                [
-                    finalizePath,
-                    '--workflow=task',
-                    '--workspace=main',
-                    ...flags,
-                ],
-                {
-                    cwd: tempDir,
-                    encoding: 'utf8',
-                    env: {
-                        ...process.env,
-                        MAGIC_FINALIZE: '',
-                    },
-                },
-            );
-            assert.strictEqual(result.status, 0, result.stderr);
+            const args = [
+                '--workflow=task',
+                '--workspace=main',
+                ...flags,
+            ];
+            const env = {
+                MAGIC_FINALIZE: '',
+            };
+            const result = held
+                ? runHeld(finalizePath, args, {
+                      cwd: tempDir,
+                      file: '.cache/invocation/main.json',
+                      reads: true,
+                      env,
+                  })
+                : spawnSync(
+                      process.execPath,
+                      [
+                          finalizePath,
+                          ...args,
+                      ],
+                      {
+                          cwd: tempDir,
+                          encoding: 'utf8',
+                          env: {
+                              ...process.env,
+                              ...env,
+                          },
+                      },
+                  );
+            assert.strictEqual(result.status, 0, 'out' in result ? result.out : result.stderr);
             return fs.existsSync(file);
         } finally {
             cleanup(tempDir);
@@ -414,6 +433,148 @@ module.exports = () => {
             assert.strictEqual(none.status, 0);
             assert.match(none.stderr, /exactly one of --start, --step or --clear/);
             assert.ok(!fs.existsSync(path.join(tempDir, '.magicspec', '.cache', 'invocation')));
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+    test('checkpoint records a step though the rename onto the record is refused for a moment, and leaves no temporary file (kernel.15, checkpoint)', () => {
+        const tempDir = fixture();
+        try {
+            assert.strictEqual(
+                run(tempDir, [
+                    '--start',
+                    '--command=spec',
+                ]).status,
+                0,
+            );
+            const { status, out } = runHeld(
+                path.join(tempDir, 'skills', 'magicspec', 'scripts', 'checkpoint.js'),
+                [
+                    '--workspace=engine',
+                    '--step=intake',
+                ],
+                {
+                    cwd: tempDir,
+                    file: '.cache/invocation/engine.json',
+                    code: 'EPERM',
+                    env: {
+                        CLAUDE_CODE_SESSION_ID: 'session-1',
+                    },
+                },
+            );
+            assert.strictEqual(status, 0, out);
+            assert.deepStrictEqual(
+                record(tempDir).steps.map((s) => s.step),
+                [
+                    'intake',
+                ],
+                out,
+            );
+            assert.deepStrictEqual(fs.readdirSync(path.dirname(recordFile(tempDir))), [
+                'engine.json',
+            ]);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    /**
+     * Runs one checkpoint while the record of the workspace cannot be read or removed, the first
+     * three calls refused unless `times` says more.
+     */
+    const heldCheckpoint = (
+        /** @type {string} */ tempDir,
+        /** @type {string[]} */ args,
+        /** @type {number} */ times = 3,
+    ) =>
+        runHeld(
+            path.join(tempDir, 'skills', 'magicspec', 'scripts', 'checkpoint.js'),
+            [
+                '--workspace=engine',
+                ...args,
+            ],
+            {
+                cwd: tempDir,
+                file: '.cache/invocation/engine.json',
+                reads: true,
+                times,
+                env: {
+                    CLAUDE_CODE_SESSION_ID: 'session-1',
+                },
+            },
+        );
+
+    test('a command started inside a goal and a step are recorded though the record cannot be read for a moment (kernel.15, record)', () => {
+        const tempDir = fixture();
+        try {
+            run(tempDir, [
+                '--start',
+                '--command=goal',
+                '--argument=M3',
+            ]);
+            const nested = heldCheckpoint(tempDir, [
+                '--start',
+                '--command=spec',
+                '--nested',
+            ]);
+            assert.strictEqual(nested.status, 0, nested.out);
+            assert.strictEqual(record(tempDir).parent, 'goal', nested.out);
+            assert.strictEqual(record(tempDir).argument, 'M3', nested.out);
+            const stepped = heldCheckpoint(tempDir, [
+                '--step=intake',
+            ]);
+            assert.match(stepped.out, /spec: intake/, stepped.out);
+            assert.strictEqual(record(tempDir).steps.length, 1, stepped.out);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('checkpoint --clear and a finalization remove the record though its removal is refused for a moment (kernel.15, record)', () => {
+        const tempDir = fixture();
+        try {
+            run(tempDir, [
+                '--start',
+                '--command=spec',
+            ]);
+            const cleared = heldCheckpoint(tempDir, [
+                '--clear',
+            ]);
+            assert.strictEqual(cleared.status, 0, cleared.out);
+            assert.strictEqual(fs.existsSync(recordFile(tempDir)), false, cleared.out);
+        } finally {
+            cleanup(tempDir);
+        }
+        assert.strictEqual(
+            survivesFinalize({
+                held: true,
+            }),
+            false,
+        );
+    });
+
+    test('a record that can never be read is not written over and is named with the reason (kernel.15, record)', () => {
+        const tempDir = fixture();
+        try {
+            run(tempDir, [
+                '--start',
+                '--command=goal',
+            ]);
+            const before = fs.readFileSync(recordFile(tempDir));
+            for (const args of [
+                [
+                    '--step=intake',
+                ],
+                [
+                    '--start',
+                    '--command=spec',
+                ],
+            ]) {
+                const { status, out } = heldCheckpoint(tempDir, args, ALWAYS);
+                assert.strictEqual(status, 0, out);
+                assert.match(out, /EBUSY.*engine\.json.*nothing recorded/s);
+                assert.deepStrictEqual(fs.readFileSync(recordFile(tempDir)), before);
+            }
         } finally {
             cleanup(tempDir);
         }

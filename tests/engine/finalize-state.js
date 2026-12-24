@@ -22,6 +22,7 @@ const {
     createFinalizeFixture,
     commitFixture,
 } = require('./lib/base');
+const { runHeld, ALWAYS } = require('./lib/held');
 
 module.exports = () => {
     test('finalize.js writes the Next line of the live memory on the skip path', () => {
@@ -826,6 +827,161 @@ module.exports = () => {
             } finally {
                 cleanup(repository);
             }
+        }
+    });
+
+    /** A repository whose next `task` finalization is significant. */
+    const significant = () => {
+        const tempDir = createTempWorkspace(true);
+        const { designDir, wsDir, finalizePath } = createFinalizeFixture(tempDir);
+        const tasks = path.join(wsDir, 'stack', 'node', 'tasks', 'M1.md');
+        fs.mkdirSync(path.dirname(tasks), {
+            recursive: true,
+        });
+        fs.writeFileSync(path.join(wsDir, 'plan.md'), '# Plan\n\n## M1 — Alpha\n');
+        fs.writeFileSync(tasks, '# M1\n');
+        commitFixture(tempDir);
+        fs.writeFileSync(tasks, '# M1\n\n## M1.T1 — Do it\n\n- Priority: must\n');
+        const version = () => fs.readFileSync(path.join(designDir, '.version'), 'utf8').trim();
+        const run = (
+            /** @type {{file: string, code?: string, times?: number, reads?: boolean | 'only', content?: 'read' | 'write'}} */ hold,
+        ) =>
+            runHeld(
+                finalizePath,
+                [
+                    '--workflow=task',
+                    '--workspace=main',
+                ],
+                {
+                    cwd: tempDir,
+                    ...hold,
+                },
+            );
+        return {
+            tempDir,
+            designDir,
+            version,
+            run,
+        };
+    };
+
+    for (const code of [
+        'EBUSY',
+        'UNKNOWN',
+    ]) {
+        test(`finalize.js raises the version once though the version file and its own note are refused for a moment with ${code} (kernel.15, version)`, () => {
+            for (const file of [
+                '.magicspec/.version',
+                '.magicspec/.cache/finalize-state.json',
+            ]) {
+                const { tempDir, designDir, version, run } = significant();
+                try {
+                    const { status, out } = run({
+                        file,
+                        code,
+                    });
+                    assert.strictEqual(status, 0, `${file}: ${out}`);
+                    assert.strictEqual(version(), '0.1.1', `${file}: ${out}`);
+                    const note = path.join(designDir, '.cache', 'finalize-state.json');
+                    assert.strictEqual(
+                        JSON.parse(fs.readFileSync(note, 'utf8')).lastVersion,
+                        '0.1.1',
+                        file,
+                    );
+                } finally {
+                    cleanup(tempDir);
+                }
+            }
+        });
+    }
+
+    test('finalize.js that can never write the version file fails, names it and the reason, and leaves the old version (kernel.15, version)', () => {
+        const { tempDir, version, run } = significant();
+        try {
+            const { status, out } = run({
+                file: '.magicspec/.version',
+                times: ALWAYS,
+            });
+            assert.strictEqual(status, 1, out);
+            assert.match(out, /Finalization failed: EBUSY.*\.version/);
+            assert.strictEqual(version(), '0.1.0');
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    for (const code of [
+        'EBUSY',
+        'UNKNOWN',
+    ]) {
+        test(`finalize.js raises the version once though the version file cannot be read for a moment with ${code} (kernel.15, read version)`, () => {
+            const { tempDir, version, run } = significant();
+            try {
+                const { status, out } = run({
+                    file: '.magicspec/.version',
+                    code,
+                    reads: true,
+                });
+                assert.strictEqual(status, 0, out);
+                assert.strictEqual(version(), '0.1.1', out);
+            } finally {
+                cleanup(tempDir);
+            }
+        });
+    }
+
+    test('finalize.js that can never read the version file fails, names it and the reason, and leaves every byte of it (kernel.15, read version)', () => {
+        const { tempDir, designDir, run } = significant();
+        try {
+            const file = path.join(designDir, '.version');
+            const before = fs.readFileSync(file);
+            const { status, out } = run({
+                file: '.magicspec/.version',
+                times: ALWAYS,
+                reads: 'only',
+            });
+            assert.strictEqual(status, 1, out);
+            assert.match(out, /Finalization failed: EBUSY.*\.version/);
+            assert.deepStrictEqual(fs.readFileSync(file), before);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('finalize.js starts a version file that is not there, without waiting for it (kernel.15, read version)', () => {
+        const { tempDir, designDir, version, run } = significant();
+        try {
+            fs.rmSync(path.join(designDir, '.version'));
+            const { status, out } = run({
+                file: 'no/such/file',
+            });
+            assert.strictEqual(status, 0, out);
+            assert.strictEqual(version(), '0.1.1', out);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
+    test('finalize.js leaves the version whole and names it though its content can never be written, and the next run raises it (kernel.15, content)', () => {
+        const { tempDir, designDir, version, run } = significant();
+        try {
+            const file = path.join(designDir, '.version');
+            const before = fs.readFileSync(file);
+            const { status, out } = run({
+                file: '.magicspec/.version',
+                times: ALWAYS,
+                content: 'write',
+            });
+            assert.strictEqual(status, 1, out);
+            assert.match(out, /Finalization failed: EBUSY.*\.version/);
+            assert.deepStrictEqual(fs.readFileSync(file), before);
+            const next = run({
+                file: 'no/such/file',
+            });
+            assert.strictEqual(next.status, 0, next.out);
+            assert.strictEqual(version(), '0.1.1', next.out);
+        } finally {
+            cleanup(tempDir);
         }
     });
 };

@@ -214,7 +214,13 @@ function changedSteps(steps) {
  *            session: string|null, changed_steps: {step: string, files: string[]}[]}|null}
  */
 function interruptedInvocation(designAbs, name) {
-    const record = readInvocation(designAbs, name);
+    let record;
+    try {
+        record = readInvocation(designAbs, name);
+    } catch {
+        // A record that cannot be read counts as none, so the other lines are still printed.
+        return null;
+    }
     if (record === null) return null;
     const since = Date.parse(record.updated || record.started || '');
     return {

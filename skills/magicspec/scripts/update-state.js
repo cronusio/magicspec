@@ -21,6 +21,10 @@ const {
     executorHint,
     STATE_DIR_NAME,
     unregisteredWorkspaceMessage,
+    overwrite,
+    patiently,
+    readTextIfPresent,
+    runMain,
 } = require('./utils');
 const diagnostics = require('./lib/diagnostics');
 const { isRegisteredWorkspace, notSetLine } = require('./lib/doc-set-state');
@@ -83,10 +87,10 @@ function recordGoalFile(wsDir, goal) {
             fs.mkdirSync(path.dirname(goalPath), {
                 recursive: true,
             });
-            fs.writeFileSync(goalPath, section, 'utf8');
+            patiently(() => overwrite(goalPath, section));
             console.log(`[update-state] ${name} written`);
         } else if (fs.existsSync(goalPath)) {
-            fs.rmSync(goalPath);
+            patiently(() => fs.rmSync(goalPath));
             console.log(`[update-state] ${name} removed`);
         } else {
             console.log(`[update-state] ${name} absent; nothing removed`);
@@ -106,12 +110,7 @@ function writeStateLines(wsDir, change) {
     /** @type {string | undefined} */
     let refused;
     withFileLock(stateLockPath(wsDir), () => {
-        let text = '';
-        try {
-            text = fs.readFileSync(file, 'utf8');
-        } catch (error) {
-            if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ENOENT') throw error;
-        }
+        const text = readTextIfPresent(file) ?? '';
         let after;
         try {
             after = change(text);
@@ -126,7 +125,7 @@ function writeStateLines(wsDir, change) {
         fs.mkdirSync(path.dirname(file), {
             recursive: true,
         });
-        fs.writeFileSync(file, after, 'utf8');
+        patiently(() => overwrite(file, after));
         console.log('[update-state] memory/state.md written');
     });
     // Ended here and not inside the lock, which is released first.
@@ -334,7 +333,10 @@ function runCli() {
 }
 
 if (require.main === module) {
-    runCli();
+    runMain('update-state', () => {
+        runCli();
+        return 0;
+    });
 }
 
 module.exports = {

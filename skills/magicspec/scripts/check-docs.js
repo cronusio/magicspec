@@ -49,6 +49,7 @@ const {
     resolveDesignRoot,
     isWorkspaceName,
     readOptionValue,
+    readTextIfPresent,
     runMain,
 } = require('./utils');
 
@@ -109,6 +110,35 @@ function sections(text, level) {
  */
 function withoutCodeSpans(text) {
     return text.replace(/(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g, ' ');
+}
+
+/** `R{n}.{k}` and `R{n}.F{k}`: a recommendation and a finding of the review `n`. */
+const REVIEW_PART = /(?<![\w.:-])R(\d+)\.F?\d+(?!\w|\.\w)/g;
+/** `R{n}`, which names a rule or the review record `n`. */
+const REVIEW_OR_RULE = /(?<![\w.:-])R(\d+)(?![\w-])/g;
+
+/**
+ * Takes out of a text the identifiers that name a review record of the set, so none is read as
+ * the address of a rule. The two longer forms name a record anywhere. A bare `R{n}` names it on
+ * the Source line of a change, and in the text of a milestone where no rule has that number. An
+ * identifier whose record is not there is left.
+ * @param {DocSet} set
+ * @param {string} prose
+ * @param {string} address - The unit the text belongs to.
+ * @returns {string}
+ */
+function withoutReviewIds(set, prose, address) {
+    if (set.reviews.size === 0) return prose;
+    const record = (/** @type {string} */ id, /** @type {string} */ n) =>
+        set.reviews.has(n) ? ' ' : id;
+    const out = prose.replace(REVIEW_PART, record);
+    if (/^C\d+$/.test(address))
+        return out.replace(/^- Source: .*$/gm, (line) => line.replace(REVIEW_OR_RULE, record));
+    if (/^M\d+$/.test(address))
+        return out.replace(REVIEW_OR_RULE, (id, n) =>
+            set.units.has(`R${n}`) ? id : record(id, n),
+        );
+    return out;
 }
 
 /**
@@ -232,6 +262,10 @@ class DocSet {
         this.changes = [];
         /** @type {string[]} */
         this.findings = [];
+        /** @type {Set<string>} the numbers of the review records, `reviews/R{n}.md` */
+        this.reviews = new Set(
+            this.list('reviews').flatMap((name) => /^R(\d+)\.md$/.exec(name)?.[1] ?? []),
+        );
     }
 
     /**
@@ -306,13 +340,15 @@ class DocSet {
     }
 
     /**
-     * Addresses written in a text. A value inside a code span is a literal, not a reference.
+     * Addresses written in a text. A value inside a code span is a literal, not a reference, and
+     * the identifier of a review record is none either.
      * @param {string} text
+     * @param {string} [address] - The unit the text belongs to.
      * @returns {string[]}
      */
-    inlineRefs(text) {
+    inlineRefs(text, address = '') {
         const found = new Set();
-        const prose = withoutCodeSpans(text);
+        const prose = withoutReviewIds(this, withoutCodeSpans(text), address);
         for (const m of prose.matchAll(
             /(?<![\w.:-])(R\d+|S\d+|X\d+|P\d+|D\d+|C\d+|M\d+(?:\.T\d+)?|map:[\w-]+|term:[\w-]+)(?![\w-])/g,
         ))
@@ -333,7 +369,7 @@ class DocSet {
      */
     read(rel) {
         const full = path.join(this.dir, rel);
-        return fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : null;
+        return fs.existsSync(full) ? readTextIfPresent(full) : null;
     }
 
     /**
@@ -1107,7 +1143,8 @@ function checkAddresses(set) {
     checkDuplicates(set);
     const reported = checkFieldRefs(set);
     for (const units of set.units.values()) {
-        for (const ref of set.inlineRefs(units[0].text)) checkMention(set, units[0], ref, reported);
+        const refs = set.inlineRefs(units[0].text, units[0].address);
+        for (const ref of refs) checkMention(set, units[0], ref, reported);
     }
 }
 
@@ -2312,7 +2349,7 @@ function checkWithdrawnMentions(set, revs) {
             /^M\d+\.T\d+$/.test(address)
         )
             continue;
-        for (const ref of set.inlineRefs(unit.text)) {
+        for (const ref of set.inlineRefs(unit.text, address)) {
             const w = withdrawn.get(ref);
             if (w && w.replacedBy !== address)
                 set.findings.push(
