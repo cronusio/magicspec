@@ -199,8 +199,12 @@ function closingAt(line, opener) {
         return -1;
     }
     if (opener !== '"' && opener !== "'" && opener !== '`') return -1;
-    // An apostrophe inside a name is followed by a letter, or by a word that goes on the path.
-    const within = opener === "'" ? "|(?<=s')\\s+(?![A-Za-z]:|[\\\\/~'])[^\\s']*[\\\\/]" : '';
+    // An apostrophe inside a name is followed by a letter, or, after an s, by the rest of the
+    // path up to the quote that closes it, with no punctuation mark in between.
+    const within =
+        opener === "'"
+            ? "|(?<=s')\\s+(?![A-Za-z]:|[\\\\/~'])(?:(?![.:]\\s)[^'\",;!?])*[\\\\/][^\\s'\",;!?]*'(?![\\p{L}\\p{N}])"
+            : '';
     return line.search(new RegExp(`${opener}(?![\\p{L}\\p{N}]${within})`, 'u'));
 }
 
@@ -267,7 +271,7 @@ function pathEnd(shadow, start) {
 function beforeCredential(path, at) {
     if (at < 0) return path.length;
     const before = path.slice(0, at);
-    const joint = before.search(/[\s,;&?([{][^\s,;&?([{]*$/);
+    const joint = before.search(/[\s,;&?([{][^\s,;&?([{\\/]*$/);
     return joint < 0 ? at : before.slice(0, joint).trimEnd().length;
 }
 

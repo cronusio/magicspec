@@ -549,6 +549,13 @@ module.exports = () => {
                 gone("read '/etc/app' lib/feedback.js threw on 'x' twice"),
                 "read '[path removed]' lib/feedback.js threw on 'x' twice",
             );
+            assert.strictEqual(
+                gone("open '/srv/app/scripts' lib/feedback.js threw, and it printed 'done'"),
+                "open '[path removed]' lib/feedback.js threw, and it printed 'done'",
+            );
+            // A credential word deeper in the path cuts nothing before its own name.
+            gone('C:\\Users\\Smith,Jroe\\.config\\token: missing', 'Jroe', 'config');
+            gone('C:\\Clients\\R&D-Acme\\secret: permission denied', 'D-Acme');
             gone('cwd is C:\\Users\\J. Roe', 'Roe');
             gone('cwd is /home/Dr. Jane Roe', 'Jane', 'Roe');
             gone('cwd:/home/Jane Roe/x.js', 'Jane', 'Roe');
