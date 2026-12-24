@@ -2133,3 +2133,13 @@
 - Evidence: finalizer.8 — "`ship commit` when built work is not committed", whatever a review said of that work. Seen on engine 4.1.268 when `reviews/R18.md` failed the work of M131 and M132: the finalization of that review offered `ship commit — built work is not committed` beside a report whose next command was `fix R18`, and that of the repair recorded after it offered it again. Cause, read in the code: `fromWorkingTree` of `lib/next-commands.js` lists the commit for any uncommitted work, and `newestVerdict`, which C190 added, is asked by `review-scope` alone. Sibling sites: the step the finalization names said `All milestones are done — nothing pending` beside the same failed review; it is left as it is, since the body of `review` states that the report's own `Next` line holds where the two differ. `ship pr` reads the verdict already. To keep, each with its check: a project whose diff was never reviewed, and one whose newest review passed or states no verdict, is offered the commit as today, and work no review judged is offered both (the cases of finalizer.8); a record that cannot be read costs its own suggestion alone; with nothing uncommitted neither is listed; at most three commands. The check: a harness case that walks a failed review, a change that names it, an edited file and a review that passes, red on the present code; the guide of `run`, which describes the list, read again
 - Assumption: a fail recorded long ago and never answered holds the commit off the list as well — if wrong: one `review diff` ends it, and `ship commit` can be typed at any time, since nothing is refused
 - Why: the engine advises to deliver what it has just judged unfit
+
+## C196 — A change is built only with its last milestone
+
+- Source: issue #10 of the repository, repaired in pull request #13 (engine 4.1.140), merged 2026-12-18; recorded after the merge
+- Kind: clarification
+- Status: built
+- Affects: doc_set.7, doc_set.b3
+- Changes: doc_set.7 — a change stays placed until every milestone under its Built by is done, and a unit a later milestone still builds keeps its built revision and its Was line (revised); doc_set.b3 — the functions that decide both (revised)
+- Evidence: doc_set.7 — "moves every change it builds from placed to built", which the first of two milestones satisfies and the merged code does not do
+- Why: the units state what the command does since the repair
