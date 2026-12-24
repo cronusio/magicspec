@@ -19,9 +19,9 @@
     "test": "node --test tests/engine.js"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@types/node": "^26.6.12",
-    "fallow": "^3.59.1",
+    "fallow": "^4.0.0",
     "typescript": "^7.1.2"
   }
 }
