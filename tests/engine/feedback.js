@@ -452,6 +452,68 @@ module.exports = () => {
                 'see https://example.org/a/b and /magicspec run',
             );
 
+            // A path never takes the word that marks a credential after it.
+            for (const [said, value] of [
+                [
+                    'POST /api/login rejected my password: hunter2longvalue',
+                    'hunter2',
+                ],
+                [
+                    'config at /etc/app/conf has token: abc123def456ghi789',
+                    'abc123',
+                ],
+                [
+                    'the request to /v1/auth sent client_secret = Zx9Qp0LmNn',
+                    'Zx9Qp',
+                ],
+                [
+                    'password: C:\\Users\\Jane Roe\\pw.txt',
+                    'Roe',
+                ],
+            ])
+                gone(said, value);
+
+            // The reach of a bare path is bounded: the words of the report stay.
+            for (const [said, kept] of [
+                [
+                    'Ran node C:\\w\\proj\\x.js. It exited 0 and the plan and/or tasks stayed stale.',
+                    'Ran node [path removed]. It exited 0 and the plan and/or tasks stayed stale.',
+                ],
+                [
+                    'C:\\w\\a.js calls scripts/finalize.js with --workspace=engine',
+                    '[path removed] calls scripts/finalize.js with --workspace=engine',
+                ],
+                [
+                    'run /w/a.js, then /w/b.js calls scripts/finalize.js and fails',
+                    'run [path removed], then [path removed] calls scripts/finalize.js and fails',
+                ],
+                [
+                    'C:\\Users\\bob\\proj failed with exit code 1 and the script printed nothing',
+                    '[path removed] code 1 and the script printed nothing',
+                ],
+                [
+                    'ran /w/x.js. The and/or rule held',
+                    'ran [path removed]. The and/or rule held',
+                ],
+                [
+                    'C:\\w\\app failed because the plan had a\\b in it',
+                    '[path removed] plan had a\\b in it',
+                ],
+                [
+                    'see [C:\\w\\a b] and the output was empty',
+                    'see [[path removed]] and the output was empty',
+                ],
+            ])
+                assert.strictEqual(gone(said), kept);
+
+            // Names beside letters of a script without spaces, abbreviated names, marks before a path.
+            gone('Олегのファイル', 'Олег');
+            gone('在/home/wang/project/x.js中失败', 'wang', 'project');
+            gone('cwd is C:\\Users\\J. Roe', 'Roe');
+            gone('cwd is /home/Dr. Jane Roe', 'Jane', 'Roe');
+            gone('cwd:/home/Jane Roe/x.js', 'Jane', 'Roe');
+            gone("path 'C:\\Users\\Chris' Laptop\\proj\\x.js' failed", 'Laptop', 'proj');
+
             // An engine file is still named by its path inside the skill folder.
             assert.strictEqual(
                 gone(

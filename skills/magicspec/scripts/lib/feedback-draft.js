@@ -147,13 +147,27 @@ const REDACTIONS = Object.freeze([
  * name may hold spaces.
  */
 const PATH_START =
-    /\bfile:\/{2,}|\b[A-Za-z]:[\\/]|\\\\(?=[^\s"'`\\]+\\)|(?<![\p{L}\p{N}_.:/-])\/\/?(?=[\p{L}\p{N}_.-]+\/)|~[\\/]/gu;
+    /\bfile:\/{2,}|\b[A-Za-z]:[\\/]|\\\\(?=[^\s"'`\\]+\\)|(?<![A-Za-z0-9_.:/-])\/\/?(?=[\p{L}\p{N}_.-]+\/)|(?<=:)\/(?=[\p{L}\p{N}_.-]+\/)|~[\\/]/gu;
 
 /** A word that begins a path of its own, or names a web address: the path before it has ended. */
 const ANOTHER_PATH = /^(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])|:\/\//;
 
-/** A word that shows where a path ends: a file name, or a punctuation mark after it. */
-const PATH_ENDED = /(?:\.[A-Za-z][A-Za-z0-9]{0,7}(?::\d+)*|[,;:.!?])$/;
+/** A word that begins a credential: a path never takes it, or its value would be left unmarked. */
+const CREDENTIAL_WORD =
+    /^(?:(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret)\s*[:=]|Bearer\s|-----BEGIN)/i;
+
+/** A word that ends a clause; an abbreviated name such as `J.` or `Dr.` does not. */
+const CLAUSE_END = /[,;:.!?]$/;
+const ABBREVIATION = /(?:^|[\\/])\p{Lu}\p{L}{0,2}\.$/u;
+
+/** A word that ends in a file name. */
+const FILE_NAME_END = /\.[A-Za-z][A-Za-z0-9]{0,7}(?::\d+)*$/;
+
+/** An engine file named by its path inside the skill folder. */
+const ENGINE_WORD = /^(?:scripts|workflows|references|roles|templates)\/[\w./-]+$/;
+
+/** How far a bare path looks for a later separator, and how many words its last name may add. */
+const PATH_REACH = 3;
 
 /** An engine file under an absolute path: what follows `skills/magicspec/` names it. */
 const ENGINE_FILE = /[\\/]skills[\\/]magicspec[\\/]([^\s"'`()<>|]+)/;
@@ -165,25 +179,40 @@ const RELATIVE_ENGINE_PATH =
 /**
  * @param {string} line - The line from the start of a path on.
  * @param {string} opener - The character before the path.
- * @returns {number} Where the quote or parenthesis around the path closes, -1 when none does.
+ * @returns {number} Where the quote or bracket around the path closes, -1 when none does.
  */
 function closingAt(line, opener) {
-    if (opener === '(') {
+    const closer = {
+        '(': ')',
+        '[': ']',
+        '{': '}',
+    }[opener];
+    if (closer) {
         let depth = 0;
         for (let i = 0; i < line.length; i++) {
-            if (line[i] === '(') depth++;
-            else if (line[i] === ')' && depth-- === 0) return i;
+            if (line[i] === opener) depth++;
+            else if (line[i] === closer && depth-- === 0) return i;
         }
         return -1;
     }
     if (opener !== '"' && opener !== "'" && opener !== '`') return -1;
-    // An apostrophe inside a name is followed by a letter and closes nothing.
-    return line.search(new RegExp(`${opener}(?![\\p{L}\\p{N}])`, 'u'));
+    // An apostrophe inside a name is followed by a letter, or by a word that goes on the path.
+    const within = opener === "'" ? "|\\s+(?![A-Za-z]:|[\\\\/~'])[^\\s']*[\\\\/]" : '';
+    return line.search(new RegExp(`${opener}(?![\\p{L}\\p{N}]${within})`, 'u'));
 }
 
 /**
- * A path with nothing around it goes on over a space while a later word holds a separator and,
- * unless it then ends in a file name, on to the next punctuation mark.
+ * @param {string} word - A word of a path.
+ * @returns {boolean} Whether a punctuation mark after it ends the path.
+ */
+function endsClause(word) {
+    return CLAUSE_END.test(word) && !ABBREVIATION.test(word);
+}
+
+/**
+ * A path with nothing around it goes on over a space while one of the next words holds its
+ * separator and, unless it then ends in a file name, over a few words more for the rest of its
+ * last name. A punctuation mark ends it, and so does the start of another path or a credential.
  *
  * @param {string} line - The line from the start of a path to the first character no path holds.
  * @returns {number} Where the path ends.
@@ -192,11 +221,20 @@ function unquotedEnd(line) {
     const words = [
         ...line.matchAll(/\S+/g),
     ];
-    const own = words.findIndex((word, i) => i > 0 && ANOTHER_PATH.test(word[0]));
-    const run = own < 0 ? words : words.slice(0, own);
-    let last = run.findLastIndex((word) => /[\\/]/.test(word[0]));
-    last = Math.max(last, 0);
-    while (last + 1 < run.length && !PATH_ENDED.test(run[last][0])) last++;
+    const cut = words.findIndex(
+        (word, i) =>
+            i > 0 && (ANOTHER_PATH.test(word[0]) || CREDENTIAL_WORD.test(line.slice(word.index))),
+    );
+    const run = cut < 0 ? words : words.slice(0, cut);
+    const separator = /[\\/]/.exec(line)?.[0] ?? '/';
+    let last = 0;
+    for (let i = 1; i < run.length && i - last <= PATH_REACH; i++) {
+        if (endsClause(run[i - 1][0])) break;
+        if (FILE_NAME_END.test(run[last][0]) && ENGINE_WORD.test(run[i][0])) break;
+        if (run[i][0].includes(separator)) last = i;
+    }
+    const limit = Math.min(run.length - 1, last + PATH_REACH);
+    while (last < limit && !endsClause(run[last][0]) && !FILE_NAME_END.test(run[last][0])) last++;
     return run[last].index + run[last][0].length;
 }
 
@@ -250,12 +288,18 @@ function removePaths(text, names) {
 }
 
 /**
+ * What continues a name. Scripts that write no spaces between words are left out, so that a name
+ * before or after them is still found.
+ */
+const NAME_LETTER = '[\\p{scx=Latin}\\p{scx=Cyrillic}\\p{scx=Greek}\\p{N}_]';
+
+/**
  * @param {string} name - A name to find in text.
  * @returns {RegExp} A case-insensitive whole-word pattern for it.
  */
 function wordPattern(name) {
     const literal = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`(?<![\\p{L}\\p{N}_])${literal}(?![\\p{L}\\p{N}_])`, 'giu');
+    return new RegExp(`(?<!${NAME_LETTER})${literal}(?!${NAME_LETTER})`, 'giu');
 }
 
 /**
