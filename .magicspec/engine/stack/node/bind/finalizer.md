@@ -58,13 +58,13 @@ On a significant run `finalize.js` takes `withFileLock` once and raises the patc
 
 ### finalizer.b6 — The commands beside the next step
 
-`lib/next-commands.js` exports `besideCommands(context)`, which reads the working tree through `lib/git-utils.js`, what the reviews judged through `holdsUnjudged` of `lib/review-scope.js`, the live state, the plan, the scenarios' `Last run` lines and the dependency manifests, and returns at most three `{command, reason}` entries in the order finalizer.8 lists, leaving out the handoff's own command and the one just finalized, and naming `docs sync` only where `keepsDocumentation` finds a `docs/` folder or a readme; `finalize.js` prints them under the heading `Also useful now:` as `  /magicspec {command} — {reason}` before the handoff line, and prints nothing when the list is empty or `nextSteps.beside` of the settings is false.
+`lib/next-commands.js` exports `besideCommands(context)`, which reads the working tree through `lib/git-utils.js`, what the reviews judged through `holdsUnjudged` and how the newest ended through `newestVerdict` of `lib/review-scope.js`, the `Source` lines of `changes.md` that name a review, the live state, the plan, the scenarios' `Last run` lines and the dependency manifests, and returns at most three `{command, reason}` entries in the order finalizer.8 lists, leaving out the handoff's own command and the one just finalized, and naming `docs sync` only where `keepsDocumentation` finds a `docs/` folder or a readme; `finalize.js` prints them under the heading `Also useful now:` as `  /magicspec {command} — {reason}` before the handoff line, and prints nothing when the list is empty or `nextSteps.beside` of the settings is false.
 
 - Defines: besideCommands
 - Visibility: interface
 - Realizes: finalizer.8
 - Accept: `biome check` of the file reports nothing; the finalize case with a milestone recorded done and an uncommitted change prints `ship commit` and `measure health` before the handoff line
-- Rev: 3 — C190
+- Rev: 4 — C195
 
 ### finalizer.b7 — The reads of the working tree and the history
 
