@@ -2,13 +2,13 @@
 
 <!-- Written by update-state only; this section is absent when no goal is recorded. -->
 
-- **Goal:** repair the findings F1 to F4 of review R8 over the command that updates the engine
+- **Goal:** Build the changes C191 to C194, the four faults that failed the review R18
 - **Without progress:** 0
-- **Tasks done:** 5
-- **Iterations:** 4
+- **Tasks done:** 3
+- **Iterations:** 3
 - **Phases done:** 1
-- **Started:** 2026-12-23
-- [met] each finding F1 to F4 of R8 is repaired — changes.md holds one change per finding, named under its Source, whose Status reads built, and each milestone under their Built by holds its Done line
-- [met] a request to end sent to the command a person starts leaves a whole engine before the command ends — the harness case that signals the runner passes in a Linux container, for SIGTERM, SIGHUP and SIGINT
-- [met] each repair is held by a check that fails without it — scripts/mutation-check.js over the four repairs reports each CAUGHT, none SURVIVED and none REFUSED, those of the signals in the container
-- [met] the engine's checks pass — the whole harness exits 0; biome check, pnpm run typecheck, pnpm run audit, fallow dead-code, check-docs and update-engine-meta --check report nothing
+- **Started:** 2026-12-24
+- [met] C191 is built: what a review judged is kept in a project that lies in a subfolder of its repository — the harness case with a subfolder and a file of the same name above it passes, and changes.md reads built
+- [met] C192 is built: a file stands as judged only against the content it was judged from — the harness case of a near base before a wider one passes, and changes.md reads built
+- [met] C193 is built: a failed review becomes a pass when nothing that failed it is left — the shipped-text case of the review body passes, and changes.md reads built
+- [met] C194 is built: a folder that became a file does not end the review — the harness case passes here and in a Linux container, and changes.md reads built

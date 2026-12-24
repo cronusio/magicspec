@@ -96,3 +96,13 @@ The allowances live in `script-places.json` of the engine's configuration folder
 - Realizes: session.7, session.11
 - Accept: `biome check` and the type check of the two files report nothing; the harness case of session.11 passes, with the configuration folder of each case pointed at a temporary one by the environment and the allowance given in the case through `allowPlace` with a confirmation the case supplies
 - Rev: 6 — C170
+
+### session.b10 — What a review has judged
+
+`review-scope.js` reads the diff through `reviewedDiff(cwd, base)` of `lib/git-utils.js`, which gives the files, the base and the head, null for a reference that names no commit; without a base it takes the merge base of `HEAD` with `origin/HEAD`, `origin/main`, `origin/master`, `main` or `master`, the first that is there. The id of a content is the one git gives its blob: `fileIds(cwd, files)` asks `git hash-object --stdin-paths`, which applies the same filters as a commit and stores nothing; that command reads its paths from the top of the repository wherever it is started, so it is started there and each path carries the prefix of `git rev-parse --show-prefix`; and `treeIds(cwd, commit)` reads `git ls-tree -r`. `lib/review-scope.js` keeps `{ pending, judged }` in `.magicspec/.cache/reviews/{workspace}.json`, each file with its `id` and the id it has at the `base` of the diff, which `treeIds` gives; an entry without a `base` stands for no judgement. An entry of the working tree is looked at with `lstat`, whose `ENOTDIR` means a file that is not there, as in `readTextIfPresent`. `openReview` writes `pending`, `closeReview` moves it under its record, `newestVerdict` reads the first word under `## Verdict` of the newest record whose target is a diff, and `holdsUnjudged` answers `lib/next-commands.js` for the files of the working tree, against the base that a review without a reference takes, and asks git for nothing when one of them was never judged.
+
+- Defines: reviewedDiff, fileIds, treeIds, openReview, closeReview, holdsUnjudged, newestVerdict
+- Visibility: interface
+- Realizes: session.12
+- Accept: `biome check` and the type check of the two files report nothing; the harness cases of session.12 pass
+- Rev: 2 — C192

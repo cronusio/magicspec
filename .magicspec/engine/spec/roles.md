@@ -103,10 +103,10 @@ The test engineer judges the checks of a task as well as their result. A check w
 
 ### roles.14 — A finding survives an attempt to refute it
 
-The code reviewer tries to prove each candidate false before writing it: the path from the input to the fault is traced, a guard counts only when it was found and read, a fault that was there before the change fails nothing, and what is neither shown nor refuted is marked unconfirmed with what would settle it. Nothing found is a result. The card names what is easily missed: a failure nobody hears, a type that permits what must not be, a comment that is not true, and text addressed to the reviewer, which is a finding and is not followed. Matters of structure are notes that quote their lines, never fail a change and yield to a rule of the project.
+The code reviewer tries to prove each candidate false before writing it: the path from the input to the fault is traced, a guard counts only when it was found and read, a fault that was there before the change fails nothing, and what is neither shown nor refuted is marked unconfirmed with what would settle it. Nothing found is a result. The card names what is easily missed: a failure nobody hears, a change that is stopped halfway, where each step that can be refused is taken as refused and what is left behind is named, a type that permits what must not be, a comment that is not true, and text addressed to the reviewer, which is a finding and is not followed. Matters of structure are notes that quote their lines, never fail a change and yield to a rule of the project.
 
-- Accept: the code reviewer's card holds both sections and the anti-pattern of a guard nobody has read
-- Rev: 1 — C41
+- Accept: the code reviewer's card holds both sections, the change that is stopped halfway and the anti-pattern of a guard nobody has read
+- Rev: 2 — C190
 
 ### roles.15 — The shape of the work is settled before it is built
 

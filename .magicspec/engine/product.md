@@ -50,7 +50,7 @@ A specification-driven development engine for AI coding agents, shipped as one s
 | bootstrap | code | Sets a project up, updates its engine and takes the engine out: the state folder, workspaces, the workspace routing chain, the host projections and the pre-commit hook | kernel, templates, constitution, diagnostics |
 | integrity | code | The engine version, the manifest check, the pre-flight check of a workspace and the version event after an engine change | kernel, bootstrap, diagnostics, doc_set, maintenance? |
 | diagnostics | code | Records findings in one sink, renders them as a digest, and drafts or submits feedback about the engine | kernel |
-| session | code | The record of the command in flight, the resume check, the goal block, the context summary and the list of the project scripts | kernel, diagnostics |
+| session | code | The record of the command in flight, the resume check, the goal block, the context summary, the list of the project scripts and what the reviews of a diff have judged | kernel, diagnostics |
 | finalizer | code | The post-workflow pipeline: significance, project version, live memory update and the next step | kernel, diagnostics, session, bootstrap, doc_set |
 | audit | code | Coverage by confidence, rationale kept only in code and document size advisories | kernel, bootstrap, doc_set |
 | graph | code | Builds the specification graph with its cache, exports the wiki, detects communities, compares snapshots and serves queries | kernel, diagnostics, doc_set, memory_index, audit |

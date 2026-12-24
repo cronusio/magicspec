@@ -166,7 +166,7 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 
 **Actor:** a developer on Windows whose virus scanner or editor opens the files of `.magicspec/`
 **Verifies:** sync.3, sync.5, diagnostics.5, kernel.15
-**Milestone:** M127, M129
+**Milestone:** M127, M129, M131
 **Preconditions:** a disposable project outside this repository with a set of documents whose `Next` line is behind.
 
 **Steps:**
@@ -176,13 +176,13 @@ Each expectation ends with a tag: `(printed)` for an outcome observed directly �
 3. A program shares the live memory with everybody and holds a lock on its content for the whole run, so that it may be read and not changed, and `update-state --open` runs → expect: exit 1 with one line that names the file and the reason, the file byte for byte as it was, and the same command records its line once the lock is gone (composed; `kernel.15`).
 4. The registry names a folder as a file that carries the version, beside a sound `package.json`, and `sync` runs → expect: exit 0, the entry reported with its place in the registry, and `package.json` with the version of the project (composed; `sync.3`).
 
-**Variants:** a hold that outlasts the wait → `sync` exits 1 with one line that names the file and the reason, and `feedback note` records nothing and names both reasons; each file is byte for byte as it was (composed; `sync.5`, `diagnostics.5`). The lock of step 3 over the goal, the version, an `AGENTS.md` with the owner's text, `.gitignore` or a registered `package.json`, while `update-state`, `finalize`, `init` or `sync` writes it → the same end (composed; `kernel.15`).
+**Variants:** a hold that outlasts the wait → `sync` exits 1 with one line that names the file and the reason, and `feedback note` records nothing and names both reasons; each file is byte for byte as it was (composed; `sync.5`, `diagnostics.5`). The lock of step 3 over the goal, the version, an `AGENTS.md` with the owner's text, `.gitignore` or a registered `package.json`, while `update-state`, `finalize`, `init` or `sync` writes it → the same end (composed; `kernel.15`). A program that has the live memory, an `AGENTS.md` with the owner's text or a registered `package.json` mapped into its memory for the whole run, so that it may be read and written and not made shorter, while `update-state --done`, `init` or `sync` makes it shorter → the same end, with no file left holding the new text before the end of the old (composed; `kernel.15`).
 
-**Last run:** 2026-12-24 · v4.1.263, Windows, holds of 0.5 s and 3.5 s and locks of the content by another program
+**Last run:** 2026-12-24 · v4.1.265, Windows, holds of 0.9 s and of the whole run, locks of the content and files mapped into memory, each by another program
 
 - Step 1: pass · live — exit 0 and the live memory as after a run without the hold; the engine of `1a5d97a` (4.1.240) ended with a stack trace and the old line
 - Step 2: pass · live — recorded, and the damaged text in the copy the line names; the engine of `1a5d97a` said the file was set aside while no copy existed and the old text was gone
-- Step 3: pass · live — exit 1, the live memory named and whole, the next run as undisturbed; the engine before this milestone left the file empty
+- Step 3: pass · live — exit 1, the live memory named and whole, the next run as undisturbed; the engine of `1a5d97a` left the file empty
 - Step 4: pass · live — exit 0, `sync.versions[0]` reported as a folder, and `package.json` at the version of the project
-- Variants: pass · live — both holds that outlast the wait and the lock over each of the five files ended as stated
+- Variants: pass · live — both holds that outlast the wait, the lock over each of the five files and the mapped file under each of the three commands ended as stated, and each next run as an undisturbed one; under the map the engine 4.1.264 left each of the three files with the end of the old text behind the new, `package.json` as broken JSON
 - Experience: would use · tool · the agent's judgement — decided at: step 2, where the old notes are not lost — proposals: none
