@@ -1805,3 +1805,252 @@
 - Changes: none — the row of `bootstrap` in `memory/map.md` gains `update.js`, `lib/engine-update.js`, `lib/zip.js` and `lib/state-readme.js`, which bootstrap.b5 and bootstrap.b6 name
 - Evidence: bootstrap.b6 — names the three files of the update, bootstrap.b5 the fourth; the row held the units and none of the files
 - Why: whoever asks the map where the update lives is led to the files that hold it
+
+## C166 — The ignore rules hold in the engine folder whatever spelling its path has
+
+- Source: the failing check `harness (windows-latest, node 24)` of the Tests run 51459980339 on `1a5d97a`, with the same three cases in the advisory `harness (windows-latest, node 22)`, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: integrity
+- Changes: none — integrity.1 states that a file counts as added when the manifest does not list it "and the project does not ignore it", which integrity.2, integrity.4, integrity.7 and bootstrap.9 follow
+- Built by: M122
+- Evidence: integrity.1 — "and the project does not ignore it". This change's: the three runs of the main line before it passed. The failing cases are the one of a `.gitignored` file that newly appears, the one of integrity.4 (C147) and the one of integrity.2 (C163). Reproduced on engine 4.1.240, Windows, Node.js 26.8.2, by running the three with `TEMP` and `TMP` set to the short name of a folder (`…\Temp\CI-FIX~1`, as the hosting has `C:\Users\RUNNER~1\…`): 3 of 3 fail there and pass with the long name; the first also fails on a drive that `subst` made. Cause confirmed: `filesOfEngine` of `lib/engine-integrity.js` takes the project's root by `realpathSync.native`, which writes a short name out and follows a substituted drive, and the engine folder by `engineRoot()`, the path Node.js loaded the script from, which does neither; the relative path between the two leaves the project, where no ignore rule applies, so an ignored file or link counts as added. In a scratch clone that took the engine folder by its native real path too, the three cases passed under the short name and the first on the substituted drive. A person whose project is reached that way is told that a good engine is altered, a commit is stopped, the version event refuses over an ignored link, and `update` would replace an engine that needs none (traced). Sibling sites: none — every other caller of the ignore rules takes both paths from one root, and `remove.js`, `update.js`, `install-hooks.js`, `lib/hosts.js` and `lib/project-scripts.js` compare two native real paths. The check: the three cases under a short name, in a harness case that asks the system for the short name of its folder and is skipped where there is none, so that it does not depend on where the temporary folder of a machine lies; the repair is proven where it failed only when the Windows jobs have run on it
+- Why: the integrity check calls a sound engine altered on every machine whose path to the project holds a short name
+
+## C167 — A harness stand-in refuses only what the case says
+
+- Source: the advisory jobs `harness (ubuntu-latest, node 22)` and `harness (windows-latest, node 22)` of the Tests run 51459980339 on `1a5d97a`, 2026-12-23
+- Kind: fix
+- Status: built
+- Affects: bootstrap
+- Changes: none — bootstrap.b6 states that the module `tests/engine/update-command.js` passes, and ci.1 that the regression run is made with each supported version
+- Built by: M122
+- Evidence: bootstrap.b6 — "the module `tests/engine/update-command.js` passes". This change's: the case came with C162. Reproduced on engine 4.1.240 in a `node:22-slim` container: `node --test --test-name-pattern="brings no file back through a link" tests/engine.js` fails there and passes on Node.js 24 and 26. The product is right: it puts the engine back as it was. Cause confirmed: the preloaded stand-in of the case replaces `fs.unlinkSync` and `fs.rmdirSync` and refuses the entry that `stays` from the start, while its `fs.rmSync` refuses it only once the link is planted (`lasting()`); on Node.js 22 `fs.rmSync` calls the replaced `fs.unlinkSync` inside, so the ordinary file is refused before there is a link, the folder is never emptied and the case meets another failure than it is about. In a scratch clone whose two functions asked `lasting()` too, the case passed on Node.js 22, and so did the other case that uses `stays` (C156). Sibling sites: the stand-in `held` of the same file replaces `fs.rmSync` alone and has no such order. The check: the case itself, on Node.js 22 and on the current line
+- Why: a red job for a sound product hides the next real one, on the oldest version the engine supports
+
+## C168 — An answer that breaks off names its address and the reason
+
+- Source: finding F1 of review R10, 2026-12-24
+- Kind: fix
+- Status: built
+- Affects: bootstrap.9, bootstrap.b6, community
+- Changes: bootstrap.9 — the message of anything that does not arrive names the address and the reason (revised); bootstrap.b6 — the body is read where its failure is worded (revised); community — the guide of the update, which lists what the last line of a failed update names, adds the address and the reason
+- Built by: M123
+- Evidence: none found — bootstrap.9 says that an address that does not answer ends the command with exit 1 and nothing of what the message says, nor of an answer that breaks off. Reproduced on engine 4.1.240 with a local server that ends the connection after 5000 bytes, with a stated length and without one: `stageEngine` for the archive and `published('edge', …)` for the version of the main line both throw `terminated`, which `update` prints as `HALT: The engine was not updated: terminated.`; an address that refuses the connection is named with its reason. Cause confirmed: `ask` of `lib/engine-update.js` words a failure only until the headers are there, and its two callers read the body outside of it, so the error of the runtime reaches the person as it is, and so would the end of the time limit during a download (traced); in a scratch clone whose `ask` read the body too, each of the four runs named the address and `UND_ERR_SOCKET`. Sibling sites: the version of the main line, repaired with it; the request for the latest release reads no body; an answer that ends early without an error is refused as no complete archive, which says what is wrong. The check: harness cases over an archive and a version whose answer breaks off, each with exit 1, the address and the reason in the message and the project unchanged
+- Why: a person whose download is cut reads one word that names neither what was asked nor what to try
+
+## C169 — A record that another program holds for a moment is written all the same
+
+- Source: finding F2 of review R10, 2026-12-24
+- Kind: fix
+- Status: built
+- Affects: kernel.15, kernel.b2, finalizer, doc_set, session, diagnostics
+- Changes: kernel.15 — a write that is refused for a moment is tried again for about a second (added); kernel.b2 — the one function that does it and who writes through it (revised); finalizer, doc_set, session, diagnostics — their writes of such a record go through it
+- Built by: M123
+- Evidence: none found — kernel.8 speaks of runs of the engine that write at once, integrity.1 of files that are read. The error of the finding, `UNKNOWN: unknown error, open '….version'`, is reproduced on engine 4.1.240 on Windows: with `.magicspec/.version` mapped into memory by another program that shares it for everything, `fs.writeFileSync` throws exactly it; a file open without the right to write gives `EBUSY`, and a rename over a mapped one `EPERM`. Which program held the file in the run of the harness stays unknown. Cause confirmed: each write is made once. In a disposable project with one record at a time held for 0.6 s: the version — the finalization ends with exit 1 and no report; `memory/state.md` — exit 0, and the `Next` line stays the old one; the record of the command in flight — the step is not recorded. Held for as long as the command ran: the note of the last finalization — exit 1 after the report; `update-state` — a stack trace; `mark-built` — exit 1 after a part of its files was written, and the second run no longer brings the names in the map up to date, since the `Done` line is there. In a copy whose writes were tried again for a second, the version, the live memory, the note and the record of the command, held for 0.6 s, were each written. Sibling sites: those named here, repaired with it; what is derived anew — the index, the graph, the wiki, a pack — and the files `init` and `create-workspace` make once are left out, since the next run makes them again. The check: harness cases with a preloaded file that refuses the first writes, or renames, of one record, over each command, and one in which every write of the version is refused
+- Why: a finalization ends as failed and a milestone is half recorded because a virus scanner looked at a file
+
+## C170 — A record is read through a hold too, and one that cannot be read is not replaced
+
+- Source: findings F1, F2 and F3 of the review `reviews/R11.md`, 2026-12-24
+- Kind: fix
+- Status: built
+- Affects: kernel.15, kernel.b2, kernel.b5, session.b1, session.b2, session.b9, finalizer, doc_set, session, diagnostics, bootstrap
+- Changes: kernel.15 — reading and removing a record are tried again like writing it, a record counts as absent only when it is not there, a command that only shows goes on without it, and the units a milestone rewrites, the allowances of the project scripts and a person's own readme are named (revised); kernel.b2 — the one function that reads a record, and who reads by it (revised); kernel.b5 — the fixture of a held file, with a hold against reading (revised); session.b1 — the reader of the record of a command throws for one it may not read (revised); session.b2 — the resume check counts such a record as none (revised); session.b9 — a change of the allowances ends where they cannot be read (revised); finalizer, doc_set, session, diagnostics, bootstrap — their readers of such a record go through that function
+- Built by: M124
+- Evidence: kernel.15 — "with each of these records held for half a second, the command that writes it writes it and ends as it does without the hold", which the code contradicts for a hold that also refuses reading, and about a record that cannot be read the units are silent. Reproduced on engine 4.1.246, Windows, Node.js 26.8.2, in a disposable project, with one file at a time opened by another program that shares it with nobody (`FileShare` 0) for half a second, 0.9 for the live memory. Lost: `feedback note` over a store of two notes leaves the new one alone, as `n1`; `checkpoint --start --command=spec --nested` inside a `goal` leaves a record with no parent, no argument and no steps; `allowPlace` leaves the new allowance and drops that of another project; `writeReadme` replaces a readme without the marker, when the hold ends between its read and its write. Not done: the finalization exits 1 with the version as it was, or exits 0 with the old `Next` line; `update-state --open` ends in a stack trace; `checkpoint --step` says that there is no open record; `mark-built` exits 1 for the live memory, the changes, the map and a component file; `checkpoint --clear` and the finalization leave the record in place, so the next session is told of a command that was cut off. Cause confirmed: C169 put the retry around the write alone. The read before it is made once, and where its failure is caught it passes for an absent file, so the retried write then replaces what nobody read; on `1a5d97a` the first two were spared because the one rename failed. In a scratch copy whose readers went through one retried read that takes `ENOENT` alone for absence, each of the fourteen holds ended as without one, and with a hold of 3.5 seconds the notes, the record, the allowances and the version were each left as they were, the file and the reason told. There `resume-state`, whose reader now threw, printed nothing at all for a workspace with a `Now` line, which is why the unit says what a command that only shows does. The cases of kernel.15 pass over all of it, since their stand-in refuses `writeFileSync` and `renameSync` and never `readFileSync`. Sibling sites: ten readers and two removals, all named in kernel.b2 and repaired with it. Left as they are: the sink of findings, whose lost line is told in the same run; the states a goal keeps for one step, whose loss costs one comparison and is told; the comparison of `sync`, which writes what it has computed anew; the lock of an update. The check: the cases of kernel.15 run with both kinds of hold, one for each reader with a hold that never ends and the old content compared byte for byte, one for the resume check, and on Windows the holds above
+- Why: a virus scanner that keeps a file to itself for a moment costs a person their notes, and the repair of the last review made that possible
+
+## C171 — A milestone whose record breaks off is recorded whole by the next run
+
+- Source: finding F4 of the review `reviews/R11.md`, 2026-12-24, settled as it recommends
+- Kind: fix
+- Status: built
+- Affects: doc_set.7, doc_set.b3
+- Changes: doc_set.7 — the Done line is written last, and the next run after a broken one ends as an undisturbed one (revised); doc_set.b3 — the order of the writes (revised)
+- Built by: M124
+- Evidence: none found — doc_set.7 states what a second run after a whole one does and is silent about one that broke off. Reproduced on engine 4.1.246 with the set `good` of the harness, a change that M2 builds and a map row at the project's root that names a file since removed: with every write of `changes.md`, or of `memory/map.md`, refused, `mark-built M2` exits 1; run again with nothing refused it exits 0 and leaves `src/old.rs` in the row where an undisturbed run has `src/hello.rs`, and no later run changes it. With the live memory or the component file refused the second run ends right. Cause confirmed: the Done line is the first write, and the names of a standing row are brought up to date only while the milestone has none. In a scratch copy that wrote it last, all four ended byte for byte as the undisturbed run. Sibling sites: none — no other command writes several records and takes one of them for the sign that the rest is done. The check: a harness case over the four files
+- Why: the map keeps leading to files that are gone, and the command that should repair it says that all is well
+
+## C172 — The settings and the list of the tools name the versions in use
+
+- Source: finding F5 of the review `reviews/R11.md`, 2026-12-24, settled as it recommends
+- Kind: fix
+- Status: built
+- Affects: maintenance
+- Changes: maintenance — `biome.json` names the schema of the Biome in use; no unit changes, and the list of the libraries (X3 to X6) already gives the ranges of `package.json`
+- Built by: M125
+- Evidence: none found — the units say that `biome.json` configures Biome and not which schema it names. Reproduced with `node_modules/.bin/biome check biome.json`: "The configuration schema version does not match the CLI version 2.6.12", expected 2.6.12, found 2.6.11; exit 0, and printed at every run. The cause is the update of the development tools that lies uncommitted in the working tree beside the work of M122 and M123: Biome to 2.6.12 and Fallow from 3.59.1 to 4.0.0; `biome ci .`, `fallow dead-code` and the frozen lock file pass on both. The earlier update of Biome, `38e7aac`, raised the line with it. Sibling sites: the list of the libraries had fallen behind `package.json` by several updates and is brought in line here. What the repair owes: the update of the tools and this line are one commit of their own, apart from the repairs of the engine. The check: the same command prints no such line
+- Why: a notice at every run hides the next one, and a major version of a tool is found in the history under its own name
+
+## C173 — The map gives the files of the update to one component
+
+- Source: finding F6 of the review `reviews/R11.md`, 2026-12-24
+- Kind: clarification
+- Status: built
+- Affects: kernel
+- Changes: none — the row of `kernel` in `memory/map.md` loses `lib/engine-update.js`, which bootstrap.b6 defines and the row of `bootstrap` names
+- Evidence: bootstrap.b6 — "`lib/engine-update.js` holds `compareVersions`"; `mark-built` added the name as doc_set.7 states, since the task that moved the retry out of that file built `kernel` and listed it. Files that several rows name on purpose, such as the runner and the package manifest, stay
+- Why: whoever asks the map what the kernel is made of is not led to the update
+
+## C174 — A comment of the harness reads as it was meant
+
+- Source: finding F7 of the review `reviews/R11.md`, 2026-12-24
+- Kind: fix
+- Status: built
+- Affects: finalizer
+- Changes: none — a comment of the module `tests/engine/finalize-state.js` loses two characters
+- Built by: M124
+- Evidence: none found — no unit speaks of comments. `grep -n '\\`' tests/engine/finalize-state.js` prints line 833, whose comment holds `task` between two escaped backticks; they came with the cases of C169 out of a template string. Sibling sites: none in the files of that change. The check: the same command prints nothing
+- Why: the next reader looks for what the backslashes escape
+
+## C175 — The identifier of a review is not taken for a rule
+
+- Source: a feedback note of 2026-12-24, met while the findings of the last review were recorded
+- Kind: fix
+- Status: built
+- Affects: doc_set.2, doc_set.b1, graph
+- Changes: doc_set.2 — where the identifier of a review record names the record and not a rule (revised); doc_set.b1 — the one function that takes addresses out of a text leaves it out (revised); graph — no reference from a change to a rule that only shares its number with a review
+- Built by: M126
+- Evidence: none found — doc_set.2 counts every address in a unit's text, and a review record and a rule share the form `R{n}`, while the bodies of `spec`, `plan` and `fix` ask that a change or a milestone name the identifier of the review it came from. Reproduced on engine 4.1.246 with the set `good` of the harness, which has one rule, in a registered project with `reviews/R3.md`: a satisfied change whose Source reads `finding F1 of review R3`, `R3.F1` or `review R3.2` gives `changes.md: C1 mentions R3, which is not defined` and exit 1, and a milestone that names the review as its reason the same for `plan.md`. The first step of `plan` ends on such a finding and names `spec`, and `run` hands no set with findings to a builder, so a project with fewer rules than reviews stops at the first review it applies. With a rule of that number there is no finding and a false reference instead: the graph of this repository holds 26 from changes to the rules 4 and 6 to 10, and the finding came with the eleventh review, ten rules being there. Cause confirmed: `inlineRefs` takes each `R` with a number for a rule's address. In a scratch copy that first takes out the identifiers as doc_set.2 now states, the four cases give no finding, the two without the record and the one of a rule missing in another line keep theirs, and in this repository the 26 references are gone while those a change makes to a rule in its other lines stay. Another letter for the reviews was weighed and left: the identifiers stand in the records of every project and are what `fix` and `apply review` take. Sibling sites: the graph, which reads through the same function, and the text of a milestone, both repaired with it; no other script reads an `R` with a number out of a text. The check: a harness case over those eight sets, the count of the references included
+- Why: a person who applies a review is stopped by the checker for having named it as the commands ask
+
+## C176 — The synchronization waits for a held file and takes only a missing one for missing
+
+- Source: findings F1 and F2 of the review `reviews/R12.md`, 2026-12-24
+- Kind: fix
+- Status: built
+- Affects: sync.5, sync.b1, sync.b2, sync.b3, kernel.b2, workflows
+- Changes: sync.5 — a held file is waited for, and one that can still not be read or written ends the run with its name and the reason (revised); sync.b1 — the one writer of the areas waits, and the main names what failed (revised); sync.b2, sync.b3 — their readers take only a missing file for missing (revised); kernel.b2 — the readers and the writer of `sync` join the list (revised); workflows — the body of `sync` relays the line of a run that ended on such a file and says to run it again, where it now knows only a report
+- Built by: M127
+- Evidence: kernel.15 — "a command that the system does not let read one that is there puts nothing in its place" and "reading it, writing it and removing it are each tried again for about a second", which the code contradicts for the live memory and for a readme of the project's own; of the other files that `sync` reads, and of how it ends on one it may not read, the units say nothing. Reproduced on engine 4.1.254, Windows, Node.js 26.8.2, in a disposable project whose `Next` line, version anchor and documentation block were behind. The live memory held for half a second by another program, sharing nothing or reading alone: exit 1 with a stack trace, the old `Next` line, the later areas not run. With the stand-in of a hold, one read refused: the readme without the marker is replaced by the text of the engine, with exit 0 and a line that says written; a version anchor, a documentation file and the source of a block are each reported as "does not exist", with the advice to edit the registry of workspaces, and stay behind. Every call on the readme refused: a stack trace, its text whole. Not shown with a real program: the loss of the readme, which needs the hold to end between the read and the write. Cause confirmed: each reader of `sync` has a `catch` of its own that takes any failure for an absent file, and `writeIfChanged` writes once; the lists of kernel.b2 left the command out, which is how the repairs of C169 and C170 passed it over. In a scratch copy that read by `readTextIfPresent`, wrote through `patiently` and ran under `runMain`, each of these holds ended as an undisturbed run, and each hold that never ended gave exit 1 and one line with the file and the reason, the file unchanged. Sibling sites: the anchor, the target and the source of a block and the comparison of `writeIfChanged`, which C170 had left aside, all repaired with it; the ignore file, the instruction files of the hosts and the registry already stop on a failed read and write nothing. The check: harness cases of `sync` over the live memory, a readme without the marker, an anchor, a documentation file and a source, each with a hold that ends and with reading refused for the whole run, the bytes compared
+- Why: a person's own readme is replaced because a scanner looked at it, and a held file is called missing with the advice to change the settings
+
+## C177 — Damaged feedback notes are not lost when they cannot be set aside
+
+- Source: found on 2026-12-24 while the findings of the review `reviews/R12.md` were reproduced
+- Kind: fix
+- Status: built
+- Affects: diagnostics.5, diagnostics.b2
+- Changes: diagnostics.5 — a damaged store is set aside whole before a new one is begun, and stays as it is where that fails (revised); diagnostics.b2 — the setting aside waits, and its failure is thrown (revised)
+- Built by: M127
+- Evidence: none found — no unit says what becomes of a store that does not parse; the comment of `loadStore` promises that a later write cannot erase what could be recovered. Reproduced on engine 4.1.254, Windows, Node.js 26.8.2: a store whose content ends half-way, held for half a second by a program that shares reading and writing and not renaming — `feedback note` prints that the store "was set aside as feedback.json.corrupt" and "Recorded docs note n1", there is no such file, and the old text is gone. Held for 3.5 seconds the text stays, and the line is as false. The same with the stand-in and the rename onto `feedback.json.corrupt` refused, for three tries and for ever. Cause confirmed: the rename that sets the file aside is made once and its failure dropped, the message is printed either way, and the store that is then taken for empty is written through the retry that C169 brought; before it both renames failed together and the text survived. In a scratch copy whose first rename waited too and whose last failure was thrown, the short hold left the old text in `feedback.json.corrupt`, and the lasting one left the store as it was, recorded nothing and named both reasons; a finalization goes on without the block of the notes. Sibling sites: none — the version of the project, the other record that is set aside when damaged, already stops when its copy cannot be made. The check: harness cases of `feedback note` over a damaged store with the rename refused for a moment and for the whole run
+- Why: the message says that the notes were kept in the moment in which they are lost
+
+## C178 — The cases of a file that can never be read fail when it is written over
+
+- Source: finding F3 of the review `reviews/R12.md`, 2026-12-24
+- Kind: fix
+- Status: built
+- Affects: kernel.b5
+- Changes: kernel.b5 — the fixture of a held file can refuse reading alone, and the cases of a lasting hold use it (revised)
+- Built by: M127
+- Evidence: kernel.15 — "with each of them held against reading for as long as the command runs, the command names the file and the reason, and the file is byte for byte as it was", which four cases claim to check: those of the version of the project, the live memory, the feedback notes and a readme of the project's own. Reproduced in a scratch copy of engine 4.1.254 whose `readTextIfPresent` returns null once its tries run out: the four pass. Cause confirmed: the fixture refuses writes together with reads, so the old content survives whatever the reader does. With a fixture that refuses `readFileSync` alone in these four, they pass on the code as it is and all four fail on that copy. Sibling sites: the cases of the record of a command in flight, of a milestone's record and of the allowances fail on the same copy as they are. The check: the four cases with the hold against reading alone, and that mutation caught by each
+- Why: the promise that a file nobody could read is not written over is not guarded where it was broken
+
+## C179 — The record of a scenario names the engine it was compared with
+
+- Source: finding F4 of the review `reviews/R12.md`, 2026-12-24
+- Kind: clarification
+- Status: built
+- Affects: session
+- Changes: none — the last run of S-31 and the `Done` line of M124.T8 say "the engine of `1a5d97a`" where they said "the released engine"
+- Evidence: the engine compared with was 4.1.240 of the commit `1a5d97a`; the newest release is `v4.1.88`
+- Why: whoever repeats the comparison takes the engine it was made with
+
+## C180 — The map gives the changelog and the scenarios to one component
+
+- Source: finding F5 of the review `reviews/R12.md`, 2026-12-24
+- Kind: clarification
+- Status: built
+- Affects: kernel
+- Changes: none — the row of `kernel` in `memory/map.md` loses `CHANGELOG.md` and `.magicspec/engine/simulations/session.md`, which the row of `community` names
+- Evidence: `mark-built` added both as doc_set.7 states, since the task that wrote them, M124.T8, built `kernel`; the same happened in C173 with another file. A task that writes the changelog or a scenario builds `community`, so the row is right from the start
+- Why: whoever asks the map what the kernel is made of is not led to the changelog
+
+## C181 — A milestone gives a component no file that another one names
+
+- Source: a feedback note of 2026-12-24, met while the findings of the last two reviews were recorded
+- Kind: revision
+- Status: built
+- Affects: doc_set.7, doc_set.b3
+- Changes: doc_set.7 — a standing row at the project's root gains only the created files that no other row names (revised); doc_set.b3 — where that is asked (revised)
+- Built by: M128
+- Evidence: doc_set.7 — "where the path is the project's root, adds the files its tasks create", which is what the command does, and what gave the row of `kernel` a file of the update (C173) and then the changelog and a scenario file (C180), each taken out by hand after a review. Reproduced on engine 4.1.254 in a copy of this repository without the `Done` line of the milestone: `mark-built M123` adds `lib/engine-update.js` to that row, which the row of `bootstrap` names, and `mark-built M124` adds `CHANGELOG.md` and `.magicspec/engine/simulations/session.md`, which the row of `community` names. Cause confirmed: `currentNames` compares a created file with the names of its own row alone. In a second copy that left out what another row names, neither run added a name, and the 35 cases of the harness over the recording of a milestone and over the audit of the map pass on it, the one of a new file for a row at the root among them. Weighed and left: a rule that every task writes files of one component, since a change and its changelog line are one piece of work; and the same test for a new row, whose files no case showed at fault. Names that several rows hold already stay. Sibling sites: none — a row with a path of its own gains no name. The check: a harness case in which a task of a component at the root creates one file that another row names, once with its folder and once without, and one that no row names, and only the latter is added; and the two runs above
+- Why: whoever asks the map what a component is made of is led to the files of another one, and a person has to correct it after each such milestone
+
+## C182 — A registered path that names no file is reported, and the rest of the synchronization runs
+
+- Source: finding R13.F1 of the review `reviews/R13.md`, 2026-12-24
+- Kind: fix
+- Status: built
+- Affects: sync.3, sync.b2, kernel.b2
+- Changes: sync.3 — an entry that cannot be used is reported with its place and stops no other (revised); sync.b2 — where such a path is found (revised); kernel.b2 — a path that leads through a file is an absent one (revised)
+- Built by: M129
+- Evidence: none found — sync.3 says what a registered entry does and nothing of one that cannot be used; sync.5 speaks of a file that cannot be read, which a folder is not. The guide of `sync` promises that such an entry is reported and the others still run, and the head of `lib/sync-config.js` the same. Reproduced on engine 4.1.259, Windows, Node.js 26.8.2, in a disposable project whose registry names a folder as a version anchor, as the target of a block and as the source of one, beside a sound anchor and a sound block: the engine of `1a5d97a` lists the three, writes the rest and exits 0; the present one prints `sync failed: EISDIR: illegal operation on a directory, read`, exits 1 and leaves the sound anchor and the sound block behind, at every run. The same with `docs/guide.md/x`, a path through a file, on Linux (Node.js 24, a container): `ENOTDIR`, exit 1; on Windows that path is reported as missing. Cause confirmed: C176 made the three readers read by `readTextIfPresent`, which throws everything but `ENOENT`, while `resolveInsideProject` lets both paths through. In a scratch copy in which `readSyncConfig` reports a path that is there and is no file, and `readTextIfPresent` counts `ENOTDIR` as absence, both projects end with exit 0, the entries listed and the rest written, on each system. Sibling sites: the three readers are all that take a path from the registry; the place of the version file comes from the settings and is left. The check: harness cases of `sync` over a folder as an anchor, a target and a source, and over a path through a file, each beside a sound entry that is written
+- Why: one wrong line in the registry keeps every other file of the project out of date, with a message that names nothing to correct
+
+## C183 — What is told of a held file names it, also when the file could be opened
+
+- Source: finding R13.F2 of the review `reviews/R13.md`, 2026-12-24
+- Kind: fix
+- Status: built
+- Affects: kernel.b2, kernel.b5
+- Changes: kernel.b2 — the waiting step is given its file and adds it to a failure that lacks it (revised); kernel.b5 — the fixture of a held file can refuse without a path (revised)
+- Built by: M129
+- Evidence: kernel.15 — "only then told as failed, with the file and the reason", and sync.5 — "a line that names the file and the reason", which the code contradicts when a program has locked the bytes of a file and not the file. Reproduced on engine 4.1.259, Windows, Node.js 26.8.2, with another program that locks the whole region of the file and shares it: `sync` over the live memory prints `sync failed: EBUSY: resource busy or locked, read`, `update-state` over it and `feedback note` over the notes the same words, `init` over a readme a stack trace with them, and none names the file; a refused write says `EBUSY: resource busy or locked, write`. Cause confirmed: the runtime puts the path into the error of a call that opens, renames or removes, and not into that of a read or a write on a file already open. In a scratch copy whose `patiently` takes the file and adds it to a message that lacks it, `sync` and `update-state` name the live memory. No case saw it because the fixture puts the path into every refusal it makes. Sibling sites: each write of a record that goes through `patiently`, repaired with it; renaming and removing name the file already. The check: a case of a read and one of a write, each refused for the whole run by the fixture without a path, whose line names the file
+- Why: the person is told to free a file and not which one
+
+## C184 — Each damaged store of notes keeps its own copy
+
+- Source: finding R13.F3 of the review `reviews/R13.md`, 2026-12-24, and a feedback note of the same day
+- Kind: fix
+- Status: built
+- Affects: diagnostics.5, diagnostics.b2
+- Changes: diagnostics.5 — a copy set aside takes no name that an earlier one has (revised); diagnostics.b2 — the name holds the time (revised)
+- Built by: M129
+- Evidence: none found — diagnostics.5 says that a damaged store is set aside "whole, under another name in the same folder" and nothing of a copy that is there already. Reproduced on engine 4.1.259, Windows, Node.js 26.8.2, in a disposable project: a store that ends half-way, `feedback note`, a second store that ends half-way, `feedback note` — there is one `feedback.json.corrupt`, it holds the second text, the first is nowhere in the state folder, and both times the line says only that the store was set aside. Cause confirmed: `loadStore` renames onto one fixed name, and a rename replaces what has it. In a scratch copy that adds the time to the name, as the copy of a damaged version of the project has it, both texts are there. Three cases of C177 fail on that copy for the fixed name they hold, so the fixture or the cases have to take the new one, and so do the steps of S-32. Sibling sites: none — the version of the project is copied under a name with the time. The check: a harness case of two stores damaged one after the other, both texts whole afterwards
+- Why: notes that were kept once are lost without a word, and nothing brings them back
+
+## C185 — A new row of the map takes no file that another row names
+
+- Source: finding R13.F4 of the review `reviews/R13.md`, 2026-12-24
+- Kind: fix
+- Status: built
+- Affects: doc_set.7, doc_set.b3
+- Changes: doc_set.7 — a file that another row names stays out of a new row and of its path (revised); doc_set.b3 — where that is asked (revised)
+- Built by: M130
+- Evidence: none found — doc_set.7 leaves such a file out of a standing row and says nothing of a new one; C181 left the new row aside because no case showed it at fault. Reproduced on engine 4.1.259, Windows, Node.js 26.8.2, with the set `good` of the harness, a map in which another component names `CHANGELOG.md`, and a task that creates `src/hello.rs` and `CHANGELOG.md`: `mark-built M2` writes the row `map:hello` with the path `.` and the files `src/hello.rs, CHANGELOG.md`; without the changelog the row has the path `src` and the file `hello.rs`. A row at the project's root then gains the files of every later milestone. Cause confirmed: `newRow` is given every created file, and the common folder of the two is the root. In a scratch copy that first leaves out what another row names, the row is `src` with `hello.rs`; a task that creates the changelog alone still gives the row that file, since a row without one would name nothing. The cases over the recording of a milestone pass on it. Sibling sites: none — the standing row was repaired in C181. A file that two new rows of one milestone create stands in both, as before. The check: a harness case of the two tasks above
+- Why: a component whose first task also wrote the changelog is recorded as lying at the root of the project, and its row collects files from then on
+
+## C186 — A refused write leaves the file as it was, whatever kind of hold refused it
+
+- Source: a feedback note of 2026-12-24, met while the findings of the review `reviews/R13.md` were reproduced
+- Kind: fix
+- Status: built
+- Affects: kernel.15, kernel.b2, kernel.b5
+- Changes: kernel.15 — an attempt to write empties no file, one that a person writes as well included (revised); kernel.b2 — the one function that writes over a file without emptying it first (revised); kernel.b5 — the fixture empties the file as the system does (revised)
+- Built by: M129
+- Evidence: kernel.15 — "only then told as failed, with the file and the reason and with its old content whole", which the code contradicts for a record; none found for the files that a person writes as well. The note speaks of the goal alone and of an exclusive lock, and holds a record that is read first for safe. Reproduced on engine 4.1.259, Windows, Node.js 26.8.2, with another program that shares the file and takes a shared lock on its bytes (`LockFileEx` without the exclusive flag), so that everybody may read it and nobody write: each command exits 1 with `EBUSY: resource busy or locked, write` and leaves 0 bytes — `update-state --open` of `memory/state.md`, `finalize` of `.magicspec/.version`, `init --host=codex` of an `AGENTS.md` with the owner's text, `init` of `.gitignore`, `sync` of a registered `package.json`. The next run takes the empty file for the state: the version went from 0.4.2 to 0.1.1, the project's instructions held the block of the engine alone, and `package.json` stayed empty while `sync` exited 0. Cause confirmed: `writeFileSync` opens the file with the flag that empties it, and Windows checks the lock only at the write that follows; ten tries repeat the same. Three ways of writing were measured under seven holds (an exclusive and a shared lock over the whole file, a shared lock over its end, three modes of sharing without a lock, a shared lock that also shares removal), each with a shorter and a longer text: the plain write emptied the file in 7 of 14, a rename from beside, which the note suggests, emptied none and was refused in all 14, 3 of which the plain write passes, among them each file that a program merely keeps open; opening without emptying, writing and cutting to length emptied none, passed those same ones and left the rest whole. In a scratch copy that writes so, the five files are whole after the refusal and the next run ends as an undisturbed one does; with the fixture extended to that way of opening, ten modules of the harness pass on it, 222 cases. Sibling sites: every write of a record in `utils.js`, `finalize.js`, `update-state.js`, `mark-built.js` and `lib/sync-report.js`, and those over a person's file in `lib/hosts.js`, `lib/state-readme.js` and `create-workspace.js`, all repaired with it; left are the files that are first written beside, those written only where nothing is, and what is built again, the kept states of `goal-tick`, `CONTEXT.md`, the packs and the engine's own hook among them. The check: harness cases over the live memory, the goal, the version, the instructions, the ignore file and a registered file, each refused by the fixture after it was opened, and each byte for byte as it was; and the five runs above with a real lock
+- Why: a refusal that says only that the file is busy has destroyed it, and the next command builds on the empty file
+
+## C187 — A milestone that writes tests alone adds none to the map
+
+- Source: a feedback note of 2026-12-24, met when M127 was recorded
+- Kind: fix
+- Status: built
+- Affects: doc_set.7, doc_set.b3
+- Changes: doc_set.7 — a standing row gains no test, and a new one names a test only when nothing else is left (revised); doc_set.b3 — where that is asked (revised)
+- Built by: M130
+- Evidence: none found — doc_set.7 says that a row's path is never the folder of a test and nothing of a test among its names. Reproduced on engine 4.1.259 in a copy of this repository without the `Done` line of M127, whose one task for `kernel` extends a fixture and four modules of cases: `mark-built M127` adds the five files of `tests/engine/` to that row, which lies at the project's root. Cause confirmed: `sourcesOf` returns the tests when the tasks create nothing else, which is meant for a new row, since one without a name would tell nothing, and `currentNames` asks the same function for a standing row, which has its names. In a second copy whose `currentNames` leaves the tests out, the run adds no name, and the cases over the recording of a milestone and over the audit of the map pass; the audit asks no row of a test (audit.2). Sibling sites: the new row keeps the return; a row with a path of its own gains no name. The check: a harness case in which a milestone whose one task creates tests alone extends a component at the root, and its row stays as it was, while a new row built from tests alone still names them
+- Why: whoever asks the map what a component offers is led to the cases that check it
+
+## C188 — The map names no test for the kernel
+
+- Source: found with C187, 2026-12-24
+- Kind: clarification
+- Status: built
+- Affects: kernel
+- Changes: none — the row of `kernel` in `memory/map.md` loses `tests/engine/lib/held.js` and four modules of cases beside it
+- Evidence: `mark-built` added the five when M127 was recorded, which C187 describes; no other row names a test, and `analyze-coverage` misses none of them afterwards
+- Why: the row is right before the next milestone reads it

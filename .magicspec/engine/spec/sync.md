@@ -23,9 +23,10 @@ An area writes a derived file only when its computed content differs from what i
 
 ### sync.3 — Registered version anchors and documentation blocks
 
-A project registers in its registry of workspaces the files that carry its version and the documentation blocks generated between markers; `sync` rewrites each anchor and each block from its source and touches nothing outside the markers.
+A project registers in its registry of workspaces the files that carry its version and the documentation blocks generated between markers; `sync` rewrites each anchor and each block from its source and touches nothing outside the markers. An entry that cannot be used — its path names nothing, a folder or a place outside the project, or its key or marker is not in the file — is reported with its place and the command that settles it, and every other entry and area still runs.
 
-- Accept: a registered block between its markers is replaced and the text around the markers is byte-identical
+- Accept: a registered block between its markers is replaced and the text around the markers is byte-identical; with a folder registered as a file that carries the version, as a documentation file or as the source of a block, and with a path that leads through a file, `sync` exits 0, reports each with its place, and writes the other entries as it does without them
+- Rev: 2 — C182
 
 ### sync.4 — The document set
 
@@ -36,9 +37,10 @@ On a document set, `sync` recomputes the `Next` line of its live state by the ru
 
 ### sync.5 — One report, no finalization
 
-`sync` prints one report of what each area wrote, what it left for a judgement and what it kept; it raises no project version and writes no changelog entry.
+`sync` prints one report of what each area wrote, what it left for a judgement and what it kept; it raises no project version and writes no changelog entry. The live memory, the readme of the state folder, the files that carry the version, and the documentation files with the sources of their blocks are each waited for as a record is when another program holds one for a moment (kernel.15), and only one that is not there is reported, or written anew, as missing. One of them that can still not be read or written ends the run with exit 1 and a line that names the file and the reason, in place of the report: nothing is put in its place, what was written before it stays, and the next run does the rest.
 
-- Accept: after a `sync` that wrote files the project version and the changelog are unchanged
+- Accept: after a `sync` that wrote files the project version and the changelog are unchanged; with the live memory, a readme without the marker, a file that carries the version, a documentation file or the source of a block held for half a second, `sync` ends as it does without the hold; with each of them held against reading for as long as the command runs, it exits 1, names the file and the reason and leaves it byte for byte as it was, and the next run without the hold leaves the project as an undisturbed run does
+- Rev: 2 — C176
 
 ### sync.6 — The readme of the state folder and the ignore block
 

@@ -35,10 +35,10 @@ The digest drains the sink and renders its findings once, before the next step t
 
 ### diagnostics.5 — Feedback notes and their drafts
 
-`feedback note` records a problem with the engine as a pending note, stating whether the agent met it while working or the person asked for the report; `feedback list` shows the pending notes; `feedback draft` turns the pending notes, or one of them, into a complete report in the engine's bug-report format and prints every draft in full, again on request; the report says which of the two wrote its text.
+`feedback note` records a problem with the engine as a pending note, stating whether the agent met it while working or the person asked for the report; `feedback list` shows the pending notes; `feedback draft` turns the pending notes, or one of them, into a complete report in the engine's bug-report format and prints every draft in full, again on request; the report says which of the two wrote its text. A store of notes whose content is damaged is never written over: the command that meets it sets the file aside whole, in the same folder and under a name that no copy set aside before has, so that each copy stays, says so with that name, and goes on with a new store. Setting it aside is tried again as writing a record is (kernel.15); when it fails for good, the file stays as it is, no note is recorded, and the command names the file and the reason.
 
-- Accept: a note followed by `feedback draft` prints one complete report holding the note's problem, and `feedback list` lists the note as pending; a note recorded as the person's request drafts a report that says so, and a note with another origin is rejected naming the two
-- Rev: 2 — C13
+- Accept: a note followed by `feedback draft` prints one complete report holding the note's problem, and `feedback list` lists the note as pending; a note recorded as the person's request drafts a report that says so, and a note with another origin is rejected naming the two; with a damaged store whose setting aside is refused for half a second, `feedback note` leaves the damaged file whole beside the new store; with it refused for as long as the command runs, the damaged store is byte for byte as it was and nothing says that it was set aside; after two stores damaged one after the other, each met by a `feedback note`, both damaged texts are there whole
+- Rev: 4 — C184
 
 ### diagnostics.6 — Publishing only what was shown, only after a yes
 
