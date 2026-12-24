@@ -107,13 +107,14 @@ function records(cwd, args) {
 }
 
 /**
- * Returns POSIX-style paths, relative to `cwd`, of files under it changed since HEAD (staged +
+ * Returns POSIX-style paths, relative to `cwd`, of files under it changed since a commit (staged +
  * unstaged), plus untracked files. A moved file is listed under both names. Deduped.
  *
  * @param {string} cwd
+ * @param {string} [base] - The commit; the last one when none is named.
  * @returns {string[]}
  */
-function changedPaths(cwd) {
+function changedPaths(cwd, base = 'HEAD') {
     let tracked;
     try {
         tracked = output(cwd, [
@@ -122,7 +123,7 @@ function changedPaths(cwd) {
             '-z',
             '--no-renames',
             '--relative',
-            'HEAD',
+            base,
         ])
             .split('\0')
             .filter(Boolean);
@@ -262,6 +263,183 @@ function fileVersions(cwd, relPath) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
+// The Diff a Review Reads
+// ───────────────────────────────────────────────────────────────────────────
+
+/** Where the default branch of a project is looked for, in this order. */
+const DEFAULT_BRANCHES = [
+    'origin/HEAD',
+    'origin/main',
+    'origin/master',
+    'main',
+    'master',
+];
+
+/**
+ * @param {string} cwd
+ * @param {string[]} args
+ * @returns {string | null} The one line a command prints, null when it fails.
+ */
+function line(cwd, args) {
+    try {
+        return output(cwd, args).trim() || null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * @param {string} cwd
+ * @param {string} ref
+ * @returns {string | null} The short id of the commit a reference names, null when it names none.
+ */
+function commitOf(cwd, ref) {
+    return line(cwd, [
+        'rev-parse',
+        '--verify',
+        '--quiet',
+        '--short',
+        '--end-of-options',
+        `${ref}^{commit}`,
+    ]);
+}
+
+/**
+ * The commit a diff is taken against: where its head left the reference.
+ *
+ * @param {string} cwd
+ * @param {string} [named] - The reference; the default branch when none is given.
+ * @param {string} [head]
+ * @returns {{ against: string, base: string | null }} The reference taken and the short id of the
+ *   commit, null before the first one.
+ */
+function reviewBase(cwd, named, head = 'HEAD') {
+    const against = named ?? DEFAULT_BRANCHES.find((ref) => commitOf(cwd, ref)) ?? 'HEAD';
+    const start = commitOf(cwd, against);
+    // Two histories with nothing in common have no merge base: the reference itself is the base.
+    const base =
+        start &&
+        (line(cwd, [
+            'merge-base',
+            start,
+            head,
+        ])?.slice(0, 12) ??
+            start);
+    return {
+        against,
+        base,
+    };
+}
+
+/**
+ * The files of a diff, against the commit where it left its base: up to the working tree with the
+ * files not tracked yet, or up to the second end of a range.
+ *
+ * @param {string} cwd
+ * @param {string | null} named - A reference, a range `{base}..{head}`, or null for the default branch.
+ * @returns {{ files: string[], base: string | null, head: string | null, against: string } | null}
+ *   `base` is null before the first commit and `head` for the working tree, both short; `against`
+ *   names the reference taken. Null when a named reference is no commit.
+ */
+function reviewedDiff(cwd, named) {
+    const [from, to] = named?.split(/\.{2,3}/) ?? [];
+    const head = to ? commitOf(cwd, to) : null;
+    if (named && (!from || !commitOf(cwd, from) || (named.includes('..') && !head))) return null;
+    const { against, base } = reviewBase(cwd, from, head ?? undefined);
+    const files =
+        base && head
+            ? records(cwd, [
+                  'diff',
+                  '--name-only',
+                  '-z',
+                  '--no-renames',
+                  '--relative',
+                  base,
+                  head,
+              ])
+            : changedPaths(cwd, base ?? 'HEAD');
+    return {
+        files,
+        base,
+        head,
+        against,
+    };
+}
+
+/**
+ * The id git gives the content of each file, as a commit of it would: the working tree and a commit
+ * that hold the same content give the same id. Nothing is stored.
+ *
+ * @param {string} cwd
+ * @param {string[]} files - Regular files, relative to `cwd`.
+ * @returns {Map<string, string>} Without a file whose name holds a line break; empty when git fails.
+ */
+function fileIds(cwd, files) {
+    const asked = files.filter((rel) => !/[\r\n]/.test(rel));
+    if (asked.length === 0) return new Map();
+    try {
+        // The command reads its paths from the top of the repository, wherever it is started.
+        const [top, prefix] = output(cwd, [
+            'rev-parse',
+            '--show-toplevel',
+            '--show-prefix',
+        ]).split('\n');
+        const ids = execFileSync(
+            'git',
+            [
+                'hash-object',
+                '--stdin-paths',
+            ],
+            {
+                cwd: top,
+                encoding: 'utf8',
+                input: asked.map((rel) => `${prefix}${rel}\n`).join(''),
+                stdio: [
+                    'pipe',
+                    'pipe',
+                    'ignore',
+                ],
+                maxBuffer: 256 * 1024 * 1024,
+            },
+        ).split('\n');
+        return new Map(
+            asked.map((rel, at) => [
+                rel,
+                ids[at],
+            ]),
+        );
+    } catch {
+        return new Map();
+    }
+}
+
+/**
+ * @param {string} cwd
+ * @param {string} commit
+ * @returns {Map<string, string>} The id of each file under `cwd` as the commit holds it.
+ * @throws {Error} When git cannot list the commit.
+ */
+function treeIds(cwd, commit) {
+    return new Map(
+        output(cwd, [
+            'ls-tree',
+            '-r',
+            '-z',
+            commit,
+        ])
+            .split('\0')
+            .filter(Boolean)
+            .map((record) => {
+                const [entry, file] = record.split('\t');
+                return [
+                    file,
+                    entry.split(' ')[2],
+                ];
+            }),
+    );
+}
+
+// ───────────────────────────────────────────────────────────────────────────
 // History
 // ───────────────────────────────────────────────────────────────────────────
 
@@ -334,4 +512,8 @@ module.exports = {
     changedPaths,
     fileChanges,
     fileVersions,
+    reviewBase,
+    reviewedDiff,
+    fileIds,
+    treeIds,
 };

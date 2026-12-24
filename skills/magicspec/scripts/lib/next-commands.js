@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const git = require('./git-utils');
 const { doneAddresses } = require('./doc-set-state');
+const { holdsUnjudged } = require('./review-scope');
 const { SCENARIO_HEADING_RE, recognisedLines, scenarioFiles } = require('./simulation-findings');
 const { normalizePath, STATE_DIR_NAME } = require('../utils');
 
@@ -235,6 +236,21 @@ function keepsDocumentation(projectRoot) {
 }
 
 /**
+ * @param {string} projectRoot
+ * @param {string} wsDir
+ * @param {string[]} built - The files of the uncommitted work.
+ * @returns {boolean} Whether one of them is not as a review judged it. What was judged and cannot be
+ *   read counts as nothing judged: the review is offered.
+ */
+function unjudged(projectRoot, wsDir, built) {
+    try {
+        return holdsUnjudged(projectRoot, wsDir, built);
+    } catch {
+        return built.length > 0;
+    }
+}
+
+/**
  * @param {Context} context
  * @returns {Suggestion[]} The suggestions the working tree calls for, in the order of their kinds.
  */
@@ -266,16 +282,15 @@ function fromWorkingTree(context) {
 
     const found = [];
     if (built.length > 0)
-        found.push(
-            {
-                command: 'ship commit',
-                reason: 'built work is not committed',
-            },
-            {
-                command: 'review diff',
-                reason: 'check the diff before that commit',
-            },
-        );
+        found.push({
+            command: 'ship commit',
+            reason: 'built work is not committed',
+        });
+    if (unjudged(projectRoot, wsDir, built))
+        found.push({
+            command: 'review diff',
+            reason: 'check the diff before that commit',
+        });
     found.push(...scenarioRun(context, done));
     if (recorded.length > 0)
         found.push({

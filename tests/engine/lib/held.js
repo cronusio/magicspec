@@ -10,7 +10,8 @@
 // for a moment, which no case can arrange on its own. A hold that lets nobody read refuses the
 // reads and the removals of the file too. A case about a file nobody can read refuses the reads
 // alone: a refused write would keep the file whatever the reader did. A program may also share the
-// file and lock its bytes: it opens then, and only its content is refused.
+// file and lock its bytes: it opens then, and only its content is refused. One that has the file mapped
+// into its memory refuses less still: the file is read and written, and only not made shorter.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -72,16 +73,12 @@ function holdFile(held, code, reads) {
 }
 
 /**
- * Lets the file be opened and refuses its content, as a lock on its bytes does. The system then
- * names no path, and a write that empties the file at its opening has emptied it by then.
- * @param {(target: unknown) => boolean} held - Whether this call on this path is refused.
- * @param {string} code
- * @param {'read' | 'write'} content
+ * Keeps the path of each file that is open, since a call by a handle names none.
+ * @returns {Map<unknown, unknown>} The path each open handle was opened with.
  */
-function holdContent(held, code, content) {
-    /** @type {Map<unknown, unknown>} The path each open handle was opened with. */
+function openPaths() {
+    /** @type {Map<unknown, unknown>} */
     const opened = new Map();
-    const { openSync, closeSync } = fs;
     wrap('openSync', (original, args) => {
         const handle = original(...args);
         opened.set(handle, args[0]);
@@ -91,6 +88,19 @@ function holdContent(held, code, content) {
         opened.delete(args[0]);
         return original(...args);
     });
+    return opened;
+}
+
+/**
+ * Lets the file be opened and refuses its content, as a lock on its bytes does. The system then
+ * names no path, and a write that empties the file at its opening has emptied it by then.
+ * @param {(target: unknown) => boolean} held - Whether this call on this path is refused.
+ * @param {string} code
+ * @param {'read' | 'write'} content
+ */
+function holdContent(held, code, content) {
+    const { openSync, closeSync } = fs;
+    const opened = openPaths();
     const calls =
         content === 'read'
             ? [
@@ -115,12 +125,32 @@ function holdContent(held, code, content) {
         });
 }
 
+/**
+ * Lets the file be read and written and refuses to make it shorter, as the system does while another
+ * program has it mapped into its memory. The system names no path, and what was written stays.
+ * @param {(target: unknown) => boolean} held - Whether this call on this path is refused.
+ * @param {string} code
+ */
+function holdCut(held, code) {
+    const opened = openPaths();
+    wrap('ftruncateSync', (original, args) => {
+        const [handle, length = 0] = /** @type {[number, number?]} */ (args);
+        if (fs.fstatSync(handle).size > length && held(opened.get(handle)))
+            throw Object.assign(new Error(`${code}: unknown error, ftruncate`), {
+                code,
+                syscall: 'ftruncate',
+            });
+        return original(...args);
+    });
+}
+
 if (process.env.HELD_STUB) {
     const { file, code, times, reads, content } = JSON.parse(process.env.HELD_STUB);
     let left = times;
     const held = (/** @type {unknown} */ target) =>
         typeof target === 'string' && isFile(asSlashed(path.resolve(target)), file) && left-- > 0;
-    if (content) holdContent(held, code, content);
+    if (content === 'cut') holdCut(held, code);
+    else if (content) holdContent(held, code, content);
     else holdFile(held, code, reads);
 }
 
@@ -128,12 +158,13 @@ if (process.env.HELD_STUB) {
  * Runs a script of the engine while one file is held.
  * @param {string} script - The script to run.
  * @param {string[]} args
- * @param {{cwd: string, file: string, code?: string, times?: number, reads?: boolean | 'only', content?: 'read' | 'write', env?: Record<string, string>}} hold
+ * @param {{cwd: string, file: string, code?: string, times?: number, reads?: boolean | 'only', content?: 'read' | 'write' | 'cut', env?: Record<string, string>}} hold
  *   - `file` is the end of its path with forward slashes, a star at its end standing for the rest of a
  *   name; `times` is how many calls are refused,
  *   three by default; `reads` refuses reads and removals besides writes, or with `'only'` reads and
  *   nothing else; `content` lets the file be opened and refuses that part of its content alone, in
- *   place of the rest; `env` is added to the environment of the run.
+ *   place of the rest: reading it, writing it, or cutting it to a smaller length; `env` is added to
+ *   the environment of the run.
  * @returns {{status: number | null, out: string}}
  */
 function runHeld(

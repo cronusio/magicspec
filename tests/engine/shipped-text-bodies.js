@@ -30,7 +30,7 @@ module.exports = () => {
         const entry = sectionOf(fix, '## Entry');
         for (const needle of [
             '- `pr {number}` — the review comments of a pull request',
-            '- `{id} ["{choice}"]` — a finding of a review record, `R{n}.F{k}`, or every finding of one, `R{n}`',
+            '- `{id} ["{choice}"]` — a finding of a review record, `R{n}.F{k}`, or those that failed the diff, `R{n}`',
             '- `{task id} "{result}"` — the result of the manual check',
             '- `--scope {path}` — keeps every edit of the repair inside that path',
             '`/magicspec fix pr 128`',
@@ -58,7 +58,7 @@ module.exports = () => {
             'A comment in doubt is not a defect.',
             '`reviews/R{n}.md` of the workspace',
             'is read and never rewritten',
-            'the `auto` ones first',
+            '`R{n}` those marked `blocks`',
             '`/magicspec spec apply review {id}` or `/magicspec plan apply review {id}`',
             'an `ask` finding at its recommended resolution unless a quoted `"{choice}"` follows the identifier',
             "Step 1 re-reads the finding's place",
@@ -653,7 +653,7 @@ module.exports = () => {
                 'where the empty argument continues the recorded goal or builds the next milestone, and asks what to build only on a project with nothing written',
             ],
             'skills/magicspec/workflows/fix.md': [
-                'and those of the newest diff review under `reviews/` that no change names in its `Source`, the `auto` ones first: at most three',
+                'and those of the newest diff review under `reviews/` that no change names in its `Source`, those that block first: at most three',
                 'with the evidence: it is recorded as `satisfied` (Step 6) and no other step applies to it',
                 'the answer cites the unit, and the change is `satisfied` (Step 6)',
                 'Z --> S[6 Record it as satisfied]',
@@ -1537,14 +1537,14 @@ module.exports = () => {
         const ceilings = {
             analyze: 52,
             docs: 27,
-            fix: 35,
+            fix: 36,
             goal: 34,
             guard: 17,
             help: 16,
             measure: 24,
             plan: 20,
             resume: 11,
-            review: 25,
+            review: 28,
             rule: 28,
             run: 40,
             ship: 31,

@@ -1143,6 +1143,74 @@ module.exports = () => {
             cleanup(tempDir);
         }
     });
+    test('the commands beside the next step: a review is offered only while a file of the work is not as a review judged it (finalizer.8)', () => {
+        const tempDir = besideFixture('# Plan\n');
+        try {
+            const wsDir = path.join(tempDir, '.magicspec', 'engine');
+            const { besideCommands } = requireFromFixture(tempDir, 'lib', 'next-commands.js');
+            const { openReview, closeReview } = requireFromFixture(
+                tempDir,
+                'lib',
+                'review-scope.js',
+            );
+            const offered = () =>
+                besideCommands({
+                    projectRoot: tempDir,
+                    wsDir,
+                    workflow: 'run',
+                    handoff: null,
+                    written: [
+                        'CHANGELOG.md',
+                    ],
+                }).map((s) => s.command);
+            const review = [
+                'ship commit',
+                'review diff',
+            ];
+            writeTreeFile(tempDir, 'src/a.js', 'a\n');
+            assert.deepStrictEqual(offered(), review);
+            const open = (/** @type {string} */ base) =>
+                openReview({
+                    projectRoot: tempDir,
+                    wsDir,
+                    files: [
+                        'src/a.js',
+                    ],
+                    base,
+                    head: null,
+                    whole: false,
+                });
+            open('HEAD');
+            assert.deepStrictEqual(offered(), review, 'opened and not recorded');
+            closeReview(wsDir, 'R1');
+            // The changelog is written by the delivery and is no built work.
+            writeTreeFile(tempDir, 'CHANGELOG.md', '# Changelog\n');
+            assert.deepStrictEqual(offered(), [
+                'ship commit',
+            ]);
+            writeTreeFile(tempDir, 'src/a.js', 'a changed\n');
+            assert.deepStrictEqual(offered(), review);
+
+            // On a branch, what a commit holds is read against the default branch alone.
+            commitFixture(tempDir);
+            execSync('git checkout -q -b work', {
+                cwd: tempDir,
+            });
+            writeTreeFile(tempDir, 'src/a.js', 'a changed on the branch\n');
+            commitFixture(tempDir);
+            writeTreeFile(tempDir, 'src/a.js', 'a changed again\n');
+            open('HEAD');
+            closeReview(wsDir, 'R2');
+            assert.deepStrictEqual(offered(), review, 'read against the last commit alone');
+            open('master');
+            closeReview(wsDir, 'R3');
+            assert.deepStrictEqual(offered(), [
+                'ship commit',
+            ]);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
     test('the commands beside the next step: an uncommitted milestone is dated by the local day, so a scenario run that day is not behind (finalizer.8)', (t) => {
         const zone = process.env.TZ;
         const tempDir = besideFixture('# Plan\n');

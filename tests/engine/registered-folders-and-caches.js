@@ -672,6 +672,12 @@ module.exports = () => {
             rebuildable: false,
         },
         {
+            cache: '.cache/reviews/{workspace}.json',
+            owner: path.join('lib', 'review-scope.js'),
+            mark: "'reviews'",
+            rebuildable: false,
+        },
+        {
             cache: '.cache/diagnostics.jsonl',
             owner: path.join('lib', 'diagnostics.js'),
             mark: 'diagnostics.jsonl',

@@ -741,62 +741,106 @@ module.exports = () => {
         },
     ];
 
-    for (const { what, file, script, args, prepare } of OVER_A_PERSONS_FILE) {
-        test(`${what} leaves it whole and names it though its content can never be written, and the next run ends as an undisturbed one (kernel.15, person)`, () => {
-            const projects = [
-                makeSimConsumer(),
-                makeSimConsumer(),
-            ];
-            const [disturbed, undisturbed] = projects;
-            try {
-                for (const dir of projects) {
-                    assert.strictEqual(
-                        simExec(dir, [
-                            'init',
-                        ]).status,
-                        0,
-                    );
-                    prepare(dir);
-                }
-                const run = (
-                    /** @type {string} */ dir,
-                    /** @type {{file: string, content?: 'write'}} */ hold,
-                ) =>
-                    runHeld(path.join(dir, ...SIM_ENGINE_REL.split('/'), 'scripts', script), args, {
-                        cwd: dir,
-                        times: ALWAYS,
-                        ...hold,
-                    });
-                const before = fs.readFileSync(path.join(disturbed, file));
-                const { status, out } = run(disturbed, {
-                    file,
-                    content: 'write',
-                });
-                assert.strictEqual(status, 1, out);
-                assert.ok(
-                    out
-                        .split('\n')
-                        .some(
-                            (line) =>
-                                line.includes('EBUSY') && line.replaceAll('\\', '/').includes(file),
-                        ),
-                    out,
+    /**
+     * Runs a command over a file while a change of its content is refused to the last, and once more
+     * without the hold: the file is whole after the first run and as undisturbed after the second.
+     */
+    const isLeftWhole = (
+        { file, script, args, prepare },
+        /** @type {{content: 'write' | 'cut', code: string}} */ hold,
+    ) => {
+        const projects = [
+            makeSimConsumer(),
+            makeSimConsumer(),
+        ];
+        const [disturbed, undisturbed] = projects;
+        try {
+            for (const dir of projects) {
+                assert.strictEqual(
+                    simExec(dir, [
+                        'init',
+                    ]).status,
+                    0,
                 );
-                assert.deepStrictEqual(fs.readFileSync(path.join(disturbed, file)), before, out);
-                assert.ok(!fs.existsSync(path.join(disturbed, '.magicspec', 'billing')), out);
-                for (const dir of projects) {
-                    const next = run(dir, {
-                        file: 'no/such/file',
-                    });
-                    assert.strictEqual(next.status, 0, next.out);
-                }
-                assert.deepStrictEqual(
-                    fs.readFileSync(path.join(disturbed, file), 'utf8'),
-                    fs.readFileSync(path.join(undisturbed, file), 'utf8'),
-                );
-            } finally {
-                for (const dir of projects) cleanup(dir);
+                prepare(dir);
             }
+            const run = (
+                /** @type {string} */ dir,
+                /** @type {{file: string, content?: 'write' | 'cut', code?: string}} */ held,
+            ) =>
+                runHeld(path.join(dir, ...SIM_ENGINE_REL.split('/'), 'scripts', script), args, {
+                    cwd: dir,
+                    times: ALWAYS,
+                    ...held,
+                });
+            const before = fs.readFileSync(path.join(disturbed, file));
+            const { status, out } = run(disturbed, {
+                file,
+                ...hold,
+            });
+            assert.strictEqual(status, 1, out);
+            assert.ok(
+                out
+                    .split('\n')
+                    .some(
+                        (line) =>
+                            line.includes(hold.code) && line.replaceAll('\\', '/').includes(file),
+                    ),
+                out,
+            );
+            assert.deepStrictEqual(fs.readFileSync(path.join(disturbed, file)), before, out);
+            assert.ok(!fs.existsSync(path.join(disturbed, '.magicspec', 'billing')), out);
+            for (const dir of projects) {
+                const next = run(dir, {
+                    file: 'no/such/file',
+                });
+                assert.strictEqual(next.status, 0, next.out);
+            }
+            assert.deepStrictEqual(
+                fs.readFileSync(path.join(disturbed, file), 'utf8'),
+                fs.readFileSync(path.join(undisturbed, file), 'utf8'),
+            );
+        } finally {
+            for (const dir of projects) cleanup(dir);
+        }
+    };
+
+    for (const command of OVER_A_PERSONS_FILE) {
+        test(`${command.what} leaves it whole and names it though its content can never be written, and the next run ends as an undisturbed one (kernel.15, person)`, () => {
+            isLeftWhole(command, {
+                content: 'write',
+                code: 'EBUSY',
+            });
         });
     }
+
+    test('init leaves the instructions of the project whole and names them though they can never be made shorter, and the next run ends as an undisturbed one (kernel.15, shorter)', () => {
+        isLeftWhole(
+            {
+                file: 'AGENTS.md',
+                script: 'init.js',
+                args: [
+                    '--host=codex',
+                ],
+                prepare: (dir) => {
+                    const file = path.join(dir, 'AGENTS.md');
+                    fs.writeFileSync(file, OWNER);
+                    const { status, stdout } = simExec(dir, [
+                        'init',
+                        '--host=codex',
+                    ]);
+                    assert.strictEqual(status, 0, stdout);
+                    // The block of an earlier engine held a line more, so the present one is shorter.
+                    const text = fs.readFileSync(file, 'utf8');
+                    const longer = text.replace(/^<!-- .*magicspec.*$/m, '$&\nAn older line.');
+                    assert.notStrictEqual(longer, text);
+                    fs.writeFileSync(file, longer);
+                },
+            },
+            {
+                content: 'cut',
+                code: 'UNKNOWN',
+            },
+        );
+    });
 };

@@ -1018,7 +1018,8 @@ fs.rmSync = (dir, ...rest) => {
             }),
         );
         put('.magicspec/.version', '0.2.0\n');
-        put('package.json', '{\n  "name": "fixture",\n  "version": "0.1.0"\n}\n');
+        // A version longer than the new one: the file becomes shorter.
+        put('package.json', '{\n  "name": "fixture",\n  "version": "0.1.0-beta.1"\n}\n');
         put('VERSION.md', '<!-- sync:version -->v0.1.0<!-- /sync:version -->\n');
         put('docs/overview.md', 'New text.\n');
         put('docs/guide.md', '<!-- sync:overview -->\nOld.\n<!-- /sync:overview -->\n');
@@ -1114,7 +1115,9 @@ fs.rmSync = (dir, ...rest) => {
                     ...hold,
                 });
                 assert.strictEqual(status, 1, `${file}: ${out}`);
-                const named = out.split('\n').filter((line) => line.includes('sync failed: EBUSY'));
+                const named = out
+                    .split('\n')
+                    .filter((line) => line.includes(`sync failed: ${hold.code ?? 'EBUSY'}`));
                 assert.strictEqual(named.length, 1, `${file}: ${out}`);
                 assert.ok(named[0].replaceAll('\\', '/').includes(file), out);
                 assert.doesNotMatch(out, /^\s+at /m, file);
@@ -1157,6 +1160,19 @@ fs.rmSync = (dir, ...rest) => {
             staleReadme(),
             {
                 content: 'write',
+            },
+        );
+    });
+
+    test('sync leaves a file that carries the version whole and names it though it can never be made shorter, and the next run does the rest (kernel.15, shorter)', () => {
+        endsOnEach(
+            [
+                'package.json',
+            ],
+            OWN_README,
+            {
+                content: 'cut',
+                code: 'UNKNOWN',
             },
         );
     });

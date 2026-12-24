@@ -31,7 +31,7 @@ The defect is required. Left out, the command asks for it once, offering at most
 | a finding | Triage of the finding | An entry of the open findings is the defect |
 | `pr {number}` | Pull request comments | Each unresolved comment that reports something wrong is a defect; a request for new behaviour goes to `goal` |
 | `ci [{number}]` | Failing checks of the hosting | Each failing check is placed as this change's, the base's, flaky or the hosting's own; only a failure of this change is a defect, and nothing is rerun |
-| `R{n}.F{k}`, `R{n}` | Findings of a review | One finding of a diff review, or every finding of it, is the defect; `R1.F2 "{choice}"` settles a finding that asks for a choice |
+| `R{n}.F{k}`, `R{n}` | Findings of a review | One finding of a diff review, or those that failed the diff (its notes when none did), is the defect; `R1.F2 "{choice}"` settles a finding that asks for a choice |
 | `{task id} "{result}"` | Result of a manual check | What you saw on the device; it closes a defect that shows only there, or opens it again |
 | `--scope {path}` | Scoped edits | With any form above: the repair stays inside the path, and a file it needs outside is named, never edited |
 
@@ -67,6 +67,7 @@ Each reproduced defect is exactly one of:
 4. **Classify and group.** One of the five classes; defects with the same confirmed cause are one repair. Defects of different causes that share no file may be diagnosed at the same time, each by its own `debugger` where the host has subagents; the repairs are still built one at a time.
 5. **Sibling sites.** The same defect class is searched wherever the same guard, parser, path rule or convention is used; each site found is fixed in the same repair or recorded separately.
 6. **Record the change.** Each repair is a change of kind `fix` in `changes.md` with its source and its reproduction under `Evidence`, ending `placed`. A report the units and the code already answer is `satisfied` and repairs nothing.
+   The change also names what works today through the same code and must still work after the repair, each with its check, so that a repair does not break its neighbour.
 7. **Leave the repair to the build.** `plan` gives the change its milestone, `task` its tasks, and `run` builds them under its review gates.
 8. **The check that stays.** The reproduction is the `Observe` of the task that builds the change, and for user-facing behaviour a scenario too; it was seen to fail before the repair. A repair with no such check is not done. A defect seen only on a device gets a numbered manual check for you, and stays open until you report its result with `/magicspec fix {task id} "{result}"`.
 
@@ -110,4 +111,4 @@ What happens to a note is your decision:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-24 (v4.1.264).
+Synchronized with engine workflows on 2026-12-24 (v4.1.270).

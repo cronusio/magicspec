@@ -175,15 +175,48 @@ function naming(error, file) {
 }
 
 /**
+ * Writes a text from the start of an open file. The position is named, since the handle of a file
+ * that was read stands at its end.
+ *
+ * @param {number} handle
+ * @param {Buffer} bytes
+ * @returns {void}
+ * @throws {Error} When a part of it cannot be written.
+ */
+function writeFromStart(handle, bytes) {
+    for (let at = 0; at < bytes.length; )
+        at += fs.writeSync(handle, bytes, at, bytes.length - at, at);
+}
+
+/**
+ * Gives an open file back the text it had. A second refusal is not told: the caller has the first,
+ * which says why the file could not be changed.
+ *
+ * @param {number} handle
+ * @param {Buffer} was
+ * @returns {void}
+ */
+function putBack(handle, was) {
+    try {
+        writeFromStart(handle, was);
+        if (fs.fstatSync(handle).size > was.length) fs.ftruncateSync(handle, was.length);
+    } catch {}
+}
+
+/**
  * Writes a file without emptying it first. The runtime's own write empties a file as it opens it,
  * so one that another program lets be opened and not changed would be left empty by the refusal.
  * It is written in its place and not replaced by a rename, which Windows refuses while a program
- * merely keeps the file open, and which would part a hard link from its twins.
+ * merely keeps the file open, and which would part a hard link from its twins. It is cut to the new
+ * length last, since a cut made first loses the end of the old text when the write is refused. Windows
+ * refuses the cut alone while another program has the file mapped into its memory, and the old text is
+ * then put back.
  *
  * @param {string} file
  * @param {string|Buffer} content
  * @returns {void}
- * @throws {Error} When the file cannot be written, with its name; its old content is then whole.
+ * @throws {Error} When the file cannot be written, with its name; its old content is then whole, unless
+ *   putting it back is refused too.
  */
 function overwrite(file, content) {
     try {
@@ -197,8 +230,14 @@ function overwrite(file, content) {
             return;
         }
         try {
-            fs.writeFileSync(handle, bytes);
-            fs.ftruncateSync(handle, bytes.length);
+            const was = fs.readFileSync(handle);
+            try {
+                writeFromStart(handle, bytes);
+                fs.ftruncateSync(handle, bytes.length);
+            } catch (error) {
+                putBack(handle, was);
+                throw error;
+            }
         } finally {
             fs.closeSync(handle);
         }

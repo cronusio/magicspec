@@ -31,10 +31,10 @@ Consent is asked only before publishing and deploying; naming a stage is the req
 | Workflow | Relationship |
 | --- | --- |
 | **Run** and **Fix** (`run.md`, `fix.md`) | Build and repair what `ship` carries; a failing test in `commit` names `fix` |
-| **Review** (`review.md`) | `pr` warns when no review record covers the branch |
+| **Review** (`review.md`) | `pr` warns when a file of the branch is not as a review judged it, or when the last review failed |
 | **Measure** (`measure.md`) | `watch` compares with the last measurement |
 | **Docs** (`docs.md`) | Release notes and migration guides; `CHANGELOG.md` belongs to `ship release` |
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-24 (v4.1.264).
+Synchronized with engine workflows on 2026-12-24 (v4.1.270).

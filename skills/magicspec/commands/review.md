@@ -1,5 +1,5 @@
 ---
-description: "Judges without changing: scores an idea, a unit or the plan through four lenses, or checks a diff through five passes, and writes only its record; not for auditing the records (analyze)"
+description: "Judges without changing: scores an idea, a unit or the plan through four lenses, or checks a diff through five passes to a pass or a fail, and writes only its record; not for auditing the records (analyze)"
 argument-hint: "an idea · a unit · plan · diff [{base}] · --adversarial · --second-pass"
 disable-model-invocation: true
 ---

@@ -1060,22 +1060,23 @@ module.exports = () => {
 
     /**
      * Runs one writing command twice on projects made alike, the second time with the first three
-     * writes of a file refused, and compares how that file ends.
+     * calls of the hold on a file refused, writing it unless the project says otherwise, and compares
+     * how that file ends.
      */
     const endsAsUnheld = (
-        /** @type {() => {dir: string, script: string, args: string[], file: string, reads?: boolean}} */ make,
+        /** @type {() => {dir: string, script: string, args: string[], file: string, reads?: boolean, content?: 'cut', code?: string}} */ make,
     ) => {
         const ends = [
             0,
             3,
         ].map((times) => {
-            const { dir, script, args, file, reads } = make();
+            const { dir, script, args, file, ...hold } = make();
             try {
                 const { status, out } = runHeld(script, args, {
                     cwd: dir,
                     file,
                     times,
-                    reads,
+                    ...hold,
                 });
                 assert.strictEqual(status, 0, out);
                 return fs.readFileSync(path.join(dir, file), 'utf8');
@@ -1307,13 +1308,13 @@ module.exports = () => {
     });
 
     /** A project with an old goal, a new one to record, and how `update-state` runs in it. */
-    const toWrite = () => {
-        const dir = stateProject();
+    const toWrite = (/** @type {string | undefined} */ state = undefined) => {
+        const dir = stateProject(state);
         fs.writeFileSync(path.join(dir, 'goal.json'), JSON.stringify(GOAL_FIXTURE));
         writeIn(dir, '.magicspec/docs/memory/goal.md', '# Goal\n\nthe old goal\n');
         const run = (
             /** @type {string[]} */ args,
-            /** @type {{file: string, content?: 'read' | 'write'}} */ hold,
+            /** @type {{file: string, content?: 'read' | 'write' | 'cut', code?: string}} */ hold,
         ) =>
             runHeld(
                 path.join(dir, 'skills', 'magicspec', 'scripts', 'update-state.js'),
@@ -1339,6 +1340,58 @@ module.exports = () => {
         'which format',
     ];
 
+    /**
+     * Runs `update-state` over a record while a change of its content is refused to the last, and once
+     * more without the hold: the record is whole after the first run and as undisturbed after the second.
+     */
+    const isLeftWhole = (
+        /** @type {string} */ name,
+        /** @type {readonly string[]} */ args,
+        /** @type {{content: 'write' | 'cut', code: string}} */ hold,
+        /** @type {string | undefined} */ state = undefined,
+    ) => {
+        const [disturbed, undisturbed] = [
+            toWrite(state),
+            toWrite(state),
+        ];
+        try {
+            const file = `.magicspec/docs/memory/${name}`;
+            const textOf = (/** @type {string} */ dir) =>
+                fs.readFileSync(path.join(dir, file), 'utf8');
+            const before = textOf(disturbed.dir);
+            const { status, out } = disturbed.run(
+                [
+                    ...args,
+                ],
+                {
+                    file,
+                    ...hold,
+                },
+            );
+            assert.strictEqual(status, 1, out);
+            assert.match(out, new RegExp(`update-state failed: ${hold.code}.*${name}`));
+            assert.strictEqual(textOf(disturbed.dir), before, out);
+            for (const { run } of [
+                disturbed,
+                undisturbed,
+            ]) {
+                const next = run(
+                    [
+                        ...args,
+                    ],
+                    {
+                        file: 'no/such/file',
+                    },
+                );
+                assert.strictEqual(next.status, 0, next.out);
+            }
+            assert.strictEqual(textOf(disturbed.dir), textOf(undisturbed.dir));
+        } finally {
+            cleanup(disturbed.dir);
+            cleanup(undisturbed.dir);
+        }
+    };
+
     test('update-state leaves the live memory and the goal whole and names them though their content can never be written, and the next run writes them (kernel.15, content)', () => {
         for (const [name, args] of /** @type {const} */ ([
             [
@@ -1351,48 +1404,46 @@ module.exports = () => {
                     '--goal-file=goal.json',
                 ],
             ],
-        ])) {
-            const [disturbed, undisturbed] = [
-                toWrite(),
-                toWrite(),
-            ];
-            try {
-                const file = `.magicspec/docs/memory/${name}`;
-                const textOf = (/** @type {string} */ dir) =>
-                    fs.readFileSync(path.join(dir, file), 'utf8');
-                const before = textOf(disturbed.dir);
-                const { status, out } = disturbed.run(
-                    [
-                        ...args,
-                    ],
-                    {
-                        file,
-                        content: 'write',
-                    },
-                );
-                assert.strictEqual(status, 1, out);
-                assert.match(out, new RegExp(`update-state failed: EBUSY.*${name}`));
-                assert.strictEqual(textOf(disturbed.dir), before, out);
-                for (const { run } of [
-                    disturbed,
-                    undisturbed,
-                ]) {
-                    const next = run(
-                        [
-                            ...args,
-                        ],
-                        {
-                            file: 'no/such/file',
-                        },
-                    );
-                    assert.strictEqual(next.status, 0, next.out);
-                }
-                assert.strictEqual(textOf(disturbed.dir), textOf(undisturbed.dir));
-            } finally {
-                cleanup(disturbed.dir);
-                cleanup(undisturbed.dir);
-            }
-        }
+        ]))
+            isLeftWhole(name, args, {
+                content: 'write',
+                code: 'EBUSY',
+            });
+    });
+
+    /** A live memory that becomes shorter when its task is done, and the refusal of that alone. */
+    const LONG_STATE = `# State\n\n- Open: M1.T1 — ${'which of the formats is meant '.repeat(9)}; /magicspec spec docs\n- Next: M1.T1\n`;
+    const DONE_LINE = [
+        '--done',
+        'M1.T1',
+        '--outcome',
+        'ran and passed',
+    ];
+    /** @type {{content: 'cut', code: string}} */
+    const MAPPED = {
+        content: 'cut',
+        code: 'UNKNOWN',
+    };
+
+    test('update-state leaves the live memory whole and names it though it can never be made shorter, and the next run writes it (kernel.15, shorter)', () => {
+        isLeftWhole('state.md', DONE_LINE, MAPPED, LONG_STATE);
+    });
+
+    test('update-state writes the live memory though it may not be made shorter for a moment (kernel.15, shorter)', () => {
+        const written = endsAsUnheld(() => {
+            const dir = stateProject(LONG_STATE);
+            return {
+                dir,
+                script: path.join(dir, 'skills', 'magicspec', 'scripts', 'update-state.js'),
+                args: [
+                    '--workspace=.magicspec/docs',
+                    ...DONE_LINE,
+                ],
+                file: '.magicspec/docs/memory/state.md',
+                ...MAPPED,
+            };
+        });
+        assert.strictEqual(written, '# State\n\n- Next: M1.T1\n- Done: M1.T1 — ran and passed\n');
     });
 
     test('update-state names a live memory whose content can never be read and leaves it (kernel.15, content)', () => {

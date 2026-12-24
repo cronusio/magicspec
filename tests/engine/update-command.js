@@ -1610,9 +1610,9 @@ module.exports = () => {
     test('update takes over the lock of a process this machine no longer has, and one of another machine only when it is old (bootstrap.9, C160)', () => {
         const p = project();
         try {
-            const gone = spawnSync(process.execPath, [
-                '--version',
-            ]).pid;
+            // No system gives a number this high. That of a process that has ended is given to another
+            // one within seconds while the harness runs in parallel.
+            const gone = 2 ** 30;
             const lock = lockOf(p);
             for (const [text, minutes, status] of /** @type {[string, number, number][]} */ ([
                 [

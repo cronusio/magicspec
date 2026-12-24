@@ -700,6 +700,28 @@ const COMMANDS = {
             },
         },
     },
+    'review-scope': {
+        summary:
+            'Name the files of a diff that no review has judged as they are now, and how the newest review of a diff ended; --record keeps them as judged by a record.',
+        options: {
+            '--base': {
+                kind: 'value',
+                help: 'The reference the diff is taken against, or a range {base}..{head} (default: the default branch)',
+            },
+            '--whole': {
+                kind: 'bool',
+                help: 'Name every file of the diff, whatever a review judged',
+            },
+            '--record': {
+                kind: 'value',
+                help: 'After the review: keep the files it was given as judged by this record, R{n}',
+            },
+            '--workspace': {
+                kind: 'value',
+                help: 'The workspace whose reviews are meant; the routed one when omitted',
+            },
+        },
+    },
     'goal-tick': {
         summary:
             'Count one iteration of a recorded goal: --before keeps the recorded states, the tick after the step compares them, writes the counters and prints continue or the stop condition.',

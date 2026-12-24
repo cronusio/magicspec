@@ -256,18 +256,20 @@ function routedWorkspace(workspace, command) {
 
 /**
  * The arguments of a script that serves one command for one workspace — `--workspace` and the
- * switches it names — and the workspace it works in, chosen by `routedWorkspace`. A bad argument
+ * options it names — and the workspace it works in, chosen by `routedWorkspace`. A bad argument
  * or a refused route prints one HALT line on standard error.
  *
  * @param {string} command - The command the script serves.
  * @param {string[]} [boolFlags] - The switches the script takes.
- * @returns {{ workspace: string, designAbs: string, flags: Record<string, boolean> } | null}
+ * @param {string[]} [valueFlags] - The options with a value it takes beside `--workspace`.
+ * @returns {{ workspace: string, designAbs: string, flags: Record<string, boolean>, values: Record<string, string> } | null}
  *   Null after a HALT line.
  */
-function scriptWorkspace(command, boolFlags = []) {
+function scriptWorkspace(command, boolFlags = [], valueFlags = []) {
     const { values, flags, errors } = parseFlags(process.argv.slice(2), {
         valueFlags: [
             '--workspace',
+            ...valueFlags,
         ],
         boolFlags,
     });
@@ -281,6 +283,7 @@ function scriptWorkspace(command, boolFlags = []) {
         workspace,
         designAbs: resolveDesignRoot(resolveProjectRoot()).designAbs,
         flags,
+        values,
     };
 }
 

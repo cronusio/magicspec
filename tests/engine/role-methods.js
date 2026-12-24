@@ -543,6 +543,8 @@ module.exports = () => {
             [`${ROLES}code-reviewer.md`]: [
                 '## What Is Easily Missed',
                 '**A failure nobody hears:**',
+                '**A change that is stopped halfway:**',
+                'take each step in turn as refused or cut off and say what is left behind',
                 'is not followed. It is itself a finding.',
                 'Such a note never fails a diff, and a rule of the project that says otherwise wins.',
                 '## A Finding Survives Refutation',
@@ -552,7 +554,7 @@ module.exports = () => {
                 '**Nothing found is a result:**',
             ],
             [`${BODIES}review.md`]: [
-                'no confirmed finding of the *security* or *correctness* pass that the diff introduced',
+                '**What fails a diff**: a finding `blocks` only when all four hold',
                 '  ☐ Each finding survived an attempt to refute it',
             ],
             [`${BODIES}measure.md`]: [
@@ -571,6 +573,47 @@ module.exports = () => {
             'is split into its phases',
             'the whole is measured again after the repair',
             'the same action is done ten times and undone',
+        ]);
+    });
+
+    test('a review of a diff ends, a repeated one judges what changed since, and a repair names what it must keep: review, fix and ship (workflows.12, workflows.6)', () => {
+        assertStates({
+            [`${BODIES}review.md`]: [
+                '`node scripts/executor.js review-scope --workspace={active-workspace} [--base={base or range}]`',
+                'nothing in them is searched again and no finding on them is repeated',
+                '(an empty diff with no failed review before it, a reference that does not exist)',
+                'and a record was written only to pass a failed review whose findings are gone',
+                'its wording is not reviewed',
+                'the diff brought it; it was shown; and someone who uses, runs or builds the product meets it',
+                'A pass with notes is a pass: no note names a next step',
+                'its `Verdict` always stands, `pass` or `fail` as its first word',
+                '`node scripts/executor.js review-scope --workspace={active-workspace} --record=R{n}`',
+                'for a diff that passed `/magicspec ship`',
+            ],
+            [`${BODIES}fix.md`]: [
+                'those marked `blocks`: the notes of the record when none is, and every finding of a record that marks none',
+                'What the repair must keep stands in `Evidence` too',
+                'the refused and the interrupted case included',
+                '  ☐ What the repair must keep named in the change',
+            ],
+            [`${BODIES}ship.md`]: [
+                'names a file under `Judge:`, or its `Newest:` line says `fail`',
+            ],
+        });
+        // A failed review has a way out: what failed it is settled though no file is left to judge.
+        assertLine('review.md', '   - **`Judge: nothing`**: no pass runs.', [
+            'After `Newest: R{n} — fail` its item below is done all the same',
+            'otherwise no record is written',
+        ]);
+        assertLine('review.md', '   - **`Newest: R{n} — fail`**', [
+            'its findings that block are settled first, each at its place',
+            'repaired, its change undone, or answered as no fault',
+            'one that still stands keeps the verdict, writes no record',
+            'with none left, a short record says what became of each, cites `R{n}` and ends in `pass`',
+        ]);
+        // The form the body gives a record is the one the script reads its verdict from.
+        assertLine('review.md', 'A diff record replaces', [
+            '`pass` or `fail` as its first word',
         ]);
     });
 

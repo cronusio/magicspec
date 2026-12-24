@@ -1,6 +1,6 @@
 # Contributing to magicspec
 
-Thank you for contributing to **magicspec** (engine <!-- generated:version -->v4.1.264<!-- /generated:version -->).
+Thank you for contributing to **magicspec** (engine <!-- generated:version -->v4.1.270<!-- /generated:version -->).
 This guide tells you, in order, how to report a bug, how to propose a change, how to run the repository's checks, what a pull request must contain, and which conventions a change follows.
 
 ## 1. Report a bug or propose a change
@@ -84,7 +84,7 @@ The engine is used through one command. This table is generated from the router.
 | `/magicspec resume` | Continues interrupted work — a command cut off, a task in flight, a recorded goal — from its last checkpoint, and keeps session notes; not for where the project stands (`status`) |
 | `/magicspec fix` | Triages and repairs reported defects: reproduces each, classifies it by a closed rule, repairs it with a regression check left behind; not for a revert (`ship revert`) |
 | `/magicspec simulate` | Runs the product's user scenarios, live or traced and always labelled, each failed step a finding; `explore` derives them where none are written; not for scores (`measure`) |
-| `/magicspec review` | Judges without changing: scores an idea, a unit or the plan through four lenses, or checks a diff through five passes, and writes only its record; not for auditing the records (`analyze`) |
+| `/magicspec review` | Judges without changing: scores an idea, a unit or the plan through four lenses, or checks a diff through five passes to a pass or a fail, and writes only its record; not for auditing the records (`analyze`) |
 | `/magicspec measure` | Scores health, security and performance, each against its baseline, and keeps the debt register; not for user scenarios (`simulate`) |
 | `/magicspec guard` | Sets the advisory limits of a session: `careful` warns before a destructive command, `freeze` keeps edits inside a path, `off` clears them |
 | `/magicspec ship` | Delivers finished work, one stage per call: `commit`, `push`, `pr`, `land`, `watch`, `release`, and `revert`, the one way back; not for building or repairing (`run`, `fix`) |

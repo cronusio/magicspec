@@ -24,12 +24,12 @@ Takes reported defects — a description, a failing test, a finding of a simulat
 
 **Trigger:** `/magicspec fix [defect]`. The defect is required. Arguments:
 
-- *(empty)* — the argument form asks for the defect once. Its suggestions are the open findings, read by `node scripts/executor.js feedback list` (the pending feedback notes, then the findings the diagnostics sink holds that no digest has shown yet, and never an entry of its `Answered matters`) and, when the product has them, the findings of a simulation (the `fail` and `inconclusive` steps of the `Last run` records under `.magicspec/{workspace}/simulations/`) and those of the newest diff review under `reviews/` that no change names in its `Source`, the `auto` ones first: at most three, the first marked recommended, free text always accepted. Where the previous step of the conversation named a defect, it is taken and no form opens (`help.md` Step 4): another command run since ends the step, a read-only one (`status`, `help`) included; alternatives it left open go to the form, and the first line of the run is `[Intake] Taking {argument} — from the previous step. (Override: /magicspec fix "{other text}")`
+- *(empty)* — the argument form asks for the defect once. Its suggestions are the open findings, read by `node scripts/executor.js feedback list` (the pending feedback notes, then the findings the diagnostics sink holds that no digest has shown yet, and never an entry of its `Answered matters`) and, when the product has them, the findings of a simulation (the `fail` and `inconclusive` steps of the `Last run` records under `.magicspec/{workspace}/simulations/`) and those of the newest diff review under `reviews/` that no change names in its `Source`, those that block first: at most three, the first marked recommended, free text always accepted. Where the previous step of the conversation named a defect, it is taken and no form opens (`help.md` Step 4): another command run since ends the step, a read-only one (`status`, `help`) included; alternatives it left open go to the form, and the first line of the run is `[Intake] Taking {argument} — from the previous step. (Override: /magicspec fix "{other text}")`
 - `{defect}` — what is wrong, in words; a pasted report (an error message, a stack trace, a bug report); or a finding taken from the open findings
 - `{workspace} "{defect}"` — the same, in a specific workspace
 - `pr {number}` — the review comments of a pull request (`{number}`, `#{n}` or its URL): each comment that reports something wrong is a defect (Pull Request Comments)
 - `ci [{number}]` — the failing checks of the hosting for the branch's pull request, for `{number}`, or for a run named by its URL: each failure that belongs to this change is a defect (Failing Checks of the Hosting)
-- `{id} ["{choice}"]` — a finding of a review record, `R{n}.F{k}`, or every finding of one, `R{n}` (Review Findings); the quoted choice settles an `ask` finding
+- `{id} ["{choice}"]` — a finding of a review record, `R{n}.F{k}`, or those that failed the diff, `R{n}` (Review Findings); the quoted choice settles an `ask` finding
 - `{task id} "{result}"` — the result of the manual check behind which a repair of a device-only defect stayed open (Step 2)
 - `--scope {path}` — keeps every edit of the repair inside that path (Core Invariant 4)
 
@@ -55,7 +55,7 @@ Examples: `/magicspec fix "the export drops the last row"`, `/magicspec fix {wor
 | a finding | An entry of the open findings (a diagnostics code, a feedback note identifier, a simulation finding — a failed or inconclusive step of a scenario's `Last run` record) | **Triage of the finding**: the entry's own text is the defect |
 | `pr {number}` | The keyword `pr` and a number, `#{n}` or a pull request URL | **Pull Request Comments**: the review comments of that pull request, each triaged as a defect when it reports one |
 | `ci [{number}]` | The keyword `ci`, with a pull request number or a run URL, or alone for the current branch | **Failing Checks of the Hosting**: each failing check is placed (this change, the base, flaky, the hosting's own) and only a failure of this change is triaged as a defect |
-| `R{n}.F{k}`, `R{n}` | An identifier of a review record of the workspace (`reviews/R{n}.md`), with an optional quoted choice after it | **Review Findings**: the finding, or every finding of the record, is the defect |
+| `R{n}.F{k}`, `R{n}` | An identifier of a review record of the workspace (`reviews/R{n}.md`), with an optional quoted choice after it | **Review Findings**: the finding, or each that failed the diff, is the defect |
 | `{task id} "{result}"` | The identifier of a task that builds a repair and is open behind a manual check, and quoted text | **Manual check result**: the result closes the task, as `- Done: {task} — {outcome}` in `memory/state.md`, or reopens the triage (Step 2) |
 | `--scope {path}` | The flag, with any form above | **Scope Path**: the edits of this invocation stay inside the path |
 
@@ -105,7 +105,7 @@ A defect arrives in words, and also as the comments of a pull request or as the 
 
 ### Review Findings (`R{n}.F{k}`, `R{n}`)
 
-- **The record**: `reviews/R{n}.md` of the workspace (`review.md`, The Record) is read and never rewritten. `R{n}.F{k}` names one finding of a diff review, `R{n}` every finding of the record, the `auto` ones first. The identifier of a recommendation (`R{n}.{k}`) or of a record whose target is not a diff is not this workflow's: one line names `/magicspec spec apply review {id}` or `/magicspec plan apply review {id}`, and nothing is written. An identifier no record holds is reported in one line and nothing runs.
+- **The record**: `reviews/R{n}.md` of the workspace (`review.md`, The Record) is read and never rewritten. `R{n}.F{k}` names one finding of a diff review, `R{n}` those marked `blocks`: the notes of the record when none is, and every finding of a record that marks none. The identifier of a recommendation (`R{n}.{k}`) or of a record whose target is not a diff is not this workflow's: one line names `/magicspec spec apply review {id}` or `/magicspec plan apply review {id}`, and nothing is written. An identifier no record holds is reported in one line and nothing runs.
 - **The resolution**: an `auto` finding is repaired as the record recommends; an `ask` finding at its recommended resolution unless a quoted `"{choice}"` follows the identifier, which replaces it for that finding.
 - **Tested before it is repaired**: Step 1 re-reads the finding's place. A finding whose evidence no longer holds, or whose change the code already makes, is answered as fixed in the current version and counted under `{a} already fixed`. The change names the finding in its `Source`.
 
@@ -156,6 +156,7 @@ graph TD
 6. **Record the repair as a change**: record and place each defect as `workflows/spec.md` §A Later Input states, then check and review it as §Check and Review there states (`@role:spec-critic`), as a change of kind `fix` in `changes.md`:
    - `Source`: the report; for a simulation finding the scenario, the step and the date of the `Last run` it was found in, so a later run of that scenario tells a repaired finding from a new one.
    - `Evidence`: the unit the product contradicts, or `none found`, and the reproduction — its command or steps and what they showed.
+   - What the repair must keep stands in `Evidence` too: search each use of the code it changes, name what works there today, the refused and the interrupted case included, and give each the check that shows it. The task that builds the change runs these beside the reproduction: a repair that breaks a neighbour is found here and not by the next review.
    - A report the units and the code already answer — fixed in the current version, or not a defect — is `satisfied`, the stating units in its `Evidence`, and repairs nothing.
    - An implementation defect changes no unit, so `Affects` names the component. A specification gap or defect adds or changes the sentence at a new revision. Either way the change ends `placed`, and this stage writes no unit beyond what those steps write.
    - An unreproduced defect and an external one write nothing into the set; they are reported as above.
@@ -206,6 +207,7 @@ Fix Workflow Checklist — {operation}
   ☐ Grouped by confirmed cause; one cause, one change
   ☐ Sibling sites searched; each fixed or recorded; both counted
   ☐ Each defect recorded as a change of kind `fix` with its `Source` and `Evidence`, an answered one `satisfied`; `@role:spec-critic` reviewed it; no product code and no task written
+  ☐ What the repair must keep named in the change, each use of the changed code with its check
   ☐ Regression check: the reproduction was seen to fail here and is the `Observe` the task that builds the change must see pass
   ☐ A cause inside the skill folder was classified `External`, noted, and nothing there was edited — except in the engine's own repository, where the folder is the product, a wish recorded as an addition or a revision, and each recorded note discarded
   ☐ A checker's finding was reproduced by the checker that reported it and repaired without a suppression; a failure of another platform was reproduced on a disposable copy of it or recorded `Unreproduced`
