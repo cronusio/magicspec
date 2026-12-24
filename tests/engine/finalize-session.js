@@ -1211,6 +1211,81 @@ module.exports = () => {
             cleanup(tempDir);
         }
     });
+    test('the commands beside the next step: while the newest review of a diff failed its repair or a new review stands in the place of the commit (finalizer.8)', () => {
+        const tempDir = besideFixture('# Plan\n');
+        try {
+            const wsDir = path.join(tempDir, '.magicspec', 'engine');
+            const { besideCommands } = requireFromFixture(tempDir, 'lib', 'next-commands.js');
+            const { openReview, closeReview } = requireFromFixture(
+                tempDir,
+                'lib',
+                'review-scope.js',
+            );
+            const offered = (/** @type {string | null} */ handoff = null, workflow = 'review') =>
+                besideCommands({
+                    projectRoot: tempDir,
+                    wsDir,
+                    workflow,
+                    handoff,
+                    written: [],
+                }).map((s) => s.command);
+            const reviewed = (/** @type {string} */ id, /** @type {string} */ verdict) => {
+                openReview({
+                    projectRoot: tempDir,
+                    wsDir,
+                    files: [
+                        'src/a.js',
+                    ],
+                    base: 'HEAD',
+                    head: null,
+                    whole: false,
+                });
+                writeTreeFile(
+                    tempDir,
+                    `.magicspec/engine/reviews/${id}.md`,
+                    `# ${id}\n\n**Target:** diff — the work\n\n## Verdict\n\n${verdict}\n`,
+                );
+                closeReview(wsDir, id);
+            };
+            writeTreeFile(tempDir, 'src/a.js', 'a\n');
+            reviewed('R1', '`fail` — F1 blocks');
+            assert.deepStrictEqual(offered(), [
+                'fix R1',
+            ]);
+            // The handoff may name the same command for a feedback note.
+            assert.deepStrictEqual(offered('fix'), [
+                'fix R1',
+            ]);
+            assert.deepStrictEqual(offered(null, 'fix'), [], 'the command just finalized');
+
+            const changes = '.magicspec/engine/changes.md';
+            writeTreeFile(tempDir, changes, '# Changes\n\n- Source: `reviews/R11.md`\n');
+            assert.deepStrictEqual(offered(), [
+                'fix R1',
+            ]);
+            writeTreeFile(tempDir, changes, '# Changes\n\n- Source: F1 of `reviews/R1.md`\n');
+            assert.deepStrictEqual(offered(), [], 'the repair is recorded and not built');
+
+            writeTreeFile(tempDir, 'src/a.js', 'a repaired\n');
+            assert.deepStrictEqual(offered(null, 'run'), [
+                'review diff',
+            ]);
+            reviewed('R2', '`pass` — nothing blocks');
+            assert.deepStrictEqual(offered(), [
+                'ship commit',
+            ]);
+            reviewed('R3', 'none stated');
+            assert.deepStrictEqual(offered(), [
+                'ship commit',
+            ]);
+            // With the work committed a failed review has nothing to hold back.
+            reviewed('R4', '`fail`');
+            commitFixture(tempDir);
+            assert.deepStrictEqual(offered(), []);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
     test('the commands beside the next step: an uncommitted milestone is dated by the local day, so a scenario run that day is not behind (finalizer.8)', (t) => {
         const zone = process.env.TZ;
         const tempDir = besideFixture('# Plan\n');

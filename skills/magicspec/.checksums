@@ -109,7 +109,7 @@
   "scripts/lib/memory-sections.js": "73feb22a4d49d76afa55b9b9cf51870546e28facede312059288d5094db0cd2e",
   "scripts/lib/memory-sqlite.js": "77741290a0e17cf01fda4b8b71171424910cdbebb5d161e21bd172c6087a19a1",
   "scripts/lib/next-action.js": "3f83f156fd9f9e4a7b5f9f00685c44df8ac4ea172422b9f264bb4037dcf1cc52",
-  "scripts/lib/next-commands.js": "94938c52e98684344407249d5bc919e3a8a4985206041280ce009c304c6971ff",
+  "scripts/lib/next-commands.js": "9b20fa2f09141bfcdd0b1e98f72bd1be22d66a0fe3f428a44845e3a8ba035a1d",
   "scripts/lib/project-scripts.js": "e4181ed088e4d9437033970776cc3014b117806462355b260d63dbfededc1337",
   "scripts/lib/project-version.js": "224ac1bf25e4261c429bf09c5e4995e3847c22075d6ffc8f1849a4085b15df2a",
   "scripts/lib/review-scope.js": "9968840740da4b1dbbeb0cdca647a79853cf82686a087c8fb8465be5734542b0",
