@@ -141,24 +141,112 @@ const REDACTIONS = Object.freeze([
     ],
 ]);
 
-/** A path that ends inside the skill folder: what follows `skills/magicspec/` names an engine file. */
-const ENGINE_PATH =
-    /(?:[A-Za-z]:)?(?:[\\/][^\s"'`)\\/]+)*?[\\/](?:\.agents[\\/])?skills[\\/]magicspec[\\/]([^\s"'`)]+)/g;
+/**
+ * Where an absolute or home path begins: a file address, a drive, a network share, a root with a
+ * second separator, a home folder. Where it ends is decided by {@link pathEnd}, since a folder
+ * name may hold spaces.
+ */
+const PATH_START =
+    /\bfile:\/{2,}|\b[A-Za-z]:[\\/]|\\\\(?=[^\s"'`\\]+\\)|(?<![\p{L}\p{N}_.:/-])\/\/?(?=[\p{L}\p{N}_.-]+\/)|~[\\/]/gu;
 
-/** The absolute and home paths that remain once the engine's own have been shortened. */
-const ABSOLUTE_PATHS = Object.freeze([
-    /\b[A-Za-z]:[\\/][^\s"'`)<>|]*/g,
-    /\\\\[^\s"'`)\\]+\\[^\s"'`)]*/g,
-    /(?<![\w.:/-])\/(?:[A-Za-z0-9._-]+\/)+[A-Za-z0-9._-]*/g,
-    /~[\\/][^\s"'`)]*/g,
-]);
+/** A word that begins a path of its own, or names a web address: the path before it has ended. */
+const ANOTHER_PATH = /^(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])|:\/\//;
+
+/** A word that shows where a path ends: a file name, or a punctuation mark after it. */
+const PATH_ENDED = /(?:\.[A-Za-z][A-Za-z0-9]{0,7}(?::\d+)*|[,;:.!?])$/;
+
+/** An engine file under an absolute path: what follows `skills/magicspec/` names it. */
+const ENGINE_FILE = /[\\/]skills[\\/]magicspec[\\/]([^\s"'`()<>|]+)/;
+
+/** An engine file under a relative path, which names the project's folders before it. */
+const RELATIVE_ENGINE_PATH =
+    /(?<![^\s"'`(])(?:[^\s"'`()\\/]+[\\/])*skills[\\/]magicspec[\\/]([^\s"'`)]+)/g;
 
 /**
- * @param {string} text - Text that names engine files by absolute path.
- * @returns {string} The text with each path that ends inside the skill folder shortened to its path there.
+ * @param {string} line - The line from the start of a path on.
+ * @param {string} opener - The character before the path.
+ * @returns {number} Where the quote or parenthesis around the path closes, -1 when none does.
  */
-function shortenEnginePaths(text) {
-    return text.replace(ENGINE_PATH, (_match, rest) => rest.replace(/\\/g, '/'));
+function closingAt(line, opener) {
+    if (opener === '(') {
+        let depth = 0;
+        for (let i = 0; i < line.length; i++) {
+            if (line[i] === '(') depth++;
+            else if (line[i] === ')' && depth-- === 0) return i;
+        }
+        return -1;
+    }
+    if (opener !== '"' && opener !== "'" && opener !== '`') return -1;
+    // An apostrophe inside a name is followed by a letter and closes nothing.
+    return line.search(new RegExp(`${opener}(?![\\p{L}\\p{N}])`, 'u'));
+}
+
+/**
+ * A path with nothing around it goes on over a space while a later word holds a separator and,
+ * unless it then ends in a file name, on to the next punctuation mark.
+ *
+ * @param {string} line - The line from the start of a path to the first character no path holds.
+ * @returns {number} Where the path ends.
+ */
+function unquotedEnd(line) {
+    const words = [
+        ...line.matchAll(/\S+/g),
+    ];
+    const own = words.findIndex((word, i) => i > 0 && ANOTHER_PATH.test(word[0]));
+    const run = own < 0 ? words : words.slice(0, own);
+    let last = run.findLastIndex((word) => /[\\/]/.test(word[0]));
+    last = Math.max(last, 0);
+    while (last + 1 < run.length && !PATH_ENDED.test(run[last][0])) last++;
+    return run[last].index + run[last][0].length;
+}
+
+/**
+ * @param {string} shadow - The text with the spaces inside redacted names filled.
+ * @param {number} start - Where a path begins.
+ * @returns {number} Where it ends.
+ */
+function pathEnd(shadow, start) {
+    const [line] = shadow.slice(start).split(/[\r\n]/, 1);
+    const closed = closingAt(line, shadow[start - 1]);
+    if (closed >= 0) return start + closed;
+    const [open] = line.split(/["`<>|]/, 1);
+    let path = open.slice(0, unquotedEnd(open)).replace(/[,;:.!?]+$/, '');
+    // A parenthesis that the path did not open closes the sentence around it.
+    while (path.endsWith(')') && path.split(')').length > path.split('(').length)
+        path = path.slice(0, -1);
+    return start + path.length;
+}
+
+/**
+ * Removes every absolute and home path whole; an engine file keeps its path inside the skill
+ * folder.
+ *
+ * @param {string} text - Text from a note.
+ * @param {string[]} names - Names to redact: a space inside one never ends a path.
+ * @returns {string} The text without the paths.
+ */
+function removePaths(text, names) {
+    let shadow = text;
+    for (const name of names)
+        shadow = shadow.replace(wordPattern(name), (found) => found.replace(/\s/g, '_'));
+    let result = '';
+    let done = 0;
+    for (const { index } of shadow.matchAll(PATH_START)) {
+        if (index < done) continue;
+        let end = pathEnd(shadow, index);
+        let replacement = '[path removed]';
+        const engine = ENGINE_FILE.exec(text.slice(index, end));
+        if (engine) {
+            const file = engine[1].replace(/[,;:.!?]+$/, '');
+            end = index + engine.index + engine[0].length - (engine[1].length - file.length);
+            replacement = file.replace(/\\/g, '/');
+        }
+        result += text.slice(done, index) + replacement;
+        done = end;
+    }
+    return (result + text.slice(done)).replace(RELATIVE_ENGINE_PATH, (_match, rest) =>
+        rest.replace(/\\/g, '/'),
+    );
 }
 
 /**
@@ -166,7 +254,8 @@ function shortenEnginePaths(text) {
  * @returns {RegExp} A case-insensitive whole-word pattern for it.
  */
 function wordPattern(name) {
-    return new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
+    const literal = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?<![\\p{L}\\p{N}_])${literal}(?![\\p{L}\\p{N}_])`, 'giu');
 }
 
 /**
@@ -216,8 +305,7 @@ function scrubText(text, names = []) {
     let result = String(text);
     for (const [, pattern, replacement] of REDACTIONS.slice(0, 3))
         result = result.replace(pattern, replacement);
-    result = shortenEnginePaths(result);
-    for (const pattern of ABSOLUTE_PATHS) result = result.replace(pattern, '[path removed]');
+    result = removePaths(result, names);
     for (const [, pattern, replacement] of REDACTIONS.slice(3))
         result = result.replace(pattern, replacement);
     for (const name of names) result = result.replace(wordPattern(name), '[name removed]');

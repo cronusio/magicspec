@@ -391,6 +391,89 @@ module.exports = () => {
         }
     });
 
+    test('feedback draft: a path is removed whole, with spaces, quotes or letters of any script in it, and an engine path still names its file (diagnostics.5)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            feedbackRunner(tempDir);
+            const drafts = requireFromFixture(tempDir, 'lib', 'feedback-draft.js');
+            const names = [
+                'Jane Doe',
+                'Smith, John',
+                'Олег',
+            ];
+            const gone = (text, ...planted) => {
+                const clean = drafts.scrubText(text, names);
+                for (const part of planted)
+                    assert.ok(!clean.includes(part), `${text} -> ${clean} keeps ${part}`);
+                return clean;
+            };
+
+            // A space in a folder or a file name never ends a path.
+            gone('at C:\\Users\\Jane Roe\\proj\\x.js', 'Roe', 'proj');
+            gone('at C:/Users/Jane Roe/AppData/x.js', 'Roe', 'AppData');
+            gone('cwd C:\\Users\\Jane Roe', 'Roe');
+            gone('cwd C:\\Users\\Smith, John', 'Smith', 'John');
+            gone('read /home/jane/My Documents/secret plan.md', 'Documents', 'secret', 'plan.md');
+            gone('read ~/My Projects/acme widgets/a.js', 'Projects', 'acme', 'widgets');
+            gone('read \\\\fileserver\\Team Share\\Payroll\\a.txt', 'Share', 'Payroll');
+            gone('read //fileserver/Team Share/a.txt', 'fileserver', 'Share');
+            gone('read file:///home/jane/My Notes/a.md', 'jane', 'Notes');
+            gone('read file:///C:/Users/Jane Roe/a.md', 'Roe');
+            gone('at /home/Пётр Иванов/x.js', 'Пётр', 'Иванов');
+            gone("at C:\\Users\\Conan O'Brien\\x.js", 'Brien');
+            gone('at C:\\Program Files (x86)\\Acme Tool\\a.js', 'Files', 'Acme', 'Tool');
+            gone('the Олег note', 'Олег');
+
+            // Quotes and parentheses end a path where they close, and what follows stays.
+            assert.strictEqual(
+                gone("open 'C:\\Users\\Jane Roe\\a b\\c d' failed with EPERM", 'Roe', 'c d'),
+                "open '[path removed]' failed with EPERM",
+            );
+            assert.strictEqual(
+                gone('open "/srv/x/Acme Data" and retry', 'Acme'),
+                'open "[path removed]" and retry',
+            );
+            assert.strictEqual(
+                gone('at run (C:\\Program Files (x86)\\my app\\a.js:3:5) then', 'my app'),
+                'at run ([path removed]) then',
+            );
+
+            // A file name shows where a bare path ends; without one it goes to the next mark.
+            assert.strictEqual(
+                gone('copy C:\\a b\\c.txt to D:\\e f\\g.txt now', 'c.txt', 'g.txt'),
+                'copy [path removed] to [path removed] now',
+            );
+            assert.strictEqual(
+                gone('ran it in C:\\work\\Big App, then /magicspec plan stopped', 'Big', 'App'),
+                'ran it in [path removed], then /magicspec plan stopped',
+            );
+            assert.strictEqual(
+                gone('see https://example.org/a/b and /magicspec run'),
+                'see https://example.org/a/b and /magicspec run',
+            );
+
+            // An engine file is still named by its path inside the skill folder.
+            assert.strictEqual(
+                gone(
+                    'D:\\Work Stuff\\my proj\\skills\\magicspec\\scripts\\finalize.js failed',
+                    'Stuff',
+                    'proj',
+                ),
+                'scripts/finalize.js failed',
+            );
+            assert.strictEqual(
+                gone('in "/home/a b/.agents/skills/magicspec/workflows/run.md" line 3', 'a b'),
+                'in "workflows/run.md" line 3',
+            );
+            assert.strictEqual(
+                gone('see .agents/skills/magicspec/workflows/run.md'),
+                'see workflows/run.md',
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
     test('feedback draft: the number of drafts is bounded and a note already in a draft is left in it', () => {
         const tempDir = createTempWorkspace();
         try {
