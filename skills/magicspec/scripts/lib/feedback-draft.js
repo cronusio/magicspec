@@ -152,10 +152,6 @@ const PATH_START =
 /** A word that begins a path of its own, or names a web address: the path before it has ended. */
 const ANOTHER_PATH = /^(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])|:\/\//;
 
-/** A word that begins a credential: a path never takes it, or its value would be left unmarked. */
-const CREDENTIAL_WORD =
-    /^(?:(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret)\s*[:=]|Bearer\s|-----BEGIN)/i;
-
 /** A word that ends a clause; an abbreviated name such as `J.` or `Dr.` does not. */
 const CLAUSE_END = /[,;:.!?]$/;
 const ABBREVIATION = /(?:^|[\\/])\p{Lu}\p{L}{0,2}\.$/u;
@@ -168,6 +164,13 @@ const ENGINE_WORD = /^(?:scripts|workflows|references|roles|templates)\/[\w./-]+
 
 /** How far a bare path looks for a later separator, and how many words its last name may add. */
 const PATH_REACH = 3;
+
+/** The credentials a word tells, not their own shape: a path must not take that word. */
+const MARKED_BY_WORD = Object.freeze([
+    'private key',
+    'bearer',
+    'assignment',
+]);
 
 /** An engine file under an absolute path: what follows `skills/magicspec/` names it. */
 const ENGINE_FILE = /[\\/]skills[\\/]magicspec[\\/]([^\s"'`()<>|]+)/;
@@ -197,7 +200,7 @@ function closingAt(line, opener) {
     }
     if (opener !== '"' && opener !== "'" && opener !== '`') return -1;
     // An apostrophe inside a name is followed by a letter, or by a word that goes on the path.
-    const within = opener === "'" ? "|\\s+(?![A-Za-z]:|[\\\\/~'])[^\\s']*[\\\\/]" : '';
+    const within = opener === "'" ? "|(?<=s')\\s+(?![A-Za-z]:|[\\\\/~'])[^\\s']*[\\\\/]" : '';
     return line.search(new RegExp(`${opener}(?![\\p{L}\\p{N}]${within})`, 'u'));
 }
 
@@ -212,7 +215,7 @@ function endsClause(word) {
 /**
  * A path with nothing around it goes on over a space while one of the next words holds its
  * separator and, unless it then ends in a file name, over a few words more for the rest of its
- * last name. A punctuation mark ends it, and so does the start of another path or a credential.
+ * last name. A punctuation mark ends it, and so does the start of another path.
  *
  * @param {string} line - The line from the start of a path to the first character no path holds.
  * @returns {number} Where the path ends.
@@ -221,10 +224,7 @@ function unquotedEnd(line) {
     const words = [
         ...line.matchAll(/\S+/g),
     ];
-    const cut = words.findIndex(
-        (word, i) =>
-            i > 0 && (ANOTHER_PATH.test(word[0]) || CREDENTIAL_WORD.test(line.slice(word.index))),
-    );
+    const cut = words.findIndex((word, i) => i > 0 && ANOTHER_PATH.test(word[0]));
     const run = cut < 0 ? words : words.slice(0, cut);
     const separator = /[\\/]/.exec(line)?.[0] ?? '/';
     let last = 0;
@@ -256,6 +256,22 @@ function pathEnd(shadow, start) {
 }
 
 /**
+ * A path never ends past the words a credential is told by, or its value would be left unmarked:
+ * it stops before the word that holds the first of them, and where that word is joined to the
+ * path, right before them.
+ *
+ * @param {string} path - A path as found.
+ * @param {number} at - Where in it the first credential begins, -1 when none does.
+ * @returns {number} How much of the path to remove.
+ */
+function beforeCredential(path, at) {
+    if (at < 0) return path.length;
+    const before = path.slice(0, at);
+    const joint = before.search(/[\s,;&?([{][^\s,;&?([{]*$/);
+    return joint < 0 ? at : before.slice(0, joint).trimEnd().length;
+}
+
+/**
  * Removes every absolute and home path whole; an engine file keeps its path inside the skill
  * folder.
  *
@@ -267,11 +283,19 @@ function removePaths(text, names) {
     let shadow = text;
     for (const name of names)
         shadow = shadow.replace(wordPattern(name), (found) => found.replace(/\s/g, '_'));
+    const credentials = REDACTIONS.filter(([label]) => MARKED_BY_WORD.includes(label))
+        .flatMap(([, pattern]) => [
+            ...text.matchAll(pattern),
+        ])
+        .map((match) => match.index)
+        .sort((a, b) => a - b);
     let result = '';
     let done = 0;
     for (const { index } of shadow.matchAll(PATH_START)) {
         if (index < done) continue;
         let end = pathEnd(shadow, index);
+        const marked = credentials.find((at) => at > index && at < end) ?? index - 1;
+        end = index + beforeCredential(text.slice(index, end), marked - index);
         let replacement = '[path removed]';
         const engine = ENGINE_FILE.exec(text.slice(index, end));
         if (engine) {

@@ -470,6 +470,42 @@ module.exports = () => {
                     'password: C:\\Users\\Jane Roe\\pw.txt',
                     'Roe',
                 ],
+                [
+                    'config at /etc/app (password: hunter2longvalue) failed',
+                    'hunter2',
+                ],
+                [
+                    'tool in /srv/app got --password: hunter2longvalue',
+                    'hunter2',
+                ],
+                [
+                    'tool in /srv/app now wants db.token = abc123def456ghi789',
+                    'abc123',
+                ],
+                [
+                    'GET /api/x sent Authorization:Bearer abcdefgh12345678ijkl',
+                    'abcdefgh1234',
+                ],
+                [
+                    'file /etc/k holds key=-----BEGIN PRIVATE KEY----- MIIEabc -----END PRIVATE KEY-----',
+                    'MIIEabc',
+                ],
+                [
+                    'at /srv/app,password: hunter2longvalue',
+                    'hunter2',
+                ],
+                [
+                    'at /srv/app/token: abc123def456ghi789',
+                    'abc123',
+                ],
+                [
+                    "read '/etc/app' config/prod failed, password: '!Hunter2longvalue'",
+                    'Hunter2',
+                ],
+                [
+                    "read '/etc/hosts' and/or set token: '$uperSecretValue'",
+                    'uperSecret',
+                ],
             ])
                 gone(said, value);
 
@@ -509,6 +545,10 @@ module.exports = () => {
             // Names beside letters of a script without spaces, abbreviated names, marks before a path.
             gone('Олегのファイル', 'Олег');
             gone('在/home/wang/project/x.js中失败', 'wang', 'project');
+            assert.strictEqual(
+                gone("read '/etc/app' lib/feedback.js threw on 'x' twice"),
+                "read '[path removed]' lib/feedback.js threw on 'x' twice",
+            );
             gone('cwd is C:\\Users\\J. Roe', 'Roe');
             gone('cwd is /home/Dr. Jane Roe', 'Jane', 'Roe');
             gone('cwd:/home/Jane Roe/x.js', 'Jane', 'Roe');
