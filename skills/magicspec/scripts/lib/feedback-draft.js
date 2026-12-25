@@ -73,6 +73,27 @@ const SECTIONS = Object.freeze([
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
+ * A password, token or key told by its name. The name may end a longer one (`DB_PASSWORD`,
+ * `apiToken`), stand in quotes or Markdown marks, or have a tag around it; a sign gives it its
+ * value, which may be quoted or marked up with spaces inside. `tokens: 4096` and `40 tokens:`
+ * count and tell nothing. The first group is the name, the second what lies between it and the
+ * value.
+ */
+const ASSIGNMENT = new RegExp(
+    [
+        // The name.
+        /((?:(?:client[_-]?secret|api[_-]?key|access[_-]?key|password|passwd|pwd|secret)s?|token(?:(?<!\d[ \t]*token)s(?![^A-Za-z0-9\n]*\d+(?![A-Za-z0-9])))?)(?:[_-]?(?:key|hash))?)/,
+        // What closes around the name, the sign, and what closes after the sign.
+        /((?:\[markup removed\]|[*_~`"'\\\])])*\s*(?:[!?+]=+|[:=]+>?)(?:\s*(?:\[markup removed\]|[*_~`"'\\\])]+(?=\s)))*\s*)/,
+        // The value; what an earlier redaction left in its place is none.
+        /(?!\[(?:path|image|code block) removed\])(?:\[redacted: credential\]|"[^"]*"|'[^']*'|`[^`\r\n]*`|\*\*[^*\r\n]+\*\*|__[^_\r\n]+__|\S+)/,
+    ]
+        .map((part) => part.source)
+        .join(''),
+    'gi',
+);
+
+/**
  * The redactions applied to every piece of text, in order: content the tracker would fetch or
  * render, credentials, and Markdown that notifies a person or links another issue.
  *
@@ -111,12 +132,12 @@ const REDACTIONS = Object.freeze([
     ],
     [
         'bearer',
-        /\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/gi,
-        `Bearer ${CREDENTIAL}`,
+        /(?<![A-Za-z0-9])(Bearer(?:\[markup removed\]|[*_~`"':=])*\s+(?:\[markup removed\]|[*_~`"'])*)[A-Za-z0-9._~+/=-]{16,}/gi,
+        `$1${CREDENTIAL}`,
     ],
     [
         'assignment',
-        /\b(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret)(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|\S+)/gi,
+        ASSIGNMENT,
         `$1$2${CREDENTIAL}`,
     ],
     [

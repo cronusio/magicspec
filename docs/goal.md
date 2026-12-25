@@ -113,4 +113,4 @@ The goal and its criteria are written to the workspace's live memory after every
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-24 (v4.1.275).
+Synchronized with engine workflows on 2026-12-25 (v4.1.276).
