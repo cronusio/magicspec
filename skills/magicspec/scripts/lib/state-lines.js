@@ -185,7 +185,9 @@ function correctDone(text, address, outcome) {
 }
 
 /**
- * Adds an `Open` line of an address, ending with the command that resolves it when one does.
+ * Adds an `Open` line of an address, ending with the command that resolves it when one does. A
+ * command other than `run` is waited for: the address is no longer in flight, and its `Now` line
+ * goes, so that no session takes it for the work to resume.
  *
  * @param {string} text - `memory/state.md`.
  * @param {string} address
@@ -196,7 +198,9 @@ function correctDone(text, address, outcome) {
 function addOpen(text, address, body, command) {
     const tail = command === undefined ? '' : `; ${oneLine(command, 'the command')}`;
     const line = `- Open: ${oneLine(address, 'the address')} — ${oneLine(body, 'the text')}${tail}`;
-    const { lines, eol } = split(orEmpty(text));
+    const { lines: all, eol } = split(orEmpty(text));
+    const waits = command !== undefined && !/^\/magicspec run(\s|$)/.test(command.trim());
+    const lines = waits ? all.filter((l) => !names(l, 'Now', address.trim())) : all;
     if (lines.includes(line)) return join(lines, eol);
     return join(placed(lines, line, 'Open'), eol);
 }

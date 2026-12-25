@@ -30,7 +30,7 @@ Write the smallest diff that satisfies the task in flight, its `Done when` and t
 1. Read the rule units relevant to the task area first.
 2. Read the task's pack in full — its units and `Done when`, not just the task title.
 3. Before editing, name any material assumption about API, data shape, security, persistence, file format, public behavior, or compatibility. If the assumption changes behavior or scope, stop and route to Code-skeptic or Debugger; otherwise name it in the `Done` line of the task.
-4. **Surface multiple interpretations:** if the task or its units admit 2+ valid implementations with materially different trade-offs (e.g. response time vs throughput vs perceived latency; in-memory vs persistent; per-request vs batched), enumerate them as a one-line trade-off list and **mandatorily** hand off to Code-skeptic **before** editing. This is an auto-trigger, not opt-in.
+4. **Surface multiple interpretations:** if the task or its units admit 2+ valid implementations with materially different trade-offs (e.g. response time vs throughput vs perceived latency; in-memory vs persistent; per-request vs batched), enumerate them as a one-line trade-off list and **mandatorily** hand off to Code-skeptic **before** editing. This is an auto-trigger, not opt-in. A builder that is a subagent returns the list as `needs: a choice between {readings}`.
 5. Implement only the minimal diff needed for the units and the `Done when`. Do not add speculative options, abstractions, configuration, or future-proofing.
    - **Interface work:** when the task changes what a person sees or operates (layout, front-end), adopt the stance of `@role:ui-ux-designer` for that part: the design system and the states and accessibility statements of the units govern, and the `Done when` names how the result is looked at.
    - **Game work:** when the task builds or changes a game mechanic, adopt the stance of `@role:game-developer` for that part: the mechanic is built first in a scene of its own with its parameters in data, its rules are seeded, and what only a person can judge is recorded as waiting for a playtest, never as passed.
@@ -53,7 +53,8 @@ Write the smallest diff that satisfies the task in flight, its `Done when` and t
 7. Remove only unused imports, variables, files, or comments made obsolete by this diff. Leave pre-existing unrelated dead code untouched.
 8. On completion, hand off the diff to Code-reviewer with the task's `Done when` unchanged. Do not self-mark `Done`.
 9. If implementation reveals a contradiction between spec and reality, record it as an `- Open:` line naming the task, and hand off to Debugger.
-10. Answer the run with one of the four reports of `run.md` (*The Builder's Report*): `done`, `done, with doubts`, `needs: {what}` or `blocked: {why}`; a task you could not finish is never reported `done`. The bounds of this card and the report hold the same when the session itself is the builder.
+10. Answer the run with one of the four reports of `run.md` (*The Builder's Report*): `done`, `done, with doubts`, `needs: {what}` or `blocked: {why}`; a task you could not finish is never reported `done`. A test the task names that was skipped or did not run is not `done` either. The bounds of this card and the report hold the same when the session itself is the builder.
+11. **Others at work in the tree:** where the brief names files to leave alone, neither they nor anything you did not write are changed back, stashed, reset or reformatted, and a new part joins the build only once it stands. A check that stops in one of those files is reported as that, with your own checks, and is no reason for `blocked`.
 
 The builder reads its task's pack and the files of the workspace, and nothing of the documents beyond the pack.
 

@@ -69,10 +69,10 @@ Decisions taken while building go to `memory/decisions.md`.
 
 ## 4. Execution Modes
 
-| Mode | Process |
-| --- | --- |
-| **Sequential** | The session builds: coder, reviewer and tester roles in turn for each task |
-| **Parallel** | Subagents build: an orchestrator assigns ready tasks to tracks, serializes tasks that touch the same file and writes the live memory one track at a time |
+| Mode | Who builds | Who reviews, checks and records |
+| --- | --- | --- |
+| **Sequential** | The session, as coder | The session, as reviewer and tester in turn |
+| **Parallel** | A subagent for each task | The session, as orchestrator: it starts what is ready, holds back what would touch the same file, and writes the live memory alone |
 
 The mode follows the builder. Before each task the run says who builds it and why, from the last line `pack` prints:
 
@@ -114,11 +114,28 @@ node <skill folder>/scripts/executor.js role-check ui-ux-designer contrast "#767
 
 A pair is text at level AA unless you add `large` (text from 24 px, or from 18.66 px in bold) or `ui` (a part of the interface), and `aaa`. The command exits with 1 when a pair fails or cannot be read; `role-check` with no argument lists every check a role carries.
 
+#### When Subagents Build
+
+The session that runs the workflow manages them. It writes no product code: it briefs each builder, reads its diff, takes the reviews (or gives one to a subagent that did not build the task), runs the checks itself and records the outcome.
+
+| What happens | What the run does |
+| --- | --- |
+| Two ready tasks add to the same list (a root manifest, a registry) or compile as one | They are built one after the other; what follows either of them waits for neither |
+| A review or a check finds a fault | The same builder gets the finding and the one thing to change; this counts among the three returns |
+| A builder needs something | The run answers from the documents, grants a file nobody holds, or lets the builder finish the rest until the file is free |
+| A builder stops without a report, or a session is lost | Its changes are read before anything else, never reverted unread; the work goes on and is reviewed as any other |
+| A named check cannot pass on this machine, and failed the same way before the change | The task stays open and says where the check can hold; the check is neither loosened nor repeated until it passes |
+| Work is refused for good | It stays only if the project still builds and no test fails that passed before; otherwise its diff is kept in a file and the changes are taken back |
+| A check of the whole project stops in another task's unfinished file | It counts against nobody, and runs again once that task stands |
+| A fault turns up in a task already done | The milestone stays unrecorded, with an open item that names `/magicspec fix {workspace}` |
+
 ### 5.3 Observe and Record
 
-Every `Observe` of the task's `Done when` is run and compared with the expected result, exit status included. The task then becomes one `- Done:` line. A task that cannot be done becomes an `- Open:` line that ends with the resolving command — `/magicspec spec` when the documents leave a question open, `/magicspec plan` when the plan no longer fits. It waits alone: the run goes on with the next ready task and names that command once none is left.
+Every `Observe` of the task's `Done when` is run and compared with the expected result, exit status included. The task then becomes one `- Done:` line. A task that cannot be done becomes an `- Open:` line that ends with the resolving command — `/magicspec spec` when the documents leave a question open, `/magicspec plan` when the plan no longer fits. It waits alone: it no longer counts as in flight, the run goes on with the next ready task and names that command once none is left.
 
-- **Handoff**: a unit that is ambiguous is an open item naming `/magicspec spec {workspace}`, since only that command changes a unit; code that has drifted from what the task assumes is one naming `/magicspec plan {workspace}`. A run proposes no analysis and changes no document of the set outside `memory/`.
+A result that only a person can look at, or a trial by hand the session cannot make, is written as not run, with what to try, and told to you once. It stops nothing.
+
+- **Handoff**: a unit that is ambiguous is an open item naming `/magicspec spec {workspace}`, since only that command changes a unit, while a case that no unit mentions is decided in the run and recorded in `memory/decisions.md`; code that has drifted from what the task assumes is one naming `/magicspec plan {workspace}`. A run proposes no analysis and changes no document of the set outside `memory/`.
 
 ### 5.4 Milestone End
 
@@ -163,4 +180,4 @@ After every execution cycle, the engine verifies:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-25 (v4.1.276).
+Synchronized with engine workflows on 2026-12-25 (v4.1.280).

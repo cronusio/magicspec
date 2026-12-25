@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A run built by subagents has a manager that knows its part.** When subagents build the tasks of `/magicspec run`, the text left open who reviews their work and what happens when something goes wrong, so the outcome depended on the model. The session that runs the command now manages the builders and writes no product code: it reviews every diff, runs the checks itself and records the result. The text says what is built side by side and what in turn, and what follows when a builder stops without a report, needs a file another one holds, is refused, is stopped by a neighbour's unfinished file, or meets a test your machine cannot pass. Work a builder leaves is read before anything is changed, and the changes of refused work are kept in a file before they are taken back. A fault found in a finished task keeps its milestone open and names `/magicspec fix`. See [Run](docs/run.md).
+- **A look nobody in the session can take is written as not run.** Where a task asks for a trial by hand that the session cannot make, its record says so with what to try, and you are told once. Before, one line of the text called the task unfinished and another said that nothing waits for a look.
+- **The tool role is called for what you publish.** A task that changes the public names of an internal module no longer calls for the role that guards published libraries and packages.
+
+### Fixed
+
+- **A new session goes on with the task in flight.** A task that a run handed to another command, such as `/magicspec task`, stayed marked as in flight, so a new session was sent to it and not to the one that was half built. The mark now goes when the task starts to wait.
+
 ## [4.1.276] - 2026-12-25
 
 ### Added
