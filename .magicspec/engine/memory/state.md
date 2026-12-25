@@ -523,3 +523,6 @@
 - Done: M135.T1 — ran and passed: the case of diagnostics.5 failed on the code as it was and passes now, EF-8 passes, five mutations caught, biome, typecheck, audit and the manifest check clean; the type pragma was not added, since an untouched line of the file fails it
 - Done: M135.T2 — ran and passed: the changelog entry read against diagnostics.5; the whole harness 827 passed, 0 failed, 1 skipped or cancelled; sync-manifests and sync-docs applied 4.1.272; manifest check clean
 - Done: M135 — a person who sends the engine a report no longer finds a part of their folders or their name in it, where a folder name holds a space or is not written in Latin letters
+- Done: M136.T1 — ran and passed: the new case failed on the code as it was and passes now, EF-8 and the path cases pass, 12 mutations caught, biome, typecheck, audit and the manifest check clean
+- Done: M136.T2 — ran and passed: the changelog entry read against diagnostics.5; the whole harness 828 passed, 0 failed, 1 skipped or cancelled on engine 4.1.276, Windows
+- Done: M136 — a person who sends the engine a report no longer finds a password or token in it where its name is in bold, in quotes or part of a longer one

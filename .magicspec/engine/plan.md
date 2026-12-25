@@ -1164,3 +1164,11 @@
 - Observed by: the harness case of diagnostics.5 with paths that hold spaces passes, the case of EF-8 with it, and `feedback draft` of a note whose text holds such a path prints no part of it
 - Needs: M1, M7
 - Revises: diagnostics — what a draft removes and where a path ends (C197); community — the changelog (C197)
+
+## M136 — A feedback draft holds no secret whose name is marked up
+
+- Priority: should
+- Works after it: a person who sends the engine a report no longer finds a password or token in it where its name is in bold, in quotes or part of a longer one
+- Observed by: the harness case of diagnostics.5 over the written forms of a name passes, those of the paths and of EF-8 with it
+- Needs: M1, M135
+- Revises: diagnostics — what tells a password or token (C198); community — the changelog (C198)
