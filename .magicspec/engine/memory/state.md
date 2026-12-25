@@ -536,3 +536,4 @@
 - Done: M138.T3 — ran and passed: the cases of workflows.* and the ceilings of the bodies (run.md 40949 of 40960 bytes)
 - Done: M138.T4 — ran and passed: the guide, the changelog and T506 read against the units; the whole harness on Node.js 24.12, Windows: 831 passed, 3 failed, 2 skipped or cancelled; one failure was a pinned sentence this change rewords, its case follows the new words and passes; the other two, of session.11, are those of fs.rmSync of that version, as in M137.T4; not run: T506 by a live agent
 - Done: M138 — a person whose run is built by subagents finds each promise of a task checked, the scenarios changed with the behaviour, and open items that say what stands now
+- Done: M139.T1 — ran and passed: the cases of roles.*, the new one having failed on the text as it was; measured: development score 0.68 to 0.77, live review 11 of 17 points, both under the bars of the study

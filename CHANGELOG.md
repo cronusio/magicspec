@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Nothing a task promises goes unchecked.** When the tasks are written, every part of a task's `Done when` now needs the check that shows it. If one slips through, the run checks it itself and its record says how.
 - **The scenarios change with the code.** When a subagent builds a task that changes what your users see, it updates the scenarios too. The session that manages the builders compares them with the specification and not with the code, so a scenario cannot be fitted to a mistake.
 - **An open item can be replaced.** `update-state --open {address} --text "…" --correct` writes the item anew where it stands. When an address has several, `--which "{words}"` says which one, and without it nothing is changed.
+- **A finding about a specification has an owner.** The text left open who corrects what the review of a specification finds, and what is reviewed again. The reviewer now names each finding once with the wording to put, the session that wrote the specification corrects it, and the corrected part is reviewed again until it passes.
 - **The tool role is called for what you publish.** A task that changes the public names of an internal module no longer calls for the role that guards published libraries and packages.
 
 ### Fixed

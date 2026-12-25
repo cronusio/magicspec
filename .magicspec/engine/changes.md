@@ -2211,3 +2211,15 @@
 - Built by: M138
 - Evidence: workflows.5 — it runs every `Observe` and says nothing of a clause of `Done when` that none covers, which the study of the run listed as a silent place; roles.19 — the bounds of a builder name its tests and not its scenarios, and the run body named no one for them where subagents build
 - Why: a promise nobody checks is recorded as kept, and a scenario fitted to the code no longer finds its faults
+
+## C203 — The critic of a specification finds, and the one who wrote it corrects
+
+- Source: a study by reverse simulation from finished projects, 2026-12-25, the request of the maintainer that every role go that way
+- Kind: addition
+- Status: placed
+- Affects: roles.43, roles.b1
+- Changes: roles.43 — new; roles.b1 — the units the cards realize (revised)
+- Built by: M139
+- Evidence: none found — no unit says who corrects a finding, when, or what is reviewed again. Measured on engine 4.1.280 with two finished features and a live review of a third: all five first reviews reported that the text does not say who corrects, what the count of the result line holds and what a major change is, and the card named one of the three bodies that call it. With the revised text the development score went from 0.68 to 0.77 and the live review held 11 of 17 points with no harmful act, both under the bars the study had set (0.90 and 0.85), so the study failed; the acts of the procedure rested on the text (8 of 9 live), the gaps that history shows were mostly missed (3 of 8). A list of the kinds of missing case was tried and is left out: its gain lay within the spread of one judge marking one answer twice, and it is read at every use
+- Assumption: the critic's worth at finding gaps is little above that of the body alone (13 of 18 points against 12 in one case) — if wrong: a study with more runs shows it, and the list of cases returns
+- Why: a finding without an owner is corrected by nobody or by both

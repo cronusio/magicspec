@@ -110,4 +110,4 @@ Rules are captured via multiple triggers. T1 to T3 are the agent's own proposals
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-25 (v4.1.281).
+Synchronized with engine workflows on 2026-12-25 (v4.1.282).

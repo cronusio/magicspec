@@ -1189,3 +1189,12 @@
 - Observed by: the case of session.8 that replaces an open line passes, having failed on the code as it was, its mutations caught (session); the case of roles.19, roles.42, workflows.5 and workflows.22 passes, having failed on the text as it was (roles, workflows); the guide of `run` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
 - Needs: M137
 - Revises: session — an open line replaced where it stands (C201); roles — what the manager checks and who keeps the scenarios (C201, C202); workflows — a clause no check covers (C202); community — the guide of `run` and the changelog (C201, C202)
+
+## M139 — The roles that write and judge work from one text, first part
+
+- Priority: should
+- Works after it: a person whose specification is reviewed gets each finding once, worded, corrected and reviewed again before the plan is named
+- Observed by: the case of roles.43 passes, having failed on the text as it was (roles); the guide of `spec` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M138
+- Extends: roles — who finds, who corrects and who owns a question (C203)
+- Revises: community — the guide of `spec` and the changelog (C203)

@@ -1110,6 +1110,25 @@ module.exports = () => {
         });
     });
 
+    test('the critic finds and words a correction, the session that wrote the units writes it after the verdict, and behaviour and wording have one owner each (roles.43)', () => {
+        assertStates({
+            [`${ROLES}spec-critic.md`]: [
+                'You name the unit that yields and its new wording; the session that wrote the units writes it after your verdict.',
+                'A built unit changes at a new revision with its `Was` line; a unit not built yet is corrected in place.',
+                'The units under review are compared with each other too',
+                'Each finding blocks, except `superseded`',
+                'FAIL returns control to `spec.md` for revision, and the corrected units are reviewed again; after PASS `@role:prompt-engineer` takes over.',
+                'holds no finding but those that only a missing milestone or task causes',
+                '  - to: prompt-engineer',
+            ],
+            [`${BODIES}spec.md`]: [
+                'It finds and words the correction; this session writes it after the verdict, runs step 1 again and has the corrected units reviewed again, until PASS.',
+                'what the product does is owned by `@role:spec-critic`: a missing case or a contradiction of behaviour seen here goes back to it',
+                'For a first version, and for a change that adds a component or changes what is stored or what another program relies on',
+            ],
+        });
+    });
+
     test('several builders share one tree: what both add to is built in turn, a change is read from the tree and taken back by its writer, and a wide check a neighbour stops counts against nobody (roles.41)', () => {
         assertStates({
             [`${ROLES}orchestrator.md`]: [
