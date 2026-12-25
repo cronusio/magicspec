@@ -141,32 +141,193 @@ const REDACTIONS = Object.freeze([
     ],
 ]);
 
-/** A path that ends inside the skill folder: what follows `skills/magicspec/` names an engine file. */
-const ENGINE_PATH =
-    /(?:[A-Za-z]:)?(?:[\\/][^\s"'`)\\/]+)*?[\\/](?:\.agents[\\/])?skills[\\/]magicspec[\\/]([^\s"'`)]+)/g;
+/**
+ * Where an absolute or home path begins: a file address, a drive, a network share, a root with a
+ * second separator, a home folder. Where it ends is decided by {@link pathEnd}, since a folder
+ * name may hold spaces.
+ */
+const PATH_START =
+    /\bfile:\/{2,}|\b[A-Za-z]:[\\/]|\\\\(?=[^\s"'`\\]+\\)|(?<![A-Za-z0-9_.:/-])\/\/?(?=[\p{L}\p{N}_.-]+\/)|(?<=:)\/(?=[\p{L}\p{N}_.-]+\/)|~[\\/]/gu;
 
-/** The absolute and home paths that remain once the engine's own have been shortened. */
-const ABSOLUTE_PATHS = Object.freeze([
-    /\b[A-Za-z]:[\\/][^\s"'`)<>|]*/g,
-    /\\\\[^\s"'`)\\]+\\[^\s"'`)]*/g,
-    /(?<![\w.:/-])\/(?:[A-Za-z0-9._-]+\/)+[A-Za-z0-9._-]*/g,
-    /~[\\/][^\s"'`)]*/g,
+/** A word that begins a path of its own, or names a web address: the path before it has ended. */
+const ANOTHER_PATH = /^(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/])|:\/\//;
+
+/** A word that ends a clause; an abbreviated name such as `J.` or `Dr.` does not. */
+const CLAUSE_END = /[,;:.!?]$/;
+const ABBREVIATION = /(?:^|[\\/])\p{Lu}\p{L}{0,2}\.$/u;
+
+/** A word that ends in a file name. */
+const FILE_NAME_END = /\.[A-Za-z][A-Za-z0-9]{0,7}(?::\d+)*$/;
+
+/** An engine file named by its path inside the skill folder. */
+const ENGINE_WORD = /^(?:scripts|workflows|references|roles|templates)\/[\w./-]+$/;
+
+/** How far a bare path looks for a later separator, and how many words its last name may add. */
+const PATH_REACH = 3;
+
+/** The credentials a word tells, not their own shape: a path must not take that word. */
+const MARKED_BY_WORD = Object.freeze([
+    'private key',
+    'bearer',
+    'assignment',
 ]);
 
+/** An engine file under an absolute path: what follows `skills/magicspec/` names it. */
+const ENGINE_FILE = /[\\/]skills[\\/]magicspec[\\/]([^\s"'`()<>|]+)/;
+
+/** An engine file under a relative path, which names the project's folders before it. */
+const RELATIVE_ENGINE_PATH =
+    /(?<![^\s"'`(])(?:[^\s"'`()\\/]+[\\/])*skills[\\/]magicspec[\\/]([^\s"'`)]+)/g;
+
 /**
- * @param {string} text - Text that names engine files by absolute path.
- * @returns {string} The text with each path that ends inside the skill folder shortened to its path there.
+ * @param {string} line - The line from the start of a path on.
+ * @param {string} opener - The character before the path.
+ * @returns {number} Where the quote or bracket around the path closes, -1 when none does.
  */
-function shortenEnginePaths(text) {
-    return text.replace(ENGINE_PATH, (_match, rest) => rest.replace(/\\/g, '/'));
+function closingAt(line, opener) {
+    const closer = {
+        '(': ')',
+        '[': ']',
+        '{': '}',
+    }[opener];
+    if (closer) {
+        let depth = 0;
+        for (let i = 0; i < line.length; i++) {
+            if (line[i] === opener) depth++;
+            else if (line[i] === closer && depth-- === 0) return i;
+        }
+        return -1;
+    }
+    if (opener !== '"' && opener !== "'" && opener !== '`') return -1;
+    // An apostrophe inside a name is followed by a letter, or, after an s, by the rest of the
+    // path up to the quote that closes it, with no punctuation mark in between.
+    const within =
+        opener === "'"
+            ? "|(?<=s')\\s+(?![A-Za-z]:|[\\\\/~'])(?:(?![.:]\\s)[^'\",;!?])*[\\\\/][^\\s'\",;!?]*'(?![\\p{L}\\p{N}])"
+            : '';
+    return line.search(new RegExp(`${opener}(?![\\p{L}\\p{N}]${within})`, 'u'));
 }
+
+/**
+ * @param {string} word - A word of a path.
+ * @returns {boolean} Whether a punctuation mark after it ends the path.
+ */
+function endsClause(word) {
+    return CLAUSE_END.test(word) && !ABBREVIATION.test(word);
+}
+
+/**
+ * A path with nothing around it goes on over a space while one of the next words holds its
+ * separator and, unless it then ends in a file name, over a few words more for the rest of its
+ * last name. A punctuation mark ends it, and so does the start of another path.
+ *
+ * @param {string} line - The line from the start of a path to the first character no path holds.
+ * @returns {number} Where the path ends.
+ */
+function unquotedEnd(line) {
+    const words = [
+        ...line.matchAll(/\S+/g),
+    ];
+    const cut = words.findIndex((word, i) => i > 0 && ANOTHER_PATH.test(word[0]));
+    const run = cut < 0 ? words : words.slice(0, cut);
+    const separator = /[\\/]/.exec(line)?.[0] ?? '/';
+    let last = 0;
+    for (let i = 1; i < run.length && i - last <= PATH_REACH; i++) {
+        if (endsClause(run[i - 1][0])) break;
+        if (FILE_NAME_END.test(run[last][0]) && ENGINE_WORD.test(run[i][0])) break;
+        if (run[i][0].includes(separator)) last = i;
+    }
+    const limit = Math.min(run.length - 1, last + PATH_REACH);
+    while (last < limit && !endsClause(run[last][0]) && !FILE_NAME_END.test(run[last][0])) last++;
+    return run[last].index + run[last][0].length;
+}
+
+/**
+ * @param {string} shadow - The text with the spaces inside redacted names filled.
+ * @param {number} start - Where a path begins.
+ * @returns {number} Where it ends.
+ */
+function pathEnd(shadow, start) {
+    const [line] = shadow.slice(start).split(/[\r\n]/, 1);
+    const closed = closingAt(line, shadow[start - 1]);
+    if (closed >= 0) return start + closed;
+    const [open] = line.split(/["`<>|]/, 1);
+    let path = open.slice(0, unquotedEnd(open)).replace(/[,;:.!?]+$/, '');
+    // A parenthesis that the path did not open closes the sentence around it.
+    while (path.endsWith(')') && path.split(')').length > path.split('(').length)
+        path = path.slice(0, -1);
+    return start + path.length;
+}
+
+/**
+ * A path never ends past the words a credential is told by, or its value would be left unmarked:
+ * it stops before the word that holds the first of them, and where that word is joined to the
+ * path, right before them.
+ *
+ * @param {string} path - A path as found.
+ * @param {number} at - Where in it the first credential begins, -1 when none does.
+ * @returns {number} How much of the path to remove.
+ */
+function beforeCredential(path, at) {
+    if (at < 0) return path.length;
+    const before = path.slice(0, at);
+    const joint = before.search(/[\s,;&?([{][^\s,;&?([{\\/]*$/);
+    return joint < 0 ? at : before.slice(0, joint).trimEnd().length;
+}
+
+/**
+ * Removes every absolute and home path whole; an engine file keeps its path inside the skill
+ * folder.
+ *
+ * @param {string} text - Text from a note.
+ * @param {string[]} names - Names to redact: a space inside one never ends a path.
+ * @returns {string} The text without the paths.
+ */
+function removePaths(text, names) {
+    let shadow = text;
+    for (const name of names)
+        shadow = shadow.replace(wordPattern(name), (found) => found.replace(/\s/g, '_'));
+    const credentials = REDACTIONS.filter(([label]) => MARKED_BY_WORD.includes(label))
+        .flatMap(([, pattern]) => [
+            ...text.matchAll(pattern),
+        ])
+        .map((match) => match.index)
+        .sort((a, b) => a - b);
+    let result = '';
+    let done = 0;
+    for (const { index } of shadow.matchAll(PATH_START)) {
+        if (index < done) continue;
+        let end = pathEnd(shadow, index);
+        const marked = credentials.find((at) => at > index && at < end) ?? index - 1;
+        end = index + beforeCredential(text.slice(index, end), marked - index);
+        let replacement = '[path removed]';
+        const engine = ENGINE_FILE.exec(text.slice(index, end));
+        if (engine) {
+            const file = engine[1].replace(/[,;:.!?]+$/, '');
+            end = index + engine.index + engine[0].length - (engine[1].length - file.length);
+            replacement = file.replace(/\\/g, '/');
+        }
+        result += text.slice(done, index) + replacement;
+        done = end;
+    }
+    return (result + text.slice(done)).replace(RELATIVE_ENGINE_PATH, (_match, rest) =>
+        rest.replace(/\\/g, '/'),
+    );
+}
+
+/**
+ * What continues a name. Scripts that write no spaces between words are left out, so that a name
+ * before or after them is still found.
+ */
+const NAME_LETTER = '[\\p{scx=Latin}\\p{scx=Cyrillic}\\p{scx=Greek}\\p{N}_]';
 
 /**
  * @param {string} name - A name to find in text.
  * @returns {RegExp} A case-insensitive whole-word pattern for it.
  */
 function wordPattern(name) {
-    return new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
+    const literal = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?<!${NAME_LETTER})${literal}(?!${NAME_LETTER})`, 'giu');
 }
 
 /**
@@ -216,8 +377,7 @@ function scrubText(text, names = []) {
     let result = String(text);
     for (const [, pattern, replacement] of REDACTIONS.slice(0, 3))
         result = result.replace(pattern, replacement);
-    result = shortenEnginePaths(result);
-    for (const pattern of ABSOLUTE_PATHS) result = result.replace(pattern, '[path removed]');
+    result = removePaths(result, names);
     for (const [, pattern, replacement] of REDACTIONS.slice(3))
         result = result.replace(pattern, replacement);
     for (const name of names) result = result.replace(wordPattern(name), '[name removed]');

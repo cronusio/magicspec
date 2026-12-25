@@ -520,3 +520,6 @@
 - Done: M134.T1 — ran and passed: the 7 cases of finalizer.8, the new one red on the code as it was; 3 mutations caught; biome, types and fallow report nothing
 - Done: M134.T2 — ran and passed: the whole harness on engine 4.1.271, 826 passed, 0 failed, 1 skipped; the second sync changed no byte and the integrity check is clean; the guide of run and the changelog read against finalizer.8
 - Done: M134 — a person whose diff failed its review is offered the repair of that review, or a new review once the work changed, and never the commit, until a review passes
+- Done: M135.T1 — ran and passed: the case of diagnostics.5 failed on the code as it was and passes now, EF-8 passes, five mutations caught, biome, typecheck, audit and the manifest check clean; the type pragma was not added, since an untouched line of the file fails it
+- Done: M135.T2 — ran and passed: the changelog entry read against diagnostics.5; the whole harness 827 passed, 0 failed, 1 skipped or cancelled; sync-manifests and sync-docs applied 4.1.272; manifest check clean
+- Done: M135 — a person who sends the engine a report no longer finds a part of their folders or their name in it, where a folder name holds a space or is not written in Latin letters

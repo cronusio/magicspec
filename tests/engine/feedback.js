@@ -391,6 +391,198 @@ module.exports = () => {
         }
     });
 
+    test('feedback draft: a path is removed whole, with spaces, quotes or letters of any script in it, and an engine path still names its file (diagnostics.5)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            feedbackRunner(tempDir);
+            const drafts = requireFromFixture(tempDir, 'lib', 'feedback-draft.js');
+            const names = [
+                'Jane Doe',
+                'Smith, John',
+                'Олег',
+            ];
+            const gone = (text, ...planted) => {
+                const clean = drafts.scrubText(text, names);
+                for (const part of planted)
+                    assert.ok(!clean.includes(part), `${text} -> ${clean} keeps ${part}`);
+                return clean;
+            };
+
+            // A space in a folder or a file name never ends a path.
+            gone('at C:\\Users\\Jane Roe\\proj\\x.js', 'Roe', 'proj');
+            gone('at C:/Users/Jane Roe/AppData/x.js', 'Roe', 'AppData');
+            gone('cwd C:\\Users\\Jane Roe', 'Roe');
+            gone('cwd C:\\Users\\Smith, John', 'Smith', 'John');
+            gone('read /home/jane/My Documents/secret plan.md', 'Documents', 'secret', 'plan.md');
+            gone('read ~/My Projects/acme widgets/a.js', 'Projects', 'acme', 'widgets');
+            gone('read \\\\fileserver\\Team Share\\Payroll\\a.txt', 'Share', 'Payroll');
+            gone('read //fileserver/Team Share/a.txt', 'fileserver', 'Share');
+            gone('read file:///home/jane/My Notes/a.md', 'jane', 'Notes');
+            gone('read file:///C:/Users/Jane Roe/a.md', 'Roe');
+            gone('at /home/Пётр Иванов/x.js', 'Пётр', 'Иванов');
+            gone("at C:\\Users\\Conan O'Brien\\x.js", 'Brien');
+            gone('at C:\\Program Files (x86)\\Acme Tool\\a.js', 'Files', 'Acme', 'Tool');
+            gone('the Олег note', 'Олег');
+
+            // Quotes and parentheses end a path where they close, and what follows stays.
+            assert.strictEqual(
+                gone("open 'C:\\Users\\Jane Roe\\a b\\c d' failed with EPERM", 'Roe', 'c d'),
+                "open '[path removed]' failed with EPERM",
+            );
+            assert.strictEqual(
+                gone('open "/srv/x/Acme Data" and retry', 'Acme'),
+                'open "[path removed]" and retry',
+            );
+            assert.strictEqual(
+                gone('at run (C:\\Program Files (x86)\\my app\\a.js:3:5) then', 'my app'),
+                'at run ([path removed]) then',
+            );
+
+            // A file name shows where a bare path ends; without one it goes to the next mark.
+            assert.strictEqual(
+                gone('copy C:\\a b\\c.txt to D:\\e f\\g.txt now', 'c.txt', 'g.txt'),
+                'copy [path removed] to [path removed] now',
+            );
+            assert.strictEqual(
+                gone('ran it in C:\\work\\Big App, then /magicspec plan stopped', 'Big', 'App'),
+                'ran it in [path removed], then /magicspec plan stopped',
+            );
+            assert.strictEqual(
+                gone('see https://example.org/a/b and /magicspec run'),
+                'see https://example.org/a/b and /magicspec run',
+            );
+
+            // A path never takes the word that marks a credential after it.
+            for (const [said, value] of [
+                [
+                    'POST /api/login rejected my password: hunter2longvalue',
+                    'hunter2',
+                ],
+                [
+                    'config at /etc/app/conf has token: abc123def456ghi789',
+                    'abc123',
+                ],
+                [
+                    'the request to /v1/auth sent client_secret = Zx9Qp0LmNn',
+                    'Zx9Qp',
+                ],
+                [
+                    'password: C:\\Users\\Jane Roe\\pw.txt',
+                    'Roe',
+                ],
+                [
+                    'config at /etc/app (password: hunter2longvalue) failed',
+                    'hunter2',
+                ],
+                [
+                    'tool in /srv/app got --password: hunter2longvalue',
+                    'hunter2',
+                ],
+                [
+                    'tool in /srv/app now wants db.token = abc123def456ghi789',
+                    'abc123',
+                ],
+                [
+                    'GET /api/x sent Authorization:Bearer abcdefgh12345678ijkl',
+                    'abcdefgh1234',
+                ],
+                [
+                    'file /etc/k holds key=-----BEGIN PRIVATE KEY----- MIIEabc -----END PRIVATE KEY-----',
+                    'MIIEabc',
+                ],
+                [
+                    'at /srv/app,password: hunter2longvalue',
+                    'hunter2',
+                ],
+                [
+                    'at /srv/app/token: abc123def456ghi789',
+                    'abc123',
+                ],
+                [
+                    "read '/etc/app' config/prod failed, password: '!Hunter2longvalue'",
+                    'Hunter2',
+                ],
+                [
+                    "read '/etc/hosts' and/or set token: '$uperSecretValue'",
+                    'uperSecret',
+                ],
+            ])
+                gone(said, value);
+
+            // The reach of a bare path is bounded: the words of the report stay.
+            for (const [said, kept] of [
+                [
+                    'Ran node C:\\w\\proj\\x.js. It exited 0 and the plan and/or tasks stayed stale.',
+                    'Ran node [path removed]. It exited 0 and the plan and/or tasks stayed stale.',
+                ],
+                [
+                    'C:\\w\\a.js calls scripts/finalize.js with --workspace=engine',
+                    '[path removed] calls scripts/finalize.js with --workspace=engine',
+                ],
+                [
+                    'run /w/a.js, then /w/b.js calls scripts/finalize.js and fails',
+                    'run [path removed], then [path removed] calls scripts/finalize.js and fails',
+                ],
+                [
+                    'C:\\Users\\bob\\proj failed with exit code 1 and the script printed nothing',
+                    '[path removed] code 1 and the script printed nothing',
+                ],
+                [
+                    'ran /w/x.js. The and/or rule held',
+                    'ran [path removed]. The and/or rule held',
+                ],
+                [
+                    'C:\\w\\app failed because the plan had a\\b in it',
+                    '[path removed] plan had a\\b in it',
+                ],
+                [
+                    'see [C:\\w\\a b] and the output was empty',
+                    'see [[path removed]] and the output was empty',
+                ],
+            ])
+                assert.strictEqual(gone(said), kept);
+
+            // Names beside letters of a script without spaces, abbreviated names, marks before a path.
+            gone('Олегのファイル', 'Олег');
+            gone('在/home/wang/project/x.js中失败', 'wang', 'project');
+            assert.strictEqual(
+                gone("read '/etc/app' lib/feedback.js threw on 'x' twice"),
+                "read '[path removed]' lib/feedback.js threw on 'x' twice",
+            );
+            assert.strictEqual(
+                gone("open '/srv/app/scripts' lib/feedback.js threw, and it printed 'done'"),
+                "open '[path removed]' lib/feedback.js threw, and it printed 'done'",
+            );
+            // A credential word deeper in the path cuts nothing before its own name.
+            gone('C:\\Users\\Smith,Jroe\\.config\\token: missing', 'Jroe', 'config');
+            gone('C:\\Clients\\R&D-Acme\\secret: permission denied', 'D-Acme');
+            gone('cwd is C:\\Users\\J. Roe', 'Roe');
+            gone('cwd is /home/Dr. Jane Roe', 'Jane', 'Roe');
+            gone('cwd:/home/Jane Roe/x.js', 'Jane', 'Roe');
+            gone("path 'C:\\Users\\Chris' Laptop\\proj\\x.js' failed", 'Laptop', 'proj');
+
+            // An engine file is still named by its path inside the skill folder.
+            assert.strictEqual(
+                gone(
+                    'D:\\Work Stuff\\my proj\\skills\\magicspec\\scripts\\finalize.js failed',
+                    'Stuff',
+                    'proj',
+                ),
+                'scripts/finalize.js failed',
+            );
+            assert.strictEqual(
+                gone('in "/home/a b/.agents/skills/magicspec/workflows/run.md" line 3', 'a b'),
+                'in "workflows/run.md" line 3',
+            );
+            assert.strictEqual(
+                gone('see .agents/skills/magicspec/workflows/run.md'),
+                'see workflows/run.md',
+            );
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
     test('feedback draft: the number of drafts is bounded and a note already in a draft is left in it', () => {
         const tempDir = createTempWorkspace();
         try {
