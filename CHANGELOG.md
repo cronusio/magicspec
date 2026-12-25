@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.276] - 2026-12-25
+
 ### Added
 
 - **The engine updates itself when you ask.** `/magicspec update` looks up the latest release and installs it when it is newer than your engine; `/magicspec update edge` takes the branch `master`, and `--dry-run` with either only says what would happen. The new engine passes its integrity check outside your project before a file is replaced, the previous one is kept and its place named before the first file changes, and a replacement that fails, or that another program blocks, leaves the installed engine as it was. Once files are being replaced, a request to end the command waits for the report, and a second update of the same engine is refused. The rule of the agents you use, the hook, the readme of `.magicspec/` and the ignore block follow, and your workspaces are not touched. An altered engine of the released version is restored, a file or a link added to it included; an engine newer than the release stays. A plugin installation is still updated by its agent. An engine installed before this version has no such command: update it once by the readme.
@@ -24,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A feedback draft no longer keeps a password or token.** A secret stayed in a draft when its name was in bold, in quotes (every JSON object among them) or in code marks, ended a longer name such as `DB_PASSWORD` or `apiToken`, or was followed by `:=` or `=>`. Its value is now removed, and a count of tokens stays. A secret written another way — in a sentence, in a table cell, after `--password` and a space — can still stay, so read each draft before you send it.
 - **A feedback draft no longer keeps part of a path.** A folder name with a space ended the path early, so a draft could show the rest of it, a part of a person's name among it. A path with spaces is now removed to its end, in any script and as a `file://` address too, and a name written outside the Latin alphabet is redacted like any other. Without quotes around it a path reaches a few words past a space and stops at a punctuation mark, the dot of a short abbreviation aside, so a long folder name or one with a comma can still show in part: read the draft before you send it.
 - **`sync` waits for a file another program holds.** A virus scanner or an editor that held a file for a moment ended `sync` with a stack trace, or made it call a file missing that was there; a `.magicspec/README.md` you wrote yourself could be replaced. `sync` now waits, and a file that stays held ends the run with its name and the reason, untouched. A registered entry whose path is a folder, or leads through a file, is reported with its place, and the other entries still run.
 - **Damaged feedback notes are kept.** When the file of the notes was damaged and could not be renamed aside at once, the message said it had been kept while the next note was written over it. It is now set aside whole, or left as it is with the reason. Each copy has the time in its name (`feedback.json.corrupt-{time}`), so a second damage no longer replaces the copy of the first.

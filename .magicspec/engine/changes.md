@@ -2154,3 +2154,14 @@
 - Built by: M135
 - Evidence: none found — the units say nothing of what a draft removes. Reproduced on engine 4.1.271, Windows, Node.js: `scrubText` of `lib/feedback-draft.js` turns `C:\Users\Jane Doe\proj\x.js` into `[path removed] Doe\proj\x.js`, and keeps the tail of a POSIX, home or network path the same way, also with `Jane Doe` among the names to redact; a path into the engine folder under a folder with a space reads `Stuffscripts/finalize.js`; a name and a POSIX path in Cyrillic letters and a `file://` address stay as they are. Cause confirmed: the path patterns end at the first space and take Latin letters alone, and the name pattern uses a word boundary that knows Latin letters alone. To keep, each with its check: every credential, mention, reference, image and e-mail address is still removed and an engine file is still named by its path inside the skill folder (the case of EF-8); a web address and a command such as `/magicspec plan` stay; a path in quotes leaves what follows the quote
 - Why: a report that is published must not carry a part of a person's name or folders
+
+## C198 — A draft holds no secret whose name is marked up
+
+- Source: the maintainer's request of 2026-12-25; found while pull request #15 was reviewed
+- Kind: fix
+- Status: built
+- Affects: diagnostics.5, diagnostics.b2
+- Changes: diagnostics.5 — what tells a password or token is stated, with what can stay (revised); diagnostics.b2 — the pattern that matches it (revised)
+- Built by: M136
+- Evidence: diagnostics.5 — "credentials … are removed". Reproduced on engine 4.1.275, Windows, Node.js: `scrubText` of `lib/feedback-draft.js` turns `**password:** hunter2` into `**password:[redacted: credential] hunter2`, and of 33 written forms leaves the value in 30: the name in bold, quotes or code marks (every JSON object among them), after a tag, at the end of a longer name (`DB_PASSWORD`, `apiToken`), before `:=` or `=>`, or a value with a space in bold or code marks. Cause confirmed: the pattern takes a bare whole word followed at once by one `:` or `=`, and takes the next run of characters for the value. Sibling sites: `Bearer` in the same file, whose value a mark hid the same way, repaired with it; `guard.sh` of the steward tells a credential by its own shape alone and has no name pattern. To keep, each with its check: every other redaction and every path rule (the cases of diagnostics.5 and EF-8); the words after a value stay; a count of tokens, `tokenizer` and a word after `reset` stay; what an earlier redaction left is not taken for a value. The check: a harness case over the written forms, red on the present code
+- Why: a report that is published must not carry a secret

@@ -583,6 +583,90 @@ module.exports = () => {
         }
     });
 
+    test('feedback draft: a password or token is removed however its name is written, and a count of tokens stays (diagnostics.5)', () => {
+        const tempDir = createTempWorkspace();
+        try {
+            feedbackRunner(tempDir);
+            const drafts = requireFromFixture(tempDir, 'lib', 'feedback-draft.js');
+            const planted = 'zq9Secretvalue';
+            const told = [
+                // The name is marked up, quoted or followed by a tag.
+                `has **password:** ${planted}`,
+                `**password**: ${planted}`,
+                `**Password:**\n\n${planted}`,
+                `__password__: ${planted}`,
+                `_password:_ ${planted}`,
+                `\`password\`: ${planted}`,
+                `\`password:\` ${planted}`,
+                `"password:" "${planted}"`,
+                `'password=' ${planted}`,
+                `~~password:~~ ${planted}`,
+                `"password": "${planted}"`,
+                `'token': '${planted}'`,
+                `{"client_secret":"${planted}"}`,
+                `{\\"password\\": \\"${planted}\\"}`,
+                `<b>password:</b> ${planted}`,
+                `<code>token</code>: <code>${planted}</code>`,
+                `process.env['TOKEN'] = '${planted}'`,
+                // The name ends a longer one.
+                `DB_PASSWORD=${planted}`,
+                `GITHUB_TOKEN=${planted}`,
+                `SECRET_KEY=${planted}`,
+                `AWS_SECRET_ACCESS_KEY=${planted}`,
+                `password_hash: ${planted}`,
+                `dbPassword: ${planted}`,
+                `apiToken=${planted}`,
+                `passwords: ${planted}`,
+                `tokens: ${planted}`,
+                // The sign is another one.
+                `token := "${planted}"`,
+                `password => '${planted}'`,
+                `password == "${planted}"`,
+                `token != ${planted}`,
+                // The value is marked up or holds a space.
+                `password: **${planted}**`,
+                `password: **first ${planted}**`,
+                `password: __first ${planted}__`,
+                `password: \`first ${planted}\``,
+                `password:** ${planted}`,
+                `Authorization: **Bearer** ${planted}AbCd1234`,
+                `__Bearer__ \`${planted}AbCd1234\``,
+                // A name after a path.
+                `C:\\Users\\Jane Doe\\proj **DB_PASSWORD:** ${planted}`,
+                `/home/Jane Doe/app "password": "${planted}"`,
+            ];
+            const leaked = told.filter((text) => drafts.scrubText(text).includes(planted));
+            assert.deepStrictEqual(leaked, [], 'no value is left');
+
+            // The words around the value stay, and so does what tells no secret.
+            assert.strictEqual(
+                drafts.scrubText('set **password:** hunter2 then it fails'),
+                'set **password:** [redacted: credential] then it fails',
+            );
+            assert.strictEqual(
+                drafts.scrubText(`token: ghp_${'a'.repeat(36)} was printed`),
+                'token: [redacted: credential] was printed',
+            );
+            assert.strictEqual(
+                drafts.scrubText('pwd: /home/Jane Roe/x.js was printed'),
+                'pwd: [path removed] was printed',
+            );
+            for (const kept of [
+                'largest pack 11467 tokens: the ceiling',
+                'tokens = 4096',
+                'max_tokens: 8192',
+                '**input tokens:** 12000',
+                'the tokenizer: splits words',
+                'the secretary: absent',
+                'a password reset fails: nothing is sent',
+                'the token budget: exceeded',
+            ])
+                assert.strictEqual(drafts.scrubText(kept), kept);
+        } finally {
+            cleanup(tempDir);
+        }
+    });
+
     test('feedback draft: the number of drafts is bounded and a note already in a draft is left in it', () => {
         const tempDir = createTempWorkspace();
         try {
