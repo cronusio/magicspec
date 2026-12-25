@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.276] - 2026-12-25
+
 ### Added
 
 - **The engine updates itself when you ask.** `/magicspec update` looks up the latest release and installs it when it is newer than your engine; `/magicspec update edge` takes the branch `master`, and `--dry-run` with either only says what would happen. The new engine passes its integrity check outside your project before a file is replaced, the previous one is kept and its place named before the first file changes, and a replacement that fails, or that another program blocks, leaves the installed engine as it was. Once files are being replaced, a request to end the command waits for the report, and a second update of the same engine is refused. The rule of the agents you use, the hook, the readme of `.magicspec/` and the ignore block follow, and your workspaces are not touched. An altered engine of the released version is restored, a file or a link added to it included; an engine newer than the release stays. A plugin installation is still updated by its agent. An engine installed before this version has no such command: update it once by the readme.
