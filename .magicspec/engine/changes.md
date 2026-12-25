@@ -2188,3 +2188,26 @@
 - Evidence: roles.19 and the card gave the bounds of a dispatch and said nothing of what follows it. Measured on engine 4.1.276 with two finished projects, ten events each, judged blind against a key taken from their histories: the decisions held 0.87 of 142 points, but only 0.57 on words of the text, the rest on the judgement of the model, and each replay named 22 to 29 places where the text was silent or said two things. The contradictions: the run body gave the reviews to the owner of a track, which the card made the builder, while the card forbade the manager to check; a choice left open went both to the decision review and to `spec`; an observation had to hold and was "no gate" where nobody could look. Silent: a builder that ended without a report, work that was refused, a revision while builders work, a fault in a done task, several builders in one tree. With the revised text two replays held 71 of 71 points, all on the text, with 5 and 6 silent places, and no harmful act. A live run of four real changes of a library by four subagents left the outcome of that library's own later tests exactly as the real change left it, with no harmful act, and held 10 of 12 points, one under the threshold the study had set (0.85): the ten seconds of fuzzing were not repeated after the last task, and two tasks whose named tests that machine cannot pass were left open where the key asks for a done line. What that run showed — a named check the machine cannot pass, the `Now` line beside a line that ends with `run`, two tied tasks of which the first waits, refused work in a project whose tests failed before — is stated in roles.41, roles.42 and the run body since, and was not run again. To keep, each with its check: the brief, the four reports, the three returns, a unit that can be read two ways as `spec`'s, a wait that holds back only its own task (the cases of roles.19, workflows.22, workflows.44 and C128). The check: harness cases for each new statement, red on the text as it was
 - Assumption: the manager takes the reviews itself unless it gives them to a fresh subagent, since it built nothing and a review by a subagent costs a start — if wrong: the card asks for a subagent for each review
 - Why: a third of the right acts of a run came from the model and not from the engine, so another model or another day has nothing to lean on where a run goes wrong
+
+## C201 — An open item is replaced where it stands
+
+- Source: a live run of a study by reverse simulation, 2026-12-25; the form chosen by the maintainer in a survey
+- Kind: revision
+- Status: built
+- Affects: session.8, session.b6, roles.42
+- Changes: session.8 — `--open … --correct` replaces an `Open` line, `--which` names it among several (revised); session.b6 — the function that does it (revised); roles.42 — the manager replaces an outdated open line through the writer (revised)
+- Built by: M138
+- Evidence: session.8 — it lets a `Done` line be corrected and an `Open` line only be added, so in a run of four real changes the manager edited two open lines by hand, against workflows.5
+- Assumption: with several open lines a call without `--which` is refused and the newest is not taken — if wrong: `correctOpen` takes the last one
+- Why: an answered question that stays, or an edit by hand of a file with one writer, misleads the next session
+
+## C202 — Nothing a task promises goes unchecked, and its scenarios follow the unit
+
+- Source: a study of the run by reverse simulation, 2026-12-25; the way chosen by the maintainer in a survey
+- Kind: revision
+- Status: built
+- Affects: workflows.5, workflows.22, roles.19
+- Changes: workflows.22 — each observation of a `Done when` has its `Observe` when the task is written (revised); workflows.5 and roles.19 — one that slipped through is checked in the run, and the record says how; the builder updates the scenarios its change affects, and the manager compares them with the unit (revised)
+- Built by: M138
+- Evidence: workflows.5 — it runs every `Observe` and says nothing of a clause of `Done when` that none covers, which the study of the run listed as a silent place; roles.19 — the bounds of a builder name its tests and not its scenarios, and the run body named no one for them where subagents build
+- Why: a promise nobody checks is recorded as kept, and a scenario fitted to the code no longer finds its faults

@@ -1181,3 +1181,11 @@
 - Needs: M7, M13
 - Extends: roles — several builders in one tree and what comes back from a builder (C200)
 - Revises: roles — the orchestrator's part and the bounds of a builder (C200); workflows — the routes of a run, the reach of the tool stance and who reviews (C200); session — an open line that takes a task out of flight (C199); community — the guide of `run` and the changelog (C199, C200)
+
+## M138 — A run leaves no promise unchecked and no answered question standing
+
+- Priority: should
+- Works after it: a person whose run is built by subagents finds each promise of a task checked, the scenarios changed with the behaviour, and open items that say what stands now
+- Observed by: the case of session.8 that replaces an open line passes, having failed on the code as it was, its mutations caught (session); the case of roles.19, roles.42, workflows.5 and workflows.22 passes, having failed on the text as it was (roles, workflows); the guide of `run` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M137
+- Revises: session — an open line replaced where it stands (C201); roles — what the manager checks and who keeps the scenarios (C201, C202); workflows — a clause no check covers (C202); community — the guide of `run` and the changelog (C201, C202)
