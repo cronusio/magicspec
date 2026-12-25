@@ -14,8 +14,8 @@ const { settingGroup } = require('./lib/settings');
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Scans the component files (`spec/`), the task files and the working documents every workflow
- * loads (product, rules, plan, changes) for excessive size. Emits advisory signals
+ * Scans the component files (`spec/`), the task files and the working documents of a workspace
+ * (product, rules, plan, changes, live state) for excessive size. Emits advisory signals
  * (non-halting) to guide decomposition before token overhead accumulates in agent context
  * windows.
  *
@@ -29,8 +29,8 @@ const { settingGroup } = require('./lib/settings');
  *                "doc": { "soft": 30, "hard": 60 } } }
  * An omitted key keeps its default, and a threshold of 0 turns that signal off.
  * Component files are scanned in every subdirectory of `spec/`, task files in every
- * `stack/{stack}/tasks/`. The doc limits are kilobytes, because a document is read whole on
- * every workflow and its cost is its size, not its line count.
+ * `stack/{stack}/tasks/`. The doc limits are kilobytes, because a document read whole costs its
+ * size, not its line count.
  *
  * Environment:
  *   MAGIC_WORKSPACE_DIR   Set by executor.js; determines the active workspace dir.
@@ -39,7 +39,10 @@ const { settingGroup } = require('./lib/settings');
  *   --json   Emit JSON instead of human-readable text.
  */
 
-/** The working documents of a workspace, and what shrinks each. */
+/**
+ * The working documents of a workspace, and what shrinks each. No remedy takes an entry out: the
+ * tasks and units cite each change, and a `Done` line is the only record of finished work.
+ */
 const WORKING_DOCS = [
     {
         name: 'product.md',
@@ -55,7 +58,11 @@ const WORKING_DOCS = [
     },
     {
         name: 'changes.md',
-        remedy: 'move the closed changes into the archives folder',
+        remedy: '/magicspec spec amend to shorten the text of the built changes; every entry stays, because tasks and units cite it',
+    },
+    {
+        name: 'memory/state.md',
+        remedy: 'update-state --done {address} --outcome "{shorter text}" --correct for the longest outcomes; every Done line stays, because it is the record of finished work',
     },
 ];
 

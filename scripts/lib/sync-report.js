@@ -7,15 +7,15 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // What a `sync` run collects while the areas work and prints once at the end
-// (SY-8): what was written (or, under `--dry-run`, would be), what was already
-// in sync, every disagreement with the one command that resolves it (SY-2) and
-// every stale derived file with the command that removes it (SY-5). The areas
+//: what was written (or, under `--dry-run`, would be), what was already
+// in sync, every disagreement with the one command that resolves it and
+// every stale derived file with the command that removes it. The areas
 // never print; they record here, so a preview and a real run differ only in
 // the verb.
 
 const fs = require('fs');
 const path = require('path');
-const { normalizePath } = require('../utils');
+const { normalizePath, overwrite, patiently, readTextIfPresent } = require('../utils');
 
 // ───────────────────────────────────────────────────────────────────────────
 // Collecting
@@ -46,8 +46,8 @@ function createReport({ dryRun, projectRoot }) {
 }
 
 /**
- * Writes `content` to `abs` only when it differs from what is stored (SY-3), and records the
- * write. Under `--dry-run` the record is made and nothing is written (SY-7). A file that does
+ * Writes `content` to `abs` only when it differs from what is stored, and records the
+ * write. Under `--dry-run` the record is made and nothing is written. A file that does
  * not exist yet differs by definition.
  *
  * @param {ReturnType<typeof createReport>} report
@@ -58,12 +58,7 @@ function createReport({ dryRun, projectRoot }) {
  * @returns {boolean} True when the content differed.
  */
 function writeIfChanged(report, area, abs, content, what) {
-    let stored = null;
-    try {
-        stored = fs.readFileSync(abs, 'utf8');
-    } catch {
-        /* absent: differs */
-    }
+    const stored = readTextIfPresent(abs);
     if (stored === content) {
         report.inSync += 1;
         return false;
@@ -72,7 +67,7 @@ function writeIfChanged(report, area, abs, content, what) {
         fs.mkdirSync(path.dirname(abs), {
             recursive: true,
         });
-        fs.writeFileSync(abs, content, 'utf8');
+        patiently(() => overwrite(abs, content));
     }
     report.written.push({
         area,

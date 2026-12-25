@@ -102,7 +102,7 @@ const OTHER_LAYOUT = 'the database was written for another layout';
 /**
  * Whether an error says the database file cannot be used as it is: damaged, not SQLite at
  * all, or written for another layout. Such a file holds nothing worth keeping, because the
- * index is derived (AM-1).
+ * index is derived.
  *
  * @param {Error} err - Error raised while opening or reading the database.
  * @returns {boolean}
@@ -435,7 +435,7 @@ function open(dbPath, sqlite) {
  * versions; whether the module works is decided by trying it, which also covers a runtime
  * built without SQLite or without FTS5. A failure to open the SQLite database for any
  * other reason takes the fallback too, and is reported in `fallbackReason`, so the index
- * still answers and the caller can record why it is not the faster one (AM-8).
+ * still answers and the caller can record why it is not the faster one.
  *
  * @param {string} cacheDir - Absolute path of the cache folder holding the index files.
  * @param {{loader?: () => object}} [options] - `loader` returns the `node:sqlite` module;

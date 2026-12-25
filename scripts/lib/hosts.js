@@ -9,6 +9,7 @@ const {
     engineRel,
     normalizePath,
     isLink,
+    overwrite,
     realOrNull,
     STATE_DIR_NAME,
     GRAPH_DIR_NAME,
@@ -26,6 +27,12 @@ const {
 
 /** Marker inside the rule source: its copies carry it, and that is how they are recognized. */
 const RULE_MARKER = '<!-- magicspec-rule -->';
+
+/**
+ * The runner as the rule source names it, relative to the skill folder. A rule a host loads names
+ * no folder, so its copy carries the path from the project's root instead.
+ */
+const SOURCE_RUNNER = 'node scripts/executor.js';
 
 /** Delimiters of the managed block in a host instruction file. */
 const BLOCK_BEGIN = '<!-- magicspec:begin -->';
@@ -174,7 +181,7 @@ function readCommands() {
 }
 
 /**
- * @returns {string} The text of the rule source, which every rule copy repeats byte for byte.
+ * @returns {string} The text of the rule source. A host's file holds `ruleText`, never this.
  * @throws {Error} When the source is missing or carries no marker.
  */
 function readRuleSource() {
@@ -189,6 +196,45 @@ function readRuleSource() {
 // ───────────────────────────────────────────────────────────────────────────
 // Generated content
 // ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * The host whose path a rule file carries. Hosts whose rules folders are linked share one file,
+ * which holds one text: the path of the first of the table that reaches the runner from it, so
+ * writing it for one host and then for another changes nothing.
+ *
+ * @param {string} name - The host asked for, a key of `HOSTS`.
+ * @param {string} rootDir - Project root.
+ * @returns {string} A key of `HOSTS`; `name` when no other host has a better claim.
+ */
+function ruleOwner(name, rootDir) {
+    const fileOf = (host) => realOrNull(path.join(rootDir, HOSTS[host].rule.path));
+    const file = fileOf(name);
+    if (file === null) return name;
+    const owner = Object.keys(HOSTS).find(
+        (host) =>
+            HOSTS[host].rule.kind === 'file' &&
+            fileOf(host) === file &&
+            fs.existsSync(path.join(rootDir, HOSTS[host].skills, 'magicspec', 'scripts')),
+    );
+    return owner ?? name;
+}
+
+/**
+ * The rule a host's file holds: the source, each command of the runner written with the path from
+ * the project's root through the skills folder of that host, so that it runs as it stands. In a
+ * plugin installation the project has no such folder and the text is the source.
+ *
+ * @param {string} name - A key of `HOSTS` whose rule is a file.
+ * @param {string} rootDir - Project root.
+ * @returns {string}
+ * @throws {Error} When the source is missing or carries no marker.
+ */
+function ruleText(name, rootDir) {
+    const source = readRuleSource();
+    if (inPluginStore()) return source;
+    const { skills } = HOSTS[ruleOwner(name, rootDir)];
+    return source.replaceAll(SOURCE_RUNNER, `node ${skills}/magicspec/scripts/executor.js`);
+}
 
 /**
  * The managed block that points a host instruction file at the rule.
@@ -226,7 +272,7 @@ function writeProjection(file, content, isOurs) {
     const existing = fs.readFileSync(file, 'utf8');
     if (!isOurs(existing)) return 'foreign';
     if (existing === content) return 'unchanged';
-    fs.writeFileSync(file, content);
+    overwrite(file, content);
     return 'replaced';
 }
 
@@ -249,11 +295,11 @@ function writeBlock(file, block) {
     if (begin !== -1 && end > begin) {
         const next = existing.slice(0, begin) + block + existing.slice(end + BLOCK_END.length);
         if (next === existing) return 'unchanged';
-        fs.writeFileSync(file, next);
+        overwrite(file, next);
         return 'replaced';
     }
     const separator = existing.endsWith('\n') ? '\n' : '\n\n';
-    fs.writeFileSync(file, `${existing}${separator}${block}\n`);
+    overwrite(file, `${existing}${separator}${block}\n`);
     return 'written';
 }
 
@@ -358,7 +404,9 @@ function projectHost(name, rootDir) {
 
     if (host.rule.kind === 'file') {
         const file = path.join(rootDir, host.rule.path);
-        const action = writeProjection(file, readRuleSource(), (t) => t.includes(RULE_MARKER));
+        const action = writeProjection(file, ruleText(name, rootDir), (t) =>
+            t.includes(RULE_MARKER),
+        );
         results.push({
             path: rel(file),
             action,
@@ -389,31 +437,38 @@ function findProjections(rootDir) {
     const found = [];
     const rel = (file) => normalizePath(path.relative(rootDir, file));
     const seen = new Set();
-    let ruleSource = null;
-    try {
-        ruleSource = readRuleSource();
-    } catch {
-        /* no source: nothing can be compared, nothing is stale */
-    }
 
     for (const [name, host] of Object.entries(HOSTS)) {
-        findRuleProjection(rootDir, name, host, ruleSource, seen, found, rel);
+        findRuleProjection(rootDir, name, host, seen, found, rel);
         findSkillProjection(rootDir, name, host, seen, found, rel);
     }
     return found;
 }
 
 /**
+ * @param {string} text - What a rule file holds.
+ * @param {string} name - The host of the file.
+ * @param {string} rootDir - Project root.
+ * @returns {boolean} False when there is no source: nothing can be compared, nothing is stale.
+ */
+function differsFromRule(text, name, rootDir) {
+    try {
+        return text !== ruleText(name, rootDir);
+    } catch {
+        return false;
+    }
+}
+
+/**
  * @param {string} rootDir
  * @param {string} name
  * @param {Object} host
- * @param {string|null} ruleSource
  * @param {Set<string>} seen
  * @param {Array<Object>} found
  * @param {(file: string) => string} rel
  * @returns {void}
  */
-function findRuleProjection(rootDir, name, host, ruleSource, seen, found, rel) {
+function findRuleProjection(rootDir, name, host, seen, found, rel) {
     const rulePath = path.join(rootDir, host.rule.path);
     const ruleKey = realOrNull(rulePath) || rulePath;
     if (seen.has(ruleKey) || !fs.existsSync(rulePath)) return;
@@ -425,7 +480,7 @@ function findRuleProjection(rootDir, name, host, ruleSource, seen, found, rel) {
             path: rel(rulePath),
             host: name,
             kind: 'rule',
-            stale: ruleSource !== null && text !== ruleSource,
+            stale: differsFromRule(text, name, rootDir),
         });
         return;
     }
@@ -476,7 +531,7 @@ function refreshProjections(rootDir) {
         if (!item.stale || item.kind === 'link') continue;
         const full = path.join(rootDir, item.path);
         if (item.kind === 'rule') {
-            fs.writeFileSync(full, readRuleSource());
+            overwrite(full, ruleText(item.host, rootDir));
         } else {
             writeBlock(full, pointerBlock());
         }
@@ -529,7 +584,9 @@ function removeProjection(full, kind) {
 }
 
 /**
- * Removes the managed block while preserving the user's text around it.
+ * Removes the managed block while preserving the user's text around it: the blank lines that set
+ * the block apart go with it, blank lines at the end of the file become one line end, and no other
+ * line changes. A file with carriage returns keeps them.
  *
  * @param {string} full - Absolute projection path.
  * @returns {void}
@@ -538,10 +595,15 @@ function removeManagedBlock(full) {
     const text = fs.readFileSync(full, 'utf8');
     const begin = text.indexOf(BLOCK_BEGIN);
     const end = text.indexOf(BLOCK_END) + BLOCK_END.length;
-    let rest = text.slice(0, begin) + text.slice(end);
-    rest = rest.replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '');
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    const rest = [
+        text.slice(0, begin).replace(/(?:\r?\n)+$/, ''),
+        text.slice(end).replace(/^(?:\r?\n)+|(?:\r?\n)+$/g, ''),
+    ]
+        .filter(Boolean)
+        .join(eol + eol);
     if (rest.trim() === '') fs.unlinkSync(full);
-    else fs.writeFileSync(full, rest.endsWith('\n') ? rest : `${rest}\n`);
+    else overwrite(full, `${rest}${eol}`);
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -749,7 +811,7 @@ function writeIgnoreBlock(rootDir, lines) {
     const planned = plannedIgnore(rootDir, lines);
     if (planned === null) return 'skipped';
     if (planned.next === planned.text) return 'unchanged';
-    fs.writeFileSync(planned.file, planned.next);
+    overwrite(planned.file, planned.next);
     return 'written';
 }
 
@@ -768,6 +830,7 @@ module.exports = {
     parseCommandRow,
     readCommands,
     readRuleSource,
+    ruleText,
     pointerBlock,
     projectHost,
     findProjections,

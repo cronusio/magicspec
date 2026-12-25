@@ -267,9 +267,9 @@ function pruneWiki(dir) {
 
 /**
  * Refreshes the artifact index after the wiki, so one refresh keeps graph, wiki and index
- * current (AM-5). The indexer runs as its own command through the executor, which gives it
+ * current. The indexer runs as its own command through the executor, which gives it
  * the runtime flag that keeps the SQLite module's warning out of this output. It can never
- * fail the refresh (AM-8): a failure to start or finish it is recorded and reported in one
+ * fail the refresh: a failure to start or finish it is recorded and reported in one
  * line, and the wiki that was just written stands.
  *
  * @returns {void}

@@ -26,7 +26,6 @@ handoff:
   - to: test-engineer
     condition: "a check of the running product needs its shape or its inputs reviewed"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -64,4 +63,4 @@ Treat the way a product reaches the place where it runs as specified work: how i
 - Calling a release working because the pipeline was green.
 - A deploy, an apply or a publish without the consent of that act.
 - A secret in a pipeline file, or within reach of code that came from outside.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

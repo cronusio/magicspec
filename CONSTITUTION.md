@@ -1,5 +1,7 @@
 # MagicSpec — Constitution <!-- magicspec-rule -->
 
+**First, on a cold context** (a new, cleared or compacted session): before your first tool call, run `node scripts/executor.js resume-state --all` and relay what it prints (§10, with its exemptions). This holds whatever the request is, a question about one file or an edit of one line included: only the script can tell that work was cut off.
+
 Consolidated operational rules for AI agents in projects using the magicspec engine.
 Sections are independent — apply each by its own trigger. Paths are relative to the `magicspec` skill folder (the folder holding its `SKILL.md`); scripts run as `node <that folder>/scripts/executor.js`; `.magicspec/…` is relative to the project root. Settings are keys of `.magicspec/settings.json`.
 
@@ -10,14 +12,14 @@ Sections are independent — apply each by its own trigger. Paths are relative t
 > SDD engine — unauthorized changes corrupt it for every user of this project.
 > If you are about to edit any file in it: **STOP** and ask the user
 > to confirm the task is an engine improvement.
-> Regenerating those host copies through the shipped generator (`init`, `sync`) is the engine's own act, not a write by hand.
+> Regenerating those host copies through the shipped generator (`init`, `sync`, `update`) is the engine's own act, not a write by hand.
 
 ## 1. Engine Upgrade Detection (Local ↔ Snapshot)
 
-Engine updates ship as release archives on the project's releases page: the user replaces the skill
-folder by hand, so its `.version` changes while the `engineVersion` snapshot in the registry of
-workspaces (`.magicspec/workspace.json`) still holds the previously analyzed value. This section
-detects that delta and offers to re-validate the project, by a local comparison.
+`/magicspec update` replaces the skill folder by a newer published engine when the user asks, so
+its `.version` changes while the `engineVersion` snapshot in the registry of workspaces
+(`.magicspec/workspace.json`) still holds the previously analyzed value. This section detects that
+by a local comparison and offers to re-validate.
 
 ### Procedure
 
@@ -32,43 +34,32 @@ releases routinely carry behavior-affecting changes.
 3. If `local_engine == snapshot_engine`, or the result is `fresh` → proceed silently;
    the first `/magicspec analyze` records the snapshot.
 4. On mismatch, narrate **one informational line** and **proceed** —
-   never a `[y/n]` prompt or option menu. The line is a drift-revalidation offer under DA-8/DA-9
-   (one recommended path, no menu), as `/magicspec status` shows it (SC-4):
+   never a `[y/n]` prompt or option menu. It is the `Drift:` line `context-load` prints: both
+   versions and the one recommended path, `/magicspec analyze` (`references/context.md`).
 
-   > [!NOTE]
-   > SDD engine drift: `{snapshot_engine}` → `{local_engine}`. Recommend `/magicspec analyze`
-   > to revalidate against the new engine — even patch releases may carry
-   > workflow-affecting changes. Proceeding with the requested workflow.
-   > (Override: run `/magicspec analyze`.)
+5. **Proceed** with the requested workflow and its original arguments: never block, never
+   auto-divert into `/magicspec analyze`, which the user runs when ready.
 
-5. **Proceed** with the originally requested workflow and its original arguments. Do **not**
-   block, and do **not** auto-divert into `/magicspec analyze` — the user runs it when ready.
-
-6. **Snapshot contract**: the `engineVersion` key updates **only** when
-   `/magicspec analyze` runs (the sole writer; manual edits must not touch it) — except in this
-   engine's own dev-repo, where `update-engine-meta` also patches it on every C14 bump.
-   Until a writer runs, the drift line re-narrates each session — by design, not a prompt.
+6. **Snapshot contract**: never write the `engineVersion` key by hand; `/magicspec analyze` does
+   (`workflows/analyze.md` §Engine Snapshot Update).
 
 ### Exemptions
 
 - `/magicspec analyze` itself (would recurse).
 - `/magicspec status` — read-only briefing; shows drift as an informational line, never a prompt.
 - `/magicspec help` — read-only list of the commands; a drift line before it would answer a question nobody asked.
+- `/magicspec update` — it replaces the engine.
 - `/magicspec sync` — its report already lists a stale projection or a failed integrity check.
 - Missing or unreadable `.version` → skip silently, do not block work.
 - `MAGIC_DRIFT_CHECK=0` or the setting `checks.drift` false disables this rule.
 
 ## 2. Specification Knowledge Graph
 
-The Specification Knowledge Graph is managed by `/magicspec graph`.
-
 ### Auto-Use
 
 - Before architectural / cross-module / "how does X relate to Y" questions, run
   `node scripts/executor.js build-spec-graph`. Read its god nodes, communities,
-  coverage stats. For structured traversal add `--json --out`: it writes
-  `.magicspec/.graph/query.json` and prints one line, and you read only the part you
-  need. Plain `--json` prints the whole graph.
+  coverage stats. `workflows/analyze.md` §Graph Mode says how to traverse it.
 - If `.magicspec/.graph/wiki/index.md` exists, navigate it instead of raw spec files for
   structure. The graph and the wiki hold no specification text: a question that
   names a mechanic ("what covers Z", "where is P defined") is answered by searching
@@ -79,10 +70,7 @@ The Specification Knowledge Graph is managed by `/magicspec graph`.
 
 ### On-Demand
 
-- `/magicspec graph` — full analysis: god nodes, coverage, community detection,
-  advisory signal.
-- `/magicspec graph` + *"Visualize graph"* / *"Graph HTML"* → renders
-  `.magicspec/.graph/graph.html` (interactive vis.js).
+- `/magicspec graph` manages the graph: the full analysis and, on request, the picture of the graph (`graph.html`).
 
 ## 3. Finalization Protocol (Post-Workflow)
 
@@ -90,7 +78,7 @@ After `/magicspec spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs`
 main steps and **before** their Completion Checklist, run
 `node scripts/executor.js finalize --workflow=<spec|plan|task|run|rule|fix|simulate|review|measure|ship|docs> --workspace={active-workspace}`
 and display its entire stdout **verbatim** in a fenced block. Skip it for `/magicspec analyze`,
-`/magicspec graph`, `/magicspec help`, `/magicspec sync` and `/magicspec-dev:*`. A non-zero exit is a
+`/magicspec graph`, `/magicspec help`, `/magicspec sync`, `/magicspec update` and `/magicspec-dev:*`. A non-zero exit is a
 WARNING, never a block.
 Opt-outs, the significance whitelist and the channels:
 [references/rules/finalization.md](references/rules/finalization.md) — read it the first time you finalize in a session.
@@ -103,7 +91,7 @@ A milestone whose `Observed by` holds on what was built is recorded by
 ## 5. Post-Task Replan
 
 After `/magicspec run` finishes a task or milestone, a drift signal leaves the user exactly ONE visible next
-step: `/magicspec plan` (or `/magicspec run` when clean). Never proactively offer `/magicspec analyze`
+step: `/magicspec plan` (clean: the step the finalization names). Never proactively offer `/magicspec analyze`
 or `/magicspec spec` after a run. Triggers, the chain and exemptions:
 [references/rules/replan.md](references/rules/replan.md) — read it when a run ends a task or milestone.
 The setting `checks.replan` false disables this rule.
@@ -118,7 +106,7 @@ commands and concepts in its pages as features, never the project's own records.
 and enforcement:
 [references/rules/containment.md](references/rules/containment.md) — **read it before writing or editing any product file.**
 
-## 7. Autonomous Decision Protocol (C27 Session Posture)
+## 7. Autonomous Decision Protocol (Session Posture)
 
 Between workflow invocations the agent keeps the engineer-decides posture — it
 does not revert to host-assistant defaults at workflow boundaries.
@@ -149,20 +137,16 @@ does not revert to host-assistant defaults at workflow boundaries.
   wrong wins — waiting for an answer counts as a stall, costlier than any
   reversible rework, except at intake (E6). The winner is narrated as a
   `[DR]`, and a premise only the requester can confirm is written into the
-  spec as `Assumption (forecast)` with its override.
+  spec as an `- Assumption:` line with its override.
 - **E6 (Idea Intake Gate)**: `spec` or `goal` with an idea may ask before writing
   specs — but only after the agent has exhausted what the repository can
   answer, and only when the idea is internally contradictory, admits two
   readings that would produce materially different specifications, or
   leaves who it is for, what it must do or where it stops to be invented.
-  The survey asks only for intent, in plain words: the forecast's
-  candidates are the options, its winner is marked, and every question
-  ends with a free-text "Other". Each round must close more questions than
-  it opens or the gate ends; whatever is left open or delegated
-  ("you decide"), the forecast answers and records as
-  `Assumption (forecast)`. Technical realization (storage, library, schema,
-  naming, algorithm) is never asked — the agent decides and records a
-  `[DR]` or a `<!-- TBD: … -->` marker.
+  The survey asks only for intent, each question with a free-text "Other";
+  technical realization is never asked. Whatever is left open or delegated
+  ("you decide"), the forecast answers and records as an `- Assumption:` line.
+  The procedure is `workflows/spec.md` §Step 0.5.
 - **E7 (Command Intake)**: `/magicspec` with no command, with `help` or with a
   misspelt command asks which command to run; other text runs as it reads —
   `goal`, `rule`, `fix` or the command whose act it asks for — with a `[DR]` line. A command missing an argument it needs (`spec` without an idea,
@@ -176,11 +160,11 @@ does not revert to host-assistant defaults at workflow boundaries.
 - Objective integrity HALTs (checksums, drift, parity) — not elective forks;
   each states exactly one recommended resolution path.
 - `MAGIC_DECISION_AUTONOMY=0` or the setting `checks.decisionAutonomy` false disables
-  the session posture (workflow-internal C27 behavior is unaffected).
+  the session posture (the rules inside a workflow still hold).
 
 ## 8. Completion Protocol (Mandatory Checklist)
 
-Before finishing any task that involved magicspec workflows, verify §1–§11 were honored.
+Before finishing any task that involved magicspec workflows, verify §1–§12 were honored.
 
 - [ ] **§1 Upgrade Detection** — compared `.version` to the `engineVersion` key
       of `.magicspec/workspace.json` before any `/magicspec <command>` (except the §1 exemptions); on
@@ -209,14 +193,16 @@ Before finishing any task that involved magicspec workflows, verify §1–§11 w
       consent is queued until the mode stops.
 - [ ] **§9 Bug Reporting** — on an engine bug in the skill folder, did NOT self-repair it;
       emitted the `MAGICSPEC ENGINE BUG REPORT` block (issue title, then body) and
-      recorded it with `record-diagnostic` and a `feedback note`; drafted at once a
-      report or wish about the engine the person asked for.
+      recorded it with `record-diagnostic` and a `feedback note`; noted an improvement the
+      work showed; drafted at once a report or wish about the engine the person asked for.
 - [ ] **§10 Session Resume Check** — on a cold context (new, cleared, or after a
       compaction), ran `resume-state --all` once before the first tool call; relayed a
       printed line verbatim as one informational line and carried on with the user's
       request; said nothing when the script printed nothing.
 - [ ] **§11 Reversibility** — every change can be changed back or deleted, or had a yes to that very
-      act; each trace outside the project was reported.
+      act; a trace that stays was named in one line.
+- [ ] **§12 Project Scripts** — a routine was done by the script that fits, and one done a second
+      time became a script.
 
 ## 9. Bug Reporting Protocol (Engine Feedback)
 
@@ -226,20 +212,22 @@ finding with `record-diagnostic` and as a `feedback note`. Template, recording a
 [references/rules/bug-reporting.md](references/rules/bug-reporting.md) — read it when you meet one or the person asks
 to report one or to send the engine a wish.
 
+Record such a note unasked too, and go on with the work, when you had to work around a step of the engine,
+an instruction of it misled you or reads two ways, the work needed something it lacks, or a step cost
+effort it could have spared. No report block: that belongs to a fault.
+
 ## 10. Session Resume Check (Cold Context)
 
-A new, cleared or compacted session has no memory of the work in flight; the engine
-recorded it (a `Now` line, `Open` lines, each finalize), so a cold context recovers it.
+The engine records the work in flight (a `Now` line, `Open` lines, each finalize), and the check
+at the head of these rules recovers it.
 
 ### Procedure
 
-Runs **once per cold context**: the first time the agent is about to make a tool
-call while it holds no `memory/state.md` of the workspace in its current context. A
-`/magicspec <command>` invocation already performs the same check in its context load
+Runs **once per cold context**, one that holds no `memory/state.md` of the workspace. A
+`/magicspec <command>` invocation performs the same check in its context load
 (`references/context.md` Post-Resolution, step 3) and does not repeat it.
 
-1. Run `node scripts/executor.js resume-state --all` — no workspace is
-   resolved yet, so it reads every registered workspace.
+1. The check reads every registered workspace, none being resolved yet.
 2. If it prints a line (`▶ Resume [{workspace}]: …`), relay it **verbatim** as one
    informational line — never a prompt, never a menu — and carry on with the
    user's request. The request outranks the recorded `Next` line; narrate any
@@ -261,3 +249,10 @@ setting turns this off. Creating counts like deleting. Where a way back can be m
 unasked. Where there is none, it is not known or only someone else has it, do not act: say what
 becomes permanent and ask (E1); a yes covers only what the question named.
 [references/rules/reversibility.md](references/rules/reversibility.md) — **read it before an act that leaves a trace outside the working tree.**
+
+## 12. Project Scripts
+
+Between commands as within them, before you do a routine of the project by hand, look at the scripts
+of `.magicspec/.scripts/` (`node scripts/executor.js project-scripts`) and run the one that fits. A
+routine done a second time becomes one.
+[references/rules/project-scripts.md](references/rules/project-scripts.md) — **read it before you make, change or run one.**

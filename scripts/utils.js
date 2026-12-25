@@ -23,12 +23,26 @@ const crypto = require('crypto');
  *
  * Consumers:
  *   - generate-checksums.js — must skip these when building the manifest.
- *   - update-engine-meta.js — must skip these when detecting drift.
- *   - check-prerequisites.js — relies on the manifest above being clean.
+ *   - lib/engine-integrity.js — must skip these when detecting drift.
  */
 const VOLATILE_STATE_FILES = new Set([
     '.version', // bumped on every engine update; drift-detector already skips it
 ]);
+
+/** Files a system leaves in a folder it shows, in lower case: never the engine's, never an edit. */
+const SYSTEM_FILES = new Set([
+    '.ds_store',
+    'thumbs.db',
+    'desktop.ini',
+]);
+
+/**
+ * @param {string} file - A path or a name.
+ * @returns {boolean} Whether a system left it, in whatever letter case.
+ */
+function isSystemFile(file) {
+    return SYSTEM_FILES.has(path.basename(file).toLowerCase());
+}
 
 /**
  * Where the maintenance scripts live, relative to the project root. The one place
@@ -38,6 +52,13 @@ const VOLATILE_STATE_FILES = new Set([
 const MAINTENANCE_SCRIPTS_DIR = [
     'scripts',
 ];
+
+/** The requests to end that a program can catch: the keyboard, another program, a closed terminal. */
+const REQUESTS_TO_END = /** @type {const} */ ([
+    'SIGINT',
+    'SIGTERM',
+    'SIGHUP',
+]);
 
 /** The line that shows which pre-commit hooks the installer wrote (and `remove` may delete). */
 const HOOK_MARKER = '# MagicSpec Pre-commit Hook';
@@ -76,8 +97,8 @@ function realPathOrSelf(target) {
  * never a `require`, so the engine still loads and runs with no maintenance
  * folder. It answers one question — "can this checkout bless an engine change by
  * regenerating `.checksums`?" — and decides which remedy an integrity failure may
- * name: C14 (`update-engine-meta`) in the developer repo, a restore from the
- * release archive everywhere else. It is the only place the question is asked.
+ * name: `update-engine-meta` in the developer repo, a restore everywhere else.
+ * It is the only place the question is asked.
  *
  * @returns {boolean} True in the developer repository, false in an installation.
  */
@@ -110,6 +131,121 @@ function isDryRun() {
     return v === '1' || v === 'true';
 }
 
+/** How often, and after how many milliseconds, a step another program holds up is tried again. */
+const TRIES = 10;
+const TRY_AFTER = 100;
+
+/**
+ * Takes a step again while it fails. A program that looks at new files, as a virus scanner, an
+ * indexer or an editor does, may hold one for a moment. What the refusal is called differs from
+ * system to system and from kind of hold to kind of hold, so none is singled out.
+ *
+ * @template T
+ * @param {() => T} step
+ * @param {string} [file] - The file the step reads or changes, for a failure that does not name it.
+ * @returns {T}
+ * @throws {Error} When the step fails to the last, with the last failure.
+ */
+function patiently(step, file) {
+    for (let left = TRIES; ; left--) {
+        try {
+            return step();
+        } catch (err) {
+            if (left <= 1) throw file === undefined ? err : naming(err, file);
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, TRY_AFTER);
+        }
+    }
+}
+
+/**
+ * A failure that says which file it is about. The system names no path when it refuses to read or
+ * write a file that is open already, as one whose bytes another program has locked.
+ *
+ * @param {Error} error
+ * @param {string} file
+ * @returns {Error} The same error, with the file in its message.
+ */
+function naming(error, file) {
+    if (error.message.includes(file)) return error;
+    const { message, stack } = error;
+    error.message = `${message} '${file}'`;
+    // The stack was written with the message as it was, and is what an uncaught error prints.
+    error.stack = stack?.replace(message, () => error.message);
+    return error;
+}
+
+/**
+ * Writes a text from the start of an open file. The position is named, since the handle of a file
+ * that was read stands at its end.
+ *
+ * @param {number} handle
+ * @param {Buffer} bytes
+ * @returns {void}
+ * @throws {Error} When a part of it cannot be written.
+ */
+function writeFromStart(handle, bytes) {
+    for (let at = 0; at < bytes.length; )
+        at += fs.writeSync(handle, bytes, at, bytes.length - at, at);
+}
+
+/**
+ * Gives an open file back the text it had. A second refusal is not told: the caller has the first,
+ * which says why the file could not be changed.
+ *
+ * @param {number} handle
+ * @param {Buffer} was
+ * @returns {void}
+ */
+function putBack(handle, was) {
+    try {
+        writeFromStart(handle, was);
+        if (fs.fstatSync(handle).size > was.length) fs.ftruncateSync(handle, was.length);
+    } catch {}
+}
+
+/**
+ * Writes a file without emptying it first. The runtime's own write empties a file as it opens it,
+ * so one that another program lets be opened and not changed would be left empty by the refusal.
+ * It is written in its place and not replaced by a rename, which Windows refuses while a program
+ * merely keeps the file open, and which would part a hard link from its twins. It is cut to the new
+ * length last, since a cut made first loses the end of the old text when the write is refused. Windows
+ * refuses the cut alone while another program has the file mapped into its memory, and the old text is
+ * then put back.
+ *
+ * @param {string} file
+ * @param {string|Buffer} content
+ * @returns {void}
+ * @throws {Error} When the file cannot be written, with its name; its old content is then whole, unless
+ *   putting it back is refused too.
+ */
+function overwrite(file, content) {
+    try {
+        const bytes = Buffer.from(content);
+        let handle;
+        try {
+            handle = fs.openSync(file, 'r+');
+        } catch (error) {
+            if (error.code !== 'ENOENT') throw error;
+            fs.writeFileSync(file, bytes);
+            return;
+        }
+        try {
+            const was = fs.readFileSync(handle);
+            try {
+                writeFromStart(handle, bytes);
+                fs.ftruncateSync(handle, bytes.length);
+            } catch (error) {
+                putBack(handle, was);
+                throw error;
+            }
+        } finally {
+            fs.closeSync(handle);
+        }
+    } catch (error) {
+        throw naming(error, file);
+    }
+}
+
 /**
  * Writes a file, honoring MAGIC_DRY_RUN. In dry-run mode, logs the intended
  * mutation (path + whether content would actually change) and skips the write.
@@ -127,7 +263,7 @@ function writeFileSafe(filePath, content) {
         console.log(`  🧪 [dry-run] ${tag}: ${rel}`);
         return false;
     }
-    fs.writeFileSync(filePath, content);
+    patiently(() => overwrite(filePath, content));
     return true;
 }
 
@@ -266,7 +402,8 @@ function describeManifestDelta(filePath, expectedHash) {
 }
 
 /**
- * Recursively collects all files in a directory.
+ * Recursively collects all files in a directory. A link is one of them, wherever it leads, and is never
+ * followed.
  *
  * @param {string} dirPath - Root directory to scan.
  * @param {string[]} [ignoreDirs=['history']] - Directory names to skip.
@@ -280,18 +417,13 @@ function getAllFiles(
     ],
     arrayOfFiles = [],
 ) {
-    const files = fs.readdirSync(dirPath);
-    const path = require('path');
-
-    files.forEach((file) => {
-        const fullPath = path.join(dirPath, file);
-        if (fs.statSync(fullPath).isDirectory()) {
-            if (ignoreDirs.includes(file)) return;
-            getAllFiles(fullPath, ignoreDirs, arrayOfFiles);
-        } else {
-            arrayOfFiles.push(fullPath);
-        }
-    });
+    for (const entry of fs.readdirSync(dirPath, {
+        withFileTypes: true,
+    })) {
+        const fullPath = path.join(dirPath, entry.name);
+        if (!entry.isDirectory()) arrayOfFiles.push(fullPath);
+        else if (!ignoreDirs.includes(entry.name)) getAllFiles(fullPath, ignoreDirs, arrayOfFiles);
+    }
 
     return arrayOfFiles;
 }
@@ -461,6 +593,26 @@ function realOrNull(p) {
         return fs.realpathSync.native(p);
     } catch {
         return null;
+    }
+}
+
+/**
+ * Removes a folder a script made for itself. What the script reports is decided by then, so a folder
+ * that another program holds is an answer here and never an error.
+ *
+ * @param {string} dir
+ * @returns {string|null} Why the folder stays, or null when it is gone.
+ */
+function removeFolder(dir) {
+    try {
+        fs.rmSync(dir, {
+            recursive: true,
+            force: true,
+            maxRetries: 3,
+        });
+        return null;
+    } catch (err) {
+        return err.message;
     }
 }
 
@@ -1019,6 +1171,26 @@ function isWithinPath(base, target) {
 }
 
 /**
+ * The text of a file, or null when it does not exist, a path that leads through a file included. A read that fails for another reason is taken
+ * again, since another program may hold the file for a moment, and thrown when it fails to the
+ * last: a file that could not be read is never one that is not there.
+ *
+ * @param {string} file
+ * @returns {string | null}
+ * @throws {Error} When the file is there and cannot be read.
+ */
+function readTextIfPresent(file) {
+    return patiently(() => {
+        try {
+            return fs.readFileSync(file, 'utf8');
+        } catch (error) {
+            if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null;
+            throw error;
+        }
+    }, file);
+}
+
+/**
  * Reads a path entry while distinguishing a missing component from other errors.
  *
  * @param {string} probe - Path component to inspect.
@@ -1234,6 +1406,8 @@ function resolveDesignRoot(rootDir) {
 }
 
 module.exports = {
+    overwrite,
+    patiently,
     hashFile,
     hashFileSafe,
     describeManifestDelta,
@@ -1266,8 +1440,10 @@ module.exports = {
     walkFiles,
     listMarkdownFiles,
     readOptionValue,
+    readTextIfPresent,
     isLink,
     realOrNull,
+    removeFolder,
     runMain,
     WORKSPACE_NAME_RE,
     workspaceNameProblem,
@@ -1276,7 +1452,9 @@ module.exports = {
     registeredWorkspaceNames,
     unregisteredWorkspaceMessage,
     VOLATILE_STATE_FILES,
+    isSystemFile,
     hasEngineWriteTooling,
     maintenanceScript,
     HOOK_MARKER,
+    REQUESTS_TO_END,
 };

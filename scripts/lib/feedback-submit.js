@@ -8,11 +8,11 @@ const drafts = require('./feedback-draft');
 // FEEDBACK SUBMISSION (Consent, Look-up, Creation, Outcomes)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// Publishing is a step apart from drafting (EF-2). It takes the identifier of a draft the person
+// Publishing is a step apart from drafting. It takes the identifier of a draft the person
 // was shown in full and nothing else — no text, no repository, no label — so what is
-// published is exactly what was shown, at the one address the skill folder states (EF-3). The
+// published is exactly what was shown, at the one address the skill folder states. The
 // engine cannot verify the person's yes; the agent is bound to ask for it before it calls this,
-// and the channel setting `draft` removes the call altogether (EF-10).
+// and the channel setting `draft` removes the call altogether.
 //
 // The tracker is reached only through the person's own signed-in command-line client. The
 // engine stores no credential, and no outcome is claimed that the tracker did not confirm.
@@ -68,7 +68,7 @@ function notCreated(reason, draftId) {
 }
 
 /**
- * Looks for an open issue that carries the draft's fingerprint (EF-8). A look-up that fails
+ * Looks for an open issue that carries the draft's fingerprint. A look-up that fails
  * never blocks the submission; it is reported.
  *
  * @param {string} slug - `owner/name` of the tracker.
@@ -201,7 +201,7 @@ function submitDraft(id, options = {}) {
             reason: 'the client reported success but its answer carried no issue address; check the tracker before retrying',
             lookup,
         };
-    drafts.closeDraft(id, options.root);
+    drafts.closeDraft(id, 'submitted', options.root);
     return {
         outcome: 'created',
         url,

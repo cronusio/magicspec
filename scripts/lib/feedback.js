@@ -1,18 +1,23 @@
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { COMMANDS } = require('./commands');
 const { read: readFindings } = require('./diagnostics');
+const { timeInName } = require('./project-version');
 const { readSettings } = require('./settings');
 const {
     engineRoot,
     executorHint,
+    hasEngineWriteTooling,
     mkdirSafe,
     resolveProjectRoot,
     statePath,
     writeFileSafe,
+    patiently,
+    readTextIfPresent,
 } = require('../utils');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -23,11 +28,11 @@ const {
 // capability, an improvement, misleading documentation — is kept as a note in
 // the project's local runtime state until it is drafted and delivered or
 // discarded. A note outlives the session and any compaction; draining the
-// diagnostics digest removes none (EF-1). Nothing here contacts a remote
-// service, and nothing here can fail a workflow (EF-11): the callers catch
+// diagnostics digest removes none. Nothing here contacts a remote
+// service, and nothing here can fail a workflow: the callers catch
 // every fault and report it as one line.
 
-/** The closed set of note kinds (EF-7). */
+/** The closed set of note kinds. */
 const KINDS = Object.freeze([
     'bug',
     'missing-capability',
@@ -62,6 +67,7 @@ const WORKFLOWS = Object.freeze([
     'rule',
     'status',
     'sync',
+    'update',
     'help',
 ]);
 
@@ -71,7 +77,7 @@ const ORIGINS = Object.freeze([
     'person',
 ]);
 
-/** The channel settings (EF-10). The default is the first. */
+/** The channel settings. The default is the first. */
 const CHANNELS = Object.freeze([
     'full',
     'draft',
@@ -79,7 +85,7 @@ const CHANNELS = Object.freeze([
 ]);
 
 /**
- * The fixed bounds of the channel (EF-5). A text over its limit is rejected and the
+ * The fixed bounds of the channel. A text over its limit is rejected and the
  * limit is named; the store as a whole gives way oldest evidence first.
  */
 const LIMITS = Object.freeze({
@@ -92,6 +98,7 @@ const LIMITS = Object.freeze({
     code: 60,
     notes: 40,
     drafts: 20,
+    answered: 50,
     storeBytes: 65536,
 });
 
@@ -109,7 +116,7 @@ const ENGINE_FILE_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_./-]*$/;
 
 /**
  * Reads the channel setting (`feedback.channel`). A value that is not a channel, or a settings
- * file that cannot be read, gives `draft` and a warning: it never widens the channel (EF-10).
+ * file that cannot be read, gives `draft` and a warning: it never widens the channel.
  *
  * @param {string} [root] - Project root (default: found from the working directory).
  * @returns {{channel: string, warning: string|null}} The effective channel.
@@ -140,7 +147,7 @@ function storePath(root) {
     return statePath(root || resolveProjectRoot(), '.cache', STORE_FILE);
 }
 
-/** @returns {{version: number, nextId: number, nextDraftId: number, notes: Object[], drafts: Object[]}} An empty store. */
+/** @returns {{version: number, nextId: number, nextDraftId: number, notes: Object[], drafts: Object[], answered: Object[]}} An empty store. */
 function emptyStore() {
     return {
         version: STORE_VERSION,
@@ -148,25 +155,24 @@ function emptyStore() {
         nextDraftId: 1,
         notes: [],
         drafts: [],
+        answered: [],
     };
 }
 
 /**
- * Loads the store. An absent file is an empty store; an unreadable one is set aside as
- * `feedback.json.corrupt` (so a later write cannot erase what could be recovered) and
- * reported once.
+ * Loads the store. An absent file is an empty store; one whose content is damaged is set aside as
+ * `feedback.json.corrupt-{time}` (so neither a later write nor a later copy can erase what could be
+ * recovered) and reported once. A store written before the answered matters were kept has none of them.
  *
  * @param {string} [root] - Project root.
- * @returns {{version: number, nextId: number, notes: Object[], drafts: Object[]}}
+ * @returns {{version: number, nextId: number, nextDraftId: number, notes: Object[], drafts: Object[], answered: Object[]}}
+ * @throws {Error} When the store is there and the system does not let it be read, or it is damaged
+ *   and cannot be set aside, so that no empty store is written over what it holds.
  */
 function loadStore(root) {
     const file = storePath(root);
-    let text;
-    try {
-        text = fs.readFileSync(file, 'utf8');
-    } catch {
-        return emptyStore();
-    }
+    const text = readTextIfPresent(file);
+    if (text === null) return emptyStore();
     try {
         const data = JSON.parse(text);
         if (!data || !Array.isArray(data.notes)) throw new Error('not a notes store');
@@ -180,15 +186,19 @@ function loadStore(root) {
                 Number.isInteger(data.nextDraftId) && data.nextDraftId > 0 ? data.nextDraftId : 1,
             notes: data.notes,
             drafts: Array.isArray(data.drafts) ? data.drafts : [],
+            answered: Array.isArray(data.answered) ? data.answered : [],
         };
     } catch (e) {
+        const copy = `${STORE_FILE}.corrupt-${timeInName()}`;
         try {
-            fs.renameSync(file, `${file}.corrupt`);
-        } catch {
-            /* leave it in place */
+            patiently(() => fs.renameSync(file, path.join(path.dirname(file), copy)));
+        } catch (held) {
+            throw new Error(
+                `the notes store cannot be parsed (${e.message}) nor set aside as ${copy} (${held.message})`,
+            );
         }
         console.warn(
-            `[feedback] The notes store could not be read (${e.message}); it was set aside as ${STORE_FILE}.corrupt.`,
+            `[feedback] The notes store could not be read (${e.message}); it was set aside as ${copy}.`,
         );
         return emptyStore();
     }
@@ -198,7 +208,7 @@ function loadStore(root) {
  * Writes the store. When it exceeds its byte bound the evidence of the oldest notes gives way
  * first, one note at a time; a store still over the bound is refused.
  *
- * @param {{version: number, nextId: number, notes: Object[], drafts: Object[]}} store - The store.
+ * @param {{version: number, nextId: number, notes: Object[], drafts: Object[], answered: Object[]}} store - The store.
  * @param {string} [root] - Project root.
  * @returns {{saved: boolean, trimmed: number}} Whether it was written (false under a dry run) and how many notes lost their evidence.
  * @throws {Error} When the store is over its bound with no evidence left to drop.
@@ -223,7 +233,7 @@ function saveStore(store, root) {
     mkdirSafe(path.dirname(file));
     const tmp = `${file}.tmp`;
     const wrote = writeFileSafe(tmp, `${JSON.stringify(store, null, 2)}\n`);
-    if (wrote) fs.renameSync(tmp, file);
+    if (wrote) patiently(() => fs.renameSync(tmp, file));
     return {
         saved: wrote,
         trimmed,
@@ -247,7 +257,7 @@ function overLimit(name, value, limit) {
 }
 
 /**
- * Checks a note against the closed kinds, the required fields and the limits (EF-5, EF-6, EF-7).
+ * Checks a note against the closed kinds, the required fields and the limits.
  *
  * @param {Object<string, string|undefined>} fields - The note as the caller gave it.
  * @returns {{ok: true, note: Object}|{ok: false, error: string}} The cleaned note, or the first rejection.
@@ -421,14 +431,14 @@ function invalidNote(error) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// Evidence (what the engine observed, EF-6)
+// Evidence (what the engine observed)
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
+ * @param {NodeJS.ProcessEnv} [env]
  * @returns {string} The host the agent runs in, as far as its environment says; `unknown` otherwise.
  */
-function detectHost() {
-    const env = process.env;
+function detectHost(env = process.env) {
     if (env.CLAUDECODE) return 'claude-code';
     if (env.GEMINI_CLI) return 'gemini-cli';
     if (env.CODEX_HOME || env.CODEX_SANDBOX) return 'codex';
@@ -473,12 +483,86 @@ function collectEvidence(observed = {}) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
+// Matters (Fingerprint, Answered, Held)
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * The fingerprint of a note's problem: derived from the facts that stay put — kind, engine
+ * file, finding code and workflow — never from wording. A note that states none of the three
+ * facts has no problem to be recognized by and stands alone.
+ *
+ * @param {Object} note - A pending note.
+ * @returns {string} Twelve hexadecimal characters.
+ */
+function fingerprint(note) {
+    const facts = [
+        note.kind,
+        note.engineFile || '',
+        note.code || '',
+        note.workflow || '',
+    ];
+    if (!facts[1] && !facts[2] && !facts[3]) facts.push(note.id);
+    return crypto
+        .createHash('sha256')
+        .update(facts.join('|').toLowerCase())
+        .digest('hex')
+        .slice(0, 12);
+}
+
+/**
+ * Remembers that the person has answered a matter, the latest {@link LIMITS}.answered of them. The
+ * notes are of one matter; one without a code names no matter to recognize again and leaves no entry.
+ *
+ * @param {{answered: Object[]}} store - The loaded store, changed in place.
+ * @param {Object[]} notes - The notes of the matter, as they leave the store.
+ * @param {string} answer - What the person chose: `submitted`, `kept as text` or `discarded`.
+ * @returns {void}
+ */
+function rememberAnswer(store, notes, answer) {
+    const named = notes.find((note) => note.code);
+    if (!named) return;
+    const print = fingerprint(named);
+    store.answered = [
+        ...store.answered.filter((entry) => entry.fingerprint !== print),
+        {
+            fingerprint: print,
+            kind: named.kind,
+            code: named.code,
+            summary: named.summary,
+            answer,
+            answeredAt: new Date().toISOString(),
+        },
+    ].slice(-LIMITS.answered);
+}
+
+/**
+ * Says why a note the agent records on its own is not taken: its matter was answered, or a pending
+ * note or a draft holds it. What the person asks for and a note without a code are always taken.
+ *
+ * @param {{notes: Object[], answered: Object[]}} store - The loaded store.
+ * @param {Object} note - The checked note.
+ * @returns {string|null} The reason, one line, or null when the note is taken.
+ */
+function settledMatter(store, note) {
+    if (!note.code || note.from === 'person') return null;
+    const print = fingerprint(note);
+    const held = store.notes.find((entry) => fingerprint(entry) === print);
+    if (held)
+        return `the matter ${note.code} is already held by ${held.draftId ? `draft ${held.draftId}` : `note ${held.id}`}.`;
+    const answered = store.answered.find((entry) => entry.fingerprint === print);
+    return answered
+        ? `the matter ${note.code} was already answered (${answered.answer} on ${String(answered.answeredAt).slice(0, 10)}); it is not offered again.`
+        : null;
+}
+
+// ───────────────────────────────────────────────────────────────────────────
 // Actions
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Records one note: the channel is read first (`off` records nothing), the note is validated,
- * the engine's evidence is attached and the store is written.
+ * Records one note: the channel is read first (`off` records nothing), the note is validated, a
+ * matter already held or answered is not taken from the agent again, the engine's evidence is
+ * attached and the store is written.
  *
  * @param {Object<string, string|undefined>} fields - The note's fields (kind, summary, tried, happened, …).
  * @param {{script?: string, exitStatus?: string}} [observed] - What the caller saw fail.
@@ -502,6 +586,12 @@ function addNote(fields, observed = {}, root) {
         };
 
     const store = loadStore(root);
+    const settled = settledMatter(store, checked.note);
+    if (settled)
+        return {
+            recorded: false,
+            message: `Note not recorded: ${settled}`,
+        };
     if (store.notes.length >= LIMITS.notes) {
         return {
             recorded: false,
@@ -550,6 +640,21 @@ function formatNotes(notes) {
 }
 
 /**
+ * Renders the matters the person has answered, the latest first, each with its code and its answer.
+ *
+ * @param {string} [root] - Project root.
+ * @returns {string} One line per matter after a heading, or an empty string when there are none.
+ */
+function formatAnswered(root) {
+    const { answered } = loadStore(root);
+    if (answered.length === 0) return '';
+    const lines = answered
+        .map((entry) => `${entry.code}  ${entry.kind}  ${entry.answer}  ${entry.summary}`)
+        .reverse();
+    return `Answered matters (settled, not offered again):\n${lines.join('\n')}`;
+}
+
+/**
  * Renders the findings the diagnostics sink holds that no digest has shown yet, read without draining them.
  *
  * @returns {string} One line per finding after a heading, or an empty string when there are none.
@@ -567,7 +672,8 @@ function formatOpenFindings() {
 }
 
 /**
- * Removes one note from the store.
+ * Removes one note from the store. The person's discard is an answer and is remembered; in the
+ * engine's own repository a note leaves the list because a repair recorded it, which is none.
  *
  * @param {string} id - A note identifier (`n3`).
  * @param {string} [root] - Project root.
@@ -587,6 +693,14 @@ function discardNote(id, root) {
         if (draft) draft.noteIds = draft.noteIds.filter((noteId) => noteId !== id);
         store.drafts = store.drafts.filter((entry) => entry.noteIds.length > 0);
     }
+    if (!hasEngineWriteTooling())
+        rememberAnswer(
+            store,
+            [
+                removed,
+            ],
+            'discarded',
+        );
     const { saved } = saveStore(store, root);
     return {
         removed: saved,
@@ -604,7 +718,7 @@ function pendingCount(root) {
 }
 
 /**
- * Composes the block `finalize` prints for the notes still pending (EF-10, EF-12).
+ * Composes the block `finalize` prints for the notes still pending.
  *
  * Where the developer-repository predicate holds the notes are work items: they are listed as fix
  * candidates and nothing is drafted or offered for submission. Elsewhere each draft is offered
@@ -633,9 +747,9 @@ function pendingBlock({ developer, dryRun = false, root }) {
 
     const fresh = store.notes.filter((note) => !note.offeredAt && !note.draftId);
     const freshDrafts = store.drafts.filter((draft) => !draft.offeredAt);
+    // Each list puts its own blank line in front of itself, so the heading ends with none.
     const lines = [
         '### Feedback notes',
-        '',
     ];
     if (fresh.length + freshDrafts.length > 0) {
         const answers =
@@ -643,6 +757,7 @@ function pendingBlock({ developer, dryRun = false, root }) {
                 ? 'keep as text, or discard (the channel is draft: the agent cannot publish)'
                 : 'submit, keep as text, or discard';
         lines.push(
+            '',
             `${plural(store.notes.length)} pending. Offer each draft once: run \`${executorHint()} feedback draft\`, show the person the complete report it prints and ask: ${answers}.`,
             ...fresh.map(line),
             ...freshDrafts.map(
@@ -674,6 +789,7 @@ function pendingBlock({ developer, dryRun = false, root }) {
 }
 
 module.exports = {
+    detectHost,
     KINDS,
     IMPACTS,
     WORKFLOWS,
@@ -686,9 +802,12 @@ module.exports = {
     saveStore,
     validateNote,
     collectEvidence,
+    fingerprint,
+    rememberAnswer,
     addNote,
     listNotes,
     formatNotes,
+    formatAnswered,
     formatOpenFindings,
     discardNote,
     pendingCount,

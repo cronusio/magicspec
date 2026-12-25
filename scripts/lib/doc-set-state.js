@@ -62,6 +62,20 @@ function nothingWritten(tag, dir, instead) {
 }
 
 /**
+ * The address a line of `memory/state.md` names, from the text behind its label. The address of a
+ * milestone or a task ends with its last digit, whatever mark a person put after it; a letter, a
+ * hyphen, or a point with one of them or a digit behind it makes another word of it, and any other
+ * first word is given back as it is.
+ *
+ * @param {string} text - What follows `- Now: `, `- Done: ` or `- Open: `.
+ * @returns {string}
+ */
+function addressOf(text) {
+    const recorded = /^M\d+(?:\.T\d+)?(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}_-])/u.exec(text);
+    return recorded?.[0] ?? /^\S*/.exec(text)?.[0] ?? '';
+}
+
+/**
  * The addresses `memory/state.md` records as done.
  *
  * @param {string} text - `memory/state.md`.
@@ -71,8 +85,27 @@ function doneAddresses(text) {
     return new Set(
         [
             ...text.matchAll(/^- Done: (\S+)/gm),
-        ].map((m) => m[1]),
+        ].map((m) => addressOf(m[1])),
     );
+}
+
+/**
+ * Of the items given in file order, the first of the highest priority; an unknown priority ranks
+ * below `could`.
+ *
+ * @template {{ priority: string | null }} T
+ * @param {T[]} items - In file order.
+ * @returns {T | null}
+ */
+function firstOfHighestPriority(items) {
+    const rank = (/** @type {string | null} */ p) => {
+        const at = PRIORITY.indexOf((p ?? '').trim());
+        return at === -1 ? PRIORITY.length : at;
+    };
+    let best = null;
+    for (const item of items)
+        if (best === null || rank(item.priority) < rank(best.priority)) best = item;
+    return best;
 }
 
 /**
@@ -88,13 +121,7 @@ function nextReadyTask(tasks, done, held = new Set()) {
     const ready = tasks.filter(
         (t) => !done.has(t.address) && !held.has(t.address) && t.after.every((a) => done.has(a)),
     );
-    const rank = (/** @type {string | null} */ p) => {
-        const at = PRIORITY.indexOf((p ?? '').trim());
-        return at === -1 ? PRIORITY.length : at;
-    };
-    let best = null;
-    for (const t of ready) if (best === null || rank(t.priority) < rank(best.priority)) best = t;
-    return best?.address ?? null;
+    return firstOfHighestPriority(ready)?.address ?? null;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -121,7 +148,7 @@ function openLines(stateText) {
     ].map((m) => {
         const text = m[0].trimEnd();
         return {
-            address: m[1],
+            address: addressOf(m[1]),
             text,
             command: /;\s*(\/magicspec [^;]*?)$/.exec(text)?.[1] ?? null,
         };
@@ -137,6 +164,20 @@ function openLines(stateText) {
  */
 function heldAddresses(open, done) {
     return new Set(open.filter((o) => o.command && !done.has(o.address)).map((o) => o.address));
+}
+
+/**
+ * Of the Open lines that end with a command, the one whose command is the step. A line that ends
+ * with `run`, such as a dead end, waits for nothing else: it is first while no other line of its
+ * address names another command, and gives way to that line when one does.
+ *
+ * @param {{ address: string, command: string | null }[]} lines - In file order.
+ * @returns {{ address: string, command: string | null } | undefined}
+ */
+function blockingLine(lines) {
+    const elsewhere = lines.filter((o) => o.command && !o.command.startsWith('/magicspec run'));
+    const waiting = new Set(elsewhere.map((o) => o.address));
+    return lines.find((o) => o.command && !waiting.has(o.address)) ?? elsewhere[0];
 }
 
 /**
@@ -181,47 +222,56 @@ function changeStep(changes, waitsForTasks, workspace) {
  * The step a workspace waits for, in the order of the pipeline: the plan while a set with its
  * stack layer has no milestone; what a placed change waits for; the next ready task; the command
  * an Open line on a milestone or task not done ends with, so a step never repeats an observation
- * recorded as not holding; the tasks of a milestone not done; the observation of one whose tasks
- * are written. It names the `spec` command as the command of an Open line, and for a set whose
- * stack layer is not written, which `spec` decides and writes; a finished plan names no command.
+ * recorded as not holding; the tasks of the milestone the task stage selects — not done, its
+ * `Needs` done, of the highest priority, ties to the plan order; else the observation of the
+ * first milestone not done whose tasks are written. It names the `spec` command as the command of an Open line, for a set
+ * without `product.md`, whose first version it writes, and for a set whose stack layer is not
+ * written, which `spec` decides and writes; a finished plan names no command.
  *
  * @param {object} set - The parts of the loaded set it reads.
- * @param {{ address: string }[]} set.milestones
+ * @param {{ address: string, priority: string | null, needs: string[] }[]} set.milestones
  * @param {{ address: string }[]} set.tasks
  * @param {{ kind: string | null, status: string | null, builtBy: string[] }[]} set.changes
  * @param {Set<string>} done
- * @param {{ next: string | null, hasStack: boolean, workspace: string,
- *   lines?: { address: string, command: string | null }[], rerun?: boolean }} at - `next` is the next
- *   ready task that no Open line holds, `lines` the Open lines of the state (`openLines`), `rerun`
+ * @param {{ next: string | null, hasStack: boolean, hasProduct?: boolean, workspace: string,
+ *   lines?: { address: string, command: string | null }[], rerun?: boolean }} at - `hasProduct` says
+ *   the set holds `product.md`, `next` is the next ready task that no Open line holds, `lines` the Open lines of the state (`openLines`), `rerun`
  *   that a scenario step still recorded as failing has its repair built, so the scenarios run again.
  * @returns {string} The `Next Action` text.
  */
 function nextStep(
     { milestones, tasks, changes },
     done,
-    { next, hasStack, workspace, lines = [], rerun = false },
+    { next, hasStack, hasProduct = true, workspace, lines = [], rerun = false },
 ) {
-    if (milestones.length === 0)
+    if (milestones.length === 0) {
+        if (!hasProduct) return `Run /magicspec spec ${workspace} to write the first version`;
         return hasStack
             ? `Run /magicspec plan ${workspace} to write the milestones`
             : `Run /magicspec spec ${workspace} to write the stack layer`;
+    }
     const open = milestones.map((m) => m.address).filter((m) => !done.has(m));
     const untasked = (/** @type {string} */ m) =>
         open.includes(m) && !tasks.some((t) => t.address.startsWith(`${m}.`));
     const waiting = changeStep(changes, untasked, workspace);
     if (waiting) return waiting;
     if (next) return `Execute ${next} via /magicspec run ${workspace}`;
-    const held = heldAddresses(lines, done);
-    const blocker = lines.find(
-        (o) =>
-            held.has(o.address) &&
-            (open.includes(o.address) || tasks.some((t) => t.address === o.address)),
+    const blocker = blockingLine(
+        lines.filter(
+            (o) =>
+                !done.has(o.address) &&
+                (open.includes(o.address) || tasks.some((t) => t.address === o.address)),
+        ),
     );
     if (blocker) return `Resolve the Open line of ${blocker.address} with ${blocker.command}`;
-    const milestone = open.find(untasked);
+    const milestone = firstOfHighestPriority(
+        milestones.filter((m) => untasked(m.address) && m.needs.every((n) => done.has(n))),
+    )?.address;
     if (milestone) return `Run /magicspec task ${workspace} to write the tasks of ${milestone}`;
-    if (open.length)
-        return `Run /magicspec run ${workspace} to observe ${open[0]} and record it built`;
+    if (open.length) {
+        const observed = open.find((m) => !untasked(m)) ?? open[0];
+        return `Run /magicspec run ${workspace} to observe ${observed} and record it built`;
+    }
     return rerun
         ? `Run /magicspec simulate ${workspace} to run the scenarios of the repairs again`
         : 'All milestones are done — nothing pending';
@@ -284,6 +334,7 @@ module.exports = {
     isRegisteredWorkspace,
     notSetLine,
     nothingWritten,
+    addressOf,
     doneAddresses,
     nextReadyTask,
     openLines,

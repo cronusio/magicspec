@@ -4,7 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { writeFileSafe, isDryRun } = require('../utils');
+const { writeFileSafe, readTextIfPresent, isDryRun } = require('../utils');
 const diagnostics = require('./diagnostics');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -40,14 +40,15 @@ const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
  *   `corrupted` flags malformed content (caller may want to backup).
  */
 function readVersion(versionPath) {
-    if (!fs.existsSync(versionPath)) {
+    const text = readTextIfPresent(versionPath);
+    if (text === null) {
         return {
             version: INITIAL_VERSION,
             exists: false,
             corrupted: false,
         };
     }
-    const raw = fs.readFileSync(versionPath, 'utf8').trim();
+    const raw = text.trim();
     if (!SEMVER_RE.test(raw)) {
         return {
             version: INITIAL_VERSION,
@@ -96,6 +97,14 @@ function bumpPatch(version) {
 }
 
 /**
+ * @returns {string} The present time as a part of a file name, so that no copy takes the place of an
+ *   earlier one.
+ */
+function timeInName() {
+    return new Date().toISOString().replace(/[:.]/g, '-');
+}
+
+/**
  * Backs up a corrupted version file to `<path>.backup-<timestamp>` so the
  * caller can safely overwrite with INITIAL_VERSION.
  *
@@ -104,8 +113,7 @@ function bumpPatch(version) {
  */
 function backupCorrupted(versionPath) {
     if (isDryRun()) return null;
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const backupPath = `${versionPath}.backup-${stamp}`;
+    const backupPath = `${versionPath}.backup-${timeInName()}`;
     fs.copyFileSync(versionPath, backupPath);
     return backupPath;
 }
@@ -172,6 +180,7 @@ module.exports = {
     writeVersion,
     bumpPatch,
     backupCorrupted,
+    timeInName,
     ensureInitialized,
     bumpAndWrite,
 };

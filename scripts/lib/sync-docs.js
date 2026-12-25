@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Rewrites the documentation blocks the project registered as derived, and
-// only the content between their markers (SY-6). The content comes from a
+// only the content between their markers. The content comes from a
 // project file the project maintains — the whole file, or the block of the
 // same neutral key kind in it — never from a search of the documentation. A
 // block whose source is missing, whose markers are missing, or whose content
@@ -15,9 +15,8 @@
 // with its place and left as it is: the containment rule is checked here, in
 // the one place generated text enters a product file.
 
-const fs = require('fs');
 const { readSyncConfig } = require('./sync-config');
-const { STATE_DIR_NAME } = require('../utils');
+const { STATE_DIR_NAME, readTextIfPresent } = require('../utils');
 const { blockRange, replaceRange, markersOf, sddReferences } = require('./sync-markers');
 const { writeIfChanged } = require('./sync-report');
 
@@ -30,10 +29,8 @@ const FIX = `edit the sync section of ${STATE_DIR_NAME}/workspace.json, or fix t
  * @returns {{content: string}|{reason: string}}
  */
 function sourceOf(block) {
-    let text;
-    try {
-        text = fs.readFileSync(block.fromAbs, 'utf8');
-    } catch {
+    const text = readTextIfPresent(block.fromAbs);
+    if (text === null) {
         return {
             reason: `the source \`${block.from}\` does not exist`,
         };
@@ -79,10 +76,8 @@ function syncDocs(ctx) {
             });
             continue;
         }
-        let text;
-        try {
-            text = fs.readFileSync(block.abs, 'utf8');
-        } catch {
+        const text = readTextIfPresent(block.abs);
+        if (text === null) {
             report.disagreements.push({
                 location: block.file,
                 difference: 'the documentation file does not exist',

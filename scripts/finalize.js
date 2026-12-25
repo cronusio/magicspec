@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 'use strict';
 
 // Help and unknown options are answered before this script reads or writes anything.
@@ -20,31 +21,21 @@ const {
     unregisteredWorkspaceMessage,
     hasEngineWriteTooling,
     normalizePath,
+    overwrite,
+    patiently,
+    readTextIfPresent,
 } = require('./utils');
 const { ensureInitialized, bumpPatch, writeVersion } = require('./lib/project-version');
 const { withFileLock } = require('./lib/file-lock');
-const {
-    computeSignificance,
-    gitChangedPaths,
-    gitFileStatus,
-    gitFileNumstat,
-} = require('./lib/significance');
-const { createIfMissing, appendBullet } = require('./lib/changelog-writer');
-const { deriveChangelogCategory, buildChangelogBullet } = require('./lib/changelog-bullets');
-const { readSimulationFindings } = require('./lib/simulation-findings');
-const {
-    doneAddresses,
-    nextReadyTask,
-    openLines,
-    heldAddresses,
-    answerOpenLines,
-    nextStep,
-    withNextLine,
-} = require('./lib/doc-set-state');
+const { computeSignificance, gitChangedPaths } = require('./lib/significance');
+const { fileChanges } = require('./lib/git-utils');
+const { withNextLine } = require('./lib/doc-set-state');
+const { computeNextAction } = require('./lib/next-action');
 const diagnostics = require('./lib/diagnostics');
 const feedback = require('./lib/feedback');
-const { readInvocation, ownerOf, clearInvocation } = require('./lib/invocation');
+const { readInvocation, reenteredCommand, clearInvocation } = require('./lib/invocation');
 const { setting, settingGroup } = require('./lib/settings');
+const { FINALIZING_COMMANDS } = require('./lib/commands');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // FINALIZATION PROTOCOL (Post-Workflow Orchestrator)
@@ -54,8 +45,9 @@ const { setting, settingGroup } = require('./lib/settings');
  * Triggered by `/magicspec spec`, `/magicspec plan`, `/magicspec task`, `/magicspec run`, `/magicspec rule`
  * (and `fix`, `simulate`, `review`, `measure`, `ship` and `docs`) after the workflow's main
  * steps complete and before its Completion Checklist. Detects significant artifact changes, bumps the project's
- * patch version, appends a CHANGELOG entry, and prints a structured stdout
- * block for the calling agent to relay to the user verbatim.
+ * patch version and prints a structured stdout block for the calling agent to relay to the user
+ * verbatim. It writes nothing into the project's changelog: every file that makes a run significant
+ * is a record of the engine, so a line built from them would name nothing a user of the product sees.
  *
  * Hard rule: this script NEVER invokes `git commit`, `git add`, or any
  * write-side git operation. Read-only git probes only.
@@ -69,23 +61,9 @@ const projectRoot = resolveProjectRoot();
 const designCacheDir = statePath(projectRoot, '.cache');
 const stateFile = path.join(designCacheDir, 'finalize-state.json');
 
-const VALID_WORKFLOWS = new Set([
-    'spec',
-    'plan',
-    'task',
-    'run',
-    'rule',
-    'fix',
-    'simulate',
-    'review',
-    'measure',
-    'ship',
-    'docs',
-]);
-
 /**
  * The words finalize uses to tell the user that the state update was
- * written (SC-6.1), so the moment is known to be safe to end a session at.
+ * written, so the moment is known to be safe to end a session at.
  * Printed only after an update that actually succeeded — never for a preview,
  * a skipped update or a failed one: a promise of safety the engine did not earn
  * is worse than silence.
@@ -107,7 +85,6 @@ const STATE_FILE = 'memory/state.md';
  *   workspace: string|null,
  *   dryRun: boolean,
  *   noBump: boolean,
- *   noChangelog: boolean,
  *   force: boolean,
  * }}
  */
@@ -120,6 +97,7 @@ function parseArgs() {
         boolFlags: [
             '--dry-run',
             '--no-bump',
+            // Accepted and ignored, so that a command line written for an earlier version runs.
             '--no-changelog',
             '--force',
         ],
@@ -145,7 +123,6 @@ function parseArgs() {
         workspace,
         dryRun: Boolean(flags['--dry-run']),
         noBump: Boolean(flags['--no-bump']),
-        noChangelog: Boolean(flags['--no-changelog']),
         force: Boolean(flags['--force']),
     };
 }
@@ -192,7 +169,6 @@ function resolveWorkspace(cliWorkspace) {
  * @returns {{
  *   enabled: boolean,
  *   autoBump: boolean,
- *   autoChangelog: boolean,
  *   changelogPath: string,
  *   versionPath: string,
  * }}
@@ -204,57 +180,6 @@ function loadConfig() {
 // ───────────────────────────────────────────────────────────────────────────
 // Session-State Update (memory/state.md)
 // ───────────────────────────────────────────────────────────────────────────
-
-/**
- * Whether a scenario step still recorded as failing has a repair that is built: a change of the set
- * reads `built` and its `Source` names the scenario, so only a new run can close the finding.
- *
- * @param {{ status: string | null, source: string }[]} changes
- * @param {string} wsDir
- * @returns {boolean}
- */
-function repairedFindingsOpen(changes, wsDir) {
-    const built = changes.filter((c) => c.status === 'built');
-    return readSimulationFindings(wsDir).some((f) =>
-        built.some((c) => new RegExp(`(^|[^\\w-])${f.scenario}(?![\\w-])`).test(c.source)),
-    );
-}
-
-/**
- * Resolves any unresolved simulation findings before plan state is considered.
- *
- * @param {string} workflow
- * @param {string} workspace
- * @param {string} wsDir
- * @returns {string|null}
- */
-function simulationNextAction(workflow, workspace, wsDir) {
-    if (workflow !== 'simulate') return null;
-    const open = readSimulationFindings(wsDir).length;
-    if (open === 0) return null;
-    return `Run /magicspec fix ${workspace} to repair ${open} simulation finding${open === 1 ? '' : 's'}`;
-}
-
-/**
- * In the engine's own repository the notes the agent recorded are a work queue (EF-12): while
- * any wait, the next step is `/magicspec fix` with them. A step that sends the set to the plan
- * keeps its place, because a repair is recorded against a plan that must stand.
- *
- * @param {string} workspace - Workspace name.
- * @param {string} wsDir - The workspace design directory (`<project>/<state folder>/<workspace>`).
- * @param {string} next - The next step the document set computed.
- * @returns {string} `next`, or the work-queue step.
- */
-function workQueueFirst(workspace, wsDir, next) {
-    try {
-        if (!hasEngineWriteTooling() || /^Run \/magicspec plan\b/.test(next)) return next;
-        const count = feedback.pendingCount(path.resolve(wsDir, '..', '..'));
-        if (count === 0) return next;
-        return `Run /magicspec fix ${workspace} to work through ${count} pending feedback note${count === 1 ? '' : 's'}`;
-    } catch {
-        return next; // a fault in the channel never changes a workflow's result (EF-11)
-    }
-}
 
 /**
  * Resolves the workspace's design directory, honoring the exact precedence
@@ -283,7 +208,7 @@ function resolveWorkspaceDir(cliWorkspace, workspace, designAbs) {
 }
 
 /**
- * SC-10(c): the invocation record of the command being finalized goes with its saved checkpoint —
+ * The invocation record of the command being finalized goes with its saved checkpoint —
  * the same moment `${CHECKPOINT_CLAIM}` is earned. A record owned by another command stays: it
  * belongs to an invocation that has not ended, such as a goal whose steps finalize one by one.
  * Non-blocking.
@@ -298,7 +223,8 @@ function releaseInvocation(opts, designAbs, workspace, stateResult) {
     if (!stateResult.updated) return;
     try {
         const record = readInvocation(designAbs, workspace);
-        if (record && ownerOf(record) === opts.workflow) clearInvocation(designAbs, workspace);
+        if (record && reenteredCommand(record) === opts.workflow)
+            clearInvocation(designAbs, workspace);
     } catch (e) {
         console.warn(`⚠  Invocation record not removed (non-blocking): ${e.message}`);
     }
@@ -317,27 +243,13 @@ function releaseInvocation(opts, designAbs, workspace, stateResult) {
 function updateSessionState(opts, workspace, wsDir) {
     try {
         const statePath = path.join(wsDir, 'memory', 'state.md');
-        const text = fs.existsSync(statePath) ? fs.readFileSync(statePath, 'utf8') : '# State\n';
-        const { loadDocSet } = require('./check-docs');
-        const set = loadDocSet(wsDir);
-        // An Open line that names this workflow is answered by it and moves on to the next stage.
-        const answered = answerOpenLines(text, opts.workflow, workspace);
-        const done = doneAddresses(answered);
-        const lines = openLines(answered);
-        const next = nextReadyTask(set.tasks, done, heldAddresses(lines, done));
-        // Findings a simulation just recorded outrank whatever the set waits for: they go to the repair.
-        const nextAction = workQueueFirst(
+        const text = readTextIfPresent(statePath) ?? '# State\n';
+        const { answered, next, nextAction } = computeNextAction({
+            workflow: opts.workflow,
             workspace,
             wsDir,
-            simulationNextAction(opts.workflow, workspace, wsDir) ??
-                nextStep(set, done, {
-                    next,
-                    hasStack: fs.existsSync(path.join(wsDir, 'stack')),
-                    workspace,
-                    lines,
-                    rerun: repairedFindingsOpen(set.changes, wsDir),
-                }),
-        );
+            stateText: text,
+        });
         if (opts.dryRun) {
             console.log(`[state] (dry-run) Would set ${STATE_FILE}: Next=${next ?? 'none'}.`);
             return {
@@ -351,7 +263,7 @@ function updateSessionState(opts, workspace, wsDir) {
         fs.mkdirSync(path.dirname(statePath), {
             recursive: true,
         });
-        if (after !== text) fs.writeFileSync(statePath, after);
+        if (after !== text) patiently(() => overwrite(statePath, after));
         return {
             updated: true,
             nextAction,
@@ -424,11 +336,7 @@ function collectChangedFiles(fallbackFiles) {
         };
     const capped = paths.slice(0, MAX_LISTED_FILES);
     return {
-        files: capped.map((p) => ({
-            path: p,
-            status: gitFileStatus(projectRoot, p),
-            ...gitFileNumstat(projectRoot, p),
-        })),
+        files: fileChanges(projectRoot, capped),
         omitted: paths.length - capped.length,
     };
 }
@@ -441,9 +349,11 @@ function collectChangedFiles(fallbackFiles) {
  * @returns {Object}
  */
 function readState() {
-    if (!fs.existsSync(stateFile)) return {};
+    // A note that cannot be read is not an empty one: the run would write over it.
+    const text = readTextIfPresent(stateFile);
+    if (text === null) return {};
     try {
-        return JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+        return JSON.parse(text);
     } catch {
         return {};
     }
@@ -527,7 +437,6 @@ function successHeaderLines(ctx) {
         omitted = 0,
         whitelistCount,
         gitAvailable,
-        changelogResult,
         stateResult,
         diagnosticsCount,
     } = ctx;
@@ -541,31 +450,10 @@ function successHeaderLines(ctx) {
         `| Project version | ${previous} → ${next} |`,
         `| Detected changes | ${describeChangeCounts(files.length + omitted, whitelistCount)} |`,
     ];
-    appendChangelogStatus(lines, changelogResult);
     lines.push(`| Git mode | ${gitAvailable ? 'git diff' : 'snapshot fallback'} |`);
     appendStateStatus(lines, stateResult);
     appendDiagnosticsStatus(lines, diagnosticsCount);
-    lines.push(``);
-    lines.push(`### Changed artifacts`);
-    lines.push(``);
     return lines;
-}
-
-/**
- * Appends the CHANGELOG status row when the finalization attempted a write.
- *
- * @param {string[]} lines
- * @param {Object|null} result
- * @returns {void}
- */
-function appendChangelogStatus(lines, result) {
-    if (!result) return;
-    const status = result.deduped
-        ? `skipped (duplicate — run 'release-changelog' to rotate [Unreleased])`
-        : result.formatWarning
-          ? 'prepended with warning (non-standard format)'
-          : `appended to [Unreleased] § ${result.category}`;
-    lines.push(`| CHANGELOG | ${status} |`);
 }
 
 /**
@@ -578,7 +466,7 @@ function appendChangelogStatus(lines, result) {
 function appendStateStatus(lines, result) {
     if (!result) return;
     const status = result.updated
-        ? `updated (SC-2) — ${CHECKPOINT_CLAIM}`
+        ? `updated — ${CHECKPOINT_CLAIM}`
         : result.dryRun
           ? 'dry-run preview'
           : 'skipped (warning above)';
@@ -593,7 +481,7 @@ function appendStateStatus(lines, result) {
  * @returns {void}
  */
 function appendDiagnosticsStatus(lines, count) {
-    // DG-7: a row that renders on every invocation regardless of content is a
+    // A row that renders on every invocation regardless of content is a
     // row nobody reads — present only when there is something to report.
     if (!count || count.total <= 0) return;
     const parts = [];
@@ -604,7 +492,8 @@ function appendDiagnosticsStatus(lines, count) {
 }
 
 /**
- * Appends the changed-file listing and omitted-count note.
+ * Appends the changed-file listing under its heading, with the omitted-count note; with no file
+ * to name it appends nothing, so no heading stands over an empty list.
  *
  * @param {string[]} lines
  * @param {Array<Object>} files
@@ -612,12 +501,27 @@ function appendDiagnosticsStatus(lines, count) {
  * @returns {void}
  */
 function appendChangedArtifacts(lines, files, omitted) {
+    if (files.length === 0 && omitted === 0) return;
+    lines.push('', '### Changed artifacts', '');
     for (const f of files) {
         const numstat = f.added || f.deleted ? ` (+${f.added} -${f.deleted})` : '';
         lines.push(`- \`${f.path}\` [${f.status}]${numstat}`);
     }
     if (omitted > 0) {
         lines.push(`- _(+${omitted} more changed file${omitted !== 1 ? 's' : ''} not listed)_`);
+    }
+}
+
+/**
+ * @returns {Array<{name: string, aliases: string[], demand: string}>} The rows of the router's
+ *   command table; none when the router cannot be read, which costs what they name and never the
+ *   finalization.
+ */
+function routerCommands() {
+    try {
+        return require('./lib/hosts').readCommands();
+    } catch {
+        return [];
     }
 }
 
@@ -640,13 +544,7 @@ function handoffLine(nextAction, workspace) {
             nextAction || '',
         );
     if (!hit) return null;
-    let commands;
-    try {
-        commands = require('./lib/hosts').readCommands();
-    } catch {
-        return null; // an unreadable router costs the line, never the finalization
-    }
-    const row = commands.find((c) => c.name === hit[1] || c.aliases.includes(hit[1]));
+    const row = routerCommands().find((c) => c.name === hit[1] || c.aliases.includes(hit[1]));
     if (!row) return null;
     // The second token is an argument only when it is the workspace; otherwise it is prose ("to plan").
     const named = hit[3] === workspace;
@@ -657,7 +555,7 @@ function handoffLine(nextAction, workspace) {
 
 /**
  * The block of pending feedback notes, between the digest and the next step. A fault in the
- * channel costs the block and nothing else (EF-11).
+ * channel costs the block and nothing else.
  *
  * @param {boolean} [dryRun] - A preview records no offer.
  * @returns {string|null} The block, or null.
@@ -709,16 +607,42 @@ function besideBlock(ctx, handoff) {
 }
 
 /**
+ * When to start a new session and which model fits the next step. A fault costs the advice and
+ * nothing else.
+ *
+ * @param {{opts?: {workflow: string}, designAbs?: string, workspace?: string}} ctx
+ * @param {string|null} handoff - The handoff line, which ends with the demand of its command.
+ * @returns {string|null} The block, or null.
+ */
+function adviceBlock(ctx, handoff) {
+    if (!ctx.opts) return null;
+    try {
+        const { sessionAdvice } = require('./lib/session-advice');
+        const finished = routerCommands().find((c) => c.name === ctx.opts?.workflow);
+        return sessionAdvice({
+            finished: finished?.demand ?? null,
+            projectRoot,
+            designAbs: ctx.designAbs,
+            workspace: ctx.workspace,
+            demand: handoff?.match(/ (\w+) reasoning$/)?.[1] ?? null,
+        });
+    } catch (e) {
+        console.warn(`⚠  Session advice skipped (non-blocking): ${e.message}`);
+        return null;
+    }
+}
+
+/**
  * Renders the terminal block shared by both finalize exit paths, in a fixed
- * order (DG-5): the engine diagnostics digest
- * (omitted entirely when there is nothing to report — DG-7), then the next
- * step (DG-6) — the exact step this invocation computed,
+ * order: the engine diagnostics digest
+ * (omitted entirely when there is nothing to report), then the next
+ * step — the exact step this invocation computed,
  * never recomputed. Neither `emitSkip()` nor `emitSuccess()` may render
  * either of these blocks; that prohibition is the whole mechanism by which
  * the two exit paths cannot drift apart.
  *
  * @param {{nextAction?: string, workspace?: string, findings?: Object[], dryRun?: boolean,
- *   opts?: {workflow: string}, wsDir?: string, config?: ReturnType<typeof loadConfig>}} ctx
+ *   opts?: {workflow: string}, wsDir?: string, designAbs?: string, config?: ReturnType<typeof loadConfig>}} ctx
  * @returns {void}
  */
 function emitTail(ctx) {
@@ -735,6 +659,8 @@ function emitTail(ctx) {
     if (notes) blocks.push(notes);
     // The handoff line follows the step it summarizes, once: the next command, its argument, its demand.
     const handoff = nextAction ? handoffLine(nextAction, workspace) : null;
+    const advice = adviceBlock(ctx, handoff);
+    if (advice) blocks.push(advice);
     const beside = besideBlock(ctx, handoff);
     if (beside) blocks.push(beside);
     if (nextAction) {
@@ -797,10 +723,10 @@ function isFinalizationDisabled() {
  * @returns {boolean}
  */
 function validateWorkflow(workflow) {
-    if (workflow && VALID_WORKFLOWS.has(workflow)) return true;
+    if (workflow && FINALIZING_COMMANDS.has(workflow)) return true;
     console.error(
         `❌ Invalid or missing --workflow. Expected one of: ${[
-            ...VALID_WORKFLOWS,
+            ...FINALIZING_COMMANDS,
         ].join(', ')} (for example --workflow=run).`,
     );
     return false;
@@ -978,13 +904,12 @@ function finalizeSkipped(context) {
  */
 function finalizeSignificant(context) {
     const { opts, config, workspace, wsDir, designAbs, versionPath, sig } = context;
-    // Raising the version and adding the bullets is one step taken by one run at a time: runs
-    // started together would each raise the version from the value they read before the others
-    // wrote it, and give two finalizations one version.
-    const { previous, next, changelogResult } = withFileLock(`${versionPath}.lock`, () => ({
-        ...updateProjectVersion(config, opts, versionPath),
-        changelogResult: updateProjectChangelog(context),
-    }));
+    // Raising the version is one step taken by one run at a time: runs started together would each
+    // raise it from the value they read before the others wrote it, and give two finalizations one
+    // version.
+    const { previous, next } = withFileLock(`${versionPath}.lock`, () =>
+        updateProjectVersion(config, opts, versionPath),
+    );
     const stateResult = updateSessionState(opts, workspace, wsDir);
     releaseInvocation(opts, designAbs, workspace, stateResult);
     const findings = diagnostics.revalidate(opts.dryRun ? diagnostics.read() : diagnostics.drain());
@@ -999,7 +924,6 @@ function finalizeSignificant(context) {
         omitted: listed.omitted,
         whitelistCount: sig.files.length,
         gitAvailable: sig.gitAvailable,
-        changelogResult,
         stateResult,
         diagnosticsCount,
     });
@@ -1041,64 +965,10 @@ function updateProjectVersion(config, opts, versionPath) {
     };
 }
 
-/**
- * Attempts the configured changelog update, recording failures as diagnostics.
- *
- * @param {Object} context - Prepared finalization context.
- * @returns {Object|null}
- */
-function updateProjectChangelog(context) {
-    const { config, opts, changelogPath, workspace, sig } = context;
-    if (!config.autoChangelog || opts.noChangelog) return null;
-    try {
-        createIfMissing(changelogPath);
-        const category = deriveChangelogCategory(opts.workflow, sig.files);
-        const bullet = buildChangelogBullet(opts.workflow, workspace, sig.files);
-        const result = {
-            ...appendBullet(changelogPath, category, bullet),
-            category,
-            bullet,
-        };
-        if (result.formatWarning) reportChangelogFormatWarning();
-        return result;
-    } catch (error) {
-        console.warn(`⚠️  Could not update CHANGELOG.md: ${error.message}`);
-        diagnostics.record({
-            severity: 'error',
-            source: 'finalize',
-            code: 'CHANGELOG_WRITE_FAILED',
-            message: `Could not update CHANGELOG.md: ${error.message}`,
-            locus: 'CHANGELOG.md',
-        });
-        return null;
-    }
-}
-
-/**
- * Reports that a changelog entry was added to a non-standard format.
- *
- * @returns {void}
- */
-function reportChangelogFormatWarning() {
-    console.warn(
-        `⚠️  CHANGELOG.md does not follow Keep-a-Changelog format. Prepended with marker. Consider migrating.`,
-    );
-    diagnostics.record({
-        severity: 'fix',
-        source: 'finalize',
-        code: 'CHANGELOG_FORMAT_NONSTANDARD',
-        message:
-            'CHANGELOG.md does not follow Keep-a-Changelog format; entry prepended with a marker.',
-        locus: 'CHANGELOG.md',
-        remedy: 'Consider migrating CHANGELOG.md to Keep-a-Changelog format.',
-    });
-}
-
 // Exported for the regression harness.
 module.exports = {
     main,
     updateSessionState,
-    workQueueFirst,
     resolveWorkspaceDir,
     collectChangedFiles,
     emitSuccess,

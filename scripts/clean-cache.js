@@ -21,7 +21,7 @@ const { graphPaths, normalizePath, resolveProjectRoot, STATE_DIR_NAME } = requir
  * asks nothing.
  *
  * It never touches what cannot be rebuilt: the diagnostics sink (recorded findings), the feedback
- * notes and the graph baselines a person saved. Nothing outside the state folder is removed, and a
+ * notes, the graph baselines a person saved and the engines an update kept. Nothing outside the state folder is removed, and a
  * link is never followed.
  *
  * Usage:

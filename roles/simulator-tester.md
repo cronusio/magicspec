@@ -4,11 +4,11 @@ name: Simulator-tester
 layer: reviewer
 triggers:
   - workflow: plan.md
-    gate: "Scenario List (planning)"
+    gate: "Planning Audit (scenario list)"
   - workflow: run.md
     gate: "Scenario Upkeep (task completion)"
   - workflow: simulate.md
-    gate: "Scenario Run"
+    gate: "Step 3 — Run"
 outputs:
   - type: scenario-list
     scope: "the scenarios a milestone writes or updates, named in the tasks that change what a person does"
@@ -22,7 +22,6 @@ handoff:
   - to: test-engineer
     condition: "a step's expectation reduces to one task's Done when"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -67,4 +66,4 @@ Judge the product from the user's side. Writes the scenarios of users interactin
 - Running a step with an external side effect, or against an instance that is not local or disposable, live.
 - Changing product code to make a step pass.
 - Letting a scenario stand in for a task's `Done when`, or the reverse.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

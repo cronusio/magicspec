@@ -15,7 +15,6 @@ handoff:
     condition: "no simplification needed or already applied"
 skills_recommended:
   - simplify
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -42,4 +41,4 @@ Opt-in review gate focused on minimalism without behavior drift. Triggered when 
 - Refactoring beyond the current task's scope (simplification must stay within the diff being reviewed).
 - Removing defensive code at external system boundaries (those exist by design).
 - Trading explicit, readable control flow for clever compression.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

@@ -2,7 +2,6 @@
   "finalization": {
     "enabled": true,
     "autoBump": true,
-    "autoChangelog": true,
     "versionPath": ".magicspec/.version",
     "changelogPath": "CHANGELOG.md"
   },
@@ -39,6 +38,12 @@
     "autoRefresh": true
   },
   "nextSteps": {
-    "beside": true
+    "beside": true,
+    "session": true,
+    "freshAbove": 150,
+    "models": null
+  },
+  "run": {
+    "builder": "auto"
   }
 }

@@ -4,9 +4,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
-const { hashFileSafe, normalizePath, STATE_DIR_NAME } = require('../utils');
-const { QUIET, fileStatus, fileNumstat: gitFileNumstat } = require('./git-utils');
+const { hashFileSafe, STATE_DIR_NAME } = require('../utils');
+const { isGitRepo, changedPaths, fileChanges } = require('./git-utils');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SIGNIFICANCE DETECTOR (Whitelist × Git Diff)
@@ -72,25 +71,6 @@ const WHITELIST = {
     // A page is a product file in a place the project chooses, so no fixed path can name it, and no
     // document of a set is one a docs run writes: its run is finalized for the state and the next step.
     'magic.docs': [],
-};
-
-/**
- * Workflow categories for downstream consumers (changelog/commit). The
- * actual category may be overridden per-file (e.g. spec → Added vs Changed
- * depending on whether the file is new).
- */
-const DEFAULT_CATEGORIES = {
-    'magic.spec': 'Changed', // promoted to 'Added' if all matched files are new
-    'magic.plan': 'Changed',
-    'magic.task': 'Changed',
-    'magic.run': 'Changed',
-    'magic.fix': 'Fixed',
-    'magic.rule': 'Changed',
-    'magic.simulate': 'Changed',
-    'magic.review': 'Changed',
-    'magic.measure': 'Changed',
-    'magic.ship': 'Changed',
-    'magic.docs': 'Changed',
 };
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -159,85 +139,23 @@ function resolveWhitelist(workflow, workspace) {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Lists changed paths in the working tree (vs HEAD) plus untracked files.
- * Returns POSIX-style relative paths.
+ * Lists changed paths in the working tree (vs HEAD) plus untracked files, relative to `cwd`.
  *
  * @param {string} cwd - Project root.
  * @returns {{available: boolean, paths: string[], error?: string}}
  *   `available=false` when git is not usable (no repo, no binary, etc.).
  */
 function gitChangedPaths(cwd) {
-    try {
-        execSync('git rev-parse --is-inside-work-tree', {
-            cwd,
-            stdio: 'ignore',
-        });
-    } catch {
+    if (!isGitRepo(cwd))
         return {
             available: false,
             paths: [],
             error: 'not-a-git-repo',
         };
-    }
-
-    let tracked = '';
-    let untracked = '';
-    try {
-        // `git diff --name-only HEAD` covers staged + unstaged vs HEAD; on a
-        // brand-new repo without HEAD, this throws — handle below.
-        tracked = execSync('git diff --name-only HEAD', {
-            cwd,
-            ...QUIET,
-        });
-    } catch {
-        // No HEAD yet (initial commit not made) — fall back to all tracked
-        // and untracked as "changed".
-        try {
-            tracked = execSync('git ls-files', {
-                cwd,
-                ...QUIET,
-            });
-        } catch (e) {
-            return {
-                available: false,
-                paths: [],
-                error: e.message,
-            };
-        }
-    }
-    try {
-        untracked = execSync('git ls-files --others --exclude-standard', {
-            cwd,
-            ...QUIET,
-        });
-    } catch {
-        // Non-fatal — proceed with tracked only.
-    }
-
-    const all = (tracked + '\n' + untracked)
-        .split(/\r?\n/)
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .map(normalizePath);
-
     return {
         available: true,
-        paths: Array.from(new Set(all)),
+        paths: changedPaths(cwd),
     };
-}
-
-/**
- * Returns the file's status relative to HEAD: `added`, `modified`, `deleted`,
- * or `unknown`. Uses porcelain status for reliability.
- *
- * @param {string} cwd - Project root.
- * @param {string} relPath - Relative path.
- * @returns {string}
- */
-function gitFileStatus(cwd, relPath) {
-    const status = fileStatus(cwd, relPath);
-    // A renamed file is a modified one here: the changelog has no category of its own for it.
-    return status === 'renamed' ? 'modified' : status;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -344,7 +262,6 @@ function diffSnapshots(prev, next) {
  *   significant: boolean,
  *   files: Array<{path: string, status: string, added: number, deleted: number}>,
  *   patterns: string[],
- *   defaultCategory: string,
  *   gitAvailable: boolean,
  *   nextSnapshot: Object.<string, string|null>,
  *   reason?: string
@@ -352,7 +269,6 @@ function diffSnapshots(prev, next) {
  */
 function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
     const { patterns, compiled } = resolveWhitelist(workflow, workspace);
-    const defaultCategory = DEFAULT_CATEGORIES[workflow] || 'Changed';
 
     const probe = gitChangedPaths(cwd);
     // Every file the whitelist names: the literal paths and the files of the state folder that a
@@ -369,16 +285,14 @@ function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
         ? probe.paths.filter((p) => matchAny(p, compiled))
         : diffSnapshots(lastSnapshot || {}, nextSnapshot);
 
-    const files = candidates.map((p) => ({
-        path: p,
-        status: probe.available ? gitFileStatus(cwd, p) : 'unknown',
-        ...(probe.available
-            ? gitFileNumstat(cwd, p)
-            : {
-                  added: 0,
-                  deleted: 0,
-              }),
-    }));
+    const files = probe.available
+        ? fileChanges(cwd, candidates)
+        : candidates.map((p) => ({
+              path: p,
+              status: 'unknown',
+              added: 0,
+              deleted: 0,
+          }));
 
     const significant = files.length > 0;
 
@@ -386,7 +300,6 @@ function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
         significant,
         files,
         patterns,
-        defaultCategory,
         gitAvailable: probe.available,
         nextSnapshot,
         reason: significant
@@ -399,13 +312,10 @@ function computeSignificance({ cwd, workflow, workspace, lastSnapshot }) {
 
 module.exports = {
     WHITELIST,
-    DEFAULT_CATEGORIES,
     compileGlob,
     matchAny,
     resolveWhitelist,
     gitChangedPaths,
-    gitFileStatus,
-    gitFileNumstat,
     snapshotHashes,
     diffSnapshots,
     computeSignificance,

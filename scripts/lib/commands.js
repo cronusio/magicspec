@@ -22,6 +22,8 @@ const { STATE_DIR_NAME } = require('../utils');
 //   eq        a value, `--x=v` only              --name=web
 //   space     a value, `--x v` only              --scope src
 //   optSpace  an optional value, `--x [v]` only  --out [path]
+//
+// A last positional written with `...` takes every argument that follows.
 
 /** Options the executor itself consumes for every command, before the table is read. */
 const EXECUTOR_OPTIONS = Object.freeze([
@@ -33,6 +35,26 @@ const EXECUTOR_OPTIONS = Object.freeze([
         '--root <dir>',
         'Act on this project (default: found from the working directory)',
     ],
+]);
+
+/**
+ * The commands of the skill that finalize. `finalize` accepts these, and a project script
+ * accompanies one of them.
+ *
+ * @type {ReadonlySet<string>}
+ */
+const FINALIZING_COMMANDS = new Set([
+    'spec',
+    'plan',
+    'task',
+    'run',
+    'rule',
+    'fix',
+    'simulate',
+    'review',
+    'measure',
+    'ship',
+    'docs',
 ]);
 
 /** @type {Record<string, {summary: string, options?: Record<string, {kind: string, help: string, required?: boolean}>, positional?: string[], overflowHint?: string, provisions?: boolean, usesSqlite?: boolean}>} */
@@ -163,6 +185,33 @@ const COMMANDS = {
             },
         },
     },
+    'context-load': {
+        summary:
+            'Load the context of a command in one call: the route, the drift and resume lines, the live lines of the state, the checker findings with their stage, and the start of its record.',
+        options: {
+            '--command': {
+                kind: 'value',
+                help: 'The command being loaded',
+                required: true,
+            },
+            '--text': {
+                kind: 'value',
+                help: 'The request as typed: its paths and words are the location and topic signals',
+            },
+            '--paths': {
+                kind: 'value',
+                help: 'Comma-separated paths the work touches, in addition to those in the text',
+            },
+            '--argument': {
+                kind: 'value',
+                help: 'The argument as entered, kept in the record of a command that records itself',
+            },
+            '--nested': {
+                kind: 'bool',
+                help: 'Write into the open record of goal or fix instead of replacing it',
+            },
+        },
+    },
     'create-workspace': {
         summary: 'Create a workspace folder and register it in workspace.json.',
         overflowHint: 'The name is given as --name=<name>.',
@@ -253,7 +302,7 @@ const COMMANDS = {
     },
     feedback: {
         summary:
-            'Engine feedback notes: note records one, list shows the pending ones, draft turns them into reports, submit publishes a draft the person approved, keep delivers a draft as text, discard removes a note or a draft. Always exits 0.',
+            'Engine feedback notes: note records one, list shows the pending ones and the answered matters, draft turns them into reports, submit publishes a draft the person approved, keep delivers a draft as text, discard removes a note or a draft. Always exits 0.',
         positional: [
             '<action>',
             '<id>',
@@ -293,7 +342,7 @@ const COMMANDS = {
             },
             '--code': {
                 kind: 'value',
-                help: 'note: the finding code concerned, UPPER_SNAKE_CASE (optional)',
+                help: 'note: a code that names the matter, UPPER_SNAKE_CASE; with one, a matter already held or answered is not recorded again (optional)',
             },
             '--workflow': {
                 kind: 'value',
@@ -318,7 +367,7 @@ const COMMANDS = {
         },
     },
     finalize: {
-        summary: 'Post-workflow: version bump, changelog entry and checkpoint.',
+        summary: 'Post-workflow: version bump and checkpoint.',
         provisions: true,
         options: {
             '--workflow': {
@@ -335,7 +384,7 @@ const COMMANDS = {
             },
             '--no-changelog': {
                 kind: 'bool',
-                help: 'Skip the changelog entry',
+                help: 'Accepted and ignored: no changelog line is written',
             },
             '--force': {
                 kind: 'bool',
@@ -404,14 +453,14 @@ const COMMANDS = {
     },
     'mark-built': {
         summary:
-            'Record a milestone of a workspace as built: its Done line, its map rows and revisions, its changes built, Was lines removed.',
+            'Record a milestone of a workspace as built: its Done line, its map rows and revisions, the changes it completes built, Was lines removed.',
         positional: [
             '<milestone>',
         ],
     },
     pack: {
         summary:
-            'Compute the context pack of one task of a workspace and write it under .cache/packs/; print its size against the budget.',
+            'Compute the context pack of one task of a workspace and write it under .cache/packs/; print its size against the budget and who builds the task.',
         positional: [
             '<task>',
         ],
@@ -419,6 +468,24 @@ const COMMANDS = {
             '--include': {
                 kind: 'value',
                 help: 'A file the task changes but did not write, added as built (repeatable)',
+            },
+        },
+    },
+    'project-scripts': {
+        summary:
+            "List the project's own scripts in the scripts folder of the state folder, each with the command line that starts it and the place it asks for beside a command, allowed or not on this machine, and what keeps a file from being one. Starts none.",
+        options: {
+            '--json': {
+                kind: 'bool',
+                help: 'Print machine-readable JSON',
+            },
+            '--allow': {
+                kind: 'value',
+                help: "Allow on this machine the place a script's header asks for; only on the person's word",
+            },
+            '--withdraw': {
+                kind: 'value',
+                help: 'Take back the place a script was allowed on this machine',
             },
         },
     },
@@ -516,6 +583,15 @@ const COMMANDS = {
             },
         },
     },
+    'role-check': {
+        summary:
+            "Run a check of a role card over the values given and print what it answers; exit 1 when a value does not pass or cannot be read. Without a check, list the card's; without a card, every card's.",
+        positional: [
+            '[role]',
+            '[check]',
+            '[value]...',
+        ],
+    },
     settings: {
         summary: 'Print every setting in force, its value and where it came from; writes nothing.',
         options: {
@@ -541,6 +617,19 @@ const COMMANDS = {
             },
         },
     },
+    update: {
+        summary:
+            'Replace the installed engine by a newer published one: the latest release, or with `edge` the state of the main branch. Keeps the previous engine; changes nothing when the installed one is current.',
+        positional: [
+            '[edge]',
+        ],
+        options: {
+            '--dry-run': {
+                kind: 'bool',
+                help: 'Say what would be replaced; change nothing',
+            },
+        },
+    },
     'update-engine-meta': {
         summary:
             'Verify engine integrity (--check); in the engine repository also bump the version and regenerate the manifest.',
@@ -557,9 +646,50 @@ const COMMANDS = {
         },
     },
     'update-state': {
-        summary: 'Record or clear the goal of a workspace (memory/goal.md).',
+        summary:
+            'Write a line of memory/state.md (a task in flight, its Done line, an Open line, a dead end, the guard), or record or clear the goal of a workspace (memory/goal.md).',
         provisions: true,
         options: {
+            '--now': {
+                kind: 'value',
+                help: 'Record a task in flight',
+            },
+            '--done': {
+                kind: 'value',
+                help: 'Replace the Now line of an address with its Done line (needs --outcome)',
+            },
+            '--outcome': {
+                kind: 'value',
+                help: 'With --done: what was run and seen',
+            },
+            '--correct': {
+                kind: 'bool',
+                help: 'With --done: replace the one Done line the address has, where it stands',
+            },
+            '--open': {
+                kind: 'value',
+                help: 'Add an Open line of an address (needs --text)',
+            },
+            '--text': {
+                kind: 'value',
+                help: 'With --open or --dead-end: the question, the blocker or what was tried',
+            },
+            '--command': {
+                kind: 'value',
+                help: 'With --open: the command that resolves it, without /magicspec (spec docs)',
+            },
+            '--dead-end': {
+                kind: 'value',
+                help: 'Record an approach a task abandoned (needs --text); five are kept a task',
+            },
+            '--guard': {
+                kind: 'value',
+                help: 'careful, freeze (needs --path) or off',
+            },
+            '--path': {
+                kind: 'value',
+                help: 'With --guard freeze: the path edits stay inside',
+            },
             '--goal-file': {
                 kind: 'value',
                 help: 'Record the goal block from a JSON file',
@@ -567,6 +697,62 @@ const COMMANDS = {
             '--goal-clear': {
                 kind: 'bool',
                 help: 'Remove the goal block',
+            },
+        },
+    },
+    'review-scope': {
+        summary:
+            'Name the files of a diff that no review has judged as they are now, and how the newest review of a diff ended; --record keeps them as judged by a record.',
+        options: {
+            '--base': {
+                kind: 'value',
+                help: 'The reference the diff is taken against, or a range {base}..{head} (default: the default branch)',
+            },
+            '--whole': {
+                kind: 'bool',
+                help: 'Name every file of the diff, whatever a review judged',
+            },
+            '--record': {
+                kind: 'value',
+                help: 'After the review: keep the files it was given as judged by this record, R{n}',
+            },
+            '--workspace': {
+                kind: 'value',
+                help: 'The workspace whose reviews are meant; the routed one when omitted',
+            },
+        },
+    },
+    'goal-tick': {
+        summary:
+            'Count one iteration of a recorded goal: --before keeps the recorded states, the tick after the step compares them, writes the counters and prints continue or the stop condition.',
+        options: {
+            '--before': {
+                kind: 'bool',
+                help: 'Keep the recorded states before the step, for the tick after it',
+            },
+            '--workspace': {
+                kind: 'value',
+                help: 'The workspace whose goal is counted; the routed one when omitted',
+            },
+        },
+    },
+    'status-brief': {
+        summary:
+            'Print the status briefing of a workspace: position, progress, blockers, decisions, engine line and the next step finalization would compute. Writes nothing.',
+        options: {
+            '--workspace': {
+                kind: 'value',
+                help: 'The workspace to brief; the routed one when omitted',
+            },
+        },
+    },
+    ventilate: {
+        summary:
+            'Run the checks of the audit that need no judgement and print each finding with its place. Writes nothing; exits 0 with findings.',
+        options: {
+            '--json': {
+                kind: 'bool',
+                help: 'Print the findings as a JSON list',
             },
         },
     },
@@ -612,7 +798,8 @@ function validateArgv(name, argv) {
  */
 function validateEntry(entry, argv) {
     const options = entry.options || {};
-    const positionalMax = (entry.positional || []).length;
+    const named = entry.positional || [];
+    const positionalMax = named.at(-1)?.endsWith('...') ? Infinity : named.length;
     const errors = [];
     const positionals = countEntryPositionals(argv, options, errors);
     reportPositionalOverflow(entry, positionals, positionalMax, errors);
@@ -1020,6 +1207,7 @@ function runtimeFlags(entry, allowedFlags = process.allowedNodeEnvironmentFlags)
 module.exports = {
     COMMANDS,
     EXECUTOR_OPTIONS,
+    FINALIZING_COMMANDS,
     runtimeFlags,
     commandNames,
     isCommand,

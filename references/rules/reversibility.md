@@ -37,9 +37,11 @@ answer: *how is this changed back or deleted, and by which command or control?*
 - **Name each one.** Several acts of one kind are listed in the question one by one, with their number.
   A yes covers what the question named and never the next act.
 - **One first.** Where the acts can be made one at a time, the first is made and checked before the rest.
-- **Report every trace.** Whatever was created, changed or sent outside the project is listed in the
-  report with its address and how it is removed, or that it cannot be. Nothing permanent is left for
-  the person to find later.
+- **Name only a trace that stays.** A trace that stays for other people or cannot be removed — a pushed
+  commit, a published version, a sent message, a number taken — is named in the report in one line,
+  with how it is undone or that it cannot be. What the work made only for itself — scratch files,
+  temporary folders, logs, disposable copies — it removes when it is done and does not list; a report
+  with no trace that stays says nothing of traces.
 
 ### What Stays, and the Form That Can Be Undone
 
@@ -49,7 +51,7 @@ answer: *how is this changed back or deleted, and by which command or control?*
 | Publishing | the version and the name of a package, a field of a listing locked at its first save | a dry run, a package built and inspected locally, a private or test registry |
 | Version control | rewritten published history, a moved tag, a secret in a pushed commit | a new commit, `git revert`, a scan before the push |
 | Data | a dropped column, merged or deleted records | a backup restored once on a copy; the new column beside the old, the drop as a later step |
-| A run of the product | saves, settings, state and logs in the person’s own folders that a run or a test overwrites or rotates away | the run pointed at a folder of its own, or that data copied aside first |
+| A run of the product | saves, settings, state and logs in the person’s own folders that a run or a test overwrites or rotates away | the run pointed at a folder of its own, or that data copied aside first and put back after |
 | Interfaces and formats | a public name, a stored or exchanged format, an identifier | a version of its own, an alias, a time in which both forms work |
 | Pipelines and infrastructure | a step that replaces or deletes what was published and cannot be restored; a deploy with no rollback | a commit on top, a new version, a staged rollout, a rollback that was tried |
 | Messages | a mail, a post, a comment that notified people | the text shown to the person first |

@@ -327,7 +327,7 @@ const FORCE_VISIBLE_ROOTS = new Set(
     ].filter(Boolean),
 );
 
-// Invariant 7 (Gitignore Safety) — shared with the other engine scanners.
+// Gitignore Safety — shared with the other engine scanners.
 // Supersedes the former top-level-names-only parser: root-anchored (`/dist`),
 // nested (`docs/build/`) and wildcard (`*.log`) patterns are now all honored.
 const isGitignored = loadGitignore('.');

@@ -6,8 +6,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Reads and validates the `sync` section of `workspace.json`: the one place a
-// project registers where its version is written (SY-4) and which blocks of
-// its documentation are derived (SY-6). Nothing is searched for; what is not
+// project registers where its version is written and which blocks of
+// its documentation are derived. Nothing is searched for; what is not
 // registered here is never touched.
 //
 //   "sync": {
@@ -108,7 +108,26 @@ function isKnownEntry(entry, at, shape, known, problems) {
 }
 
 /**
- * Resolves a registered path, recording a problem when it names nothing inside the project.
+ * Whether something stands at a path that is no file, a folder above all. A path that cannot be
+ * looked at is left to its reader, which says why.
+ *
+ * @param {string} abs
+ * @returns {boolean}
+ */
+function isNoFile(abs) {
+    try {
+        const entry = fs.statSync(abs, {
+            throwIfNoEntry: false,
+        });
+        return entry !== undefined && !entry.isFile();
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Resolves a registered path, recording a problem when it names nothing inside the project or
+ * something that is no file.
  *
  * @param {string} root - Project root.
  * @param {unknown} rel - The path as spelled.
@@ -125,6 +144,10 @@ function resolveRegistered(root, rel, at, problems) {
                 'the path must name a file inside the project (relative, no `..` or link that leaves it)',
             ),
         );
+    else if (isNoFile(abs)) {
+        problems.push(problem(at, `\`${rel}\` is a folder, or something else that is no file`));
+        return null;
+    }
     return abs;
 }
 

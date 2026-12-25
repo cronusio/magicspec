@@ -20,6 +20,7 @@ const diagnostics = require('./lib/diagnostics');
 const { compareWithManifest, remedies } = require('./lib/engine-integrity');
 const { isRegisteredWorkspace, notSetLine } = require('./lib/doc-set-state');
 const { readSettings, shownFile } = require('./lib/settings');
+const { namedFiles, checkName } = require('./lib/role-tables');
 
 // Every path below is relative to the project root: run from there whatever directory the caller is in.
 process.chdir(resolveProjectRoot());
@@ -37,7 +38,7 @@ const reqSpecs = args.includes('--require-specs');
 const missing = [];
 const warnings = [];
 
-// DG-10: the exact flag vector that reproduces this
+// The exact flag vector that reproduces this
 // invocation's own check, forced to include --json regardless of whether
 // this run itself was asked to emit JSON — a recheck always needs parseable
 // output. Every `warn()` finding is a condition (an assessment of current
@@ -79,7 +80,7 @@ function warn(type, message, fix) {
     });
     // Forwards the existing typed-warning shape 1:1 — `type` becomes the
     // diagnostics `code`, `fix` the `remedy`. No new literal codes here; this
-    // site already produced DG-3's shape before DG-3 existed.
+    // site already produced the shape of a finding before the sink existed.
     const finding = {
         severity: 'warning',
         source: 'check-prerequisites',
@@ -87,7 +88,7 @@ function warn(type, message, fix) {
         message,
     };
     if (fix) finding.remedy = fix;
-    // DG-10 recheck reference. MAGIC_WORKSPACE_DIR is re-read here rather than
+    // The recheck reference. MAGIC_WORKSPACE_DIR is re-read here rather than
     // closing over the module-scope `designDir` const declared below — the
     // ENGINE_INTEGRITY checks above call warn() before that line runs, and a
     // closure over it would throw a TDZ ReferenceError on this script's very
@@ -133,19 +134,29 @@ try {
             `'${ENGINE_REL}/.checksums' is missing.${canRunC14 ? '' : RESTORE_HINT}`,
             canRunC14 ? C14_FIX : null,
         );
-    for (const { file, delta } of engine.modified) {
+    for (const { file, delta, unreadable } of engine.modified) {
         warn(
             'ENGINE_INTEGRITY',
-            `'${ENGINE_REL}/${file}' has been modified locally${integrityDetail(delta)}${canRunC14 ? '' : RESTORE_HINT}`,
+            `'${ENGINE_REL}/${file}' ${unreadable ? `cannot be read (${unreadable}).` : `has been modified locally${integrityDetail(delta)}`}${canRunC14 ? '' : RESTORE_HINT}`,
             canRunC14 ? C14_FIX : null,
         );
     }
-    for (const file of engine.missing) {
-        warn(
-            'ENGINE_INTEGRITY',
-            `'${ENGINE_REL}/${file}' is missing locally.${canRunC14 ? '' : RESTORE_HINT}`,
-            canRunC14 ? C14_FIX : null,
-        );
+    for (const [files, what] of [
+        [
+            engine.missing,
+            'is missing locally',
+        ],
+        [
+            engine.added,
+            'was added locally: the release has no such file',
+        ],
+    ]) {
+        for (const file of files)
+            warn(
+                'ENGINE_INTEGRITY',
+                `'${ENGINE_REL}/${file}' ${what}.${canRunC14 ? '' : RESTORE_HINT}`,
+                canRunC14 ? C14_FIX : null,
+            );
     }
     if (engine.endingsOnly.length > 0) {
         const styles = [
@@ -202,43 +213,20 @@ const roleRegistry = {
     dangling_handoffs: [],
     fragments_missing: [],
     fragments_unlisted: [],
+    checks_missing: [],
+    checks_unlisted: [],
 };
 
 /**
- * The fragments a card's `## Fragments` table names: each code span of a table
- * row that starts with the card's own folder name, as `{stem}/{file}`.
- *
- * @param {string} content The card's text.
- * @param {string} stem The card's file name without `.md`.
- * @returns {string[]} The named paths, relative to the roles folder, each once.
- */
-function fragmentRows(content, stem) {
-    const start = content.search(/^## Fragments[ \t]*$/m);
-    if (start === -1) return [];
-    const rest = content.slice(start).split(/\r?\n/).slice(1);
-    const end = rest.findIndex((line) => /^#{1,2} /.test(line));
-    const rows = (end === -1 ? rest : rest.slice(0, end)).filter((line) =>
-        line.trimStart().startsWith('|'),
-    );
-    const named = new Set();
-    for (const row of rows) {
-        for (const match of row.matchAll(/`([^`]+)`/g)) {
-            if (match[1].startsWith(`${stem}/`)) named.add(match[1]);
-        }
-    }
-    return [
-        ...named,
-    ];
-}
-
-/**
- * Every file under a card's folder, as `{stem}/{relative path}` with forward slashes.
+ * Every file under a card's folder, as `{stem}/{relative path}` with forward slashes; none when
+ * the card has no folder.
  *
  * @param {string} folder The absolute path of the folder.
  * @param {string} stem The card's file name without `.md`.
  * @returns {string[]} The files, relative to the roles folder.
  */
 function listFolder(folder, stem) {
+    if (!fs.existsSync(folder) || !fs.statSync(folder).isDirectory()) return [];
     const files = [];
     const walk = (dir, prefix) => {
         for (const entry of fs.readdirSync(dir, {
@@ -251,6 +239,70 @@ function listFolder(folder, stem) {
     };
     walk(folder, stem);
     return files;
+}
+
+/**
+ * Compares the folder of a card with the tables that name its files: a file under `checks/` with
+ * the `## Checks` table, every other with the `## Fragments` table.
+ *
+ * @param {string} id The card's identifier.
+ * @param {string} stem The card's file name without `.md`.
+ * @param {string} content The card's text.
+ * @returns {void}
+ */
+function checkCardFolder(id, stem, content) {
+    const named = namedFiles(content, stem);
+    const held = listFolder(path.join(rolesDir, stem), stem);
+    const isCheck = (rel) => rel.startsWith(`${stem}/checks/`);
+
+    for (const rel of named.fragments.filter((name) => !held.includes(name))) {
+        warn(
+            'ROLE_FRAGMENT_MISSING',
+            `Role '${id}' names the fragment '${rel}' in its Fragments table but ${ENGINE_REL}/roles/${rel} does not exist.`,
+            'Create the fragment or remove its row',
+        );
+        roleRegistry.fragments_missing.push({
+            card: id,
+            fragment: rel,
+        });
+    }
+    for (const rel of named.checks) {
+        const startable = checkName(rel, stem) !== null;
+        if (startable && held.includes(rel)) continue;
+        warn(
+            'ROLE_CHECK_MISSING',
+            startable
+                ? `Role '${id}' names the check '${rel}' in its Checks table but ${ENGINE_REL}/roles/${rel} does not exist.`
+                : `Role '${id}' names '${rel}' in its Checks table, which is not of the form ${stem}/checks/{name}.cjs, so nothing starts it.`,
+            'Create the check or correct its row',
+        );
+        roleRegistry.checks_missing.push({
+            card: id,
+            check: rel,
+        });
+    }
+    for (const rel of held.filter((name) => !isCheck(name) && !named.fragments.includes(name))) {
+        warn(
+            'ROLE_FRAGMENT_UNLISTED',
+            `'${ENGINE_REL}/roles/${rel}' lies in the folder of role '${id}' but no row of its Fragments table names it.`,
+            'Name the fragment in the table or remove the file',
+        );
+        roleRegistry.fragments_unlisted.push({
+            card: id,
+            file: rel,
+        });
+    }
+    for (const rel of held.filter((name) => isCheck(name) && !named.checks.includes(name))) {
+        warn(
+            'ROLE_CHECK_UNLISTED',
+            `'${ENGINE_REL}/roles/${rel}' lies among the checks of role '${id}' but no row of its Checks table names it.`,
+            'Name the check in the table or remove the file',
+        );
+        roleRegistry.checks_unlisted.push({
+            card: id,
+            file: rel,
+        });
+    }
 }
 
 if (fs.existsSync(rolesDir)) {
@@ -358,43 +410,11 @@ if (fs.existsSync(rolesDir)) {
         }
     }
 
-    // A card whose lenses never meet keeps them in a folder of its name: its
-    // `## Fragments` table names each fragment as `{id}/{file}` in a code span.
-    // A named fragment that is absent, or a file of the folder no row names
-    // (a program among them), is reported; neither fails the check.
+    // A card keeps in a folder of its name the lenses that never meet and the programs that
+    // compute what a gate rests on; its tables name each file in a code span. A named file that
+    // is absent, or a file no row names, is reported; neither fails the check.
     for (const [id, info] of Object.entries(cards)) {
-        const stem = info.file.replace(/\.md$/, '');
-        const folder = path.join(rolesDir, stem);
-        const hasFolder = fs.existsSync(folder) && fs.statSync(folder).isDirectory();
-        const named = fragmentRows(info.content, stem);
-        if (!hasFolder && named.length === 0) continue;
-        for (const rel of named) {
-            if (!fs.existsSync(path.join(rolesDir, rel))) {
-                warn(
-                    'ROLE_FRAGMENT_MISSING',
-                    `Role '${id}' names the fragment '${rel}' in its Fragments table but ${ENGINE_REL}/roles/${rel} does not exist.`,
-                    'Create the fragment or remove its row',
-                );
-                roleRegistry.fragments_missing.push({
-                    card: id,
-                    fragment: rel,
-                });
-            }
-        }
-        if (!hasFolder) continue;
-        for (const rel of listFolder(folder, stem)) {
-            if (!named.includes(rel)) {
-                warn(
-                    'ROLE_FRAGMENT_UNLISTED',
-                    `'${ENGINE_REL}/roles/${rel}' lies in the folder of role '${id}' but no row of its Fragments table names it.`,
-                    'Name the fragment in the table or remove the file',
-                );
-                roleRegistry.fragments_unlisted.push({
-                    card: id,
-                    file: rel,
-                });
-            }
-        }
+        checkCardFolder(id, info.file.replace(/\.md$/, ''), info.content);
     }
 }
 

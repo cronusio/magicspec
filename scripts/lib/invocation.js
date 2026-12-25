@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { withFileLock } = require('./file-lock');
-const { isDryRun } = require('../utils');
+const { isDryRun, patiently, readTextIfPresent } = require('../utils');
 const { readSettings } = require('./settings');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -65,11 +65,15 @@ function invocationPath(designAbs, workspace) {
  *
  * @param {string} designAbs - Absolute path of the state folder.
  * @param {string} workspace
- * @returns {Invocation|null} `null` when there is none or it cannot be read as one.
+ * @returns {Invocation|null} `null` when there is none or the file holds none.
+ * @throws {Error} When the file is there and the system does not let it be read, so that nothing is
+ *   started or added over a record nobody saw.
  */
 function readInvocation(designAbs, workspace) {
+    const text = readTextIfPresent(invocationPath(designAbs, workspace));
+    if (text === null) return null;
     try {
-        const data = JSON.parse(fs.readFileSync(invocationPath(designAbs, workspace), 'utf8'));
+        const data = JSON.parse(text);
         if (!data || typeof data.command !== 'string' || !Array.isArray(data.steps)) return null;
         return {
             ...data,
@@ -88,7 +92,7 @@ function readInvocation(designAbs, workspace) {
  * @param {Invocation} record
  * @returns {string}
  */
-function ownerOf(record) {
+function reenteredCommand(record) {
     return record.parent || record.command;
 }
 
@@ -123,7 +127,7 @@ function writeAtomic(file, record) {
     const tmp = `${file}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, `${JSON.stringify(record, null, 2)}\n`);
     try {
-        fs.renameSync(tmp, file);
+        patiently(() => fs.renameSync(tmp, file));
     } catch (error) {
         fs.rmSync(tmp, {
             force: true,
@@ -169,10 +173,10 @@ function startInvocation(designAbs, workspace, start) {
     return locked(designAbs, workspace, (file) => {
         const now = new Date().toISOString();
         const open = readInvocation(designAbs, workspace);
-        if (start.nested && open && NESTING_COMMANDS.has(ownerOf(open))) {
+        if (start.nested && open && NESTING_COMMANDS.has(reenteredCommand(open))) {
             const record = {
                 ...open,
-                parent: ownerOf(open),
+                parent: reenteredCommand(open),
                 command: start.command,
                 updated: now,
             };
@@ -297,9 +301,11 @@ function addStep(designAbs, workspace, entry) {
 function clearInvocation(designAbs, workspace) {
     if (isDryRun() || !fs.existsSync(invocationPath(designAbs, workspace))) return false;
     return locked(designAbs, workspace, (file) => {
-        fs.rmSync(file, {
-            force: true,
-        });
+        patiently(() =>
+            fs.rmSync(file, {
+                force: true,
+            }),
+        );
         return true;
     });
 }
@@ -307,7 +313,7 @@ function clearInvocation(designAbs, workspace) {
 module.exports = {
     invocationPath,
     readInvocation,
-    ownerOf,
+    reenteredCommand,
     recordingDisabled,
     startInvocation,
     addStep,

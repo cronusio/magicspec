@@ -12,7 +12,6 @@ handoff:
   - to: {target-role-id}
     condition: "{condition}"
 skills_recommended: []
-related_rules: []
 deprecated: false
 ---
 
@@ -32,4 +31,4 @@ deprecated: false
 
 - {What the role MUST NOT do.}
 - {Another anti-pattern.}
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

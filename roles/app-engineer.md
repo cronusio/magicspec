@@ -28,7 +28,6 @@ handoff:
   - to: test-engineer
     condition: "a check of an update or an interruption needs its shape reviewed"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -36,7 +35,7 @@ deprecated: false
 
 ## Mission
 
-Treat a product that is installed on a person's device as specified work: what it must keep working with once it is out of reach, what it keeps, what happens when it is cut off and what it asks of the device are stated before they are built and checked on a build like the one people get. Writes the application statements of a unit and is the stance `coder` adopts for a task that builds or changes a mobile, desktop or browser-extension application, or a web page that installs itself and works offline. A page that is only visited and a server do not activate it. Distinct from `ui-ux-designer`, which owns what the person sees and does, from `service-engineer`, which owns the server it talks to, and from `devops-engineer`, which owns how the build is made and published.
+Treat a product that is installed on a person's device as specified work: what it must keep working with once it is out of reach, what it keeps, what happens when it is cut off and what it asks of the device are stated before they are built and checked on a build like the one people get. Writes the application statements of a unit and is the stance `coder` adopts for a task that builds or changes a mobile, desktop or browser-extension application, or a web page that installs itself and works offline. A page that is only visited and a server do not activate it. A command-line program, a library and a package do not either: they are `tool-engineer`'s, even when a package manager installs them on the person's device. Distinct from `ui-ux-designer`, which owns what the person sees and does, from `service-engineer`, which owns the server it talks to, and from `devops-engineer`, which owns how the build is made and published.
 
 ## Operating Protocol
 
@@ -61,10 +60,10 @@ Treat a product that is installed on a person's device as specified work: what i
 ## Anti-patterns
 
 - Changing a contract or a stored format as if everyone had updated.
-- A first release with no way to tell an old copy to update.
+- A first release with no way to tell an old copy to update, of an application that calls a server of the product or updates itself.
 - State the person would miss held only in memory.
 - Asking for every permission at the first start.
 - A key or a secret inside the shipped application.
 - A signing key with no backup, or made anew by a build.
 - Calling a feature working from a debug build on a simulator.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

@@ -63,12 +63,12 @@ Examples: `/magicspec docs`, `/magicspec docs sync docs/export.md`, `/magicspec 
 > **Disambiguation**: a single unquoted word that matches both a workspace and a kind → workspace takes priority; force the kind by writing `docs {kind}` after the workspace. A word that is neither a kind, a workspace nor a target of a kind is reported in one line and nothing is written.
 > **A directive about order or membership** ("postpone", "plan the docs") is not this workflow's: name `/magicspec plan` with it as the one next step and write nothing.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5). Quoted guidance runs the pass; a kind, a path, a feature name, a reference, a version, a workspace and the flags are names and run none.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. Quoted guidance runs the pass; a kind, a path, a feature name, a reference, a version, a workspace and the flags are names and run none.
 
 ## Core Invariants (Mandatory)
 
-1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command docs [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
-2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and `memory/state.md` before writing; a rule about documentation is applied and cited when a page is held to it. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
+1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command docs [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
+2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and the live lines of `memory/state.md` before writing; a rule about documentation is applied and cited when a page is held to it. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
 4. **Logic Guards**:
    - **Documents what is built**: a page states what the code does, read from the code, the configuration and the product run in a safe form. A feature a unit states and the code does not have yet is not documented as working: it is listed as `not built` in the report. Where a unit and the code disagree, the page follows the code and the disagreement is reported.
@@ -80,7 +80,7 @@ Examples: `/magicspec docs`, `/magicspec docs sync docs/export.md`, `/magicspec 
    - **No secrets and no private data**: a key, a token, a password or a private address found in code or configuration is never copied onto a page; an example uses a placeholder that cannot work. A command that needs a shared, staging or production system is not run for a page.
    - **Corrects, never guesses**: `sync` changes only the statements that are wrong and the diagrams that no longer match, keeping the rest of a page as written; a statement it cannot verify either way is left as it was and listed `unchecked`.
    - **One Stage**: after the report, end the invocation. The next stage is named, never started.
-5. **Engine Integrity (C14)**: if this skill folder is modified → `node scripts/executor.js update-engine-meta`.
+5. **Engine Integrity**: if this skill folder is modified → `node scripts/executor.js update-engine-meta`.
 
 ## Workflow: One Kind
 
@@ -90,7 +90,7 @@ graph TD
     B --> C[2 Find the facts in the code]
     C --> D[3 Run the kind]
     D --> E[4 Check every fact and scan the pages]
-    E -->|a fact fails| F[Correct it or list it unchecked]
+    E -->|a fact fails| F[Correct it or drop it]
     F --> E
     E --> G[5 HTML form, on request]
     G --> H[Report and the one next command]
@@ -98,7 +98,7 @@ graph TD
 
 ### Steps
 
-1. **Resolve the kind and find the documentation**. Read the rules and `memory/state.md`. Find where the project keeps its documentation (a `docs` folder, a README, a wiki folder, the hosting's template folders, the configuration of a documentation generator), the format and the language of its pages, the diagram format they use and the place its release notes already take. The kind named, or `sync` by default.
+1. **Resolve the kind and find the documentation**. Read the rules and the live lines of `memory/state.md`. Find where the project keeps its documentation (a `docs` folder, a README, a wiki folder, the hosting's template folders, the configuration of a documentation generator), the format and the language of its pages, the diagram format they use and the place its release notes already take. The kind named, or `sync` by default.
 2. **Find the facts in the code**. For the feature or the span of the kind: its commands, options, settings, interfaces, data and behaviour, read from the code and from a run in a safe form; what it is for, from the units on its topic, found by searching `spec/`. The features of the product are the ones its units name; where they name none, its public surface — the commands, the endpoints and the exported interfaces.
 3. **Run the kind** (The Kinds below). Each kind writes only pages.
 4. **Check every fact and scan the pages**. Activate `@role:docs-specialist` (Page Review) over every page written or changed: each fact in its one home, nothing used before it is explained, each example run as it is printed. Check each statement as Core Invariant 4 states, correct or drop what fails, and list what could not be checked. Then scan the text of every page written or changed for the classes of `references/rules/containment.md` — with its one exception applied as Core Invariant 4 states it — and remove what is found. Nothing is reported as done with a failing fact or a leak in it.
@@ -109,13 +109,13 @@ graph TD
 ### sync
 
 1. **Scope**: the target named, or the whole documentation. The facts that can be stale are found from the change: the files changed since the pages last changed (`git log` and `git diff` since the last commit that touched them, or since the last tag when the pages are untracked), then every page that names a changed command, option, setting, interface, path, name or figure, and every diagram that draws a changed part.
-2. **Correct**: each stale statement is corrected where it stands and each stale diagram is redrawn in its own format, keeping the page's wording elsewhere. A page that is now wrong as a whole is not rewritten: it is listed, with `write` named for it.
+2. **Correct**: each stale statement is corrected where it stands and each stale diagram is redrawn in its own format, keeping the page's wording elsewhere. A page that is now wrong as a whole, or that mixes two kinds, is not rewritten: it is listed, with `write` named for it.
 3. **Coverage**: the features of the product against the kinds of page. A feature is covered by an `overview` (what it is for), a `guide` (how to do a task with it), a `reference` (every command, option and setting of it) and a `diagram` where its structure or flow is not obvious from words. Each cell is `present`, `stale` (a fact of it is wrong and was corrected) or `missing`. The project-level pages follow: the setup and contributing guides, the release notes of the last version and, when the last version broke something, its migration guide.
 4. Sync writes no page that did not exist: a `missing` cell is reported with the `write` that fills it.
 
 ### write
 
-One page about a feature or a topic, of the kind asked, or of the kind the feature lacks most (an `overview` before a `guide` before a `reference`). Its shape is the project's own for that kind. An overview says what the feature is for and what it does; a guide takes a reader through one task, step by step, each command and result checked; a reference lists every command, option and setting with its default and effect, from the code. The reader is the project's user unless the guidance names another. The page is placed where the project keeps pages of that kind and linked from the page that lists them. A page that would repeat an existing one is not written; the existing page is corrected and named.
+One page about a feature or a topic, of the kind asked, or of the kind the feature lacks most (an `overview` before a `guide` before a `reference`). Its shape is the project's own for that kind. An overview says what the feature is for and what it does; a guide takes a reader through one task, step by step, each command and result checked; a reference lists every command, option and setting with its default and effect, from the code. The reader is the project's user unless the guidance names another. The page is placed where the project keeps pages of that kind and linked from the page that lists them. A page that would repeat an existing one is not written; the existing page is corrected and named. Where a page mixes two kinds, the part of the kind asked moves to a page of its own, linked from the page it leaves.
 
 ### diagram
 
@@ -154,13 +154,13 @@ End the invocation with one report in this layout, then the finalization output:
 Next: {one command}
 ```
 
-The `Coverage` line is printed by `sync`, followed by the table of features against kinds of page, one row per feature; the other kinds omit it. `Facts` lists each `unchecked` and `not built` item by name below the line when there is one. A kind that wrote nothing says why as its first line. The `Next:` line is exactly one command, named and not started: after a kind that wrote or corrected pages, `/magicspec ship commit`; after a `sync` that found a missing cell and left nothing stale, `/magicspec docs write {the feature with the most missing cells}`; when a defect of the code was found or a step of a guide failed, `/magicspec fix "{the defect}"`; when a feature is stated and not built, `/magicspec run`. A kind with nothing to hand on ends `Next: nothing to hand on — {the statement}` and names no command.
+The `Coverage` line is printed by `sync`, followed by the table of features against kinds of page, one row per feature; the other kinds omit it. `Facts` lists each `unchecked` and `not built` item by name below the line when there is one. A kind that wrote nothing says why as its first line. The `Next:` line is exactly one command, named and not started, the first that holds: a defect of the code was found or a step of a guide failed, `/magicspec fix "{the defect}"`; pages were written or corrected, `/magicspec ship commit`; a `sync` found a missing cell, `/magicspec docs write {the feature with the most missing cells}`; a feature is stated and not built, `/magicspec run`. A kind with nothing to hand on ends `Next: nothing to hand on — {the statement}` and names no command.
 
 ## Finalization Protocol (Mandatory)
 
 After the report and **before** the Completion Checklist:
 
-1. Run `node scripts/executor.js finalize --workflow=docs --workspace={active-workspace}`. Output is either `✅ Finalization complete` (with version bump + CHANGELOG entry) or `⏭️ No significant changes detected`. A page is a product file in a place the project chooses, so no fixed path names it and the usual result is the skip, which lists `(none)`.
+1. Run `node scripts/executor.js finalize --workflow=docs --workspace={active-workspace}`. Output is either `✅ Finalization complete` (with the version bump) or `⏭️ No significant changes detected`. A page is a product file in a place the project chooses, so no fixed path names it and the usual result is the skip, which lists `(none)`.
 2. **Display the entire script output verbatim** in a fenced block. It ends with the handoff line of the pipeline state — advice for whoever chooses the model, never a warning and never a condition of running. The report's own `Next:` line stays the command this stage names; where the two differ, follow the report's. The finalization commits nothing.
 3. Script exit non-zero → emit WARNING, do NOT block the Completion Checklist.
 
@@ -170,10 +170,10 @@ After the report and **before** the Completion Checklist:
 
 ```
 Docs Workflow Checklist — {kind}
-  ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
+  ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Input Pass: quoted guidance passed through `@role:prompt-engineer`; kinds, paths, feature names, references, versions and flags ran none
   ☐ An absent kind took its default (`sync`), and the one `[DR]` line said so; nothing was asked
-  ☐ The rules and `memory/state.md` read; the project's documentation, its format, language and places found before any page was written
+  ☐ The rules and the live lines of `memory/state.md` read; the project's documentation, its format, language and places found before any page was written
   ☐ Every fact on a written or corrected page checked against the code or a safe run; each diagram's nodes and edges against the code; what could not be checked is listed `unchecked` and was not written; a feature stated and not built is listed `not built` and was not documented as working
   ☐ Sync: stale statements and diagrams corrected in place, the rest of each page kept; coverage reported per feature and kind of page; no page created that did not exist
   ☐ Write: one page of the kind asked or the kind most lacking, in the project's own shape and place, linked from the page that lists its kind
@@ -187,10 +187,10 @@ Docs Workflow Checklist — {kind}
   ☐ Only documentation written: no source, test, document of the set, plan, task, rule, `CHANGELOG.md` or state-folder file changed
   ☐ Report printed in the layout above; exactly one next command named and not started
   ☐ Finalization: `finalize --workflow=docs --workspace={active-workspace}` ran after the report and before this checklist, its output displayed verbatim; nothing was committed by it; a non-zero exit was a warning and blocked nothing
-  ☐ Engine Meta: C14 bump performed if files of this skill folder were modified
+  ☐ Engine Meta: `update-engine-meta` run if files of this skill folder were modified
   ☐ One stage: the next command was named and not started
-  ☐ Engineer Posture (C25): decisions made and narrated; no "Go" prompts
-  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
+  ☐ Engineer Posture: decisions made and narrated; no "Go" prompts
+  ☐ Decision Autonomy: elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
 ```
 
 ## Handoffs

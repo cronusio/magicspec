@@ -133,7 +133,7 @@ function buildPattern(ext) {
 
 /**
  * Recursively collect source files from a directory, skipping excluded dirs
- * and anything matched by the project's `.gitignore` (Invariant 7).
+ * and anything matched by the project's `.gitignore` (Gitignore Safety).
  *
  * Ignored directories are pruned rather than filtered after the fact, so large
  * build trees (rustdoc `target/doc/`, `node_modules/`) are never descended into.
@@ -180,7 +180,7 @@ function collectSourceFiles(dir, isIgnored, results = []) {
 /**
  * The map rows of every registered document set: a file one of them holds is covered.
  *
- * @returns {{ address: string, path: string }[]}
+ * @returns {import('./lib/doc-set-coverage').MapRow[]}
  */
 function loadMapRows() {
     let workspaces;
@@ -193,7 +193,7 @@ function loadMapRows() {
     return Object.keys(workspaces)
         .map((name) => path.join(STATE_DIR_NAME, name))
         .filter((dir) => isRegisteredWorkspace(dir))
-        .flatMap((dir) => mapPathsOf(dir));
+        .flatMap((dir) => mapPathsOf(dir, process.cwd()));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -288,7 +288,7 @@ function addExistingScopeFiles(dir, entry, isIgnored, collected) {
  * @param {number} line - One-based source line.
  * @param {string} marker - Upper-case marker name.
  * @param {string} text - Marker text.
- * @param {{ address: string, path: string }[]} rows - The map rows of the sets.
+ * @param {import('./lib/doc-set-coverage').MapRow[]} rows - The map rows of the sets.
  * @param {object[]} rationale - Findings to extend.
  * @param {Set<string>} filesWithRationale - Source files with findings.
  * @param {Map<string, number>} markerDist - Marker counts.
@@ -334,7 +334,7 @@ function recordRationaleMarker(
  * Reads and scans one source file for rationale marker comments.
  *
  * @param {string} absPath - Absolute source path.
- * @param {{ address: string, path: string }[]} rows - The map rows of the sets.
+ * @param {import('./lib/doc-set-coverage').MapRow[]} rows - The map rows of the sets.
  * @param {object[]} rationale - Findings to extend.
  * @param {Set<string>} filesWithRationale - Source files with findings.
  * @param {Map<string, number>} markerDist - Marker counts.
@@ -419,7 +419,7 @@ function buildRationaleSummary(rationale, filesWithRationale, shadowFiles, marke
  * Scan source files for rationale-bearing comments.
  *
  * @param {string[]} scanDirs - Directories to scan.
- * @param {{ address: string, path: string }[]} rows - The map rows of the sets.
+ * @param {import('./lib/doc-set-coverage').MapRow[]} rows - The map rows of the sets.
  * @returns {{ rationale: object[], shadow_logic: object[], summary: object, warnings: object[] }}
  */
 function scan(scanDirs, rows) {

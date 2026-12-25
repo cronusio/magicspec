@@ -6,7 +6,7 @@ require('./lib/commands').guardArgv('sync', module);
 
 const fs = require('fs');
 const path = require('path');
-const { resolveProjectRoot, STATE_DIR_NAME } = require('./utils');
+const { resolveProjectRoot, runMain, STATE_DIR_NAME } = require('./utils');
 const { createReport, formatReport, routerCommandOf } = require('./lib/sync-report');
 const { readSyncConfig } = require('./lib/sync-config');
 
@@ -15,10 +15,10 @@ const { readSyncConfig } = require('./lib/sync-config');
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Computes each area of derived state, writes only what differs from what is
-// stored (SY-3) and only what needs no judgement (SY-1), and prints one
-// report (SY-8). A disagreement that needs a judgement is listed with the one
-// command that resolves it and left as it is (SY-2); a derived file no source
-// produces any more is listed and kept (SY-5). The command finalizes nothing:
+// stored and only what needs no judgement, and prints one
+// report. A disagreement that needs a judgement is listed with the one
+// command that resolves it and left as it is; a derived file no source
+// produces any more is listed and kept. The command finalizes nothing:
 // no project version bump and no changelog entry.
 //
 // Usage:
@@ -128,7 +128,12 @@ function nextLineOf(report, workspaces) {
         ]
             .map((item) => routerCommandOf(item.command))
             .find(Boolean);
-        if (named) return handoffLine(`Run ${named} ${first.name}`, first.name);
+        // `update` acts on the one engine and takes no workspace.
+        if (named)
+            return handoffLine(
+                named === '/magicspec update' ? named : `${named} ${first.name}`,
+                first.name,
+            );
         return handoffLine(require('./lib/doc-set-sync').recordedSetStep(first), first.name);
     } catch {
         return null; // the report is complete without its last line
@@ -181,8 +186,9 @@ function main() {
     return 0;
 }
 
+// A file that another program keeps to itself ends the run with its name and the reason.
 if (require.main === module) {
-    process.exit(main());
+    runMain('sync', main);
 }
 
 module.exports = {

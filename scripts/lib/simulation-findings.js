@@ -19,7 +19,10 @@ const { stripQuoted } = require('./scan-hygiene');
 const SIMULATIONS_DIR = 'simulations';
 
 const SCENARIO_HEADING_RE = /^## (S-[^\s:]+):\s*(.*)$/;
-const STEP_FINDING_RE = /^- Step (\d+): (fail|inconclusive) · (live|traced)(?: — observed: (.*))?$/;
+/** A step line that is a finding: its result and its mode decide, whatever the line says after them. */
+const STEP_FINDING_RE = /^- Step (\d+): (fail|inconclusive) · (live|traced)\b(.*)$/;
+/** What stands between the mode and the observed text. */
+const OBSERVED_LEAD_RE = /^\s*(?:—\s*)?(?:observed:\s*)?/;
 
 // ───────────────────────────────────────────────────────────────────────────
 // Reading
@@ -40,9 +43,9 @@ function recognisedLines(text) {
 
 /**
  * The open findings of one scenario file: every step line of a scenario that says `fail` or
- * `inconclusive`. Fenced blocks, code spans and HTML comments are blanked before the lines are
- * recognised, so a layout shown in a template or quoted in prose is never read as a finding; the
- * observed text is taken from the line as written.
+ * `inconclusive`, whatever follows its mode. Fenced blocks, code spans and HTML comments are
+ * blanked before the lines are recognised, so a layout shown in a template or quoted in prose is
+ * never read as a finding; the observed text is taken from the line as written.
  *
  * @param {string} text - The content of a scenario file.
  * @param {string} area - The file's name without its extension.
@@ -72,7 +75,7 @@ function findingsOfFile(text, area) {
             step: Number(step[1]),
             result: step[2],
             mode: step[3],
-            observed: (written[4] || '').trim(),
+            observed: written[4].replace(OBSERVED_LEAD_RE, '').trim(),
         });
     }
     return findings;

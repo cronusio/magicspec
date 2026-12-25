@@ -16,7 +16,6 @@ handoff:
   - to: game-developer
     condition: "a proposal changes a mechanic of a game"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -51,4 +50,4 @@ Judge a running product from its user's side, against the user's goal rather tha
 - A proposal that names no unit, or one reported as a defect.
 - A verdict on a game reported as a playtest, or feel marked as passed.
 - Reading a fragment the product's kind does not call for.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

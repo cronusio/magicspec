@@ -22,8 +22,10 @@ It also keeps **notes**: observations that do not yet justify a convention, whic
 
 **Trigger:** `/magicspec rule <argument>`. The argument is required. Arguments:
 
-- *(empty)* — the argument form asks for the rule text (Missing Rule Text)
-- `{rule text}` — add the convention the text states
+- *(empty)* — the rule text the previous step of the conversation named (`help.md` Step 4), where another command run since ends the step, a read-only one (`status`, `help`) included; alternatives it left open go to the form, and the first line of the run is `[Intake] Taking {argument} — from the previous step. (Override: /magicspec rule "{other text}")`; otherwise the argument form asks for the rule text (Missing Rule Text)
+- `{rule text}` — add the convention the text states: quoted text or text of several words
+- `add {rule text}` — the same, with the action named
+- `list` — list the rule units of the workspace and of its stacks
 - `amend {id}` — amend that convention (`R3`, `S1`)
 - `remove {id}` — remove that convention, after the single confirmation
 - `note "{observation}"` — keep an observation as a note (Notes)
@@ -39,23 +41,25 @@ Examples: `/magicspec rule`, `/magicspec rule "tests are written before the code
 - **Admission**: an agent-originated rule must cite an observed occurrence and survive a with/without comparison; a user-stated rule is written at the strength stated. See `workflows/rule.md §Operational Logic`.
 - **Finalization**: after writing a rule, run `node scripts/executor.js finalize --workflow=rule --workspace={active-workspace}` and display output verbatim. Never auto-commit. See `workflows/rule.md §Finalization Protocol`.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5).
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked.
 
 ## Core Invariants (Mandatory)
 
-1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command rule [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
+1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command rule [--workspace {name}] --text "{request}" --argument="{everything typed after the command}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value; `--argument` is left out when nothing was typed), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
    - **Checkpoints**: this run's record starts in the context load (`context.md` §Post-Resolution step 4) and each `Checkpoint:` line below is one `checkpoint --step` call. A run that ends on a HALT, a refusal or a cancelled form ends with `node scripts/executor.js checkpoint --workspace={active-workspace} --clear`.
 2. **Scope Guard**: Only modify the rule units of a set. The notes file is the one other file this workflow writes, and only for `note` and `prune` (Notes).
-3. **Narrate Writes (C25)**: Apply changes immediately and show the diff inline AS the write happens. The one approval gate is Remove (a destructive action, C9 gate 1); every other operation is silent-but-narrated.
+3. **Narrate Writes**: Apply changes immediately and show the diff inline AS the write happens. The one approval gate is Remove (a destructive action, E1); every other operation is silent-but-narrated.
 4. **Auto-Init**: If `.magicspec/` is missing, silently execute `references/init.md`. If a `rules.md` is needed but absent, create it from its form (Init action) before writing.
-5. **Versioning (C14)**: If this skill folder is modified → `node scripts/executor.js update-engine-meta`. A set's files carry no version and no Document History. `.magicspec/` changes (including `.magicspec/{workspace}/rules.md`) do NOT trigger C14 — they are project-manifest, not engine (C14 scope is the engine folder only).
+5. **Versioning**: If this skill folder is modified → `node scripts/executor.js update-engine-meta`. A set's files carry no version and no Document History. `.magicspec/` changes (including `.magicspec/{workspace}/rules.md`) do NOT run `update-engine-meta` — they are project-manifest, not engine (it covers the engine folder only).
 
 ## Missing Rule Text
 
 `/magicspec rule` without a rule text: the text is this command's required argument, so it is asked for once (E7, [help.md](help.md) Step 4) and nothing is written before it is given. `amend {id}` and `remove {id}` carry their target and are not missing anything.
 
-1. **Suggestions**: the conventions proposed by the most recent Advisory Report of `analyze` in this conversation (its Action Proposals), at most three, each with the evidence the report cited, ranked by DA-3 with the first marked recommended. No such report, or none that proposes a convention → the argument form is the free-text entry alone.
-2. **Origin**: a chosen suggestion is an agent-originated candidate and passes the Admission step in full; text the requester types is user-stated and is recorded at its stated strength (RA-5).
+**Previous step first**: before the form, the text the previous step of the conversation named is taken (`help.md` Step 4): another command run since ends the step, a read-only one (`status`, `help`) included; alternatives it left open go to the form, and the first line of the run is `[Intake] Taking {argument} — from the previous step. (Override: /magicspec rule "{other text}")`.
+
+1. **Suggestions**: the conventions proposed by the most recent Advisory Report of `analyze` in this conversation (its Action Proposals), at most three, each with the evidence the report cited, ranked by the strength of that evidence with the first marked recommended. No such report, or none that proposes a convention → the argument form is the free-text entry alone.
+2. **Origin**: a chosen suggestion, or a text taken from the previous step of the conversation, is an agent-originated candidate and passes the Admission step in full; text the requester types is user-stated and is recorded at its stated strength.
 3. **Collected**: the text the person typed passes the Input Pass, then continues at Operational Logic step 2; a chosen suggestion is an engine-made candidate and passes no pass. A dismissed form writes nothing and says so in one line.
 
 ## Rule Tier Routing
@@ -79,7 +83,7 @@ A convention needs evidence, and a first occurrence is often not enough: the Adm
 ```
 
 - **`note "{observation}"`**: the text passes the Input Pass. An observation about a harm a note already holds adds an occurrence to that note and keeps its number; otherwise it is a new note at the next free `N{n}`. An observation that cites no place, commit or reproduced failure is kept with `Occurrences: 1 — unverified` and is never counted toward admission. A note never carries a secret: its place and kind are named. It writes the notes file and nothing else: no rules file, no version, no Document History. Reported as `[Rule] Note N{n}: {title} — {k} occurrence(s).`
-- **Ready**: a note with two verified occurrences, or one in the irreversible class (C9, Admission Tests), is *ready for admission*. This workflow never turns a note into a convention by itself: the list names `/magicspec rule "{candidate}"` as its next command, and the candidate then passes the Admission step in full as an agent-originated rule, the note cited as its evidence.
+- **Ready**: a note with two verified occurrences, or one in the irreversible class (Admission Tests), is *ready for admission*. This workflow never turns a note into a convention by itself: the list names `/magicspec rule "{candidate}"` as its next command, and the candidate then passes the Admission step in full as an agent-originated rule, the note cited as its evidence.
 - **`notes`**: lists every note, newest first — `N{n} — {title} — {k} occurrence(s) — {age} old`, `ready` appended where it holds — and `No notes.` when there are none. Read-only.
 - **`prune [{id}]`**: removes a note that has gone stale, one of: the file or component its places name no longer exists; a convention of either tier, a rule shipped in `CONSTITUTION.md` or a requirement of a unit now covers its harm; it holds one occurrence and is more than 90 days old. With an identifier it removes that note, whatever its state. Each removal is narrated with its reason and `(Revert: git restore {notes file})`, and the report is one line, `[Rule] Pruned {k} of {n} notes.` A note is not a convention: pruning asks no confirmation and never touches a rules file.
 
@@ -107,28 +111,28 @@ graph TD
 
 1. **Pre-flight**: `node scripts/executor.js check-prerequisites --json --workspace={active-workspace}`.
    - `ok: true` → proceed.
-   - Any other result → branch per `init.md §1`: `ENGINE_INTEGRITY` → **C15 Filter** (**HALT** only if in-scope); missing `.magicspec/` → silently execute `references/init.md`, then resume; unrecognized failure → **HALT**.
+   - Any other result → branch per `init.md §1`: `ENGINE_INTEGRITY` → **Scope Filter** (**HALT** only if in-scope); missing `.magicspec/` → silently execute `references/init.md`, then resume; unrecognized failure → **HALT**.
 2. **Read**: load the `rules.md` and `stack/{stack}/rules.md` of the active workspace. Parse user intent into a declarative statement.
 3. **Routing**: apply Rule Tier Routing to determine the target files.
 4. **Admission**: activate `@role:constitutional-reviewer` (protocol steps 1-2) to decide whether the rule should exist before asking whether it conflicts. Applies to Add and Amend (Amend: its delta only); Remove and List skip it.
    - **Origin**: *user-stated* when the user supplied the normative text, *agent-originated* when the agent composed it (a T1-T3 proposal, analysis output, a clause added to a user's rule). The author of the text decides, not who ran the command. An origin that cannot be established counts as agent-originated; the Decision Record's override restates the rule as the user's own.
-   - **Agent-originated** → apply the Admission Tests below. **User-stated** → record it at its stated strength and scope (RA-5).
+   - **Agent-originated** → apply the Admission Tests below. **User-stated** → record it at its stated strength and scope.
    - **DECLINE**: narrate one Decision Record — `[DR] Not codified: {candidate} — {no evidence | covered by {ref} | cost exceeds harm | placed at rung {n}}. (Override: {command})` — and stop; nothing is written. The override is `/magicspec rule add "{text}"`, or `/magicspec spec amend {address}` when the candidate is placed at a rung this workflow cannot write.
    - **Write reach**: this logic runs as `/magicspec rule` (writes rules only) and on behalf of `/magicspec spec`. Run as `/magicspec rule`, a placement at rung 1 or 2 (a note or a requirement in a unit) ends as the DECLINE record above, naming the governing unit; run on behalf of `/magicspec spec`, the note or requirement is written into the unit under edit. Rung 0 is the narration itself; rungs 3 and 4 continue to Guards.
    - **Admitted**: narrate a compact admission record of at most seven lines — Problem, Evidence, Without, With, Form & placement, Verdict — then continue.
    - `Checkpoint: admitted` — after the admission verdict, with the admission record or the decline as a decision.
 5. **Guards**:
    - **Duplication**: if semantically overlaps with an existing convention, a rule shipped in `CONSTITUTION.md`, or a requirement of a unit → report the overlap as a non-blocking advisory and merge the change into the existing convention (skip it when identical); never register a duplicate silently.
-   - **Removal**: deleting a convention is a destructive action (C9 gate 1) — run the Dependency Scan (see Actions), then ask the single confirmation described there. Declined → abort.
+   - **Removal**: deleting a convention is a destructive action (E1) — run the Dependency Scan (see Actions), then ask the single confirmation described there. Declined → abort.
 6. **Reviews**: run the Constitutional Review, then the Rule Wording Review (both below). Both precede any write; a REJECT or a wording FAIL returns to the proposal, and nothing is written.
-7. **Apply (C9 default)**: write the change to the target tier immediately once the reviews have passed (a Remove only after its confirmation, Guards). Output the diff inline. State the target and impact in past tense — e.g., `[Auto-Rule] Applied: R4 → rules.md of the workspace. (Revert: git restore .magicspec/{workspace}/rules.md)`.
-   - **A rule of the set** is the unit `R{n}` of `rules.md`, at the next free number, in the form of `templates/set/rules.md`, or `S{n}` of `stack/{stack}/rules.md` (`templates/set/stack-rules.md`) with `Realizes: —` when only one stack has it. The unit gets no `From` line: the plan stage writes it. It may carry an `Example` line — the case that breaks the rule and the case that keeps it, in one line, taken from the occurrence that raised the rule (the evidence of RA-6 for an agent-originated one); a rule that no reader could misread has none. The set's files carry no version and no Document History: the rule's origin — `user-stated`, or `agent` with the evidence citation (RA-6) — is narrated in the admission record.
+7. **Apply**: write the change to the target tier immediately once the reviews have passed (a Remove only after its confirmation, Guards). Output the diff inline. State the target and impact in past tense — e.g., `[Auto-Rule] Applied: R4 → rules.md of the workspace. (Revert: git restore .magicspec/{workspace}/rules.md)`.
+   - **A rule of the set** is the unit `R{n}` of `rules.md`, at the next free number, in the form of `templates/set/rules.md`, or `S{n}` of `stack/{stack}/rules.md` (`templates/set/stack-rules.md`) with `Realizes: —` when only one stack has it. The unit gets no `From` line: the plan stage writes it. It may carry an `Example` line — the case that breaks the rule and the case that keeps it, in one line, taken from the occurrence that raised the rule (the evidence cited at admission for an agent-originated one); a rule that no reader could misread has none. The set's files carry no version and no Document History: the rule's origin — `user-stated`, or `agent` with the evidence citation — is narrated in the admission record.
    - **After the first version** (the workspace holds `product.md`) an added, amended or removed rule of the set is also a change in `changes.md`, recorded and placed as `workflows/spec.md` §A Later Input states: an amendment raises the unit's revision and keeps its `Was` line, a removal marks the unit `Withdrawn`. After the first version no unit is deleted, and an address is never reused.
    - **Check**: after writing a rule of the set, `node scripts/executor.js check-docs --workspace={active-workspace}`, correcting what it reports for what was written; findings that only a missing milestone or task causes may remain.
    - `Checkpoint: written`, with the file.
    - **Batch**: when the user requests several changes in one invocation, group into a single atomic update and narrate as one summary line.
    - **Batch Guard Failure**: if any single item in the batch waits for the removal confirmation, the entire atomic batch waits — no partial application. Once resolved, re-run the full batch (including the previously-clean items) as one atomic update.
-   - **Approval-required exception** (C9 objective gate): Remove waits for its single confirmation and then applies (inside a batch, the batch applies atomically once confirmed).
+   - **Approval-required exception** (E1): Remove waits for its single confirmation and then applies (inside a batch, the batch applies atomically once confirmed).
 
 ### Admission Tests
 
@@ -152,13 +156,13 @@ Applied by step 4 to an agent-originated candidate. Every answer cites evidence;
 
 | Action | Logic |
 | --- | --- |
-| **Add** | The next free `R{n}` (or `S{n}`), as the Apply step states. The rule body states the constraint, its scope and a one-sentence rationale in at most 10 non-empty lines; procedures, record schemas, thresholds and enumerations belong to the unit that owns the domain, and process narration (Decision Records, duplication-check results, adoption stories) goes to the narration, never the body (RA-6). |
+| **Add** | The next free `R{n}` (or `S{n}`), as the Apply step states. The rule body states the constraint, its scope and a one-sentence rationale in at most 10 non-empty lines; procedures, record schemas, thresholds and enumerations belong to the unit that owns the domain, and process narration (Decision Records, duplication-check results, adoption stories) goes to the narration, never the body. |
 | **Amend** | Match address/keyword → replace in place; on a set after its first version, as a change (Apply step). |
 | **Remove** | Match address/keyword → **Dependency Scan** (below) → single confirmation → delete the entry; on a set after its first version, mark the unit `Withdrawn`. |
 | **List** | Display the rule units of the workspace and of its stacks. |
 | **Init** | Create `rules.md` of the workspace from `templates/set/rules.md` without its comment and placeholder unit. Called automatically before the first Add. |
 
-**Remove — Dependency Scan**: before deleting, scan all `workflows/*.md` and `references/*.md` files and the documents of the set for references to the target address (e.g., `R1`, `S2`). Found references → include them in the confirmation: *"Convention `{ID}` is referenced by: [{file}: {context}]. Removing it may break workflow logic or spec compliance."* Deleting a rule is a destructive action (C9 gate 1), so Remove asks one confirmation — a single DA-5 question showing this list, with no separate approval step. After removal, references become the user's responsibility to update.
+**Remove — Dependency Scan**: before deleting, scan all `workflows/*.md` and `references/*.md` files and the documents of the set for references to the target address (e.g., `R1`, `S2`). Found references → include them in the confirmation: *"Convention `{ID}` is referenced by: [{file}: {context}]. Removing it may break workflow logic or spec compliance."* Deleting a rule is a destructive action (E1), so Remove asks one confirmation — a single consent question showing this list, with no separate approval step. After removal, references become the user's responsibility to update.
 
 ### Constitutional Review (Pre-Commitment)
 
@@ -170,7 +174,7 @@ Activate `@role:constitutional-reviewer` (protocol steps 3-7; the Admission stag
 
 ### Rule Wording Review (Post-Verdict)
 
-After the constitutional verdict APPROVE and before the rule is written, activate `@role:prompt-engineer` over the proposed rule text in composition with the rules already registered — rules are the highest-leverage prompts in the system, loaded on every operation. The pass may clarify an admitted rule's wording but never widen its scope, strength or cases; a widening is a new candidate for Admission (RA-9). AMEND-level wording findings are applied as PASS-WITH-REWRITES; contradictions with already-registered rule text FAIL back to the proposal step. The constitutional-reviewer owns *conflict of meaning*; the prompt-engineer owns *clarity of wording* — no overlap (PQ-7).
+After the constitutional verdict APPROVE and before the rule is written, activate `@role:prompt-engineer` over the proposed rule text in composition with the rules already registered — rules are the highest-leverage prompts in the system, loaded on every operation. The pass may clarify an admitted rule's wording but never widen its scope, strength or cases; a widening is a new candidate for Admission. AMEND-level wording findings are applied as PASS-WITH-REWRITES; contradictions with already-registered rule text FAIL back to the proposal step. The constitutional-reviewer owns *conflict of meaning*; the prompt-engineer owns *clarity of wording* — no overlap.
 
 ### Write & Sync
 
@@ -192,17 +196,17 @@ Convention nodes change when rule entries are added or removed, invalidating the
 - Does the rule use vague qualifiers (`"significant"`, `"appropriate"`, `"usually"`) that would make it ambiguous to the agent that has to follow it?
 - If applied retroactively to the last 3 completed tasks, would any of them have halted or produced different output?
 
-Practical conflict found → **HALT** before notifying user. Report: *"Constitutional Review: Rule `R{n}` (already written) creates a practical conflict with `{address}` at step `{workflow}§{step}`. Run `/magicspec rule amend R{n}` to resolve it."*
+Practical conflict found → **HALT** before notifying user. Report: *"Constitutional Review: Rule `R{n}` (already written) creates a practical conflict with `{address}` at step `{workflow}§{step}`. Run `/magicspec rule amend R{n}` to resolve it."* The rule is written, so the steps after the review and the finalization still run; the amendment is the next step of the report.
 
 - **Notify**: inform user if the plan is now stale.
-- **Next step (DA-6)**: compute and narrate exactly ONE next command — default `/magicspec plan {workspace}` (propagate the rule into the plan) when the plan has milestones and the rule waits for its `From` or a change for its milestone; choose `/magicspec analyze` instead only when the rule changes verification/compliance obligations; otherwise the command the finalization names. Narrate as a single `[DR]` line; the non-chosen option is an informational note, never a second offered command.
+- **Next step (DA-6)**: compute and narrate exactly ONE next command — `/magicspec rule amend R{n}` when the review above found a conflict, before anything else; otherwise default `/magicspec plan {workspace}` (propagate the rule into the plan) when the plan has milestones and the rule waits for its `From` or a change for its milestone; choose `/magicspec analyze` instead only when the rule changes verification/compliance obligations; otherwise the command the finalization names. Narrate as a single `[DR]` line; the non-chosen option is an informational note, never a second offered command.
 
 ## Finalization Protocol (Mandatory)
 
 After all workflow steps (incl. Graph Refresh + Constitutional Review) and **before** the Completion Checklist:
 
-1. Run `node scripts/executor.js finalize --workflow=rule --workspace={active-workspace}`. Output is either `✅ Finalization complete` (with version bump + CHANGELOG entry) or `⏭️ No significant changes detected`.
-2. **Display the entire script output verbatim** in a fenced block. It ends with the handoff line — `Next: /magicspec {command} {argument} — {demand} reasoning` — printed once by the script, after the step it summarizes and before the Completion Checklist. The demand is advice for whoever chooses the model: never a warning and never a condition of running.
+1. Run `node scripts/executor.js finalize --workflow=rule --workspace={active-workspace}`. Output is either `✅ Finalization complete` (with the version bump) or `⏭️ No significant changes detected`.
+2. **Display the entire script output verbatim** in a fenced block. It ends with the handoff line — `Next: /magicspec {command} {argument} — {demand} reasoning` — printed once by the script, after the step it summarizes and before the Completion Checklist. The demand is advice for whoever chooses the model: never a warning and never a condition of running. The next step narrated above stays the command of this run; where the two differ, follow the narrated one.
 3. Script exit non-zero → emit WARNING, do NOT block the Completion Checklist.
 
 **Opt-out**: `MAGIC_FINALIZE=0` env var, or `finalization.enabled = false` in `.magicspec/settings.json`.
@@ -211,7 +215,7 @@ After all workflow steps (incl. Graph Refresh + Constitutional Review) and **bef
 
 ```
 Rule Checklist — {operation}
-  ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
+  ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Read the rules in scope (the set's rules and stack rules)
   ☐ Routing: the target files confirmed
   ☐ Scope: only the rule units targeted
@@ -220,11 +224,11 @@ Rule Checklist — {operation}
   ☐ Rule of the set: recorded as a change after the first version and checked with `check-docs`
   ☐ Rules Parity: User notified when the plan is now stale
   ☐ Graph: export-wiki run after Add/Amend/Remove (skip for List and patch-only typo fixes)
-  ☐ Engine Meta: C14 bump ONLY if files of this skill folder were modified (not for .magicspec/ changes)
+  ☐ Engine Meta: `update-engine-meta` ONLY if files of this skill folder were modified (not for .magicspec/ changes)
   ☐ Admission (RA): origin recorded; an agent-originated candidate cited an occurrence and passed the with/without comparison, or was declined by one Decision Record; a user-stated rule written at its stated strength and scope; body within 10 non-empty lines
   ☐ Notes: `note` kept one entry (a repeated harm added an occurrence), `notes` listed read-only with the ready ones marked, `prune` removed only stale notes or the one named, each with its reason; none of them wrote a rule, ran a review or finalized, and no note became a convention by itself
-  ☐ Command Intake (E7): a missing rule text was asked for once, through the argument form; a chosen suggestion passed Admission as agent-originated; a dismissed form wrote nothing
-  ☐ Engineer Posture (C25): no clarifying prompts outside the command intake (E7) and C9 objective gates
+  ☐ Command Intake (E7): a missing rule text was asked for once, through the argument form; a chosen suggestion or a text taken from the previous step passed Admission as agent-originated; a dismissed form wrote nothing
+  ☐ Engineer Posture: no clarifying prompts outside the command intake (E7) and consent (E1, E2)
 ```
 
 ## Handoffs

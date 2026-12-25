@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const git = require('./git-utils');
 const { doneAddresses } = require('./doc-set-state');
+const { holdsUnjudged, newestVerdict } = require('./review-scope');
 const { SCENARIO_HEADING_RE, recognisedLines, scenarioFiles } = require('./simulation-findings');
 const { normalizePath, STATE_DIR_NAME } = require('../utils');
 
@@ -36,7 +37,7 @@ const PACKAGE_GROUPS = [
  * @property {string} wsDir - Absolute folder of the workspace.
  * @property {string} workflow - The workflow that is finalized.
  * @property {string | null} handoff - The command of the handoff line.
- * @property {string[]} written - Files finalization writes itself, project-relative.
+ * @property {string[]} written - Project-relative files that are no built work: the changelog and the version.
  */
 
 /** @typedef {{ command: string, reason: string }} Suggestion */
@@ -158,16 +159,14 @@ function scenarioRun(context, done) {
         path.relative(context.projectRoot, path.join(context.wsDir, 'memory', 'state.md')),
     );
     const today = localDay(new Date());
-    /** @type {Map<string, string>} */
-    const recorded = new Map();
+    // One read of the live state's history serves every milestone, and none where no scenario asks.
+    /** @type {Map<string, string> | undefined} */
+    let history;
     const builtOn = (/** @type {string} */ milestone) => {
         if (!done.has(milestone)) return null;
-        let day = recorded.get(milestone);
-        if (day === undefined) {
-            day = git.firstAdded(context.projectRoot, state, `- Done: ${milestone} `) ?? today;
-            recorded.set(milestone, day);
-        }
-        return day;
+        history ??= git.addedDays(context.projectRoot, state);
+        for (const [line, day] of history) if (doneAddresses(line).has(milestone)) return day;
+        return today;
     };
     for (const { area, file } of scenarioFiles(context.wsDir)) {
         const milestone = staleMilestone(textOf(file), builtOn);
@@ -216,7 +215,7 @@ function remainingGoal(context, done) {
         ? []
         : [
               {
-                  command: `goal phase-${open[0].slice(1)}`,
+                  command: `goal ${open[0]}`,
                   reason: `${open[0]} still needs its tasks and its build`,
               },
           ];
@@ -234,6 +233,82 @@ function keepsDocumentation(projectRoot) {
     } catch {
         return false;
     }
+}
+
+/**
+ * @param {string} projectRoot
+ * @param {string} wsDir
+ * @param {string[]} built - The files of the uncommitted work.
+ * @returns {boolean} Whether one of them is not as a review judged it. What was judged and cannot be
+ *   read counts as nothing judged: the review is offered.
+ */
+function unjudged(projectRoot, wsDir, built) {
+    try {
+        return holdsUnjudged(projectRoot, wsDir, built);
+    } catch {
+        return true;
+    }
+}
+
+/**
+ * @param {string} wsDir
+ * @returns {string | null} The number of the newest review of a diff when it ended in a fail; null
+ *   otherwise, and when the records cannot be read.
+ */
+function failedReview(wsDir) {
+    try {
+        const newest = newestVerdict(wsDir);
+        return newest?.verdict === 'fail' ? newest.record : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * What carries the uncommitted work on: its commit, after a review of what none judged. While the
+ * newest review failed the commit is not offered, but a new review once the work changed, and
+ * before that the repair, unless a change already records it.
+ *
+ * @param {Context} context
+ * @param {string[]} built - The files of the uncommitted work.
+ * @returns {Suggestion[]}
+ */
+function carryingOn({ projectRoot, wsDir }, built) {
+    if (built.length === 0) return [];
+    const failed = failedReview(wsDir);
+    const commit = {
+        command: 'ship commit',
+        reason: 'built work is not committed',
+    };
+    if (unjudged(projectRoot, wsDir, built)) {
+        const reason = failed
+            ? `${failed} failed and the work changed since`
+            : 'check the diff before that commit';
+        return [
+            ...(failed
+                ? []
+                : [
+                      commit,
+                  ]),
+            {
+                command: 'review diff',
+                reason,
+            },
+        ];
+    }
+    if (!failed)
+        return [
+            commit,
+        ];
+    const recorded = new RegExp(`^- Source:.*\\b${failed}\\b`, 'm');
+    return recorded.test(textOf(path.join(wsDir, 'changes.md')))
+        ? []
+        : [
+              {
+                  command: `fix ${failed}`,
+                  reason: 'the review of the uncommitted work failed',
+              },
+          ];
 }
 
 /**
@@ -266,19 +341,10 @@ function fromWorkingTree(context) {
         keepsDocumentation(projectRoot) &&
         !built.some((rel) => rel.startsWith('docs/') || /(^|\/)readme(\.\w+)?$/i.test(rel));
 
-    const found = [];
-    if (built.length > 0)
-        found.push(
-            {
-                command: 'ship commit',
-                reason: 'built work is not committed',
-            },
-            {
-                command: 'review diff',
-                reason: 'check the diff before that commit',
-            },
-        );
-    found.push(...scenarioRun(context, done));
+    const found = [
+        ...carryingOn(context, built),
+        ...scenarioRun(context, done),
+    ];
     if (recorded.length > 0)
         found.push({
             command: 'measure health',
@@ -301,15 +367,15 @@ function fromWorkingTree(context) {
 /**
  * @param {Context} context
  * @returns {Suggestion[]} At most three commands worth running now, none of them the one that was
- *   just finalized or the one the handoff line names.
+ *   just finalized or the one the handoff line names. The repair of a failed review stays beside a
+ *   handoff to `fix`, which names it for another matter.
  */
 function besideCommands(context) {
-    const taken = [
-        context.workflow,
-        context.handoff,
-    ];
     return fromWorkingTree(context)
-        .filter(({ command }) => !taken.includes(command.split(' ')[0]))
+        .filter(({ command }) => {
+            const [name] = command.split(' ');
+            return name !== context.workflow && (name === 'fix' || name !== context.handoff);
+        })
         .slice(0, MOST);
 }
 

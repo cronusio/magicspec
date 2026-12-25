@@ -363,7 +363,7 @@ function blocksOf(text, fallbackTitle) {
 }
 
 /**
- * Turns one artifact into section units with provenance (AM-2).
+ * Turns one artifact into section units with provenance.
  *
  * A `Document History` heading is a section of kind `history` whatever file it sits in.
  * An empty block (a heading with nothing under it) holds nothing to find and is dropped.

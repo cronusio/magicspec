@@ -8,7 +8,7 @@ const { parseFlags } = require('./utils');
 const { record } = require('./lib/diagnostics');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// RECORD-DIAGNOSTIC (Agent Channel, DG-8)
+// RECORD-DIAGNOSTIC (Agent Channel)
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
@@ -20,7 +20,7 @@ const { record } = require('./lib/diagnostics');
  *
  * Exits 0 unconditionally, including when the finding is dropped as
  * malformed: an agent reporting a complaint must never see that act itself
- * fail (DG-9). `record()` already prints its own warning on drop; this CLI
+ * fail. `record()` already prints its own warning on drop; this CLI
  * adds one confirmation line either way.
  */
 function runCli() {

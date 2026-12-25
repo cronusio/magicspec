@@ -35,12 +35,12 @@ Examples: `/magicspec status`, `/magicspec status {workspace}`, `/magicspec stat
 2. **Brief**: render the seven-section briefing (Header → Position → Progress → Blockers → Decisions → Engine → Next).
 3. **Recommend**: end with exactly one next command (Decision Record format) — never a question.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5).
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked.
 
 ## Core Invariants (Mandatory)
 
-1. **Read-Only (SC-4)**: this workflow performs ZERO writes — no `memory/state.md` update, no finalize call, no version bump, no graph refresh. About to write a file? **STOP** — that is a defect, not a feature. The single exception is the retrospective of `retro … save`, written because the person asked and nothing else (Retrospective); the briefing never writes. (A script this briefing calls — `resume-state` — may record a non-fatal finding to the runtime diagnostics sink under `.magicspec/.cache/`; the sink is not an artifact and that is not a write in this sense.)
-2. **Context (Zero-Prompt)**: apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command status [--workspace {name}] --text "{request}"` (it writes nothing; `--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
+1. **Read-Only**: this workflow performs ZERO writes — no `memory/state.md` update, no finalize call, no version bump, no graph refresh. About to write a file? **STOP** — that is a defect, not a feature. The single exception is the retrospective of `retro … save`, written because the person asked and nothing else (Retrospective); the briefing never writes. (A script this briefing calls — `resume-state` — may record a non-fatal finding to the runtime diagnostics sink under `.magicspec/.cache/`; the sink is not an artifact and that is not a write in this sense.)
+2. **Context (Zero-Prompt)**: apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command status [--workspace {name}] --text "{request}"` (it writes nothing; `--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
 3. **One Next Step (DA-6)**: the briefing ends with exactly one recommended command, narrated as a Decision Record — never a question, never an option menu. When the recorded `Next` line states that nothing is pending, or is a note that names no command, it ends with that statement or note and no command; the briefing never invents one.
 4. **Informational Drift**: engine-version drift is reported as a briefing line; never prompt, never auto-run another workflow. Status is exempt from the upgrade-detection prompt (same exemption class as analyze).
 5. **Graceful Degradation**: each briefing section degrades independently — an unreadable source yields `{section}: unavailable ({reason})`, never a crash of the whole briefing.
@@ -49,14 +49,16 @@ Examples: `/magicspec status`, `/magicspec status {workspace}`, `/magicspec stat
 
 ### 1. Resolve & Load
 
-1. Resolve the workspace with `resolve-workspace` (Core Invariant 2; a `{workspace}` argument wins).
-2. Read `memory/state.md` (the primary source), `memory/goal.md`, `plan.md`, `memory/decisions.md`, the `engineVersion` key of `.magicspec/workspace.json` (`CONSTITUTION.md` §1 names the place it is read from) and `.version`, and the output of `node scripts/executor.js check-docs --workspace={active-workspace}` and `node scripts/executor.js resume-state --workspace={active-workspace}`. Both scripts write nothing into the project: the briefing stays read-only.
+1. Resolve the workspace with `context-load` (Core Invariant 2; a `{workspace}` argument wins).
+2. Run `node scripts/executor.js status-brief --workspace={active-workspace}` once. It reads `memory/state.md` (the primary source), `memory/goal.md`, `plan.md`, `memory/decisions.md`, the `engineVersion` key of `.magicspec/workspace.json` (`CONSTITUTION.md` §1 names the place it is read from) and `.version`, runs the checker and the resume inspection, and prints the seven sections of Step 2 in their order, each line already rendered; it writes nothing into the project, so the briefing stays read-only. Relay its lines as printed: the body computes no section the script printed, and a line `{section}: unavailable ({reason})` is relayed as it stands (Core Invariant 5).
 3. `memory/state.md` missing → brief the documents of the set that exist, then the Next of Step 2 item 7, no task counting as done; the workflow creates no file.
 
 ### 2. Render Briefing (fixed order)
 
+The sections `status-brief` prints, in its order; what each holds:
+
 1. **Header** — the workspace.
-2. **Position** — the `Now` and `Next` lines and the resume line. When `memory/goal.md` records a goal, one more line follows: `Goal: {scope} — {met} met, {open} open, {blocked} blocked`, with `, {k} consent(s) queued` appended when consents wait, or `Goal: {scope} — done` when every criterion is `met`. The scope is spelled as the commands spell it (`"{statement}"`, `M{n}`, `M{n}..M{m}`, `5 tasks`). The briefing shows what the record holds and re-checks nothing; with no recorded goal there is no line.
+2. **Position** — the `Now` and `Next` lines, the `Now` line first, a line the live state does not hold printed as `none`, and the resume line. When `memory/goal.md` records a goal, one more line follows: `Goal: {scope} — {met} met, {open} open, {blocked} blocked`, with `, {k} consent(s) queued` appended when consents wait, or `Goal: {scope} — done` when every criterion is `met`. The scope is spelled as the commands spell it (`"{statement}"`, `M{n}`, `M{n}..M{m}`, `5 tasks`). The briefing shows what the record holds and re-checks nothing; with no recorded goal there is no line.
 3. **Progress** — the milestones of `plan.md` that have a `- Done:` line, of all of them.
 4. **Blockers** — the `Open` lines, then the checker's findings, each with the command whose stage owns it: `plan` for `plan.md` and what a missing milestone causes, `task` for a task file and what a missing task causes, `spec` for the rest, an open question included.
 5. **Recent Decisions** — the last three of `memory/decisions.md`.
@@ -64,21 +66,25 @@ Examples: `/magicspec status`, `/magicspec status {workspace}`, `/magicspec stat
    - Match → `Engine: {version} (in sync)`
    - Differ or unknown → `Engine: {local} (snapshot {snap} — drift; /magicspec analyze revalidates)`
    - No snapshot recorded yet → `Engine: {local} (no snapshot yet; the first /magicspec analyze records it)`
-7. **Next** — `/magicspec goal` while a recorded goal has a criterion not `met` (a goal with no criteria yet counts as not met). A goal whose criteria are all `met` is done and is passed over. Otherwise the `Next` line of `memory/state.md` when it holds a note in the owner's words that names no task and does not say `none` — rendered `Next: {the text, verbatim}` with no command of the briefing's own; otherwise the first row that holds. A task is ready when it is not done and every task in its `After` is done.
+7. **Next** — `/magicspec goal` while a recorded goal has a criterion not `met` (a goal with no criteria yet counts as not met). A goal whose criteria are all `met` is done and is passed over. Otherwise the `Next` line of `memory/state.md` when it holds a note in the owner's words that names no task and does not say `none` — rendered `Next: {the text, verbatim}` with no command of the briefing's own; otherwise the first row that holds. A task is ready when it is not done, every task in its `After` is done and no `Open` line of it ends with a command.
 
    | State of the set | Next |
    | --- | --- |
-   | No `product.md` | `/magicspec spec` |
+   | No `product.md` | `/magicspec spec {workspace}` |
    | No milestone, and no stack layer | `/magicspec spec {workspace}`, which decides and writes the stack layer |
    | No milestone | `/magicspec plan {workspace}` |
    | A placed change, other than a clarification, with no milestone under `Built by` | `/magicspec plan {workspace}` |
    | A milestone of such a change is not done and has no task file | `/magicspec task {workspace}` |
    | A task is ready | `/magicspec run {workspace}` |
-   | A milestone not done has no task file | `/magicspec task {workspace}` |
+   | An `Open` line of a task or a milestone not done ends with a command | that command; of several lines of one task, the one that names another command than `run` |
+   | A milestone not done whose `Needs` are done has no task file | `/magicspec task {workspace}` |
    | A milestone is not done | `/magicspec run {workspace}` |
+   | Every milestone is done, and a scenario step that failed was not run again since its repair was built | `/magicspec simulate {workspace}` |
    | Every milestone is done | none: nothing pending |
 
-   Format: `[DR] Next: {command} — {criterion}. (Override: any /magicspec <command> command)`
+   `status-brief` prints this step as its `Next:` line by the rule finalization applies to the same state, so the briefing and the step a stage ends with never disagree; the table states that rule, for the bodies that cite it, and the body applies none of it by hand.
+
+   Format: `[DR] Next: {command} — {criterion}. (Override: any /magicspec <command> command)`, the command the printed step names and the step as the criterion; a printed note or a step that names no command is relayed as it stands.
 
 ### 3. Degraded States
 
@@ -101,9 +107,9 @@ Examples: `/magicspec status`, `/magicspec status {workspace}`, `/magicspec stat
 
 ```
 Status Checklist
-  ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
+  ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Read-only honored: zero writes, no finalize, no version bump; the one exception is a retrospective written by `retro … save`
-  ☐ Briefing rendered in fixed section order (Header → Next)
+  ☐ Briefing relayed from `status-brief` in its fixed section order (Header → Next), no section computed by hand
   ☐ Open lines and checker findings surfaced under Blockers
   ☐ Engine line rendered: in-sync or informational drift (no prompt, no auto-analyze)
   ☐ A recorded goal shown as one `Goal:` line under Position, none when no goal is named; `/magicspec goal` recommended first while a criterion is not `met`

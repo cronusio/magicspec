@@ -10,7 +10,6 @@ outputs:
     scope: "the retrospective signal framed by how clear the documents were, not by execution statistics"
 handoff: []
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -38,4 +37,4 @@ Perform retrospective Signal calculation with a spec-quality lens rather than a 
 - Producing a number without a framing paragraph.
 - Writing zero for what was not recorded, or a saving nobody measured.
 - Proposing a rule for what a check could enforce.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

@@ -22,20 +22,26 @@ main steps and **before** their Completion Checklist, run finalize. Skip for
    lost: significance would be judged, and the live memory written, for the wrong one.
 
 2. The script detects significant changes to whitelisted artifacts. On hit, it
-   bumps `.magicspec/.version` and appends a Keep-a-Changelog entry to root `CHANGELOG.md`.
+   bumps `.magicspec/.version`. It writes nothing into the project's `CHANGELOG.md`.
    On no hit, prints `⏭️ No significant changes detected` and exits 0.
 
 3. **Display the entire script stdout verbatim** to the user in a fenced block. A list headed
    `Also useful now:` names optional commands the state makes worthwhile; the handoff line alone
    is the step the pipeline requires. The setting `nextSteps.beside` switches the list off.
 
+   A block headed `Session and model for the next step:` says when a new session is cheaper and
+   which model and effort fit the next command. It is advice to the person: relay it with the rest,
+   and change neither the session nor the model yourself. `nextSteps.session` switches it off;
+   `nextSteps.freshAbove` is the context, in thousands of tokens, past which a new session is
+   advised (`0`: never for size).
+
 4. If the script exits non-zero → emit a WARNING but do not block the Completion Checklist.
 
 ### Opt-Out
 
 `MAGIC_FINALIZE=0` (env, highest precedence) · `finalization.enabled = false` in
-`.magicspec/settings.json` (project-wide) · `--dry-run` (preview) · `--no-bump`,
-`--no-changelog` (per-step disable).
+`.magicspec/settings.json` (project-wide) · `--dry-run` (preview) · `--no-bump`
+(per-step disable).
 
 ### Significance Whitelist
 
@@ -56,4 +62,8 @@ The documents of the set a workflow writes, under `.magicspec/{ws}/`:
 
 ### Channels
 
-Root `CHANGELOG.md` is user-facing release notes — written by this protocol.
+Root `CHANGELOG.md` is user-facing release notes, never written by this protocol: every document
+that makes a run significant is a record of the engine, so a line built from them would name
+nothing a user of the product sees. A task that changes what a user sees adds its line
+(`@role:docs-specialist`), and `/magicspec ship release` releases that section, or writes one from
+the commits where it holds no entry.

@@ -20,7 +20,6 @@ handoff:
   - to: docs-specialist
     condition: "QA passes; public API or docs-visible behavior changed"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -73,4 +72,4 @@ Before existing behaviour is rewritten, ported or moved to another version, what
 - Approving a bug-fix `Done` without seeing the reproducing test FAIL on baseline (then PASS post-fix) — the fix is unproven without it.
 - Accepting a check whose expected value is computed the way the code computes it.
 - Reporting a skipped check, or a comparison that never ran, as passed.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

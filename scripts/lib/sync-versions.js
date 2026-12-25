@@ -6,19 +6,18 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // Writes the project version — the one finalization keeps in its version file —
-// into the anchors the project declared, and nowhere else (SY-4). Nothing is
+// into the anchors the project declared, and nowhere else. Nothing is
 // searched for: a string that merely looks like a version is never touched. A
 // JSON anchor is rewritten in place at the one `"key": "old"` pair, so the
 // file's formatting survives; an anchor that cannot be written (the file or
 // the key or the marker is missing, the pair is not unique) is reported with
-// its place and left as it is (SY-2).
+// its place and left as it is.
 
-const fs = require('fs');
 const path = require('path');
 const { readSyncConfig } = require('./sync-config');
 const { blockRange, replaceRange, markersOf } = require('./sync-markers');
 const { readVersion } = require('./project-version');
-const { STATE_DIR_NAME } = require('../utils');
+const { STATE_DIR_NAME, readTextIfPresent } = require('../utils');
 const { writeIfChanged } = require('./sync-report');
 const { setting } = require('./settings');
 
@@ -141,10 +140,8 @@ function rewriteAnchor(anchor, text, version) {
  * @returns {void}
  */
 function syncVersionAnchor(anchor, version, report) {
-    let text;
-    try {
-        text = fs.readFileSync(anchor.abs, 'utf8');
-    } catch {
+    const text = readTextIfPresent(anchor.abs);
+    if (text === null) {
         report.disagreements.push({
             location: anchor.file,
             difference: 'the anchor file does not exist',

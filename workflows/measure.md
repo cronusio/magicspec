@@ -40,7 +40,7 @@ Examples: `/magicspec measure`, `/magicspec measure health`, `/magicspec measure
 - **Reads**: the project's manifests and configuration, its continuous-integration files, its code and tests, the units of the set that state a figure (found by searching `spec/` for budgets, limits and expected response), the earlier reports of this workflow, and the rule units of the set. A missing record of an earlier stage is reported as a finding and never guessed.
 - **Asks nothing**: an absent kind runs its default and says which (E7); a fork is decided by the Consequence Forecast and narrated as one `[DR]` line (DA-4, DA-10).
 - **Pipeline**: `measure` sits beside the pipeline and feeds `/magicspec fix` and `/magicspec run`. One stage per invocation: this workflow ends by writing its reports and naming one next command, and never starts it.
-- **Finalization**: after the reports are written and the report printed, run `node scripts/executor.js finalize --workflow=measure --workspace={active-workspace}` and display output verbatim. Never auto-commit. The finalization is the engine's own act, not a write of this workflow: it updates the session state and, when a report was written, the project version and the changelog. See `workflows/measure.md §Finalization Protocol`.
+- **Finalization**: after the reports are written and the report printed, run `node scripts/executor.js finalize --workflow=measure --workspace={active-workspace}` and display output verbatim. Never auto-commit. The finalization is the engine's own act, not a write of this workflow: it updates the session state and, when a report was written, the project version. See `workflows/measure.md §Finalization Protocol`.
 
 ## Argument Routing
 
@@ -52,15 +52,15 @@ Examples: `/magicspec measure`, `/magicspec measure health`, `/magicspec measure
 | `--branch {ref}` | The flag, with `performance` (it implies it when no kind is named) | **Branch measurement**: Step 4 compares the branch with the commit it left |
 | `{workspace} …` | First token is a workspace | **Scoped**: the same, in that workspace |
 
-> **Disambiguation**: a single unquoted word that matches both a workspace and a kind → workspace takes priority; force the kind by naming the file (`measures/{kind}.md`) or by quoting it. A word that is neither a kind, a flag nor a workspace is a focus for the run — `/magicspec measure security "the upload endpoint"` narrows the kind to that area — and runs the Input Pass.
+> **Disambiguation**: a single unquoted word that matches both a workspace and a kind → workspace takes priority; force the kind by naming the file (`measures/{kind}.md`) or by quoting it. Quoted text, or text of several words, that is neither a kind, a flag nor a workspace is a focus for the run — `/magicspec measure security "the upload endpoint"` narrows the kind to that area — and runs the Input Pass.
 > **A directive about order or membership** ("postpone", "plan the remediation") is not this workflow's: name `/magicspec plan` with it as the one next step and write nothing.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or a `<!-- TBD: … -->` marker where the work lands and narrated as one `[DR]` line, never asked (IP-5). A quoted focus runs the pass; a kind, a workspace, a reference and the flags are names and flags and run none.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. A quoted focus runs the pass; a kind, a workspace, a reference and the flags are names and flags and run none.
 
 ## Core Invariants (Mandatory)
 
-1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js resolve-workspace --command measure [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace and print its `Narration:` line once.
-2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and `memory/state.md` before measuring; a rule the project breaks is a finding with the rule cited. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
+1. **Context (Zero-Prompt)**: Apply [context.md](../references/context.md) as a whole — every section applies unless it names other workflows. Choose the workspace first, by the engine's chain (`context.md` §Workspace Resolution Chain): run `node scripts/executor.js context-load --command measure [--workspace {name}] --text "{request}"` (`--workspace` only when the invocation names a registered workspace; `{request}` is the rest of the argument, and when it is empty `--text` is left out: the script refuses an empty value), take its `Workspace:` line as the active workspace, print its `Narration:` line once and relay its other lines (`context.md` §Workspace Resolution Chain).
+2. **Rules First**: read `rules.md` of the workspace, its `stack/{stack}/rules.md` and the live lines of `memory/state.md` before measuring; a rule the project breaks is a finding with the rule cited. The `Open` lines of `memory/state.md` are acknowledged as in `run.md`.
 3. **Auto-Init**: if `.magicspec/` or system files are missing, silently execute `references/init.md` (do not prompt the user).
 4. **Logic Guards**:
    - **Measures, never changes**: no product file, specification, plan or task is edited. A check of the project's own is run in its read-only form — the linter without its fix option, the formatter in check mode, the tests without updating their snapshots; a check that has no such form is not run and is listed as `unmeasured` with the reason. The tracked state is compared before and after each check, and a tracked file a check changed is a finding, not something to restore silently.
@@ -70,7 +70,7 @@ Examples: `/magicspec measure`, `/magicspec measure health`, `/magicspec measure
    - **Findings, not patches**: each finding is handed to `fix`, or to `run` in its chore lane when it is neutral work that changes no behaviour (a dependency bump, a configuration hardening, a duplicated block merged). Nothing is repaired here.
    - **Containment**: the reports are SDD artifacts; the product never references them, and nothing written into the product's tree names a report or its findings (`CONSTITUTION.md` §6).
    - **One Stage**: after the report, end the invocation. The next stage is named, never started.
-5. **Engine Integrity (C14)**: if this skill folder is modified → `node scripts/executor.js update-engine-meta`.
+5. **Engine Integrity**: if this skill folder is modified → `node scripts/executor.js update-engine-meta`.
 
 ## Workflow: Measuring
 
@@ -89,7 +89,7 @@ graph TD
 
 ### Steps
 
-1. **Resolve the kinds and read the last reports**. Read the rules and `memory/state.md`, then the report of each kind to be measured (`measures/{kind}.md`) and, for `health`, the debt register. A kind with no report yet is measured for the first time: its run is its baseline.
+1. **Resolve the kinds and read the last reports**. Read the rules and the live lines of `memory/state.md`, then the report of each kind to be measured (`measures/{kind}.md`) and, for `health`, the debt register. A kind with no report yet is measured for the first time: its run is its baseline.
 2. **Health**. Find the project's own checks — the build, the tests, the linter, the formatter in check mode, the type check and any audit command — from its manifest, its scripts and its continuous-integration files, and run each in its read-only form (Core Invariant 4), recording the command, its outcome and, for a failure, at most three lines of what it said (the Evidence Capsule of `context.md` §Read Hygiene). Then bring the debt register up to date: for each entry of it, whether it still holds; and each new debt the run finds, as one entry — its place, its kind (duplication, complexity, dead code, an outdated dependency, a skipped or disabled test, a `TODO` or `FIXME` older than the last report) and its size. **Duplication** is measured with the project's own tool when it has one, otherwise by comparing the source for blocks of ten or more lines that occur more than once, and each cluster is one entry with every place it occurs. Rules the checks cannot see are not judged here.
 3. **Security**. Four areas, each read for what a person with bad intent could do:
    - **The code**: injection, missing or weakened authorization, broken session and token handling, unsafe handling of files, paths and deserialization, secrets in the source or its history, data exposed in logs and responses, and cryptography used wrongly.
@@ -158,13 +158,13 @@ End the invocation with one report in this layout, then the finalization output:
 Next: {one command}
 ```
 
-A kind that was not measured has no line. `{change}` is the signed change since the last run, or `first run`. With `--branch` the performance line ends `— before and after on {ref}`. The `Next:` line is exactly one command, named and not started: `/magicspec fix {the first finding}` for the most severe finding that changes behaviour, `/magicspec run` when the findings are neutral work for the chore lane, `/magicspec spec` when a performance budget was missing, and otherwise `Next: nothing to hand on — {the statement}` with no command.
+A kind that was not measured has no line. `{change}` is the signed change since the last run, or `first run`. With `--branch` the performance line ends `— before and after on {ref}`. The `Next:` line is exactly one command, named and not started: `/magicspec fix {the first finding}` for the most severe finding that changes behaviour, `/magicspec run "{change}"` when the findings are neutral work for the chore lane, `/magicspec spec` when a performance budget was missing, and otherwise `Next: nothing to hand on — {the statement}` with no command.
 
 ## Finalization Protocol (Mandatory)
 
 After the report and **before** the Completion Checklist:
 
-1. Run `node scripts/executor.js finalize --workflow=measure --workspace={active-workspace}`. Output is either `✅ Finalization complete` (with version bump + CHANGELOG entry) or `⏭️ No significant changes detected`. A measurement that wrote a report or the debt register is significant; one that measured nothing is not.
+1. Run `node scripts/executor.js finalize --workflow=measure --workspace={active-workspace}`. Output is either `✅ Finalization complete` (with the version bump) or `⏭️ No significant changes detected`. A measurement that wrote a report or the debt register is significant; one that measured nothing is not.
 2. **Display the entire script output verbatim** in a fenced block. It ends with the handoff line of the pipeline state — advice for whoever chooses the model, never a warning and never a condition of running. The report's own `Next:` line stays the command this stage names; where the two differ, follow the report's. The finalization commits nothing.
 3. Script exit non-zero → emit WARNING, do NOT block the Completion Checklist.
 
@@ -174,10 +174,10 @@ After the report and **before** the Completion Checklist:
 
 ```
 Measure Workflow Checklist — {kinds}
-  ☐ Workspace Routing: `resolve-workspace` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
+  ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
   ☐ Input Pass: a quoted focus passed through `@role:prompt-engineer`; kinds, references and flags ran none
   ☐ An absent kind took its default (all three), and the one `[DR]` line said so; nothing was asked
-  ☐ The rules, `memory/state.md` and the earlier reports read before measuring
+  ☐ The rules, the live lines of `memory/state.md` and the earlier reports read before measuring
   ☐ Health: the project's own checks found and run in their read-only form, each with its command and outcome; a check with no such form listed `unmeasured`; the debt register brought up to date, duplication included
   ☐ Security: the code, the dependencies, the build pipeline and the use of AI services each read; every finding has its place, its exploit scenario and its remediation; an area that could not be measured says why
   ☐ Performance: the paths the units state a figure for measured against their budgets, or the page loads of a web application when none are named; nothing measured says so; a branch measured in a disposable checkout, before and after
@@ -189,10 +189,10 @@ Measure Workflow Checklist — {kinds}
   ☐ Findings handed to `fix`, or to `run` in its chore lane when they are neutral work; none repaired here
   ☐ Report printed in the layout above; exactly one next command named and not started
   ☐ Finalization: `finalize --workflow=measure --workspace={active-workspace}` ran after the report and before this checklist, its output displayed verbatim; nothing was committed by it; a non-zero exit was a warning and blocked nothing
-  ☐ Engine Meta: C14 bump performed if files of this skill folder were modified
+  ☐ Engine Meta: `update-engine-meta` run if files of this skill folder were modified
   ☐ One stage: the next command was named and not started
-  ☐ Engineer Posture (C25): measurements made and narrated; no "Go" prompts
-  ☐ Decision Autonomy (C27): elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
+  ☐ Engineer Posture: measurements made and narrated; no "Go" prompts
+  ☐ Decision Autonomy: elective forks resolved as [DR] one-liners; next step computed and narrated (DA-6), never asked; questions only for consent (E1, E2), the intake survey (E6) or the command intake at the invocation (E7)
 ```
 
 ## Handoffs
@@ -200,6 +200,6 @@ Measure Workflow Checklist — {kinds}
 Where this workflow may hand over, and when:
 
 - **Repair a finding** → `/magicspec fix`: name it with the finding, the most severe that changes behaviour first; a security finding with its exploit scenario is the defect, and its remediation the proposed repair.
-- **Neutral work** → `/magicspec run`: a finding that changes no behaviour (a dependency bump, a hardening of configuration, a merged duplicate) is work for the chore lane of `run`; name it when the findings are all of that kind.
+- **Neutral work** → `/magicspec run "{change}"`: a finding that changes no behaviour (a dependency bump, a hardening of configuration, a merged duplicate) is work for the chore lane of `run`, which opens on a quoted change; name it with the first one when the findings are all of that kind.
 - **A missing budget** → `/magicspec spec`: when `performance` found nothing to measure against, one recommendation to state a figure in a unit.
 - **Nothing to hand on** → end with the statement; a later `/magicspec measure` records the change against this run.

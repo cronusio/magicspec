@@ -98,7 +98,7 @@ function referencesOf(set) {
     const mentions = [
         ...set.units.values(),
     ].flatMap(([unit]) =>
-        set.inlineRefs(unit.text).map(
+        set.inlineRefs(unit.text, unit.address).map(
             (ref) =>
                 /** @type {[string, string]} */ ([
                     unit.address,

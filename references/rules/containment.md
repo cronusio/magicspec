@@ -119,9 +119,12 @@ here — the same flip the Structural Rule above already makes for scaffold
 boundary — so a task ID, unit address or document name inside a shipped
 script's comment is a leak exactly as it would be in any consumer's product
 file, and refusing to introduce one applies to editing the skill folder itself, not
-only to editing a downstream project. A stable in-text protocol label (`C14`,
-`SC-2`, `WC1`, and siblings such as `RC-n`/`DA-n`/`WI-n`) is not a reference to
-a file or task and stays outside this rule either way.
+only to editing a downstream project. A label the engine's text gives a case
+of one of its rules (`E1`, `DA-10`) is not a reference to a file or task and stays
+outside this rule either way. A label exists only where other text cites the case
+by it, and it opens the bold name, heading or table row that defines the case; no
+label takes the shape of a short form above, so a `C{n}`, `R{n}` or `M{n}` in the
+skill folder always names a record.
 
 ### Enforcement
 
@@ -137,8 +140,8 @@ a file or task and stays outside this rule either way.
   a workflow the role cards mediate.
 - **Remediation time** — detection and repair are separate duties, and audit
   owns only the first. Ventilation is read-only by contract, so a leak it finds
-  is cleaned by scheduling it: the finding carries the path
-  `→ /magicspec plan {ws}` to plan a containment-cleanup task, which `/magicspec run`
-  then executes under the Coder role — the same role that owns the write-time
+  is cleaned as a chore, since no unit changes: the finding carries the path
+  `→ /magicspec run "{the cleanup, with its files}"`, which the chore lane
+  executes under the Coder role — the same role that owns the write-time
   gate. Never treat a `SDD_REFERENCE_LEAK` report as self-resolving, and never
   edit product files from a workflow whose write scope is `.magicspec/`.

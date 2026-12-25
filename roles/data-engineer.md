@@ -26,7 +26,6 @@ handoff:
   - to: researcher
     condition: "what a source holds, a format or a limit at the version in use must be looked up"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -64,4 +63,4 @@ Treat a figure, a load or a file computed from data as specified work: what goes
 - A figure with no period and no count.
 - Choosing what to compare after seeing which differs.
 - A real record in a test.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

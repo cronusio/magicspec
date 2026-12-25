@@ -17,7 +17,7 @@ const { isGitRepo, headSha, changedPaths } = require('./lib/git-utils');
 const diagnostics = require('./lib/diagnostics');
 const { GOAL_FILE, countCriteria, describeScope, parseGoalSection } = require('./lib/goal-block');
 const { isRegisteredWorkspace } = require('./lib/doc-set-state');
-const { readInvocation, ownerOf } = require('./lib/invocation');
+const { readInvocation, reenteredCommand } = require('./lib/invocation');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // RESUME STATE (Shared Resume-Detection Predicate)
@@ -168,25 +168,70 @@ function readText(file) {
 }
 
 /**
+ * Whether a file a step wrote is no longer as that step left it.
+ *
+ * @param {string} file - Relative to the project.
+ * @param {number} recorded - When the step was recorded, in milliseconds.
+ * @returns {boolean} True when it was written in a later millisecond, or cannot be read.
+ */
+function changedSince(file, recorded) {
+    try {
+        return Math.floor(fs.statSync(path.join(projectRoot, file)).mtimeMs) > recorded;
+    } catch {
+        return true;
+    }
+}
+
+/**
+ * The recorded steps whose files changed, so that whoever resumes need not compare times. A file
+ * that no step lists is not judged.
+ *
+ * @param {{step: string, files: string[], at: string}[]} steps - As the record holds them.
+ * @returns {{step: string, files: string[]}[]} In the order of the record, each step with the
+ *          changed files alone.
+ */
+function changedSteps(steps) {
+    return steps.flatMap(({ step, files, at }) => {
+        const recorded = Date.parse(at);
+        const changed = files.filter((file) => changedSince(file, recorded));
+        return changed.length > 0
+            ? [
+                  {
+                      step,
+                      files: changed,
+                  },
+              ]
+            : [];
+    });
+}
+
+/**
  * The interrupted invocation of a workspace, if its record is still there.
  *
  * @param {string} designAbs - Absolute path of the design root (`.magicspec/`).
  * @param {string} name - The workspace name.
  * @returns {{command: string, argument: string, last_step: string, age_minutes: number,
- *            session: string|null}|null}
+ *            session: string|null, changed_steps: {step: string, files: string[]}[]}|null}
  */
 function interruptedInvocation(designAbs, name) {
-    const record = readInvocation(designAbs, name);
+    let record;
+    try {
+        record = readInvocation(designAbs, name);
+    } catch {
+        // A record that cannot be read counts as none, so the other lines are still printed.
+        return null;
+    }
     if (record === null) return null;
     const since = Date.parse(record.updated || record.started || '');
     return {
-        command: ownerOf(record),
+        command: reenteredCommand(record),
         argument: record.argument || '',
         last_step: record.steps.at(-1)?.step ?? 'start',
         age_minutes: Number.isNaN(since)
             ? 0
             : Math.max(0, Math.floor((Date.now() - since) / 60000)),
         session: record.session ?? null,
+        changed_steps: changedSteps(record.steps),
     };
 }
 
@@ -202,9 +247,10 @@ const EMPTY_VALUE = /^(—|-|none|)$/i;
  *             nextAction: string|null, changedFiles: number|null,
  *             goal: ReturnType<typeof parseGoalSection>,
  *             invocation: ReturnType<typeof interruptedInvocation> }|null}
- *          `null` when there is nothing to resume: neither `Now` nor `Open` holds something, no
- *          goal is recorded and no invocation was interrupted. `changedFiles` is filled in by
- *          the caller.
+ *          `null` when the workspace records nothing: neither `Now` nor `Open` holds something,
+ *          no goal is recorded and no invocation was interrupted. A summary that holds only `Open`
+ *          lines is no work to announce (`hasResumeLine`). `changedFiles` is filled in by the
+ *          caller.
  */
 function inspectWorkspace(workspace) {
     const invocation = interruptedInvocation(path.dirname(workspace.dir), workspace.name);
@@ -229,7 +275,7 @@ function inspectWorkspace(workspace) {
     const state = readText(path.join(workspace.dir, 'memory', 'state.md'));
     if (state.error) {
         // A missing file is a fresh workspace and not a finding; one that exists but cannot be
-        // read is, and DG-1 wants it recorded, not only printed.
+        // read is, and a finding is recorded, not only printed.
         const message = `memory/state.md of workspace '${workspace.name}' exists but cannot be read: ${state.error.message}`;
         console.error(`[resume-state] ${message}`);
         diagnostics.record({
@@ -267,6 +313,17 @@ function inspectWorkspace(workspace) {
         nextAction: values('Next')[0] ?? null,
         goal,
     };
+}
+
+/**
+ * Whether there is work to announce: an unfinished command record, a task in flight or an
+ * unfinished goal. An open question alone is none; the structured form still counts it.
+ *
+ * @param {NonNullable<ReturnType<typeof inspectWorkspace>>} summary
+ * @returns {boolean}
+ */
+function hasResumeLine(summary) {
+    return summary.invocation !== null || summary.now !== null || summary.goal !== null;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -449,10 +506,11 @@ function main() {
         );
         return;
     }
-    if (summaries.length === 0) return;
+    const announced = summaries.filter(hasResumeLine);
+    if (announced.length === 0) return;
 
-    const lines = summaries.slice(0, MAX_WORKSPACES).map(formatLine);
-    const extra = summaries.length - lines.length;
+    const lines = announced.slice(0, MAX_WORKSPACES).map(formatLine);
+    const extra = announced.length - lines.length;
     if (extra > 0) lines.push(`▶ Resume: +${extra} more workspace(s) with work in flight`);
     console.log(lines.join('\n'));
 }
@@ -468,5 +526,7 @@ if (require.main === module) {
 module.exports = {
     listWorkspaces,
     inspectWorkspace,
+    hasResumeLine,
     formatLine,
+    countModifiedFiles,
 };

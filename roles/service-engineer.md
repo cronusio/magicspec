@@ -24,7 +24,6 @@ handoff:
   - to: researcher
     condition: "a limit, a behaviour or a price of a service, a store or a protocol at the version in use must be looked up"
 skills_recommended: []
-related_rules: [C24]
 deprecated: false
 ---
 
@@ -68,4 +67,4 @@ Treat a product that runs unattended and keeps data as specified work: its calls
 - Optimizing a cost nobody measured.
 - A log line with a secret or the data of a person in it.
 - An alert that nothing can be done about, or one never seen to fire.
-- Elective questions outside the closed C27 escalation whitelist are a protocol violation.
+- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

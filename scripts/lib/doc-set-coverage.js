@@ -12,7 +12,7 @@ const {
     BUILD_NOISE_DIRS,
     STATE_DIR_NAME,
 } = require('../utils');
-const { TEST_FILE } = require('./created-files');
+const { TEST_FILE, fileNameOf, fileOfRow } = require('./created-files');
 const { HOSTS } = require('./hosts');
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -22,8 +22,8 @@ const { HOSTS } = require('./hosts');
 // A set's coverage is of its behaviour requirements: one is `covered` when it has an Accept check and the pack of at
 // least one task holds it, `unobserved` when it has a check and no pack holds it, and
 // `unchecked` when it states no check. A withdrawn requirement is not counted. Its map is
-// compared with the code: a path a row names that is not there, and a file of the workspace's
-// scope no row's path holds.
+// compared with the code: a path or a file a row names that is not there, and a file of the
+// workspace's scope no row holds.
 
 /** The address of a behaviour requirement; a binding unit has a `b` before its number. */
 const REQUIREMENT = /^[a-z][a-z0-9_]*\.\d+$/;
@@ -105,13 +105,37 @@ function rowPath(cell) {
 }
 
 /**
- * The rows of a set's map that name a path, in the order the map holds them.
+ * A row of the map: its path, and each file its interface cell names with whether it is there.
  *
- * @param {string} dir - The folder of the workspace.
- * @returns {{ address: string, path: string }[]}
+ * @typedef {{ address: string, path: string, files: { path: string, there: boolean }[] }} MapRow
  */
-function mapPathsOf(dir) {
-    return loadDocSet(dir).mapRows.flatMap((row) => {
+
+/**
+ * Rows of a map that name a path, in their order, with the files each names.
+ *
+ * @param {{ address: string, where: string, api: string }[]} mapRows - The rows as the set holds them.
+ * @param {string} root - The project root.
+ * @returns {MapRow[]}
+ */
+function rowsWithFiles(mapRows, root) {
+    /** @type {string[] | null} */
+    let listed = null;
+    const everyFile = () => {
+        listed ??= projectFiles(root);
+        return listed;
+    };
+    const filesOf = (/** @type {string} */ where, /** @type {string} */ cell) => {
+        /** @type {MapRow['files']} */
+        const files = [];
+        for (const item of cell.split(',')) {
+            const name = fileNameOf(item);
+            if (name === null) continue;
+            const file = fileOfRow(root, where, name, files.at(-1)?.path, everyFile);
+            if (file) files.push(file);
+        }
+        return files;
+    };
+    return mapRows.flatMap((row) => {
         const where = rowPath(row.where);
         return where === null
             ? []
@@ -119,20 +143,67 @@ function mapPathsOf(dir) {
                   {
                       address: row.address,
                       path: where,
+                      files: filesOf(where, row.api),
                   },
               ];
     });
 }
 
 /**
- * The row that holds a file: its path is the file, a folder above it, or the whole project.
+ * The rows of a set's map that name a path, in the order the map holds them.
  *
- * @param {{ address: string, path: string }[]} rows
+ * @param {string} dir - The folder of the workspace.
+ * @param {string} root - The project root.
+ * @returns {MapRow[]}
+ */
+function mapPathsOf(dir, root) {
+    return rowsWithFiles(loadDocSet(dir).mapRows, root);
+}
+
+/**
+ * Whether a file stands in a folder; the root gives only the files directly in it.
+ *
+ * @param {string} folder
+ * @param {string} file
+ * @returns {boolean}
+ */
+function inFolder(folder, file) {
+    return folder === '.' ? !file.includes('/') : file.startsWith(`${folder}/`);
+}
+
+/**
+ * The row that holds a file: its path is the file or a folder above it. A row at the project's root
+ * would hold every file and say nothing, so it holds the folders of the files it names.
+ *
+ * @param {MapRow[]} rows
  * @param {string} file - Relative to the project root.
- * @returns {{ address: string, path: string } | undefined}
+ * @returns {MapRow | undefined}
  */
 function holdingRow(rows, file) {
-    return rows.find((r) => r.path === '.' || file === r.path || file.startsWith(`${r.path}/`));
+    return rows.find((r) =>
+        r.path === '.'
+            ? r.files.some((named) => inFolder(path.posix.dirname(named.path), file))
+            : file === r.path || inFolder(r.path, file),
+    );
+}
+
+/**
+ * What a row names that is not there: its path, or else each file of its interface cell.
+ *
+ * @param {MapRow} row
+ * @param {string} root - The project root.
+ * @returns {{ address: string, path: string }[]}
+ */
+function missingOf(row, root) {
+    const gone = fs.existsSync(path.join(root, row.path))
+        ? row.files.filter((f) => !f.there).map((f) => f.path)
+        : [
+              row.path,
+          ];
+    return gone.map((where) => ({
+        address: row.address,
+        path: where,
+    }));
 }
 
 /** Folders a scan of the code never enters, besides what `.gitignore` leaves out. */
@@ -203,15 +274,13 @@ function productFiles(files) {
  */
 function compareMap(dir, root, files) {
     if (!fs.existsSync(path.join(dir, 'memory', 'map.md'))) return null;
-    const rows = mapPathsOf(dir);
+    const rows = mapPathsOf(dir, root);
     const expected = productFiles(files);
     const byPath = (/** @type {string} */ a, /** @type {string} */ b) =>
         a < b ? -1 : a > b ? 1 : 0;
     return {
         total: expected.length,
-        missing: rows
-            .filter((r) => !fs.existsSync(path.join(root, r.path)))
-            .sort((a, b) => byPath(a.path, b.path)),
+        missing: rows.flatMap((r) => missingOf(r, root)).sort((a, b) => byPath(a.path, b.path)),
         unmapped: expected.filter((f) => !holdingRow(rows, f)).sort(byPath),
     };
 }
@@ -259,5 +328,7 @@ module.exports = {
     holdingRow,
     mapPathsOf,
     projectFiles,
+    rowPath,
+    rowsWithFiles,
     setCoverage,
 };

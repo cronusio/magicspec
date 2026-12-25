@@ -5,9 +5,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // What `memory-index`, `memory-query` and the wiki export share: opening the index under
-// a lock, bringing it up to date with the artifacts (AM-5: only the files whose fingerprint
-// changed are read again) and reporting a failure the one way every caller does (AM-8:
-// the workflow goes on, the finding is recorded, the caller is told to search the text).
+// a lock, bringing it up to date with the artifacts (only the files whose fingerprint
+// changed are read again) and reporting a failure the one way every caller does (the
+// workflow goes on, the finding is recorded, the caller is told to search the text).
 
 const crypto = require('crypto');
 const fs = require('fs');
@@ -32,7 +32,7 @@ function cacheDirOf(designAbs) {
 }
 
 /**
- * Removes the index files so the next open builds from nothing (AM-1).
+ * Removes the index files so the next open builds from nothing.
  *
  * @param {string} designAbs - Absolute path of the state folder.
  * @returns {void}
@@ -121,7 +121,7 @@ function withFreshIndex(designAbs, options, fn) {
 }
 
 /**
- * Reports that the index is unavailable, the one way every caller does (AM-8): the finding
+ * Reports that the index is unavailable, the one way every caller does: the finding
  * is recorded, one line tells the reader to search the text instead, and the caller goes on.
  * Recording never throws.
  *
@@ -163,7 +163,7 @@ function reportEmbeddingsFailed(source, reason, record) {
 
 /**
  * Embeds the sections that have no vector yet when a provider is configured, inside an open
- * index. With no provider it does nothing and sends nothing (AM-7); a failure is recorded and
+ * index. With no provider it does nothing and sends nothing; a failure is recorded and
  * leaves the lexical index as it is.
  *
  * @param {string} designAbs - Absolute path of the state folder.
