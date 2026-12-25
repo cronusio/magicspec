@@ -1,6 +1,6 @@
 # Workflow Test Suite
 
-**Version:** 1.9.132
+**Version:** 1.9.133
 **Purpose:** Regression testing for Magic SDD engine workflows.
 **Trigger:** `/magicspec-dev:test test`
 
@@ -54,7 +54,7 @@ The cases are kept in one file per area, by the workflow or module each case tar
 | resume | [suite/resume.md](suite/resume.md) | 2 | T411, T442 | 3 KB |
 | review | [suite/review.md](suite/review.md) | 8 | T376–T381, T427, T445 | 10 KB |
 | rule | [suite/rule.md](suite/rule.md) | 5 | T227–T228, T448–T449, T490 | 6 KB |
-| run | [suite/run.md](suite/run.md) | 29 | T42, T56, T233, T299, T324, T327, T406, T425, T434, T437, T441, T443, T447, T450, T456, T462–T463, T468, T470–T471, T474–T476, T479, T482, T489, T494, T504–T505 | 34 KB |
+| run | [suite/run.md](suite/run.md) | 30 | T42, T56, T233, T299, T324, T327, T406, T425, T434, T437, T441, T443, T447, T450, T456, T462–T463, T468, T470–T471, T474–T476, T479, T482, T489, T494, T504–T506 | 35 KB |
 | scripts | [suite/scripts.md](suite/scripts.md) | 19 | T80, T282, T290, T312, T314, T338–T341, T345–T351, T355, T418, T424 | 19 KB |
 | ship | [suite/ship.md](suite/ship.md) | 9 | T387–T393, T422, T496 | 13 KB |
 | simulate | [suite/simulate.md](suite/simulate.md) | 12 | T317–T322, T409, T416–T417, T431, T433, T495 | 14 KB |
@@ -65,4 +65,4 @@ The cases are kept in one file per area, by the workflow or module each case tar
 
 `spec-intake` holds the cases of the idea-intake gate (Step 0.5) of the `spec` workflow; `scripts` the cases whose target is a script; `engine-text` the cases whose target is the constitution, a role card, a template, a reference, or the status and sync workflows.
 
-**Test Suite Finalized** - v1.9.132 (Last: T505)
+**Test Suite Finalized** - v1.9.133 (Last: T506)

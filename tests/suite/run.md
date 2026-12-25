@@ -404,3 +404,16 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Control:** a dead end of M2.T4, whose line ends with `run`, and a wait for a consent leave the `- Now:` line.
 - **Guards tested:** the live memory names as in flight only what is being built.
 - **Regression for:** a new session sent to a task nobody could build (C199).
+
+### T506 — What a Task Promises Is Checked and an Answered Item Is Replaced
+
+- **Workflow:** `run.md` (3.2, Step 4) with `roles/orchestrator.md` and `update-state`
+- **Synthetic State:** subagents build. M2.T1 changes what a user sees; its `Done when` holds three observations and an `Observe` for two of them. M2.T1 has two `- Open:` lines, and the cause one of them names proves to be another.
+- **Action:** the builder reports `done`; the manager reviews, checks and records.
+- **Expected:**
+  - [ ] The builder changed the affected scenario; the manager compares it with the unit and sends it back where it follows the code against the unit.
+  - [ ] The manager checks the third observation itself, and the `Done` line says how.
+  - [ ] The outdated item is replaced by `--open M2.T1 --correct --which "{words}"`; the other one stands unchanged.
+- **Control:** without `--which` the call exits 1 with one line and changes nothing; an address with one item needs no `--which`.
+- **Guards tested:** no promise unchecked; no second line beside one that no longer holds; no scenario fitted to a fault.
+- **Regression for:** items corrected by hand in a live run, and a clause of `Done when` nobody checked (C201, C202).

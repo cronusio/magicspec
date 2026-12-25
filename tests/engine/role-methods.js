@@ -1084,6 +1084,32 @@ module.exports = () => {
         );
     });
 
+    test('a part of Done when without a check is caught when the tasks are written and checked in the run, an open line is replaced and not doubled, and the scenarios go with the code (roles.19, roles.42, workflows.5, workflows.22)', () => {
+        assertStates({
+            [`${ROLES}orchestrator.md`]: [
+                'What the `Done when` states and no `Observe` covers you check yourself, and the line says how.',
+                'A scenario the builder changed is compared with the unit and not with what the code does.',
+                'writes the change, its tests and the scenarios it affects (`run.md` 3.2), and repairs them',
+                'is replaced by the same call with `--correct`, and `--which "{words}"` where the task has several',
+            ],
+            [`${ROLES}coder.md`]: [
+                'update the scenarios it affects by the card of `@role:simulator-tester`, from the words of the unit and never from what the code now does.',
+            ],
+            [`${BODIES}run.md`]: [
+                'A part of it no `Observe` covers is checked all the same, and the `Done` line says how.',
+                'and the review compares them with the unit, not the code',
+                'never by a second `--done`, never by hand; so is an `Open` line.',
+            ],
+            [`${BODIES}task.md`]: [
+                'and each has the `Observe` that shows it: one that no check covers gets its check or is not stated',
+                'no part of it without an `Observe`',
+            ],
+            'skills/magicspec/templates/set/tasks.md': [
+                'Every observation of a Done when has its Observe.',
+            ],
+        });
+    });
+
     test('several builders share one tree: what both add to is built in turn, a change is read from the tree and taken back by its writer, and a wide check a neighbour stops counts against nobody (roles.41)', () => {
         assertStates({
             [`${ROLES}orchestrator.md`]: [

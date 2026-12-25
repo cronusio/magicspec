@@ -1594,7 +1594,7 @@ module.exports = () => {
         }
         for (const needle of [
             'activate `@role:simulator-tester` in the same task, as tests are kept',
-            'under `.magicspec/{workspace}/simulations/` are updated to the behaviour the unit states',
+            'its builder updates the affected scenarios under `.magicspec/{workspace}/simulations/` to the behaviour the unit states',
             'recorded as the finding `scenario out of date`',
             'corrected in the same task when the unit settles its expectation',
             'is the ambiguity of the Handoff in Step 4',

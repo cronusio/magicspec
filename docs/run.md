@@ -116,7 +116,7 @@ A pair is text at level AA unless you add `large` (text from 24 px, or from 18.6
 
 #### When Subagents Build
 
-The session that runs the workflow manages them. It writes no product code: it briefs each builder, reads its diff, takes the reviews (or gives one to a subagent that did not build the task), runs the checks itself and records the outcome.
+The session that runs the workflow manages them. It writes no product code: it briefs each builder, reads its diff, takes the reviews (or gives one to a subagent that did not build the task), runs the checks itself and records the outcome. The builder updates the scenarios its change affects, and the manager compares them with the specification, not with the code.
 
 | What happens | What the run does |
 | --- | --- |
@@ -131,7 +131,7 @@ The session that runs the workflow manages them. It writes no product code: it b
 
 ### 5.3 Observe and Record
 
-Every `Observe` of the task's `Done when` is run and compared with the expected result, exit status included. The task then becomes one `- Done:` line. A task that cannot be done becomes an `- Open:` line that ends with the resolving command — `/magicspec spec` when the documents leave a question open, `/magicspec plan` when the plan no longer fits. It waits alone: it no longer counts as in flight, the run goes on with the next ready task and names that command once none is left.
+Every `Observe` of the task's `Done when` is run and compared with the expected result, exit status included. A part of `Done when` that no `Observe` covers is checked too, and the record says how. The task then becomes one `- Done:` line. A task that cannot be done becomes an `- Open:` line that ends with the resolving command — `/magicspec spec` when the documents leave a question open, `/magicspec plan` when the plan no longer fits. It waits alone: it no longer counts as in flight, the run goes on with the next ready task and names that command once none is left. An item that no longer says what stands is replaced, not doubled.
 
 A result that only a person can look at, or a trial by hand the session cannot make, is written as not run, with what to try, and told to you once. It stops nothing.
 
@@ -180,4 +180,4 @@ After every execution cycle, the engine verifies:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-25 (v4.1.280).
+Synchronized with engine workflows on 2026-12-25 (v4.1.281).

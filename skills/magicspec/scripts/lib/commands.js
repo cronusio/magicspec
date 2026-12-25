@@ -664,7 +664,7 @@ const COMMANDS = {
             },
             '--correct': {
                 kind: 'bool',
-                help: 'With --done: replace the one Done line the address has, where it stands',
+                help: 'With --done or --open: replace the line the address has, where it stands',
             },
             '--open': {
                 kind: 'value',
@@ -677,6 +677,10 @@ const COMMANDS = {
             '--command': {
                 kind: 'value',
                 help: 'With --open: the command that resolves it, without /magicspec (spec docs)',
+            },
+            '--which': {
+                kind: 'value',
+                help: 'With --open --correct: words only the line to replace holds, when there are several',
             },
             '--dead-end': {
                 kind: 'value',
