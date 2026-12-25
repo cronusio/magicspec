@@ -54,4 +54,4 @@ Session notes are kept on request: `/magicspec resume save ["{note}"]` saves the
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-25 (v4.1.276).
+Synchronized with engine workflows on 2026-12-25 (v4.1.280).

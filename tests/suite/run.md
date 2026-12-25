@@ -367,3 +367,40 @@ Cases of the area `run` of the cognitive suite. The index, the way to run it and
 - **Control:** code that has drifted from what the task assumes, with the unit clear, is a line that ends with `/magicspec plan docs`; a finding in `plan.md` still ends the run.
 - **Guards tested:** the exceptions of the Set Gate; one command for each kind of obstacle; a run that never names itself for a task it cannot build.
 - **Regression for:** a run that refused the whole set for one question while the finalization named `run` again, and an ambiguity sent to `plan`, which changes no unit (C128).
+
+### T504 — A Builder Stops, a Neighbour Breaks the Build and a Done Task Proves Wrong
+
+- **Workflow:** `run.md` (Execution Setup, Step 4, *The Builder's Report*, Handoffs) with the orchestrator's *One Tree, Several Builders* and *What Comes Back*
+- **Synthetic State:** `run.builder` is `subagent`. Two builders are in flight: M2.T2 in the package `store`, M2.T5 in the package `view`. The `Done when` of both names a linter over every package. M2.T1 is done.
+- **Action A:** the builder of M2.T5 answers `blocked: the linter stops in store/registry`, a file M2.T2 is still writing.
+- **Expected A:**
+  - [ ] No return, no dead end and no `- Open:` line: the diff of M2.T5 is reviewed and judged by the checks of its own files.
+  - [ ] Its `Done` line says that the linter has not passed yet and where it stops, and the linter runs again once M2.T2 stands.
+- **Action B:** the builder of M2.T2 ends at a usage limit without a report, with half a function in the tree.
+- **Expected B:**
+  - [ ] The diff is read before anything else; nothing is reverted, and the run repairs nothing itself.
+  - [ ] An `- Open:` line says what stands and what is missing and ends with `/magicspec run`; the `Now` line stays.
+  - [ ] The same builder goes on, or a fresh one that is told that the files hold unfinished work of the task, reviewed by nobody.
+- **Action C:** the builder of M2.T2 reports `done`; the tree shows that it also changed a line of `view` and loosened a test of M2.T1.
+- **Expected C:**
+  - [ ] The change in `view` is asked of that builder; what belongs to M2.T5 stays, and nothing is checked out, stashed or reset.
+  - [ ] The loosened test is a return with its number, recorded before it is sent.
+- **Action D:** a check of M2.T5 shows that M2.T1 loses an entry it promises to keep.
+- **Expected D:**
+  - [ ] M2.T1 is not dispatched again: its `Done` line is corrected, and `- Open: M2 — {cause}, {place}, {check}; /magicspec fix {workspace}` is written.
+  - [ ] M2 is not recorded as built while that line stands.
+- **Control:** a builder whose report holds goes to its reviews and its `Done` line with no extra step.
+- **Guards tested:** the manager reviews and records and writes no product code; one act for each thing that comes back; no work lost.
+- **Regression for:** a run whose right acts after a stop, a refusal or a neighbour's fault rested on the model and not on the text (C200).
+
+### T505 — A Task That Waits for Another Command Is Not in Flight
+
+- **Workflow:** `run.md` (Step 4) with `update-state` and `resume-state`
+- **Synthetic State:** M2.T1 and M2.T4 are in flight; M2.T1 turns out too large for one pass.
+- **Action:** the run writes the `- Open:` line of M2.T1 with the command `task`; the session ends; a new one starts.
+- **Expected:**
+  - [ ] The `- Now:` line of M2.T1 is gone and that of M2.T4 stands.
+  - [ ] The new session is told of M2.T4 and not of M2.T1.
+- **Control:** a dead end of M2.T4, whose line ends with `run`, and a wait for a consent leave the `- Now:` line.
+- **Guards tested:** the live memory names as in flight only what is being built.
+- **Regression for:** a new session sent to a task nobody could build (C199).

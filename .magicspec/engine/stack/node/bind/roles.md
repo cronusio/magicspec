@@ -12,9 +12,9 @@ The twenty-seven cards under `skills/magicspec/roles/`; no code.
 
 - Defines: —
 - Visibility: interface
-- Realizes: roles.1, roles.2, roles.3, roles.4, roles.5, roles.6, roles.9, roles.10, roles.11, roles.12, roles.13, roles.14, roles.15, roles.16, roles.17, roles.18, roles.19, roles.20, roles.21, roles.22, roles.23, roles.24, roles.25, roles.26, roles.27, roles.28, roles.29, roles.30, roles.31, roles.32, roles.33, roles.34, roles.35, roles.36, roles.37, roles.38, roles.39
+- Realizes: roles.1, roles.2, roles.3, roles.4, roles.5, roles.6, roles.9, roles.10, roles.11, roles.12, roles.13, roles.14, roles.15, roles.16, roles.17, roles.18, roles.19, roles.20, roles.21, roles.22, roles.23, roles.24, roles.25, roles.26, roles.27, roles.28, roles.29, roles.30, roles.31, roles.32, roles.33, roles.34, roles.35, roles.36, roles.37, roles.38, roles.39, roles.41, roles.42
 - Accept: the pre-flight's role registry reports no `ROLE_MISSING`, `ROLE_DORMANT` or `ROLE_HANDOFF_DANGLING`
-- Rev: 24 — C190
+- Rev: 25 — C200
 
 ### roles.b2 — A card in a folder of fragments
 

@@ -1172,3 +1172,12 @@
 - Observed by: the harness case of diagnostics.5 over the written forms of a name passes, those of the paths and of EF-8 with it
 - Needs: M1, M135
 - Revises: diagnostics — what tells a password or token (C198); community — the changelog (C198)
+
+## M137 — The manager of a run knows its part and what each answer leads to
+
+- Priority: should
+- Works after it: a person whose run is built by subagents has every task reviewed by one that did not build it, loses no work when a builder stops, is refused or is touched by a neighbour, and finds in the live memory what really stands; a new session goes on with the task in flight and not with one that waits for another command
+- Observed by: the harness cases of roles.3, roles.19, roles.41, roles.42, workflows.5 and workflows.44 pass, each new one having failed on the text as it was (roles, workflows); the case of session.8 with four tasks in flight passes, its three mutations caught (session); a run of four real changes of a library by real subagents, on the revised text, leaves the outcome of that library's own later tests as the real change left it; the guide of `run` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M7, M13
+- Extends: roles — several builders in one tree and what comes back from a builder (C200)
+- Revises: roles — the orchestrator's part and the bounds of a builder (C200); workflows — the routes of a run, the reach of the tool stance and who reviews (C200); session — an open line that takes a task out of flight (C199); community — the guide of `run` and the changelog (C199, C200)

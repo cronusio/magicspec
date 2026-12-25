@@ -160,8 +160,10 @@ module.exports = () => {
                 'A task that has gone back to its builder three times is not dispatched a fourth',
                 '## A Dispatch',
                 'A track owner is given a brief, and nothing of the conversation:',
-                'the files of the tasks in flight beside it are named as files it leaves alone',
-                "The checks it names are the builder's to run and never to change.",
+                'the files of the tasks in flight beside it are named as files it leaves alone, or the brief says that none is in flight',
+                "The checks it names are the builder's to run and never to change. Neither is a check that was there before, those of the tasks already done included.",
+                'with the file and number of a decision its work rests on',
+                'A check you saw fail before the change is named as that',
                 'A review is never of a lighter demand than the task it judges.',
                 'the same brief again to a builder that reported `blocked`',
             ],
@@ -171,6 +173,7 @@ module.exports = () => {
                 'the check {which} is wrong: {why}; /magicspec task {workspace}',
                 '`done`, `done, with doubts`, `needs: {what}` or `blocked: {why}`',
                 'a task you could not finish is never reported `done`',
+                'A test the task names that was skipped or did not run is not `done` either.',
                 'Making a check pass by changing the check',
             ],
             [`${ROLES}code-reviewer.md`]: [
@@ -1051,6 +1054,127 @@ module.exports = () => {
                 'The bounds of this card and the report hold the same when the session itself is the builder.',
             ),
         );
+    });
+
+    test('the manager of a run reviews, checks and records what builders build, and settles only what no unit mentions (roles.3, roles.19, workflows.5, workflows.44)', () => {
+        assertStates({
+            [`${ROLES}orchestrator.md`]: [
+                'decide what starts and what waits, brief each builder, take its report, have the work reviewed and checked, and record it',
+                '**You take the reviews** of `run.md` 3.4 to 3.6 and run every `Observe` yourself before the `Done` line.',
+                "never the builder's account of its work",
+                '**You settle a case no unit mentions**, where every answer keeps what the units say',
+                "Words of a unit that can be read two ways, or an open question in it, are `/magicspec spec`'s: the task waits.",
+                'Writing or repairing product code yourself, or letting a builder review its own diff.',
+            ],
+            [`${ROLES}coder.md`]: [
+                'A builder that is a subagent returns the list as `needs: a choice between {readings}`.',
+            ],
+            [`${BODIES}run.md`]: [
+                '| Mode | Who builds | Who reviews, checks and records |',
+                '| **Parallel** | A subagent for each task, as `@role:coder` | This session as `@role:orchestrator`, then the same |',
+                'Only this session writes `memory/`.',
+                "(a case no unit mentions is 3.3's)",
+                'the pack lacked something, or a choice is open (3.3)',
+            ],
+        });
+        assert.doesNotMatch(
+            readShipped(`${ROLES}orchestrator.md`),
+            /do not perform QA/,
+            'no line keeps the manager from the checks the run asks of it',
+        );
+    });
+
+    test('several builders share one tree: what both add to is built in turn, a change is read from the tree and taken back by its writer, and a wide check a neighbour stops counts against nobody (roles.41)', () => {
+        assertStates({
+            [`${ROLES}orchestrator.md`]: [
+                '**A list both add to is a shared file:** a root manifest, a registry, a route table, the place where the product starts them, one interface both add members to.',
+                'A lock file that a tool rewrites by itself is not.',
+                '**What compiles as one is one file:**',
+                'The second starts when the first is done, or waits for something else with no builder at work on it; what follows either of them waits for neither.',
+                '## One Tree, Several Builders',
+                '**Whose a change is** is read from the tree and not from the report.',
+                'no checkout, stash or reset of a file or of the tree',
+                'is no failure of this one, whatever word its report began with: no return, no dead end, no `Open` line',
+                'and you run it again once the other task stands',
+            ],
+            [`${ROLES}coder.md`]: [
+                '**Others at work in the tree:**',
+                'neither they nor anything you did not write are changed back, stashed, reset or reformatted, and a new part joins the build only once it stands',
+            ],
+        });
+    });
+
+    test('each thing that comes back from a builder leads to one act, and no work is lost or taken as done on the way (roles.42, workflows.22)', () => {
+        const card = readShipped(`${ROLES}orchestrator.md`);
+        const section = card.slice(
+            card.indexOf('## What Comes Back'),
+            card.indexOf('## Anti-patterns'),
+        );
+        for (const [item, needles] of Object.entries({
+            '**A return**': [
+                'goes to the builder that did the work while it can be reached',
+                'recorded first, by `--dead-end`, with its number',
+                'A review, a failed check and a doubt settled against the work count alike; an answered `needs`, a question about a report that lacks what the brief asked for, and a builder that goes on after a stop do not.',
+            ],
+            '**`needs`**': [
+                'is weighed before it is met',
+                'A file nobody holds is granted when the change cannot do without it.',
+                'the builder finishes the rest and is written to again when the file is free',
+            ],
+            '**No report**': [
+                'not done, not a return, not a dead end',
+                'nothing is reverted or written over unread',
+                '`/magicspec run {workspace}`, and its `Now` line stays',
+                'reviewed by nobody',
+            ],
+            '**Work not accepted**': [
+                'its changes stay when the project still builds and no test fails that passed before them, else their builder takes them back once their diff is kept',
+                'how far it was reviewed',
+            ],
+            '**A named check this machine cannot pass:**': [
+                'it failed the same way before the change, for a cause outside the task',
+                'It is neither loosened nor run until it passes, and the task is not done',
+                'ends with `/magicspec run {workspace}`. It is passed over for the rest of the invocation.',
+            ],
+            '**A revision while builders work:**': [
+                'match the changed units with `Context` and `Consumes` of every task',
+                'One in flight: its builder is given the changed unit by its address, before its work is reviewed.',
+                'One already done: what it built is compared with the new text',
+            ],
+            '**A fault in a task already done,**': [
+                'is put right with `--correct`',
+                '{the one place to change}, {the check that shows it}; /magicspec fix {workspace}`',
+                'of the milestone in flight; that milestone is not recorded while it stands',
+            ],
+        })) {
+            const line = section.split('\n').find((l) => l.startsWith(`- ${item}`));
+            assert.ok(line, `the section has the item ${item}`);
+            for (const needle of needles) assert.ok(line.includes(needle), `${item} ${needle}`);
+        }
+        assertStates({
+            [`${BODIES}run.md`]: [
+                'Its `Now` line goes unless that is `run`.',
+            ],
+        });
+        assertLine('run.md', '1. A **Verify or QA failure**', [
+            'or a doubt that proved right — recorded before the repair.',
+        ]);
+        assertStates({
+            [`${BODIES}run.md`]: [
+                '**A fault in a task already `Done`** → `/magicspec fix`: the milestone gets the `Open` line that names it.',
+            ],
+        });
+    });
+
+    test('a look or a trial by hand that the session cannot make is named, not claimed, and holds nothing back (workflows.5)', () => {
+        assertLine('run.md', '3.1. **Interface Implementation', [
+            'the session cannot make is `not run` in the `Done` line, with what to try',
+        ]);
+        assertStates({
+            [`${BODIES}run.md`]: [
+                'The task is done only when each holds (by hand: 3.1).',
+            ],
+        });
     });
 
     test('a dispatched builder is told the cards it works by and reports what their gates name (roles.19, workflows.22)', () => {

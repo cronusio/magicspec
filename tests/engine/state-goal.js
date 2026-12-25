@@ -378,7 +378,7 @@ module.exports = () => {
                     '--text',
                     'which format',
                     '--command',
-                    'spec docs',
+                    'run docs',
                 ],
                 [
                     '--open',
@@ -390,7 +390,7 @@ module.exports = () => {
                 assert.strictEqual(write(dir, args).status, 0);
             const during = stateText(dir);
             assert.strictEqual(during.match(/^- Now: M1\.T1$/gm)?.length, 1, 'one Now line');
-            assert.match(during, /^- Open: M1\.T1 — which format; \/magicspec spec docs$/m);
+            assert.match(during, /^- Open: M1\.T1 — which format; \/magicspec run docs$/m);
             const done = write(dir, [
                 '--done',
                 'M1.T1',
@@ -408,6 +408,49 @@ module.exports = () => {
                 'the Open line of another address stays',
             );
             assert.match(after, /^- Next: M1\.T1$/m, 'a line the writer does not own stays');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
+    test('state lines: an Open line whose command is not run takes the task out of flight, and any other leaves it there (session.8)', () => {
+        const dir = stateProject(
+            '# State\n\n- Now: M1.T1\n- Now: M1.T2\n- Now: M1.T3\n- Now: M1.T4\n',
+        );
+        try {
+            const open = (/** @type {string} */ task, /** @type {string[]} */ ...rest) =>
+                assert.strictEqual(
+                    write(dir, [
+                        '--open',
+                        task,
+                        '--text',
+                        'too large',
+                        ...rest,
+                    ]).status,
+                    0,
+                );
+            open('M1.T1', '--command', 'task docs');
+            open('M1.T2', '--command', 'run docs');
+            open('M1.T3');
+            const resumed = spawnSync(
+                process.execPath,
+                [
+                    path.join(dir, 'skills', 'magicspec', 'scripts', 'executor.js'),
+                    'resume-state',
+                    '--all',
+                ],
+                {
+                    cwd: dir,
+                    encoding: 'utf8',
+                },
+            );
+            assert.deepStrictEqual(stateText(dir).match(/^- Now: .*$/gm), [
+                '- Now: M1.T2',
+                '- Now: M1.T3',
+                '- Now: M1.T4',
+            ]);
+            assert.match(resumed.stdout, /M1\.T2/, 'the task in flight is announced');
+            assert.doesNotMatch(resumed.stdout, /M1\.T1/, 'and not the one that waits');
         } finally {
             cleanup(dir);
         }
