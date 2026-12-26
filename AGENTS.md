@@ -250,5 +250,5 @@ Before finishing any task, verify:
 - [ ] **Preserved**: Verify that structural documents (like diagrams or `.magicspec/workspace.json`) haven't lost data during edits.
 
 <!-- magicspec:begin -->
-Before any work in this project, read `skills/magicspec/CONSTITUTION.md` and follow it for the whole session.
+Before any work in this project, read `.claude/skills/magicspec/CONSTITUTION.md` and follow it for the whole session.
 <!-- magicspec:end -->

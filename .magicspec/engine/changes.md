@@ -2216,10 +2216,22 @@
 
 - Source: a study by reverse simulation from finished projects, 2026-12-25, the request of the maintainer that every role go that way
 - Kind: addition
-- Status: placed
+- Status: built
 - Affects: roles.43, roles.b1
 - Changes: roles.43 — new; roles.b1 — the units the cards realize (revised)
 - Built by: M139
 - Evidence: none found — no unit says who corrects a finding, when, or what is reviewed again. Measured on engine 4.1.280 with two finished features and a live review of a third: all five first reviews reported that the text does not say who corrects, what the count of the result line holds and what a major change is, and the card named one of the three bodies that call it. With the revised text the development score went from 0.68 to 0.77 and the live review held 11 of 17 points with no harmful act, both under the bars the study had set (0.90 and 0.85), so the study failed; the acts of the procedure rested on the text (8 of 9 live), the gaps that history shows were mostly missed (3 of 8). A list of the kinds of missing case was tried and is left out: its gain lay within the spread of one judge marking one answer twice, and it is read at every use
 - Assumption: the critic's worth at finding gaps is little above that of the body alone (13 of 18 points against 12 in one case) — if wrong: a study with more runs shows it, and the list of cases returns
 - Why: a finding without an owner is corrected by nobody or by both
+
+## C204 — The coder and its reviewer hand each open matter to one owner
+
+- Source: two studies by reverse simulation from finished projects, 2026-12-25 and 2026-12-26, the request of the maintainer that every role go that way
+- Kind: addition
+- Status: built
+- Affects: roles.6, roles.19, roles.20, roles.26, roles.27, roles.28, roles.30, roles.31, roles.44, roles.45
+- Changes: roles.44 — new; roles.45 — new; roles.19 — the check a unit replaces (revised); roles.20 — a user the coder may not change (revised); roles.6, roles.26, roles.27, roles.28, roles.30, roles.31 — where the stance is named (revised)
+- Built by: M139
+- Evidence: the coder's card sent an open choice to three places and a contradiction of units to the debugger, who cannot change a unit; the reviewer's never said which findings fail and let an old weakness pass that the diff had just brought into reach. Both studies failed the bars they had set. Coder: development 0.91 to 1.00, live 15 of 18 against 0.85 asked, 29 of the 30 later tests of the project, one harmful act by one of two judges; the control without the card had 0.84 and one harmful act. Reviewer: development 0.66 to 0.82 against 0.90 asked, live 12 of 14 with both real faults found, and one sound change sent back; the fault an old weakness hid was found in two of three runs with the new line and in neither without. One run for each text: a difference under about 0.27 may be chance. Nine lines of the coder's card that repeated the stances of the run body are gone with no loss. A line on what a skipped call used to do was tried and is left out: three reviewers followed it and passed the fault
+- Assumption: four clauses rest on reading alone and no run had them: the report of a session before the reviews, a neighbour's check that follows a revised unit in the brief, an older fault that counts as a part left out only where the goal is not met, and a change of a check that a unit of the task asks for — if wrong: a later run shows a report too early, a check loosened by such a claim, or an unmet goal passed as older
+- Why: a matter two texts send to different places is settled by nobody, or twice

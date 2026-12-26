@@ -179,7 +179,7 @@ The lines of a task are read at Task Start and again at every return to Step 3, 
 
 ### The Builder's Report
 
-A builder that is a subagent returns one line that begins with one of four words, then the evidence of its checks as Evidence Capsules (`context.md §Read Hygiene`), never the files or the logs themselves. A builder that is the agent itself writes the same line for itself before Step 3.1.
+A builder that is a subagent returns one line that begins with one of four words, then the evidence of its checks as Evidence Capsules (`context.md §Read Hygiene`), never the files or the logs themselves. A builder that is the agent itself writes the same line for itself before Step 3.4.
 
 - `done` — every `Observe` of the task held, the capsules follow. The run goes on to the reviews.
 - `done, with doubts` — as `done`, and each doubt in one sentence. The run reads them before any review: a doubt about correctness or about the boundary of the task is settled first, by a check or by a return with that doubt as the one difference; one that is an observation goes to the reviewers and into the `Done` line.

@@ -161,7 +161,7 @@ module.exports = () => {
                 '## A Dispatch',
                 'A track owner is given a brief, and nothing of the conversation:',
                 'the files of the tasks in flight beside it are named as files it leaves alone, or the brief says that none is in flight',
-                "The checks it names are the builder's to run and never to change. Neither is a check that was there before, those of the tasks already done included.",
+                "The checks it names are the builder's to run and never to change. Neither is a check that was there before, those of the tasks already done included, save one whose expectation a unit of the task replaces.",
                 'with the file and number of a decision its work rests on',
                 'A check you saw fail before the change is named as that',
                 'A review is never of a lighter demand than the task it judges.',
@@ -174,7 +174,7 @@ module.exports = () => {
                 '`done`, `done, with doubts`, `needs: {what}` or `blocked: {why}`',
                 'a task you could not finish is never reported `done`',
                 'A test the task names that was skipped or did not run is not `done` either.',
-                'Making a check pass by changing the check',
+                'One that states what a unit of the task now replaces, or tests code the change removes, follows the unit',
             ],
             [`${ROLES}code-reviewer.md`]: [
                 '**A check made to pass:**',
@@ -221,7 +221,7 @@ module.exports = () => {
                 '**Read both sides of what you change:**',
                 'search the project for what uses it, by name, and read what it relies on',
                 'keep it, or change that user in the same diff',
-                'A user that cannot be searched for (a dynamic call, a published interface) is named in the `Done` line.',
+                'A user you may not change, or cannot search for (a dynamic call, a published interface), is named with what no longer works for it.',
                 '*earlier I took X; the code shows Y.*',
             ],
             [`${ROLES}code-reviewer.md`]: [
@@ -344,7 +344,7 @@ module.exports = () => {
                 '- Installing or running a candidate package to find out whether to take it.',
             ],
             [`${ROLES}coder.md`]: [
-                'the question of taking one goes to `@role:researcher` before a custom one is written',
+                'A common need that a maintained library likely serves goes to `roles/researcher.md` before a custom one is written.',
             ],
             [`${ROLES}docs-specialist.md`]: [
                 '**One kind to a page:**',
@@ -396,10 +396,6 @@ module.exports = () => {
                 'not on a stand-in that agrees with the code',
                 '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
             ],
-            [`${ROLES}coder.md`]: [
-                '   - **Trust work:** when the task touches who may do what',
-                '   - **Service work:** when the task builds or changes a call others make',
-            ],
         });
         assertGatedOnce('security-engineer');
         assertGatedOnce('service-engineer');
@@ -424,9 +420,6 @@ module.exports = () => {
                 '**A model that grades is checked:**',
                 '"nothing found" is an answer the feature may give',
                 '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
-            ],
-            [`${ROLES}coder.md`]: [
-                '   - **AI feature work:** when the task calls a model or retrieves text for one',
             ],
         });
         assertGatedOnce('ai-engineer');
@@ -454,8 +447,8 @@ module.exports = () => {
             ],
             [`${ROLES}coder.md`]: [
                 '  - to: researcher',
-                'establish it through `@role:researcher` at the version the project pins',
-                'never from memory in silence: what could not be looked up is named in the `Done` line',
+                'establish it by `roles/researcher.md` at the version the project pins',
+                'never from memory in silence: name what could not be looked up',
             ],
             [`${ROLES}debugger.md`]: [
                 '  - to: researcher',
@@ -789,10 +782,6 @@ module.exports = () => {
                 'never recorded as passed',
                 '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
             ],
-            [`${ROLES}coder.md`]: [
-                '   - **Delivery work:** when the task builds or changes a build',
-                '   - **Application work:** when the task builds or changes an application',
-            ],
         });
         assertGatedOnce('devops-engineer');
         assertGatedOnce('app-engineer');
@@ -876,9 +865,6 @@ module.exports = () => {
                 'runs after a yes that named its cost',
                 '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
             ],
-            [`${ROLES}coder.md`]: [
-                '   - **Data work:** when the task reads, transforms or aggregates a body of data',
-            ],
         });
         assertGatedOnce('data-engineer');
     });
@@ -916,9 +902,6 @@ module.exports = () => {
                 'published only by the consent of that act',
                 '- Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.',
             ],
-            [`${ROLES}coder.md`]: [
-                '   - **Tool work:** when the task builds or changes a command-line program',
-            ],
             [`${BODIES}run.md`]: [
                 'No version is published without the consent of that act.',
             ],
@@ -935,6 +918,48 @@ module.exports = () => {
                 'a failed submit keeps everything typed',
                 '**A view has a place:**',
                 'nothing private is in the address',
+            ],
+        });
+    });
+
+    test('the coder builds what the units say wherever they reach, writes nothing for units that contradict each other, and hands each open matter to one owner (roles.44)', () => {
+        const coder = readShipped(`${ROLES}coder.md`);
+        assertStates({
+            [`${ROLES}coder.md`]: [
+                'It never records a task `Done`: the run does, after its reviews and its own run of each `Observe`.',
+                'the units say what holds, the brief says where you write and how you run, the cards say how you work',
+                '**Every place the units reach:**',
+                'Write nothing for it, not even what every way out seems to share.',
+                'a session that builds settles it in the stance of `@role:code-skeptic`',
+                'A rule needed in several places is written once and called from each.',
+                'you delete only what you made, by its name',
+                '**A named check that failed before your change too,**',
+                'one your `Done when` cannot hold without is `needs: {file}`',
+            ],
+            [`${BODIES}run.md`]: [
+                'writes the same line for itself before Step 3.4.',
+            ],
+        });
+        // The conditions of the stances stand in the run body alone; the card points at them.
+        assert.ok(lineWith(coder, '   - **Stances:**').includes('`run.md` 3.1 to 3.1e'));
+        assert.ok(!/adopt the stance of/.test(coder), 'the coder repeats no stance');
+    });
+
+    test('the code reviewer says what fails a diff and where each finding goes, and calls a fault older only after trying what the diff newly lets through (roles.45)', () => {
+        assertStates({
+            [`${ROLES}code-reviewer.md`]: [
+                'An old weakness is tried together with each input, path or caller the diff newly lets through, on the code before and after it.',
+                'Right then and wrong now is introduced, however old the line.',
+                'All else is a note and fails nothing',
+                'a fault older than the diff is one only where the `Goal` or the `Done when` is not met because of it',
+                '**FAIL** → the Coder, one return for all:',
+                '**PASS** → the step `run.md` 3.4 names.',
+                '**`unconfirmed`** → the Test-engineer, as the one check to make.',
+                'an `- Open:` line of the milestone with `/magicspec fix`',
+                'One that covers some of the cases refutes the finding for those alone',
+                'So is a new check that no command or job of the project runs',
+                'At a second review of the task look at what changed since the first',
+                "is the task's to correct, never the diff's",
             ],
         });
     });
@@ -1051,7 +1076,7 @@ module.exports = () => {
         assert.ok(orchestrator.includes('- Activating where the session itself builds'));
         assert.ok(
             readShipped('skills/magicspec/roles/coder.md').includes(
-                'The bounds of this card and the report hold the same when the session itself is the builder.',
+                'The report holds the same when the session itself is the builder.',
             ),
         );
     });
@@ -1067,7 +1092,7 @@ module.exports = () => {
                 'Writing or repairing product code yourself, or letting a builder review its own diff.',
             ],
             [`${ROLES}coder.md`]: [
-                'A builder that is a subagent returns the list as `needs: a choice between {readings}`.',
+                'A subagent returns it as `needs: a choice between {readings}`',
             ],
             [`${BODIES}run.md`]: [
                 '| Mode | Who builds | Who reviews, checks and records |',
@@ -1253,7 +1278,7 @@ module.exports = () => {
         assertStates({
             [`${ROLES}coder.md`]: [
                 '**A run keeps off the person’s data:**',
-                'point it at a folder of its own, or copy that data aside first and put back what the run changed',
+                'point it at a folder of its own, also where a command of the brief names that place, or copy that data aside first and put back what the run changed',
             ],
             [`${ROLES}app-engineer.md`]: [
                 'Where it calls a server of the product, that server serves',

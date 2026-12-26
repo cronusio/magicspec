@@ -223,6 +223,6 @@ Questions and bugs: open an [issue](https://github.com/cronusio/magicspec/issues
 
 [MIT](./LICENSE) © Oleg Alexandrov.
 
-**Active Development** (v4.1.282).
+**Active Development** (v4.1.283).
 
 [^1]: Cursor, Gemini CLI, Qwen Code, OpenCode, GitHub Copilot, etc. — any agent that can invoke a skill from a folder or a package, and that can run Node.js scripts in the project.

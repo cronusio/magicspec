@@ -1193,8 +1193,8 @@
 ## M139 — The roles that write and judge work from one text, first part
 
 - Priority: should
-- Works after it: a person whose specification is reviewed gets each finding once, worded, corrected and reviewed again before the plan is named
-- Observed by: the case of roles.43 passes, having failed on the text as it was (roles); the guide of `spec` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
+- Works after it: a person whose specification is reviewed gets each finding once, worded, corrected and reviewed again before the plan is named; one whose task is built has it changed wherever the units reach, and a review that fails for faults the change brings and for no older ones
+- Observed by: the cases of roles.43, roles.44 and roles.45 pass, having failed on the text as it was (roles); the guides of `spec` and `run` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
 - Needs: M138
-- Extends: roles — who finds, who corrects and who owns a question (C203)
-- Revises: community — the guide of `spec` and the changelog (C203)
+- Extends: roles — who finds, who corrects and who owns a question (C203), what the coder and its reviewer hand on (C204)
+- Revises: roles — the check a unit replaces, a user that may not be changed and where a stance is named (C204); community — the guides of `spec` and `run` and the changelog (C203, C204)

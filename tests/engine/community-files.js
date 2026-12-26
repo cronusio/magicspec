@@ -971,7 +971,7 @@ module.exports = () => {
         );
     });
 
-    test('the ui-ux-designer card states context first, one design system, states, accessibility, the early draft and verification by looking, the coder adopts its stance', () => {
+    test('the ui-ux-designer card states context first, one design system, states, accessibility, the early draft and verification by looking', () => {
         const card = readShipped('skills/magicspec/roles/ui-ux-designer.md');
         const mission = assertCardShape(
             card,
@@ -1017,19 +1017,6 @@ module.exports = () => {
         ]) {
             assert.ok(card.includes(needle), `the card states: ${needle}`);
         }
-
-        // The coder adopts the stance: one sub-bullet under the minimal-diff step of the card.
-        const stance =
-            '   - **Interface work:** when the task changes what a person sees or operates (layout, front-end), adopt the stance of `@role:ui-ux-designer` for that part: the design system and the states and accessibility statements of the units govern, and the `Done when` names how the result is looked at.';
-        assert.ok(
-            readShipped('skills/magicspec/roles/coder.md').includes(stance),
-            'the coder card carries the stance',
-        );
-        assert.strictEqual(
-            readShipped('skills/magicspec/roles/coder.md').split('@role:ui-ux-designer').length - 1,
-            1,
-            'the coder names the role once',
-        );
     });
 
     test('the game-developer card designs a mechanic in measures, builds it in a scene of its own and checks what a machine can, leaving feel to a playtest (roles.5, roles.6)', () => {
@@ -1287,7 +1274,7 @@ module.exports = () => {
             );
     });
 
-    test('spec, task and run activate the game developer once each at their game gates, with a checklist line, and the coder names the stance for game work (roles.5, roles.6)', () => {
+    test('spec, task and run activate the game developer once each at their game gates, with a checklist line (roles.5, roles.6)', () => {
         const role = '@role:game-developer';
         const count = (text) => text.split(role).length - 1;
 
@@ -1357,15 +1344,6 @@ module.exports = () => {
         ].map((s) => run.indexOf(s));
         assert.ok(order[0] < order[1] && order[1] < order[2], 'the step sits between 3.1 and 3.2');
         assert.ok(run.includes('  ☐ Game (conditional):'), 'the run checklist has the line');
-
-        const coder = readShipped('skills/magicspec/roles/coder.md');
-        assert.ok(
-            coder.includes(
-                '   - **Game work:** when the task builds or changes a game mechanic, adopt the stance of `@role:game-developer` for that part: the mechanic is built first in a scene of its own with its parameters in data, its rules are seeded, and what only a person can judge is recorded as waiting for a playtest, never as passed.',
-            ),
-            'the coder card carries the stance',
-        );
-        assert.strictEqual(count(coder), 1, 'the coder names the role once');
     });
 
     test("simulate runs the experience pass of the end user after the live steps, labels each verdict as the agent's judgement, names the amendment of the largest proposal when no step failed and the repair when one did; the scenario form and the guide show it (roles.7)", () => {
