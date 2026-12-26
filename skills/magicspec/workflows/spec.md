@@ -273,11 +273,11 @@ Report once: `[Apply-Review] {id}: {a} applied, {s} stale, {u} superseded, {n} n
 ### Check and Review
 
 1. **Check**: run `node scripts/executor.js check-docs --workspace={active-workspace}` after the neutral layer, after the cross-stack review, after the stack layer, and after each of Record and Place; correct what it reports before going on. A placed change waits for its milestone and tasks, so the findings that only a missing milestone or task causes (a change without its milestone, a component or scope item no milestone covers, a new rule without `From`, a stale unit no task builds) may remain; no other may.
-2. **Review**: `@role:spec-critic` reviews the units and changes written; a finding is corrected and checked again as in step 1.
-3. **Coherence check (first stage of the review)**: before any lens, `@role:spec-critic` runs step 1 of its card for the written or substantively changed units. They are compared with every other unit that shares a mechanic with them — found by searching the names they introduce or use across every workspace and by the graph's neighbours, not only through the addresses they name — for contradictions, duplicate definitions and interaction gaps. A contradiction or an interaction gap is resolved in this invocation: change the other unit, revise this one, or decide by the Consequence Forecast and record the premise as an `- Assumption:` line; the check then re-runs until it reports no blocking finding. A duplicate definition becomes a link. A contradiction a change declares as a supersession is reported as `superseded` and does not block. The check prints `[Coherence] {N} artifacts compared — {k} findings` and one line per finding.
+2. **Review**: `@role:spec-critic` reviews the units, bindings and changes written by its whole card and gives a verdict. It finds and words the correction; this session writes it after the verdict, runs step 1 again and has the corrected units reviewed again, until PASS.
+3. **Coherence check (first stage of the review)**: before any lens, `@role:spec-critic` runs step 1 of its card for the written or substantively changed units: contradictions, duplicate definitions and interaction gaps with every other unit that shares a mechanic with them. A contradiction or an interaction gap is resolved in this invocation, as that step says. A contradiction a change declares as a supersession is reported as `superseded` and does not block. The check prints `[Coherence] {N} artifacts compared — {k} findings` and one line per finding.
 
 **Spec Council (Multi-Angle Evaluation)**:
-For major changes or high-stakes architectural ones, `@role:spec-critic` evaluates the units across 5 contrasting lenses:
+For a first version, and for a change that adds a component or changes what is stored or what another program relies on, `@role:spec-critic` evaluates the units across 5 contrasting lenses before its verdict:
 
 1. **Safety & Boundary Lens (Contrarian)**: Are all edge cases, failure states, and error boundaries fully specified? What breaks under malformed inputs or unexpected execution halts? For every regulation the change introduces (a blocking gate, mandatory check, required approval or record): does it cite an observed occurrence, and what does it cost the agent's autonomy? A regulation justified only by a scenario that could happen is a finding.
 2. **Layer Purity Lens (First Principles)**: Is the neutral layer free of every mechanism of a stack? Does each binding name the neutral units it realizes?
@@ -285,11 +285,11 @@ For major changes or high-stakes architectural ones, `@role:spec-critic` evaluat
 4. **Execution & Testability Lens (Executor)**: Is every `Accept` line concrete and verifiable by a test or an observation?
 5. **Zero-Context Usability Lens (Outsider)**: Is terminology unambiguous to a developer reading the spec for the first time? Are there unstated assumptions?
 
-When resolving complex architectural forks during review, summarize the evaluation as a **Council Verdict** (Agreement, Clashes, Blind Spots, Recommendation, First Action) and emit a Decision Record (`[DR]`).
+When two corrections exclude each other, summarize the evaluation as a **Council Verdict** (Agreement, Clashes, Blind Spots, Recommendation, First Action) and emit a Decision Record (`[DR]`).
 
 `Checkpoint: review` — after the review passes or blocks, with each verdict as a decision.
 
-**Instruction Quality Pass (second stage)**: after `@role:spec-critic` emits PASS, activate `@role:prompt-engineer` over the written units — six-dimension review (contradictions, ambiguity, persona/tone consistency, cognitive load, semantic coverage, composition coherence) of the card. The quality pass never runs on critic-rejected units. Verdict: PASS → proceed; PASS-WITH-REWRITES → apply the proposed rewrites within this invocation, then proceed; FAIL → the units are corrected before the handoff.
+**Instruction Quality Pass (second stage)**: after `@role:spec-critic` emits PASS, activate `@role:prompt-engineer` over the written units — six-dimension review (contradictions, ambiguity, persona/tone consistency, cognitive load, semantic coverage, composition coherence) of the card. The quality pass never runs on critic-rejected units. It judges the wording; what the product does is owned by `@role:spec-critic`: a missing case or a contradiction of behaviour seen here goes back to it. Verdict: PASS → proceed; PASS-WITH-REWRITES → apply the proposed rewrites within this invocation, then proceed; FAIL → the units are corrected before the handoff.
 
 ### Graph Refresh (Post-Dispatch)
 

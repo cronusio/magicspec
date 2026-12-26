@@ -67,4 +67,4 @@ The command asks only GitHub, and only when you run it; it sends nothing of your
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-25 (v4.1.280).
+Synchronized with engine workflows on 2026-12-26 (v4.1.283).

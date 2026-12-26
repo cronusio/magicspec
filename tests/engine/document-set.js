@@ -240,7 +240,7 @@ module.exports = () => {
                 "The plan is milestones and the decomposition is tasks: Needs justified, the first milestone observed by running the product, every task's pack within its budget.",
             ],
             coder: [
-                "The builder reads its task's pack and the files of the workspace, and nothing of the documents beyond the pack.",
+                "The builder reads its task's pack and the files of the workspace, and nothing of the documents beyond the pack and `memory/map.md`.",
             ],
             'project-auditor': [
                 'The audit reads units, the map and the code: the check-docs report, the map compared with the code by analyze-coverage, and the product scanned for the addresses and paths of the set.',

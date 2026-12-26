@@ -41,6 +41,7 @@ const {
     setDone,
     correctDone,
     addOpen,
+    correctOpen,
     addDeadEnd,
     setGuard,
 } = require('./lib/state-lines');
@@ -149,7 +150,7 @@ function commandOf(value) {
  * The change the state options name, built before anything is written so a refusal changes nothing.
  *
  * @param {Record<string, string>} values - The value options.
- * @param {boolean} correct - Whether `--done` corrects the line the address has.
+ * @param {boolean} correct - Whether `--done` or `--open` corrects the line the address has.
  * @param {string} workspace - The name of the workspace, for the command of a dead end.
  * @returns {(text: string) => string}
  * @throws {Error} When an option lacks the one it needs or a value is empty.
@@ -168,7 +169,10 @@ function stateChange(values, correct, workspace) {
     }
     if (values['--open'] !== undefined) {
         const body = need('--text', '--open');
-        return (text) => addOpen(text, values['--open'], body, commandOf(values['--command']));
+        const command = commandOf(values['--command']);
+        return correct
+            ? (text) => correctOpen(text, values['--open'], body, command, values['--which'])
+            : (text) => addOpen(text, values['--open'], body, command);
     }
     if (values['--dead-end'] !== undefined) {
         const body = need('--text', '--dead-end');
@@ -245,7 +249,7 @@ function workspaceDirOf(workspaceArg) {
  * correction is judged by the lines that stand, so it is refused under the lock.
  *
  * @param {Record<string, string>} values - The value options.
- * @param {boolean} correct - Whether `--done` corrects the line the address has.
+ * @param {boolean} correct - Whether `--done` or `--open` corrects the line the address has.
  * @param {string} wsDir - The folder of the workspace.
  * @returns {void}
  */
@@ -293,6 +297,7 @@ function runCli() {
             '--open',
             '--text',
             '--command',
+            '--which',
             '--dead-end',
             '--guard',
             '--path',
@@ -304,7 +309,10 @@ function runCli() {
     });
     if (cli.errors.length > 0) halt(cli.errors[0]);
     const correct = Boolean(cli.flags['--correct']);
-    if (correct && cli.values['--done'] === undefined) halt('--correct needs --done');
+    if (correct && cli.values['--done'] === undefined && cli.values['--open'] === undefined)
+        halt('--correct needs --done or --open');
+    if (cli.values['--which'] !== undefined && !(correct && cli.values['--open'] !== undefined))
+        halt('--which needs --open and --correct');
     const given = WRITES.filter((flag) =>
         flag === '--goal-clear' ? cli.flags[flag] : cli.values[flag] !== undefined,
     );
@@ -316,7 +324,7 @@ function runCli() {
     if (given.length !== 1) {
         console.error(
             `Usage: ${executorHint()} update-state --workspace=<dir> ` +
-                '(--now <task> | --done <address> --outcome <text> [--correct] | --open <address> --text <text> [--command <command>] | --dead-end <task> --text <text> | --guard careful|freeze --path <path>|off | --goal-file=<json> | --goal-clear)',
+                '(--now <task> | --done <address> --outcome <text> [--correct] | --open <address> --text <text> [--command <command>] [--correct [--which <words>]] | --dead-end <task> --text <text> | --guard careful|freeze --path <path>|off | --goal-file=<json> | --goal-clear)',
         );
         process.exit(1);
     }

@@ -456,6 +456,77 @@ module.exports = () => {
         }
     });
 
+    test('state lines: --open --correct replaces one Open line where it stands, asks which when there are several, and writes nothing when it refuses (session.8)', () => {
+        const state = [
+            '# State',
+            '',
+            '- Now: M1.T1',
+            '- Open: M1.T1 — the store is slow; /magicspec run docs',
+            '- Open: M1.T2 — which colour',
+            '- Open: M1.T1 — which name',
+            '- Open: M1.T10 — which name',
+            '- Next: none',
+            '',
+        ].join('\r\n');
+        const dir = stateProject(state);
+        const correct = (/** @type {string} */ task, /** @type {string[]} */ ...rest) =>
+            write(dir, [
+                '--open',
+                task,
+                '--correct',
+                '--text',
+                'which name, long or short',
+                ...rest,
+            ]);
+        try {
+            for (const [r, why] of /** @type {const} */ ([
+                [
+                    correct('M1.T1'),
+                    /M1\.T1 has 2 such Open lines: .*--which/,
+                ],
+                [
+                    correct('M1.T1', '--which', 'colour'),
+                    /no Open line of M1\.T1 holds 'colour'/,
+                ],
+                [
+                    correct('M1.T3'),
+                    /M1\.T3 has no Open line to correct/,
+                ],
+                [
+                    write(dir, [
+                        '--open',
+                        'M1.T2',
+                        '--text',
+                        'x',
+                        '--which',
+                        'colour',
+                    ]),
+                    /--which needs --open and --correct/,
+                ],
+            ])) {
+                assert.strictEqual(r.status, 1, r.stdout);
+                assert.match(r.stderr, why);
+                assert.strictEqual(r.stderr.trim().split('\n').length, 1, r.stderr);
+                assert.strictEqual(stateText(dir), state);
+            }
+            assert.strictEqual(correct('M1.T10').status, 0, 'the only line needs no --which');
+            const one = correct('M1.T1', '--which', 'which name', '--command', 'spec docs');
+            assert.strictEqual(one.status, 0, one.stderr);
+            const line = (/** @type {string} */ task) =>
+                `- Open: ${task} — which name, long or short`;
+            assert.strictEqual(
+                stateText(dir),
+                state
+                    .replace('- Now: M1.T1\r\n', '')
+                    .replace('- Open: M1.T1 — which name', `${line('M1.T1')}; /magicspec spec docs`)
+                    .replace('- Open: M1.T10 — which name', line('M1.T10')),
+                'a line that waits for another command takes its task out of flight',
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('state lines: six dead ends of a task leave the newest five, and the guard is set, replaced and cleared after the last Open line (session.8)', () => {
         const dir = stateProject();
         try {
@@ -663,7 +734,7 @@ module.exports = () => {
                     write(dir, [
                         '--correct',
                     ]),
-                    /--correct needs --done/,
+                    /--correct needs --done or --open/,
                 ],
                 [
                     write(dir, [
@@ -671,7 +742,7 @@ module.exports = () => {
                         'M1.T4',
                         '--correct',
                     ]),
-                    /--correct needs --done/,
+                    /--correct needs --done or --open/,
                 ],
             ])) {
                 assert.strictEqual(r.status, 1, r.stdout);

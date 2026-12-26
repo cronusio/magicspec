@@ -93,7 +93,7 @@ The engine parses unstructured input and maps it to components and units.
 
 ### 5.3 Check and Review
 
-`check-docs` runs after each layer and each write, then the spec-critic role reviews what was written, with a coherence check first: the new text is compared with every unit that shares a mechanic with it, for contradictions, duplicated definitions and interaction gaps. It ends with one line: `[Coherence] {N} artifacts compared — {k} findings`. Major changes are evaluated across five contrasting lenses (safety and boundaries, layer purity, extensibility, testability, a reader without context), and a quality pass over the instruction text follows.
+`check-docs` runs after each layer and each write, then the spec-critic role reviews what was written, with a coherence check first: the new text is compared with every unit that shares a mechanic with it, for contradictions, duplicated definitions and interaction gaps. It ends with one line: `[Coherence] {N} artifacts compared — {k} findings`. The reviewer names each finding with its place, what goes wrong and the wording to put; the session that wrote the text corrects it, and the corrected part is reviewed again until it passes. A first version, and a change that adds a component or changes what is stored or what another program relies on, is evaluated across five contrasting lenses (safety and boundaries, layer purity, extensibility, testability, a reader without context), and a quality pass over the instruction text follows.
 
 ### 5.5 Interface Specifications
 
@@ -230,4 +230,4 @@ When the input carries a standing rule ("remember that...", "project rule:"), th
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-25 (v4.1.280).
+Synchronized with engine workflows on 2026-12-26 (v4.1.283).

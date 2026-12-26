@@ -185,9 +185,36 @@ function correctDone(text, address, outcome) {
 }
 
 /**
- * Adds an `Open` line of an address, ending with the command that resolves it when one does. A
- * command other than `run` is waited for: the address is no longer in flight, and its `Now` line
- * goes, so that no session takes it for the work to resume.
+ * The `Open` line of an address, ending with the command that resolves it when one does.
+ *
+ * @param {string} address
+ * @param {string} body - The question or the blocker.
+ * @param {string} [command] - `/magicspec {command} {workspace}`.
+ * @returns {string}
+ */
+function openLine(address, body, command) {
+    const tail = command === undefined ? '' : `; ${oneLine(command, 'the command')}`;
+    return `- Open: ${oneLine(address, 'the address')} — ${oneLine(body, 'the text')}${tail}`;
+}
+
+/**
+ * The lines without the `Now` line of an address that waits for a command. A command other than
+ * `run` is waited for: the address is no longer in flight, so that no session takes it for the
+ * work to resume.
+ *
+ * @param {string[]} lines
+ * @param {string} address
+ * @param {string} [command]
+ * @returns {string[]}
+ */
+function withoutWaiting(lines, address, command) {
+    const waits = command !== undefined && !/^\/magicspec run(\s|$)/.test(command.trim());
+    return waits ? lines.filter((l) => !names(l, 'Now', address.trim())) : lines;
+}
+
+/**
+ * Adds an `Open` line of an address (`openLine`) and takes an address that waits for a command
+ * out of flight (`withoutWaiting`).
  *
  * @param {string} text - `memory/state.md`.
  * @param {string} address
@@ -196,13 +223,41 @@ function correctDone(text, address, outcome) {
  * @returns {string}
  */
 function addOpen(text, address, body, command) {
-    const tail = command === undefined ? '' : `; ${oneLine(command, 'the command')}`;
-    const line = `- Open: ${oneLine(address, 'the address')} — ${oneLine(body, 'the text')}${tail}`;
+    const line = openLine(address, body, command);
     const { lines: all, eol } = split(orEmpty(text));
-    const waits = command !== undefined && !/^\/magicspec run(\s|$)/.test(command.trim());
-    const lines = waits ? all.filter((l) => !names(l, 'Now', address.trim())) : all;
+    const lines = withoutWaiting(all, address, command);
     if (lines.includes(line)) return join(lines, eol);
     return join(placed(lines, line, 'Open'), eol);
+}
+
+/**
+ * Replaces one `Open` line of an address where it stands, by the rules of `addOpen`. With several,
+ * the words of the one to replace are given, so that no other question is lost.
+ *
+ * @param {string} text - `memory/state.md`.
+ * @param {string} address
+ * @param {string} body - The question or the blocker as it stands now.
+ * @param {string} [command] - `/magicspec {command} {workspace}`.
+ * @param {string} [which] - Words only the line to replace holds.
+ * @returns {string}
+ * @throws {Error} When the address has no such line or more than one, or a value is empty or spans
+ *   lines.
+ */
+function correctOpen(text, address, body, command, which) {
+    const at = oneLine(address, 'the address');
+    const line = openLine(address, body, command);
+    const words = which === undefined ? '' : oneLine(which, 'the words of --which');
+    const { lines, eol } = split(text);
+    const open = lines.filter((l) => names(l, 'Open', at));
+    if (open.length === 0) throw new Error(`${at} has no Open line to correct`);
+    const meant = open.filter((l) => l.includes(words));
+    if (meant.length === 0) throw new Error(`no Open line of ${at} holds '${words}'`);
+    if (meant.length > 1)
+        throw new Error(
+            `${at} has ${meant.length} such Open lines: name the one to replace by words only it holds, with --which`,
+        );
+    const after = lines.map((l) => (l === meant[0] ? line : l));
+    return join(withoutWaiting(after, address, command), eol);
 }
 
 /**
@@ -266,6 +321,7 @@ module.exports = {
     setDone,
     correctDone,
     addOpen,
+    correctOpen,
     addDeadEnd,
     setGuard,
 };
