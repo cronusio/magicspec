@@ -37,6 +37,7 @@ A milestone that ends clean is no drift: the step is the one the finalization na
 - NEVER recommend `/magicspec analyze` proactively after `/magicspec run` — it stays on-demand.
 - NEVER recommend `/magicspec spec` proactively after `/magicspec run` — it surfaces ONLY inside `/magicspec plan` on a real HALT, or in an `Open` line the run records for a question the documents leave open.
 - The user sees exactly ONE next step after a phase: `/magicspec plan` (on drift) or the step the finalization names (clean).
+- When `Open` lines of the run end with different commands, the step is the one the finalization names; the others stay recorded for their turn and are not offered beside it.
 
 ### Chain
 

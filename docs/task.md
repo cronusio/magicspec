@@ -84,7 +84,7 @@ The planner role reviews the tasks and cuts work by its shape: a change of struc
 
 ### 6.4 Pack and Check
 
-`pack` computes what the builder of each task will read. A task over the budget is split, and a task whose pack holds an `- Open:` question is reported not ready and recorded in `memory/state.md` with `/magicspec spec {workspace}` as the command that resolves it. It waits alone: `/magicspec run` builds the other tasks. `check-docs` runs again at the end.
+`pack` computes what the builder of each task will read. A task that lists a rule of its stack also gets the text of the project rules which that rule realizes, so the task file need not name them. A task over the budget is split, and a task whose pack holds an `- Open:` question is reported not ready and recorded in `memory/state.md` with `/magicspec spec {workspace}` as the command that resolves it. It waits alone: `/magicspec run` builds the other tasks. `check-docs` runs again at the end.
 
 ### 6.5 Findings Go Back
 
@@ -107,4 +107,4 @@ After every task session, the engine verifies:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-26 (v4.1.283).
+Synchronized with engine workflows on 2026-12-29 (v4.1.285).

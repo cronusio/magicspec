@@ -1026,9 +1026,24 @@ function referencedUnits(set, task, address) {
 }
 
 /**
+ * The neutral rules a listed stack rule realizes. A stack rule says how its stack keeps a rule and
+ * may leave out what the neutral text alone states, so the builder reads both.
+ * @param {DocSet} set
+ * @param {string} address
+ * @returns {string[]}
+ */
+function realizedRules(set, address) {
+    if (!/^S\d+$/.test(address)) return [];
+    return addressList(field(set.packText(address), 'Realizes')).filter((ref) =>
+        /^R\d+$/.test(ref),
+    );
+}
+
+/**
  * The computed pack of a task: the built component's preamble, the Consumes
  * and Context units, then — one level, from those listed units only — the
- * behaviour requirements and binding units they reference.
+ * neutral rules a stack rule realizes, and the behaviour requirements and
+ * binding units they reference.
  * @param {DocSet} set
  * @param {string} taskAddress
  * @returns {string[]}
@@ -1051,6 +1066,7 @@ function computePack(set, taskAddress) {
         ...task.context,
     ];
     for (const a of listed) add(a);
+    for (const rule of listed.flatMap((a) => realizedRules(set, a))) add(rule);
     for (const a of listed.filter((l) => /^[a-z][a-z0-9_]*\.b?\d+$/.test(l))) {
         for (const unit of definingUnits(set, task, a)) add(unit);
         for (const ref of referencedUnits(set, task, a)) add(ref);

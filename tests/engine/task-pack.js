@@ -209,6 +209,40 @@ module.exports = () => {
         }
     });
 
+    test('document set: a pack holds the neutral rule a listed stack rule realizes, once and after the listed units (doc_set.6)', () => {
+        const dir = makeSetProject('good');
+        try {
+            putTasksUnder(dir, 'rust');
+            writeIn(
+                dir,
+                '.magicspec/docs/rules.md',
+                '\n## R2 — One sentence\n\nA note of a release is one sentence.\n\n- Applies to: all\n- From: M1\n- Checked by: review\n- Why: it is read in passing\n\n## R3 — Not asked for\n\nA rule no stack rule of the task realizes.\n\n- Applies to: all\n- From: M1\n- Checked by: review\n- Why: a control\n',
+                true,
+            );
+            writeIn(
+                dir,
+                '.magicspec/docs/stack/rust/rules.md',
+                '# Stack rules: rust\n\n## S1 — Notes\n\nA note goes under Unreleased.\n\n- Applies to: all\n- Checked by: review\n- Realizes: R1, R2\n- Why: one place\n',
+            );
+            rewriteSet(dir, 'stack/rust/tasks/M2.md', 'R1,', 'R1, S1,');
+            const { body } = packTask(dir);
+            const units = [
+                ...body.matchAll(/<!-- unit (\S+)/g),
+            ].map((m) => m[1]);
+            assert.ok(units.includes('S1'), units.join(' '));
+            assert.strictEqual(
+                units.filter((u) => u === 'R1').length,
+                1,
+                'a listed rule is there once',
+            );
+            assert.ok(units.indexOf('R2') > units.indexOf('S1'), units.join(' '));
+            assert.ok(body.includes('A note of a release is one sentence.'));
+            assert.ok(!units.includes('R3'), 'no other neutral rule comes with it');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('document set: a pack over the budget is written and says so, and the checker reports the same task', () => {
         const dir = makeSetProject('good');
         try {

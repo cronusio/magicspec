@@ -1088,7 +1088,7 @@ module.exports = () => {
                 '**You take the reviews** of `run.md` 3.4 to 3.6 and run every `Observe` yourself before the `Done` line.',
                 "never the builder's account of its work",
                 '**You settle a case no unit mentions**, where every answer keeps what the units say',
-                "Words of a unit that can be read two ways, or an open question in it, are `/magicspec spec`'s: the task waits.",
+                "Words of a unit that can be read two ways, an open question in it, or a unit that cannot hold together with a check no unit replaces are `/magicspec spec`'s: the task waits.",
                 'Writing or repairing product code yourself, or letting a builder review its own diff.',
             ],
             [`${ROLES}coder.md`]: [
@@ -1234,6 +1234,29 @@ module.exports = () => {
                 '**A fault in a task already `Done`** → `/magicspec fix`: the milestone gets the `Open` line that names it.',
             ],
         });
+    });
+
+    test('the manager starts free tasks together, tries what was built when a task stays open and sends a check a fault of the project holds red to the repair (roles.41, roles.42, workflows.5)', () => {
+        assertStates({
+            [`${ROLES}orchestrator.md`]: [
+                'builds the task a track has in flight, a fresh one for each task.',
+                'Where nothing is compiled, the tie is a file that another task in flight changes and a named check of this one loads',
+                'Two ready tasks that no tie holds are started together: name the tie before you let one wait.',
+                'When one stays open and nothing else is left to build, run the tests of all that was built once together',
+                'or a unit that cannot hold together with a check no unit replaces are `/magicspec spec`',
+                'When the cause is a fault of the project, such as an older test that leaves a file open, the milestone gets the line of *A fault in a task already done* and this line ends with the same `/magicspec fix {workspace}`',
+            ],
+            [`${BODIES}run.md`]: [
+                'and the milestone is not observed, while its other tasks go on.',
+            ],
+            'skills/magicspec/references/rules/replan.md': [
+                'the step is the one the finalization names; the others stay recorded',
+            ],
+            [`${ROLES}docs-specialist.md`]: [
+                'A project that has none, or keeps it out of version control, gets no line and no new file.',
+            ],
+        });
+        assert.ok(!readShipped(`${ROLES}orchestrator.md`).includes('is the common case'));
     });
 
     test('a look or a trial by hand that the session cannot make is named, not claimed, and holds nothing back (workflows.5)', () => {
