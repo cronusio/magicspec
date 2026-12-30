@@ -530,6 +530,8 @@ module.exports = () => {
             'a skipped one is not a pass',
         ]);
         assertLine('run.md', '   Any check fails', [
+            "the task's builder adds `roles/debugger.md`",
+            'and repairs it. Do NOT record the task as done.',
             'finds the cause by its *Diagnosis* before it changes anything',
         ]);
     });
@@ -1088,7 +1090,7 @@ module.exports = () => {
                 '**You take the reviews** of `run.md` 3.4 to 3.6 and run every `Observe` yourself before the `Done` line.',
                 "never the builder's account of its work",
                 '**You settle a case no unit mentions**, where every answer keeps what the units say',
-                "Words of a unit that can be read two ways, or an open question in it, are `/magicspec spec`'s: the task waits.",
+                "Words of a unit that can be read two ways, an open question in it, or a unit that cannot hold together with a check no unit replaces are `/magicspec spec`'s: the task waits.",
                 'Writing or repairing product code yourself, or letting a builder review its own diff.',
             ],
             [`${ROLES}coder.md`]: [
@@ -1133,6 +1135,97 @@ module.exports = () => {
                 'Every observation of a Done when has its Observe.',
             ],
         });
+    });
+
+    test('the quality gate settles by a run, has three results with one receiver each, and bounds an older fault (roles.46)', () => {
+        const card = readShipped(`${ROLES}test-engineer.md`);
+        assertStates({
+            [`${ROLES}test-engineer.md`]: [
+                'What it left `unconfirmed` you settle by a run.',
+                'Where nobody has shown it, you do: `git archive` puts the old code into a folder.',
+                'each holds in every place it speaks of, a second entrance or a twin included, though the named checks pass.',
+                'look where the change can write, not only where its check looks.',
+                'Name each part of the change that nothing you ran entered, and each added check that passes on the old code too: it proves nothing about the change.',
+                'An older fault is no ground, unless the `Goal` or the `Done when` is not met because of it.',
+                'a named check fails on this machine for a cause outside the task, on the old code too.',
+                'Record it first, by `--dead-end` alone, with its number',
+                'The builder repairs, `roles/debugger.md` added to its cards; a session that built the task is its builder.',
+                '**WAITS** → no return: the `- Open:` line of `roles/orchestrator.md`, *A named check this machine cannot pass*.',
+                'a check that was skipped, returned early or could not run is named with its reason.',
+            ],
+        });
+        assert.ok(
+            readShipped(`${ROLES}orchestrator.md`).includes(
+                '**A named check this machine cannot pass:**',
+            ),
+            'the item the card points to stands',
+        );
+        assert.ok(!card.includes('hand off to Coder or Debugger'), 'one receiver of a failure');
+        assert.ok(
+            !readShipped(`${BODIES}run.md`).includes('activate `@role:debugger`'),
+            'the run body names no second one',
+        );
+    });
+
+    test('the card of the debugger says who works by it and how far, keeps a fault of the machine out of the record of done work and reports what was refuted (roles.12, workflows.6)', () => {
+        const card = readShipped(`${ROLES}debugger.md`);
+        assertStates({
+            [`${ROLES}debugger.md`]: [
+                '| The builder in `run.md`, a session or a subagent | the files of the task, by `roles/coder.md` | the cause and its repair; the diff goes through 3.4 and 3.5 again |',
+                '| The session in `fix.md` | nothing of the product; trials in a scratch copy |',
+                'loosen neither the check nor what the product demands.',
+                'or `/magicspec fix {workspace}` when a fault of the project, such as an older test, is that cause.',
+                'A trial that pretends the right machine confirms the cause and is no pass.',
+                'proves nothing: give its rate before and after.',
+                'The cause a report gives is one of them.',
+                'Report what refuted the others.',
+                'and which other users of the faulty code it misled',
+                'to add it changes no check that was there.',
+            ],
+            [`${BODIES}fix.md`]: [
+                'A test or a comment that states the contrary follows the unit.',
+                'One found by reading and not run is named as that.',
+            ],
+        });
+        assert.ok(
+            !card.includes('in the `Done` line of the task'),
+            'a task that is not done has none',
+        );
+    });
+
+    test('the planner writes what could overturn the plan and what it leaves behind into the plan, and a gap found while cutting tasks has a record (roles.15, roles.47, workflows.4, workflows.21)', () => {
+        const card = readShipped(`${ROLES}planner.md`);
+        assertStates({
+            [`${ROLES}planner.md`]: [
+                '## Shape of the Plan',
+                'the next stage does not read the report',
+                'before which milestone its answer is wanted.',
+                'It is named in the first milestone that lets them do it;',
+                'has the milestone or the backlog line that retires it.',
+                'states what has to be true outside before it is handed out.',
+                'has its build made and started no later than the milestone in which a person first uses the product.',
+                'inside statements, configuration and tests too.',
+                '6. **No check goes blind:**',
+            ],
+            [`${ROLES}orchestrator.md`]: [
+                'the `- Open:` lines that name the task or its milestone',
+            ],
+            [`${BODIES}plan.md`]: [
+                'or one for each part that has to be handed out apart from the others',
+            ],
+            [`${BODIES}task.md`]: [
+                'each part keeps its `Rev`, and the new addresses join the `Affects` and `Changes` of the change.',
+                'Handing out a change of stored data, or of the shape of a store, is one.',
+                'is recorded the same way, and `/magicspec run` stays the next command.',
+            ],
+            'skills/magicspec/templates/set/plan.md': [
+                'A component of kind `existing` is closed by the first milestone',
+            ],
+        });
+        assert.ok(
+            !card.includes('zero findings print only the first line'),
+            'the card repeats no rule',
+        );
     });
 
     test('the critic finds and words a correction, the session that wrote the units writes it after the verdict, and behaviour and wording have one owner each (roles.43)', () => {
@@ -1234,6 +1327,29 @@ module.exports = () => {
                 '**A fault in a task already `Done`** → `/magicspec fix`: the milestone gets the `Open` line that names it.',
             ],
         });
+    });
+
+    test('the manager starts free tasks together, tries what was built when a task stays open and sends a check a fault of the project holds red to the repair (roles.41, roles.42, workflows.5)', () => {
+        assertStates({
+            [`${ROLES}orchestrator.md`]: [
+                'builds the task a track has in flight, a fresh one for each task.',
+                'Where nothing is compiled, the tie is a file that another task in flight changes and a named check of this one loads',
+                'Two ready tasks that no tie holds are started together: name the tie before you let one wait.',
+                'When one stays open and nothing else is left to build, run the tests of all that was built once together',
+                'or a unit that cannot hold together with a check no unit replaces are `/magicspec spec`',
+                'When the cause is a fault of the project, such as an older test that leaves a file open, the milestone gets the line of *A fault in a task already done* and this line ends with the same `/magicspec fix {workspace}`',
+            ],
+            [`${BODIES}run.md`]: [
+                'and the milestone is not observed, while its other tasks go on.',
+            ],
+            'skills/magicspec/references/rules/replan.md': [
+                'the step is the one the finalization names; the others stay recorded',
+            ],
+            [`${ROLES}docs-specialist.md`]: [
+                'A project that has none, or keeps it out of version control, gets no line and no new file.',
+            ],
+        });
+        assert.ok(!readShipped(`${ROLES}orchestrator.md`).includes('is the common case'));
     });
 
     test('a look or a trial by hand that the session cannot make is named, not claimed, and holds nothing back (workflows.5)', () => {

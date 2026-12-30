@@ -31,7 +31,7 @@ Active role triggered after Test-engineer passes a task whose diff changed publi
 
 1. Load the passed diff and identify docs-affecting changes: public API signatures, exported symbols, user-visible behavior, configuration options, CLI flags.
 2. Update `README.md` for feature-level changes.
-3. Update `CHANGELOG.md` with what the task changed, from its `Done` line.
+3. Update `CHANGELOG.md` with what the task changed, from its `Done` line. A project that has none, or keeps it out of version control, gets no line and no new file.
 4. Update in-codebase docstrings / JSDoc if signatures changed (per the project's documented docstring conventions).
    - **One home for a fact:** an option, a limit or a procedure is stated in one place and linked from the others. Two pages that state it are one page that will be wrong.
    - **Explained before used:** a page uses no term, command or concept that neither it nor a page it names first has introduced. The reader is told what they can do, then how.

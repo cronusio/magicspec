@@ -161,7 +161,7 @@ Builder: this session — it holds 40k tokens, within the limit of 150k
 The file starts with the rule that keeps the documents out of the product, followed by the stack's tools when the stack profile names them:
 
 ```plaintext
-No address or path of these documents is written into anything this task creates; a component key is written only where the bindings use it as a name.
+No address or path of these documents is written into anything this task creates outside `.magicspec/`; a component key is written only where the bindings use it as a name.
 ```
 
 The pack ends with the task's `Done when` line once more under `# The check to pass`: a long text is read well at its beginning and its end, and the check is what the builder works toward.

@@ -98,7 +98,7 @@ Some hosts start a subagent only when you ask for one; Claude Code may be such a
 
 `check-docs` verifies the set first. A set with findings is not handed to a builder: the run ends naming the stage that owns them (`spec`, `plan` or `task`). Findings that only a missing milestone causes are the plan's to settle and do not stop the tasks already written. A question a unit leaves open stops only the task that needs that unit.
 
-The run then selects the task you name, otherwise the task of a `- Now:` line an earlier session left, otherwise the next ready one (not done, its `After` tasks done, highest priority first). A task or a milestone whose open item ends with a command other than `/magicspec run` waits for that command. With no task to run, a milestone whose `must` and `should` tasks are all done but which was never recorded is observed and recorded; with none, the finalization names the next step.
+The run then selects the task you name, otherwise the task of a `- Now:` line an earlier session left, otherwise the next ready one (not done, its `After` tasks done, highest priority first). A task or a milestone whose open item ends with a command other than `/magicspec run` waits for that command; the other tasks of such a milestone go on. With no task to run, a milestone whose `must` and `should` tasks are all done but which was never recorded is observed and recorded; with none, the finalization names the next step.
 
 ### 5.2 Build and Review
 
@@ -106,7 +106,7 @@ The builder, a fresh subagent or the session itself, receives the pack of the ta
 
 A review fails a change for wrong behaviour, a part left out, work outside the task or a broken rule; everything else is a note. A weakness that was there before does not fail it, unless the change newly lets through what makes it a fault: the reviewer tries that before it calls a fault old, and an old one that breaks the specification becomes an open item with `/magicspec fix {workspace}`.
 
-Depending on the task, the engine adds the interface, game and scenario stances, an opt-in decision review, a diff review, a review of changed AI instructions and a QA review that checks the observations, the boundary, the edge cases, the side effects and the regression risk. A failed check is recorded and goes to the debugger, which finds the cause with one command that shows the failure before it changes anything. The QA review also judges the checks a task added: one that was never seen to fail, or that computes its expected value the way the code does, is no evidence.
+Depending on the task, the engine adds the interface, game and scenario stances, an opt-in decision review, a diff review, a review of changed AI instructions and a QA review that checks the observations, the boundary, the edge cases, the side effects and the regression risk. A failed check is recorded and goes back to the builder of the task, which works by the debugger role: it finds the cause with one command that shows the failure before it changes anything, and then repairs it. All findings go back at once. The QA review also judges the checks a task added: one that was never seen to fail, or that computes its expected value the way the code does, is no evidence.
 
 When the task calls a library or a service whose interface your code does not already show in use, the `researcher` role looks it up first, at the version the project pins: the installed package, then the official documentation. The source is named in the `Done` line, and when nothing could be looked up the line says that the interface was used from memory. Nothing of your project goes into a search.
 
@@ -125,10 +125,13 @@ The session that runs the workflow manages them. It writes no product code: it b
 | What happens | What the run does |
 | --- | --- |
 | Two ready tasks add to the same list (a root manifest, a registry) or compile as one | They are built one after the other; what follows either of them waits for neither |
+| Two ready tasks share nothing | They are built side by side, each by a builder of its own |
 | A review or a check finds a fault | The same builder gets the finding and the one thing to change; this counts among the three returns |
 | A builder needs something | The run answers from the documents, grants a file nobody holds, or lets the builder finish the rest until the file is free |
 | A builder stops without a report, or a session is lost | Its changes are read before anything else, never reverted unread; the work goes on and is reviewed as any other |
 | A named check cannot pass on this machine, and failed the same way before the change | The task stays open and says where the check can hold; the check is neither loosened nor repeated until it passes |
+| A fault of the project itself, such as an older test, keeps a named check from passing | The task stays open with `/magicspec fix {workspace}`, since another run cannot help before the repair |
+| One task stays open and the others are built | The tests of everything built run once together; the milestone is not recorded |
 | Work is refused for good | It stays only if the project still builds and no test fails that passed before; otherwise its diff is kept in a file and the changes are taken back |
 | A check of the whole project stops in another task's unfinished file | It counts against nobody, and runs again once that task stands |
 | A fault turns up in a task already done | The milestone stays unrecorded, with an open item that names `/magicspec fix {workspace}` |
@@ -184,4 +187,4 @@ After every execution cycle, the engine verifies:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-26 (v4.1.283).
+Synchronized with engine workflows on 2026-12-30 (v4.1.289).

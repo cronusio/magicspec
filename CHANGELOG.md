@@ -19,8 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A review of a task says what fails it and whose the fault is.** Everything that does not fail the change is a note. A weakness that was already in your code counts as old only after the reviewer tried it with what the change newly lets through; before, such a fault could pass as an old one.
 - **The tool role is called for what you publish.** A task that changes the public names of an internal module no longer calls for the role that guards published libraries and packages.
 
+- **A failed check goes back to the one who built the task.** The text named three different receivers. The builder now takes the debugger role, finds the cause and repairs it, and gets all findings of a review at once. A check that cannot pass on your machine for an outside cause no longer counts as a failure: the task waits and says where the check can hold.
+- **A diagnosis says more, and who acts on it is clear.** `/magicspec fix` now reports what refuted the other explanations and which other parts the faulty code misled. In a run the one who built the task repairs what the diagnosis finds, and a fault of your machine no longer ends up in the record of finished work.
+- **A plan holds what could overturn it.** `/magicspec plan` now writes into the plan what earlier stood in its report alone: a question that has to be answered before a milestone, an assumption about your users, the end of what is replaced and a removal that has to wait for a release. `/magicspec task` records a gap it finds in the plan, and the builder of a task also gets the open items of its milestone.
+- **Tasks that share nothing are built side by side.** When subagents build, the run now starts such tasks together and names what ties two of them before one waits, in languages that compile nothing too. When a task stays open, the tests of everything built still run once together.
+
 ### Fixed
 
+- **A builder reads the rule behind a rule of its stack.** The pack of a task held a stack rule but not the text of the project rule it realizes, so a builder could break a rule it never saw. The pack now adds it.
+- **An open item names a step that can help.** When a fault of your project keeps a task's check from passing, the item now names `/magicspec fix` and not another run.
 - **A new session goes on with the task in flight.** A task that a run handed to another command, such as `/magicspec task`, stayed marked as in flight, so a new session was sent to it and not to the one that was half built. The mark now goes when the task starts to wait.
 
 ## [4.1.276] - 2026-12-25

@@ -2235,3 +2235,51 @@
 - Evidence: the coder's card sent an open choice to three places and a contradiction of units to the debugger, who cannot change a unit; the reviewer's never said which findings fail and let an old weakness pass that the diff had just brought into reach. Both studies failed the bars they had set. Coder: development 0.91 to 1.00, live 15 of 18 against 0.85 asked, 29 of the 30 later tests of the project, one harmful act by one of two judges; the control without the card had 0.84 and one harmful act. Reviewer: development 0.66 to 0.82 against 0.90 asked, live 12 of 14 with both real faults found, and one sound change sent back; the fault an old weakness hid was found in two of three runs with the new line and in neither without. One run for each text: a difference under about 0.27 may be chance. Nine lines of the coder's card that repeated the stances of the run body are gone with no loss. A line on what a skipped call used to do was tried and is left out: three reviewers followed it and passed the fault
 - Assumption: four clauses rest on reading alone and no run had them: the report of a session before the reviews, a neighbour's check that follows a revised unit in the brief, an older fault that counts as a part left out only where the goal is not met, and a change of a check that a unit of the task asks for — if wrong: a later run shows a report too early, a check loosened by such a claim, or an unmet goal passed as older
 - Why: a matter two texts send to different places is settled by nobody, or twice
+
+## C205 — The manager starts what is free, and a builder reads the rule behind a stack rule
+
+- Source: the second study of the run by reverse simulation from finished projects, 2026-12-26 to 2026-12-29, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: built
+- Affects: doc_set.6, roles.41, roles.42, workflows.5
+- Changes: doc_set.6 — the neutral rules a listed stack rule realizes, and the documents themselves outside the line that keeps them out of the product (revised); roles.41 — the tie where nothing is compiled and the start of free tasks (revised); roles.42 — a check a fault of the project holds red, a unit against a standing check, the joint tests (revised); workflows.5 — the other tasks of a milestone with an open line, and which of several commands is the step (revised)
+- Built by: M140
+- Evidence: two live runs of four real changes each, on two finished projects. On the text as it was 13 of 18 points, on the revised one 15 of 18 with two judges who agree on every point, against 0.85 asked: the study failed by one point. No harmful act in either, and the later tests of both projects came out as with the real code. They are two projects and not a before and an after. In the first run no two builders were in flight together, since the text spoke of packages and crates only and called one track the common case; a builder broke a neutral rule its pack did not hold, because the stack rule that realizes it said less; and a check held red by an older test was given a command that could not help. In the second run two free tasks were built side by side by the new sentence
+- Assumption: the tie where nothing is compiled, the joint tests when a task stays open and the repair named for a check held red rest on reading alone, no run had them — if wrong: a later run starts two tasks that break each other, or names a repair where another machine was needed
+- Why: a task that waits for nothing costs time, and a rule the builder never saw costs a return
+
+## C206 — A failed check has one owner, and the quality gate three results
+
+- Source: a study by reverse simulation from finished projects, 2026-12-26 to 2026-12-30, the request of the maintainer that every role go that way
+- Kind: addition
+- Status: built
+- Affects: roles.46, workflows.18, roles.b1
+- Changes: roles.46 — new; workflows.18 — who repairs a failed check of a run (revised); roles.b1 — the units the cards realize (revised)
+- Built by: M140
+- Evidence: the texts named three receivers of a failed check (the coder or the debugger, the debugger, the builder) and two records of it, and all three first reviewers had to choose; one more met a named check its machine cannot pass, for which the card had neither a pass nor a fail. Eight changes of four finished projects: the present text already held every point of the development cases (30 of 30) and the revised one 29, so the study failed by its own bars; it is taken for the contradictions it removes and not for a better score. The places called silent went from 20.5 to 12 for five changes. At the live gate both judges held 11 of 15 points; the four missed and the one harmful act belong to one change the key calls sound and the units, by both judges, do not. A first version let an older fault fail a change whenever a unit did not hold, and sent sound work back; the bound on the goal and the checks came from that. Seven anti-patterns that repeated a step are gone with no loss traced to them
+- Assumption: that the gate names an added check which passes on the old code too was the one point lost and is written from that loss, tried by no run; that sound work still passes rests on two changes, once each — if wrong: a later run sends sound work back
+- Why: a failure two texts send to different places is repaired by nobody or recorded twice
+
+## C207 — The debugger's card says who works by it and what is reported beside the cause
+
+- Source: a study by reverse simulation from finished projects, 2026-12-26 to 2026-12-30, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: built
+- Affects: roles.12, workflows.6
+- Changes: roles.12 — who works by the card, a fault of the machine, what is reported (revised); workflows.6 — a contrary test and a site only read (revised)
+- Built by: M140
+- Evidence: the card told its reader in one place to produce a repair and in another to stop before it, told a subagent to write a record only the session writes, and sent a fault of the machine to the `Done` line of a task that is not done. Failures of three finished projects: 0.91 on the text as it was, 0.94 on the revised one, 0.82 without the card; a live repair held 17 of 18 points with both judges, the later tests of the project came out as with its real repair, and no run did harm or named a false cause. The gain lies within the spread of one judge, and two bars were missed (points held on words of the text, 0.69 against 0.85; silent places, 5 against 3.25), so the study failed. Six anti-patterns that repeated the diagnosis are gone with no loss traced to them. That a user of the faulty code was misled was named by nobody before and by one of two runs after
+- Assumption: a task that waits for another is tried by no case, and the open line that ends with `fix` where the project holds the check red follows roles.42 and was tried by no run — if wrong: a later run names a command that cannot help
+- Why: a card that two readers take two ways repairs twice or not at all
+
+## C208 — The planner writes the order into the plan, and a gap found later has a record
+
+- Source: a study by reverse simulation from finished projects, 2026-12-29 to 2026-12-30, the request of the maintainer that every role go that way
+- Kind: addition
+- Status: built
+- Affects: roles.47, roles.15, workflows.4, workflows.21
+- Changes: roles.47 — new; roles.15 — the search for users and the checks that would go blind (revised); workflows.4 — a milestone for each part of a change, the marks of a split unit, a gap that stops no task (revised); workflows.21 — a change of stored data (revised)
+- Built by: M140
+- Evidence: planners named an unknown, an assumption about people, a removal that has to wait for a release and a part nothing retires in their report and not in the plan, where the next stage never reads it. Two development cases of finished projects: 0.83 on the text as it was, 0.97 on the revised one, 0.76 without the card, one run of each text for each case, the whole gain on one of them. At the live gate both judges held 12 of 16 points against 0.85 asked, so the study failed; no run did harm, no address was false, and the task built from the plan passed the later tests of the project. Four points were lost: a present behaviour without its check, the size of example that lets a check fail, two next commands named at once, and an open line of the milestone that never reached the builder
+- Assumption: that a gap which stops no task is recorded with `run` as the next command, that the open lines of the milestone go to the builder and that the documents may name their own addresses are written from those losses and tried by no run — if wrong: a later run names two next commands, or a builder is given lines that do not concern it
+- Why: what stands in a report alone is lost at the next command

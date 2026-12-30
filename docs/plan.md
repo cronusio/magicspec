@@ -52,7 +52,7 @@ Key Goals:
 
 **First plan** (no milestone yet): milestones from the components, the scope items and their priorities.
 
-**Replan**: each placed change with no milestone gets one appended at the end and is named under its `Built by`. A milestone not done whose task file is already written and that the replan extends or revises gets an open item that makes `/magicspec task` write its missing tasks.
+**Replan**: each placed change with no milestone gets one appended at the end and is named under its `Built by`; a change whose parts have to be handed out apart, such as a new form and the later removal of the old one, gets one for each part. A milestone not done whose task file is already written and that the replan extends or revises gets an open item that makes `/magicspec task` write its missing tasks.
 
 ### 4.3 Planning Audit
 
@@ -61,6 +61,7 @@ Before the plan is written, the planner role reviews the draft for:
 - **Optimism Bias**: Have the milestones been sized too small for the work their components hold?
 - **Hidden Dependencies**: Are the milestones truly independent where the plan says so?
 - **Cascade Risk**: If a critical component fails early, which milestones are blocked?
+- **Order**: Is what could overturn a milestone tried before it? Does everything that is replaced have an end, and does the removal of what others still rely on wait for its release? Is the product built and started on every kind of place the scope names before a person first uses it? What the answer asks for stands in the plan, as a milestone or a backlog line.
 - **Plan check**: the draft is compared with the plan of every other workspace for an ordering conflict, a contradiction, a duplicate definition or an interaction gap. A finding that can only be resolved by changing a unit halts planning once with a single recommendation, `/magicspec spec`, because planning writes no unit. The check ends with one line: `[Coherence] {N} artifacts compared — {k} findings`.
 
 ### 4.4 Applying a Review
@@ -84,4 +85,4 @@ After every planning session, the engine verifies:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-26 (v4.1.283).
+Synchronized with engine workflows on 2026-12-30 (v4.1.289).
