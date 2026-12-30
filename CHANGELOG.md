@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **A builder reads the rule behind a rule of its stack.** The pack of a task held a stack rule but not the text of the project rule it realizes, so a builder could break a rule it never saw. The pack now adds it.
+- **A component name that cannot be read is reported.** A name with a hyphen or a capital in the component table of `product.md` was passed over in silence, and every statement of that component then counted as undefined. The check now names the row and says which characters a name may hold.
 - **An open item names a step that can help.** When a fault of your project keeps a task's check from passing, the item now names `/magicspec fix` and not another run.
 - **A new session goes on with the task in flight.** A task that a run handed to another command, such as `/magicspec task`, stayed marked as in flight, so a new session was sent to it and not to the one that was half built. The mark now goes when the task starts to wait.
 

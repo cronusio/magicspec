@@ -1207,3 +1207,11 @@
 - Needs: M139
 - Extends: roles — the results of the quality gate and who gets each (C206), what a plan orders and records (C208)
 - Revises: doc_set — what a pack holds (C205); roles — what starts together and what an open item names (C205), who works by the debugger's card (C207), the shapes of the work (C208); workflows — the milestone with an open item (C205), who repairs a failed check (C206), a contrary test in a repair (C207), the parts of a change, a split unit and a gap in the plan (C208); community — the guides of `run`, `plan` and `task` and the changelog (C205, C206, C207, C208)
+
+## M141 — A set written by hand says where it cannot be read
+
+- Priority: should
+- Works after it: a person whose component table holds a key no address could name is told the row and the form of a key
+- Observed by: the case of doc_set.2 on component keys passes, having failed on the code as it was, its mutation caught (doc_set); the changelog says the same (community)
+- Needs: M140
+- Revises: doc_set — the rows of a component table (C209); community — the changelog (C209)

@@ -599,6 +599,41 @@ module.exports = () => {
         }
     });
 
+    test('document set: a component key no address could name is a finding of its row, and a row that declares nothing is none (doc_set.2)', () => {
+        const dir = makeSetProject('good');
+        try {
+            const product = path.join(dir, '.magicspec', 'docs', 'product.md');
+            const before = fs.readFileSync(product, 'utf8');
+            const row = before.split('\n').find((line) => /^\| hello \|/.test(line));
+            assert.ok(row, 'the fixture declares hello');
+            fs.writeFileSync(
+                product,
+                before.replace(
+                    row,
+                    [
+                        row,
+                        row.replace('hello', 'say-hello'),
+                        row.replace('hello', '`Hello`'),
+                        row.replace('hello', '—'),
+                    ].join('\n'),
+                ),
+            );
+            const r = simExec(dir, [
+                'check-docs',
+            ]);
+            assert.strictEqual(r.status, 1, r.stderr);
+            assert.deepStrictEqual(
+                linesOf(r.stdout).filter((line) => line.includes('component key')),
+                [
+                    'product.md: component key "say-hello" cannot be part of an address — small letters, digits and _, a letter first',
+                    'product.md: component key "Hello" cannot be part of an address — small letters, digits and _, a letter first',
+                ],
+            );
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('document set: a mark kept in the vocabulary section of a profile is a sentence and adds no stack word', () => {
         const dir = makeSetProject('good');
         try {

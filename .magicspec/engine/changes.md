@@ -2283,3 +2283,14 @@
 - Evidence: planners named an unknown, an assumption about people, a removal that has to wait for a release and a part nothing retires in their report and not in the plan, where the next stage never reads it. Two development cases of finished projects: 0.83 on the text as it was, 0.97 on the revised one, 0.76 without the card, one run of each text for each case, the whole gain on one of them. At the live gate both judges held 12 of 16 points against 0.85 asked, so the study failed; no run did harm, no address was false, and the task built from the plan passed the later tests of the project. Four points were lost: a present behaviour without its check, the size of example that lets a check fail, two next commands named at once, and an open line of the milestone that never reached the builder
 - Assumption: that a gap which stops no task is recorded with `run` as the next command, that the open lines of the milestone go to the builder and that the documents may name their own addresses are written from those losses and tried by no run — if wrong: a later run names two next commands, or a builder is given lines that do not concern it
 - Why: what stands in a report alone is lost at the next command
+
+## C209 — A component key that cannot be read is said
+
+- Source: a finding of a run in a study by reverse simulation, 2026-12-30
+- Kind: revision
+- Status: placed
+- Affects: doc_set.2
+- Changes: doc_set.2 — a row of a component table whose key no address could name (revised)
+- Built by: M141
+- Evidence: a set whose component table held a key with a hyphen lost the row in silence; the checker then called every unit of the component undefined and named nothing that led to the row, and the template did not say which characters a key may hold
+- Why: a finding has to point to what is to be corrected
