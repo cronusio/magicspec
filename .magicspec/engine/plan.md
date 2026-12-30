@@ -1208,10 +1208,10 @@
 - Extends: roles — the results of the quality gate and who gets each (C206), what a plan orders and records (C208)
 - Revises: doc_set — what a pack holds (C205); roles — what starts together and what an open item names (C205), who works by the debugger's card (C207), the shapes of the work (C208); workflows — the milestone with an open item (C205), who repairs a failed check (C206), a contrary test in a repair (C207), the parts of a change, a split unit and a gap in the plan (C208); community — the guides of `run`, `plan` and `task` and the changelog (C205, C206, C207, C208)
 
-## M141 — A set written by hand says where it cannot be read
+## M141 — What a set says of people, and what of it cannot be read
 
 - Priority: should
-- Works after it: a person whose component table holds a key no address could name is told the row and the form of a key
-- Observed by: the case of doc_set.2 on component keys passes, having failed on the code as it was, its mutation caught (doc_set); the changelog says the same (community)
+- Works after it: a person who asks for something that others will use finds in the product document who needs it, the one assumption that could sink it and how anyone will know; a component table with a key no address could name is told the row and the form of a key
+- Observed by: the case of doc_set.2 on component keys passes, having failed on the code as it was, its mutation caught (doc_set); the cases of roles.32 and workflows.3 pass, having failed on the text as it was (roles, workflows); the guide of `spec` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
 - Needs: M140
-- Revises: doc_set — the rows of a component table (C209); community — the changelog (C209)
+- Revises: doc_set — the rows of a component table (C209); roles — what is known about people (C210); workflows — the first version for a product that exists (C210); community — the guide of `spec` and the changelog (C209, C210)

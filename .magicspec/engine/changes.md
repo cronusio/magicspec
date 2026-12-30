@@ -2294,3 +2294,15 @@
 - Built by: M141
 - Evidence: a set whose component table held a key with a hyphen lost the row in silence; the checker then called every unit of the component undefined and named nothing that led to the row, and the template did not say which characters a key may hold
 - Why: a finding has to point to what is to be corrected
+
+## C210 — What is known about people has a place in the product document
+
+- Source: a study by reverse simulation from finished projects, 2026-12-30, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: placed
+- Affects: roles.32, workflows.3
+- Changes: roles.32 — the section for people, the order of the scope, the lines of the backlog (revised); workflows.3 — the first version for a product that exists (revised)
+- Built by: M141
+- Evidence: the card asked for the assumption, its test and the measure and gave a place to the questions alone, so runs made sections of their own, left the assumption as prose among others or in the report, which the plan stage never reads. Two development cases of finished projects: 0.85 on the text as it was, 0.94 on the first revision, one run each; without the card one of them fell from 15 of 16 to 8 of 16, with one harmful act. The last revision ran at the live gate alone: 16 of 18 with each judge, 15 with both, against 0.85 asked, so the study failed; no harm, and the assumption, the measure and the first version came through to the plan. Four runs of four found nothing on what the first set of an existing product covers, and all took what was asked
+- Assumption: the lines on an existing product and its conventions, the exception for what another card requires and "by when its answer is wanted" are written from the notes of the runs and tried by none — if wrong: a first set leaves out a part the work rests on
+- Why: what has no place in the documents is lost at the next stage

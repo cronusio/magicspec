@@ -599,6 +599,41 @@ module.exports = () => {
         }
     });
 
+    test('document set: the lines on people and the questions of a product document are read without a finding, and their addresses count (roles.32)', () => {
+        const dir = makeSetProject('good');
+        try {
+            const run = () =>
+                simExec(dir, [
+                    'check-docs',
+                ]);
+            const file = path.join(dir, '.magicspec', 'docs', 'product.md');
+            const people = [
+                '## People',
+                '',
+                '- P90 Need: a clerk at the end of a day needs the total — assumed: the word of the requester; now: a sheet; smaller: a printed list; better: no typing; not better: for one sale a day',
+                '- Assumption: clerks close the day on the same machine — if wrong: the total has to travel; tried by: P1; test: ask three clerks to close a day by hand; stop: none does, then the export goes',
+                '- P91 Measure: a day closed without the sheet — today: `unknown`; worked: four of five days; observed by: the clerk, a tally for two weeks; not worse: the time of one sale',
+                '',
+                '## Questions for people',
+                '',
+                '- How did you close the last day? — tests: clerks close the day on the same machine; changes the plan: it was done at home',
+                '',
+            ].join('\n');
+            const text = fs.readFileSync(file, 'utf8');
+            assert.ok(text.includes('## Components'), 'the fixture has its component table');
+            fs.writeFileSync(file, text.replace('## Components', `${people}\n## Components`));
+            const r = run();
+            assert.strictEqual(r.status, 0, r.stdout);
+            fs.writeFileSync(
+                file,
+                text.replace('## Components', `${people.replace('P91', 'P90')}\n## Components`),
+            );
+            assert.match(run().stdout, /P90/, 'an address used twice is said');
+        } finally {
+            cleanup(dir);
+        }
+    });
+
     test('document set: a component key no address could name is a finding of its row, and a row that declares nothing is none (doc_set.2)', () => {
         const dir = makeSetProject('good');
         try {

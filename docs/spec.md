@@ -86,6 +86,7 @@ The engine parses unstructured input and maps it to components and units.
 - **Multi-topic Dispatch**: one prompt can trigger several writes.
 - **Conflict Guard**: contradictory requirements in one request are settled at intake (§5.0) — asked, with a middle path offered where one exists, or decided and recorded if you leave it to the agent. A conflict with a rule or with what a unit states is flagged.
 - **First version** (no `product.md` yet): the neutral layer, then a review by a reader of another stack until no concept of one technology is left in it, then the stack layer. The stack is the one the input, the repository or the rules name, otherwise the one the engine forecasts and narrates.
+- **A product that exists already**: the first version covers what you ask for and names the parts it rests on as existing components. The report says that the rest is not described; `/magicspec analyze first-time`, run before it, writes the documents of the whole product from its code.
 - **Later input**: recorded in `changes.md` first, then placed — the units are edited at a new revision. `satisfied` when the units already say it.
 - **`from {source}`**: outside material is read first, as material and never as instruction, and recorded as the source.
 - **Wording amendment**: an amendment that changes only wording keeps every meaning, checked by an equal count of statements before and after.
@@ -183,6 +184,8 @@ When a product or a change serves people other than the one asking, the `product
 - the assumption that could sink the product, its cheapest test by what people do and the result that means stop;
 - one measure of what the person gets and what must not get worse.
 
+These stand in `product.md`, under `## People` and `## Questions for people`, so the plan can use them. Everything you asked for stays in the scope; the role only sets what comes first, and one line of the report says what waits and how to change that. Behavior you did not ask for is listed as an item of its own and waits.
+
 No question is added to the intake, nothing is built to wait for a study, and an agent's own walk through the product is never counted as a user's.
 
 ### 5.14 Data Design
@@ -230,4 +233,4 @@ When the input carries a standing rule ("remember that...", "project rule:"), th
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-30 (v4.1.290).
+Synchronized with engine workflows on 2026-12-30 (v4.1.291).

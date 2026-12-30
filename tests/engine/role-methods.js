@@ -842,6 +842,31 @@ module.exports = () => {
         assert.strictEqual(spec.split('`@role:product-manager`').length - 1, 1);
     });
 
+    test('what is known about people has its place in the product document and its lines in the plan, and the first set of an existing product covers what is asked (roles.32, workflows.3)', () => {
+        assertStates({
+            [`${ROLES}product-manager.md`]: [
+                'The form of `## People` stands in `templates/set/product.md`.',
+                'the plan stage reads the documents and never the report.',
+                'everything the person asked for stands `In`, listed in their order;',
+                'unless something asked cannot work without it or another card requires it.',
+                'The report says in one `[DR]` line what comes first and what waits',
+                'What the requester says of other people is their word and an assumption.',
+                'a unit says what such a person is told and can still do.',
+            ],
+            [`${ROLES}planner.md`]: [
+                'That test and the measure of `## People` each have a `## Backlog` line: who makes it, and by when its answer is wanted.',
+            ],
+            'skills/magicspec/templates/set/product.md': [
+                '## People',
+                '## Questions for people',
+            ],
+            [`${BODIES}spec.md`]: [
+                'Where the product exists already, the set covers what the input asks for:',
+                'the report says in one line that the rest of the product is not described.',
+            ],
+        });
+    });
+
     test('what reaches the person is plain Markdown without HTML tags (workflows.31)', () => {
         assertStates({
             'skills/magicspec/references/context.md': [
