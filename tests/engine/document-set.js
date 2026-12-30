@@ -276,7 +276,7 @@ module.exports = () => {
         const run = repoText('skills', 'magicspec', 'workflows', 'run.md');
         assert.ok(
             run.includes(
-                'receives the pack file the command names, the workspace and the `- Open:` lines of `memory/state.md` that name the task (the dead ends an earlier attempt recorded), and reads nothing else of the documents;',
+                'receives the pack file the command names, the workspace and the `- Open:` lines of `memory/state.md` that name the task (the dead ends an earlier attempt recorded) or its milestone, and reads nothing else of the documents;',
             ),
         );
     });

@@ -187,4 +187,4 @@ After every execution cycle, the engine verifies:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-30 (v4.1.287).
+Synchronized with engine workflows on 2026-12-30 (v4.1.289).

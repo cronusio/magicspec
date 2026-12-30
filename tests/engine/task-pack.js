@@ -26,7 +26,7 @@ const {
 
 // The first line of every pack: the documents stay out of what the task creates.
 const CONTAINMENT =
-    'No address or path of these documents is written into anything this task creates; a component key is written only where the bindings use it as a name.';
+    'No address or path of these documents is written into anything this task creates outside `.magicspec/`; a component key is written only where the bindings use it as a name.';
 
 module.exports = () => {
     test('document set: pack writes the units of a task in the order of the concept and prints its size against the budget', () => {

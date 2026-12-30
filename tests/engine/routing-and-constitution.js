@@ -1848,7 +1848,7 @@ module.exports = () => {
         const run = flat('skills/magicspec/workflows/run.md');
         assert.ok(
             run.includes(
-                'the `- Open:` lines of `memory/state.md` that name the task (the dead ends an earlier attempt recorded)',
+                'the `- Open:` lines of `memory/state.md` that name the task (the dead ends an earlier attempt recorded) or its milestone',
             ),
             'the builder of a set reads the dead ends recorded for its task',
         );

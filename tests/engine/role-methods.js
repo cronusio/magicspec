@@ -1193,6 +1193,41 @@ module.exports = () => {
         );
     });
 
+    test('the planner writes what could overturn the plan and what it leaves behind into the plan, and a gap found while cutting tasks has a record (roles.15, roles.47, workflows.4, workflows.21)', () => {
+        const card = readShipped(`${ROLES}planner.md`);
+        assertStates({
+            [`${ROLES}planner.md`]: [
+                '## Shape of the Plan',
+                'the next stage does not read the report',
+                'before which milestone its answer is wanted.',
+                'It is named in the first milestone that lets them do it;',
+                'has the milestone or the backlog line that retires it.',
+                'states what has to be true outside before it is handed out.',
+                'has its build made and started no later than the milestone in which a person first uses the product.',
+                'inside statements, configuration and tests too.',
+                '6. **No check goes blind:**',
+            ],
+            [`${ROLES}orchestrator.md`]: [
+                'the `- Open:` lines that name the task or its milestone',
+            ],
+            [`${BODIES}plan.md`]: [
+                'or one for each part that has to be handed out apart from the others',
+            ],
+            [`${BODIES}task.md`]: [
+                'each part keeps its `Rev`, and the new addresses join the `Affects` and `Changes` of the change.',
+                'Handing out a change of stored data, or of the shape of a store, is one.',
+                'is recorded the same way, and `/magicspec run` stays the next command.',
+            ],
+            'skills/magicspec/templates/set/plan.md': [
+                'A component of kind `existing` is closed by the first milestone',
+            ],
+        });
+        assert.ok(
+            !card.includes('zero findings print only the first line'),
+            'the card repeats no rule',
+        );
+    });
+
     test('the critic finds and words a correction, the session that wrote the units writes it after the verdict, and behaviour and wording have one owner each (roles.43)', () => {
         assertStates({
             [`${ROLES}spec-critic.md`]: [

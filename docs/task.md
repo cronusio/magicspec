@@ -80,7 +80,7 @@ The run takes every milestone that builds a placed change and has no task file, 
 
 ### 6.3 Decomposition
 
-The planner role reviews the tasks and cuts work by its shape: a change of structure that prepares another stands alone before it; a change many places need is added beside the old form, moved over in groups and then removed; behaviour that exists is recorded as checks before it is rewritten; a part that could overturn the plan is tried first, by a task that leaves an answer and not its code. A milestone that changes user-facing behaviour gets tasks that write or update its scenarios; a task that builds an interface gets a design acceptance that names how the result is looked at; a game task keeps what a machine checks apart from what waits for a playtest. The task text — the instructions `/magicspec run` executes — is then reviewed by the prompt-engineer role.
+The planner role reviews the tasks and cuts work by its shape: a change of structure that prepares another stands alone before it; a change many places need is added beside the old form, moved over in groups and then removed; behaviour that exists is recorded as checks before it is rewritten; a task that removes something also rewrites the tests that would go on passing without it; handing out a change of stored data is a task of its own, with its way back made first; a part that could overturn the plan is tried first, by a task that leaves an answer and not its code. A milestone that changes user-facing behaviour gets tasks that write or update its scenarios; a task that builds an interface gets a design acceptance that names how the result is looked at; a game task keeps what a machine checks apart from what waits for a playtest. The task text — the instructions `/magicspec run` executes — is then reviewed by the prompt-engineer role.
 
 ### 6.4 Pack and Check
 
@@ -88,7 +88,7 @@ The planner role reviews the tasks and cuts work by its shape: a change of struc
 
 ### 6.5 Findings Go Back
 
-When a milestone cannot be decomposed as planned — a component too large for one milestone, a dependency the plan does not state, an order the tasks contradict, a unit whose content leaves a task without a verifiable outcome — the engine changes nothing in the plan. It decomposes what the finding does not touch, records the finding as an `- Open:` line in `memory/state.md` that ends with `/magicspec plan {workspace}` (or `/magicspec spec {workspace}` when a unit must change) and ends naming it.
+When a milestone cannot be decomposed as planned — a component too large for one milestone, a dependency the plan does not state, an order the tasks contradict, a unit whose content leaves a task without a verifiable outcome — the engine changes nothing in the plan. It decomposes what the finding does not touch, records the finding as an `- Open:` line in `memory/state.md` that ends with `/magicspec plan {workspace}` (or `/magicspec spec {workspace}` when a unit must change) and ends naming it. A gap that stops no task, such as something replaced that nothing retires, is recorded the same way, and `/magicspec run` stays the next command.
 
 ## 7. One Stage per Command
 
@@ -107,4 +107,4 @@ After every task session, the engine verifies:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-30 (v4.1.287).
+Synchronized with engine workflows on 2026-12-30 (v4.1.289).

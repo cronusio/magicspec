@@ -11,7 +11,7 @@ const { loadDocSet, computePack, locateSet, notSetLine, DEFAULT_BUDGET } = requi
 const { builderLine } = require('./lib/builder-choice');
 const { countTokens } = require('./lib/count-tokens');
 const { fileNamesIn } = require('./lib/created-files');
-const { resolveProjectRoot, resolveDesignRoot, runMain } = require('./utils');
+const { STATE_DIR_NAME, resolveProjectRoot, resolveDesignRoot, runMain } = require('./utils');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // PACK (The Computed Context of One Task)
@@ -37,8 +37,7 @@ const { resolveProjectRoot, resolveDesignRoot, runMain } = require('./utils');
 
 /** Opens every pack, outside the computed units: the documents stay out of the product, component keys
  *  excepted where the bindings use them as names. */
-const CONTAINMENT_LINE =
-    'No address or path of these documents is written into anything this task creates; a component key is written only where the bindings use it as a name.';
+const CONTAINMENT_LINE = `No address or path of these documents is written into anything this task creates outside \`${STATE_DIR_NAME}/\`; a component key is written only where the bindings use it as a name.`;
 
 // ───────────────────────────────────────────────────────────────────────────
 // Done Before This Task
