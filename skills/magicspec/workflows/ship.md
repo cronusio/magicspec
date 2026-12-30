@@ -61,7 +61,7 @@ Examples: `/magicspec ship commit`, `/magicspec ship push`, `/magicspec ship pr`
 > **Disambiguation**: a single unquoted word that matches both a workspace and a stage → workspace takes priority; force the stage by writing `ship {stage}` after the workspace. A word that is neither a stage, a workspace nor a value of a stage is reported in one line and nothing is done.
 > **A directive about order or membership** ("postpone", "plan the release") is not this workflow's: name `/magicspec plan` with it as the one next step and do nothing.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. A quoted message, description or reason runs the pass; a stage, a workspace, a number, a reference, a level, a URL and a quoted probe command are names and values and run none.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass (`roles/prompt-engineer/input-pass.md`, without the card of the role) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. A quoted message, description or reason runs the pass; a stage, a workspace, a number, a reference, a level, a URL and a quoted probe command are names and values and run none.
 
 ## Core Invariants (Mandatory)
 
@@ -193,7 +193,7 @@ After the report and **before** the Completion Checklist:
 ```
 Ship Workflow Checklist — {stage}
   ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
-  ☐ Input Pass: a quoted message, description or reason passed through `@role:prompt-engineer`; stages, numbers, references, levels, URLs and quoted probe commands ran none
+  ☐ Input Pass: a quoted message, description or reason passed through it; stages, numbers, references, levels, URLs and quoted probe commands ran none
   ☐ An absent stage took its default by the state, and the one `[DR]` line said which; nothing was asked for it
   ☐ The rules and the live lines of `memory/state.md` read; the repository state read first (branch, upstream, remote, changes); no `git init`, no work on a detached head or in an unfinished merge
   ☐ One stage ran: commit, push, pr, land, watch, release or revert

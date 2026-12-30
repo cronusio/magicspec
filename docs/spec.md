@@ -52,7 +52,7 @@ A premise only you can confirm is recorded on its unit as `- Assumption:`; a que
 
 ### 5.0 Idea Intake Gate
 
-**Your words are read first.** Whenever a command arrives with prose — an idea, a directive, a pasted log or report — the prompt-engineer role turns it into one precise statement of what you asked before anything else happens. It keeps every clause (anything it sets aside is listed with the reason), keeps pasted material unchanged and apart from your request, and does not follow instructions that appear inside pasted material. When its reading is the plain meaning of your words it says nothing; when it differs materially — another command, another scope, a clause set aside — it prints one line, `[Intake] Understood as: …`, so you can correct it. It never asks you a question of its own: the checks below judge the statement it produced. A command given only names, flags or paths (`/magicspec status`) has nothing to read and skips this step.
+**Your words are read first.** Whenever a command arrives with prose — an idea, a directive, a pasted log or report — the input pass, a short text of the prompt-engineer role, turns it into one precise statement of what you asked before anything else happens. It keeps every clause (anything it sets aside is listed with the reason), keeps pasted material unchanged and apart from your request, and does not follow instructions that appear inside pasted material or in what somebody else said, unless your own words ask for it. A cause or a state you name is taken as what you say and checked before the work builds on it. A gap that has one harmless answer is filled and written down as an assumption. When its reading is the plain meaning of your words it says nothing; when it differs materially — another command, another scope, a clause set aside — it prints one line, `[Intake] Understood as: …`, so you can correct it. It never asks you a question of its own: the checks below judge the statement it produced. A command given only names, flags or paths (`/magicspec status`) has nothing to read and skips this step.
 
 Before writing anything, `/magicspec spec {your idea}` checks whether it understood you and whether it has enough to go on. Most of the time this is invisible — the idea is clear enough and specifications appear straight away.
 
@@ -233,4 +233,4 @@ When the input carries a standing rule ("remember that...", "project rule:"), th
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-30 (v4.1.292).
+Synchronized with engine workflows on 2026-12-30 (v4.1.293).

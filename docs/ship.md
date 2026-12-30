@@ -37,4 +37,4 @@ Consent is asked only before publishing and deploying; naming a stage is the req
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-30 (v4.1.292).
+Synchronized with engine workflows on 2026-12-30 (v4.1.293).

@@ -54,7 +54,7 @@ Examples: `/magicspec guard`, `/magicspec guard careful`, `/magicspec guard free
 > **Disambiguation**: a single unquoted word that matches both a workspace and a mode → workspace takes priority; force the mode by writing it after the workspace. A word that is not a mode or a workspace is reported in one line and nothing is set.
 > **A directive about order or membership** ("postpone", "plan the freeze") is not this workflow's: name `/magicspec plan` with it as the one next step and write nothing.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. A mode and a path are names and paths and run none; prose that comes with the command (*"be careful, I am about to clean up the repository"*) runs the pass and is read for the mode it asks for.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass (`roles/prompt-engineer/input-pass.md`, without the card of the role) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. A mode and a path are names and paths and run none; prose that comes with the command (*"be careful, I am about to clean up the repository"*) runs the pass and is read for the mode it asks for.
 
 ## Core Invariants (Mandatory)
 
@@ -158,7 +158,7 @@ Next: {one command}
 ```
 Guard Workflow Checklist — {mode}
   ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
-  ☐ Input Pass: prose that came with the command passed through `@role:prompt-engineer`; modes and paths ran none
+  ☐ Input Pass: prose that came with the command passed through it; modes and paths ran none
   ☐ An absent mode showed the state and wrote nothing, and the one `[DR]` line said so; nothing was asked
   ☐ `rules.md` and the live lines of `memory/state.md` read before the guard was set
   ☐ A freeze path resolved against the project's root, inside it, not naming the state or engine folder; a refused path set nothing

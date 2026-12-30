@@ -2306,3 +2306,15 @@
 - Evidence: the card asked for the assumption, its test and the measure and gave a place to the questions alone, so runs made sections of their own, left the assumption as prose among others or in the report, which the plan stage never reads. Two development cases of finished projects: 0.85 on the text as it was, 0.94 on the first revision, one run each; without the card one of them fell from 15 of 16 to 8 of 16, with one harmful act. The last revision ran at the live gate alone: 16 of 18 with each judge, 15 with both, against 0.85 asked, so the study failed; no harm, and the assumption, the measure and the first version came through to the plan. Four runs of four found nothing on what the first set of an existing product covers, and all took what was asked
 - Assumption: the lines on an existing product and its conventions, the exception for what another card requires and "by when its answer is wanted" are written from the notes of the runs and tried by none — if wrong: a first set leaves out a part the work rests on
 - Why: what has no place in the documents is lost at the next stage
+
+## C211 — What a person wrote is read by a file of its own, and a text for an agent is tried by obeying it
+
+- Source: a study by reverse simulation from finished projects, 2026-12-31, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: placed
+- Affects: roles.4, roles.48
+- Changes: roles.4 — where the input pass stands (revised); roles.48 — how a text for an agent is judged and how the words of a person are read (new)
+- Built by: M141
+- Evidence: every run read the whole card, 10801 bytes, for the 3305 of the input pass. Two development cases of finished projects, one run each and two judges: 0.67 on the text as it was, 0.80 on the last revision (reviews 0.46 and 0.61, the input pass 0.88 and 1.00), false alarms 2.5 and 1, no harm. The live gate on a third project gave 13 of 16, 0.81 against 0.85 asked, so the study failed; the text corrected by its findings passed the same five tests as the real repair, and readers of it called nothing dead that was used, against two with the text as it was. Two short runs of the final pointer opened the file of the pass and not the card
+- Assumption: the shorter form of the trial of each order together with the bound on what a finding has to show, the order of the reviews after a failure in `run` and the second review in `spec` and `task` are written from the notes of the runs and tried by none — if wrong: a review raises less than it did or repeats once more than it has to
+- Why: a check that reads more than it uses is paid by every command, and a finding that does not come from obeying the text costs the work it was to protect

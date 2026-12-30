@@ -547,3 +547,4 @@
 - Done: M140 — a person whose run is built by subagents has free tasks built side by side, a builder that has read the rules behind its stack's rules, an open item whose command can help, a failed check that goes to the one who built the work, and a plan that holds what could overturn it and what it leaves behind
 - Done: M141.T1 — a component key no address could name is a finding of its row, and the template states the form (engine 4.1.290); 2 mutations caught, document-set and shipped-text cases 107 passed, check-docs 0 findings; M141 stays open for the changes of the third wave
 - Done: M141.T2 — the product document has a section for people with one line for each kind, the card, the planner and the spec body name it (engine 4.1.291); 3 mutations caught, 250 cases of the six modules that read these texts passed, check-docs 0 findings
+- Done: M141.T3 — the case of roles.48 and those of the input pass passed; 4 mutations CAUGHT; six modules 190 passed

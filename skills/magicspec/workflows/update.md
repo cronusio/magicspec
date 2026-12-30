@@ -26,7 +26,7 @@ Replaces the skill folder of an installed engine by a newer published one. The w
 
 Examples: `/magicspec update`, `/magicspec update edge`, `/magicspec update --dry-run`.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; the usual arguments here are one word or a flag, which are names and run no pass. Words that ask for the unreleased state or for the main branch mean `edge`, and words that only ask whether there is a newer version mean `--dry-run`. A finding is resolved by the Consequence Forecast and narrated as one `[DR]` line, never asked.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass (`roles/prompt-engineer/input-pass.md`, without the card of the role) first and act on its intent statement; the usual arguments here are one word or a flag, which are names and run no pass. Words that ask for the unreleased state or for the main branch mean `edge`, and words that only ask whether there is a newer version mean `--dry-run`. A finding is resolved by the Consequence Forecast and narrated as one `[DR]` line, never asked.
 
 ## Core Invariants (Mandatory)
 

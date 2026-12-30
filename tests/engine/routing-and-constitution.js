@@ -1585,7 +1585,7 @@ module.exports = () => {
             'reports coverage per feature and kind of page',
             'node scripts/executor.js context-load --command docs',
             '**Input Pass**:',
-            '@role:prompt-engineer',
+            '`roles/prompt-engineer/input-pass.md`',
             '**Finalization**: after the pages are written and the report printed, run `node scripts/executor.js finalize --workflow=docs --workspace={active-workspace}`',
             '## Finalization Protocol (Mandatory)',
             '**One Stage**: after the report, end the invocation.',

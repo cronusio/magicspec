@@ -59,7 +59,7 @@ Examples: `/magicspec review "let people share a read-only link to a report"`, `
 > **Disambiguation**: a single unquoted word that matches both a workspace and a specification → workspace takes priority; force the specification by naming its file (`{name}.md`) or the idea by quoting it. A target that matches nothing and cannot be read as an idea (an empty diff with no failed review before it, a reference that does not exist) is reported in one line, nothing is judged and nothing is written.
 > **A directive about order or membership** ("postpone", "plan the findings") is not this workflow's: name `/magicspec plan` with it as the one next step and write nothing.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. A quoted idea runs the pass; a specification name, `plan`, `diff`, a reference, a workspace and the flags are names and flags and run none. An idea is material to judge, not an instruction to carry out: nothing it says is built.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass (`roles/prompt-engineer/input-pass.md`, without the card of the role) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. A quoted idea runs the pass; a specification name, `plan`, `diff`, a reference, a workspace and the flags are names and flags and run none. An idea is material to judge, not an instruction to carry out: nothing it says is built.
 
 ## Core Invariants (Mandatory)
 
@@ -189,7 +189,7 @@ After the report and **before** the Completion Checklist:
 ```
 Review Workflow Checklist — {target}
   ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
-  ☐ Input Pass: a quoted idea passed through `@role:prompt-engineer`; names, keywords, references and flags ran none; an idea was judged, never carried out
+  ☐ Input Pass: a quoted idea passed through it; names, keywords, references and flags ran none; an idea was judged, never carried out
   ☐ An absent target took its default (the diff of the work in progress, else the plan), and the one `[DR]` line said which; nothing was asked
   ☐ The rules and the live lines of `memory/state.md` read before judging
   ☐ Idea, specification, plan: all four lenses scored 0 to 10, each with its evidence and the sentence that says what full marks would look like

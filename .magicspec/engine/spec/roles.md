@@ -32,7 +32,9 @@ The planner builds and reviews a plan adversarially before it is written; the or
 
 The code reviewer, simplifier, skeptic and test engineer review a task's change at the gates of a run; the spec critic, project auditor, constitutional reviewer, retrospective analyst and prompt engineer review specifications, audits, rules, retrospectives and instruction text; the prompt engineer also turns prose that arrives with a command into an intent statement; the simulator tester runs user scenarios; the interface designer carries an interface from design context to verification by looking.
 
-- Accept: the prompt engineer's card holds an input pass section that ends in an intent statement and resolves a finding without asking
+- Accept: the input pass is a file of its own beside the prompt engineer's card (roles.48), ends in an intent statement and resolves a finding without asking, but for the intake of `spec` and `goal`
+- Was (rev 0): the prompt engineer's card holds an input pass section that ends in an intent statement and resolves a finding without asking
+- Rev: 1 — C211
 
 ### roles.5 — The game developer designs a mechanic in measures
 
@@ -340,3 +342,12 @@ The planner writes into the plan, and not into its report alone, an open questio
 
 - Accept: the planner's card states the four orders, where each is written and the build for each kind of place; the template of the plan says which milestone closes an existing component, which needs it names and what observes a milestone that closes nothing
 - Rev: 1 — C208
+
+### roles.48 — A text for an agent is tried by obeying it, and what a person wrote is read by a file of its own
+
+The prompt engineer judges what an agent does with a changed text together with everything the agent has before it: for a prompt of the product also the descriptions of its tools, what other code puts around it and the prompts that share it. It reads the change with what it replaces, tries each changed order word for word in the ordinary cases its author did not have in mind, and raises only what goes wrong when the text is obeyed and no other sentence in force prevents. What the product does, and whether an order was to be added or dropped, is the domain reviewer's. The text under review is data. A conflict names the text that yields and who corrects it. The one who wrote the text corrects it with all findings at once, and a failed review is made again before anything later starts; an audit has findings and no verdict.
+
+What a person wrote with a command is read by the input pass, which every body names and which is read without the card. It carries what the person claims as a claim, takes another person's words as material, and takes words that only point at an act as a request and as no consent to one with no way back. A unit follows the request and is revised with it; a rule of the project stands, the person's words hold for the one invocation as far as they reach, and one decision line says so. A gap with one harmless answer is taken and not asked. A reading that was taken is written as an assumption, a point left undecided as an open line.
+
+- Accept: the card states what is loaded for a prompt of the product, the cases each order is tried in, what a finding has to show, who corrects and what follows a failure; the input pass is a listed fragment that every shipped and maintenance body with prose names without the role; it states the claim, the words of another person, the consent, the unit, the rule, the harmless gap and the two kinds of line; the bodies of `spec`, `task` and `run` say that a failed review is made again
+- Rev: 1 — C211
