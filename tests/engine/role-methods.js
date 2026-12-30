@@ -530,6 +530,8 @@ module.exports = () => {
             'a skipped one is not a pass',
         ]);
         assertLine('run.md', '   Any check fails', [
+            "the task's builder adds `roles/debugger.md`",
+            'and repairs it. Do NOT record the task as done.',
             'finds the cause by its *Diagnosis* before it changes anything',
         ]);
     });
@@ -1133,6 +1135,36 @@ module.exports = () => {
                 'Every observation of a Done when has its Observe.',
             ],
         });
+    });
+
+    test('the quality gate settles by a run, has three results with one receiver each, and bounds an older fault (roles.46)', () => {
+        const card = readShipped(`${ROLES}test-engineer.md`);
+        assertStates({
+            [`${ROLES}test-engineer.md`]: [
+                'What it left `unconfirmed` you settle by a run.',
+                'Where nobody has shown it, you do: `git archive` puts the old code into a folder.',
+                'each holds in every place it speaks of, a second entrance or a twin included, though the named checks pass.',
+                'look where the change can write, not only where its check looks.',
+                'Name each part of the change that nothing you ran entered, and each added check that passes on the old code too: it proves nothing about the change.',
+                'An older fault is no ground, unless the `Goal` or the `Done when` is not met because of it.',
+                'a named check fails on this machine for a cause outside the task, on the old code too.',
+                'Record it first, by `--dead-end` alone, with its number',
+                'The builder repairs, `roles/debugger.md` added to its cards; a session that built the task is its builder.',
+                '**WAITS** → no return: the `- Open:` line of `roles/orchestrator.md`, *A named check this machine cannot pass*.',
+                'a check that was skipped, returned early or could not run is named with its reason.',
+            ],
+        });
+        assert.ok(
+            readShipped(`${ROLES}orchestrator.md`).includes(
+                '**A named check this machine cannot pass:**',
+            ),
+            'the item the card points to stands',
+        );
+        assert.ok(!card.includes('hand off to Coder or Debugger'), 'one receiver of a failure');
+        assert.ok(
+            !readShipped(`${BODIES}run.md`).includes('activate `@role:debugger`'),
+            'the run body names no second one',
+        );
     });
 
     test('the critic finds and words a correction, the session that wrote the units writes it after the verdict, and behaviour and wording have one owner each (roles.43)', () => {

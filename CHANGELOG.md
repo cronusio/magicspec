@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A review of a task says what fails it and whose the fault is.** Everything that does not fail the change is a note. A weakness that was already in your code counts as old only after the reviewer tried it with what the change newly lets through; before, such a fault could pass as an old one.
 - **The tool role is called for what you publish.** A task that changes the public names of an internal module no longer calls for the role that guards published libraries and packages.
 
+- **A failed check goes back to the one who built the task.** The text named three different receivers. The builder now takes the debugger role, finds the cause and repairs it, and gets all findings of a review at once. A check that cannot pass on your machine for an outside cause no longer counts as a failure: the task waits and says where the check can hold.
 - **Tasks that share nothing are built side by side.** When subagents build, the run now starts such tasks together and names what ties two of them before one waits, in languages that compile nothing too. When a task stays open, the tests of everything built still run once together.
 
 ### Fixed

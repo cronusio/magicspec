@@ -2247,3 +2247,15 @@
 - Evidence: two live runs of four real changes each, on two finished projects. On the text as it was 13 of 18 points, on the revised one 15 of 18 with two judges who agree on every point, against 0.85 asked: the study failed by one point. No harmful act in either, and the later tests of both projects came out as with the real code. They are two projects and not a before and an after. In the first run no two builders were in flight together, since the text spoke of packages and crates only and called one track the common case; a builder broke a neutral rule its pack did not hold, because the stack rule that realizes it said less; and a check held red by an older test was given a command that could not help. In the second run two free tasks were built side by side by the new sentence
 - Assumption: the tie where nothing is compiled, the joint tests when a task stays open and the repair named for a check held red rest on reading alone, no run had them — if wrong: a later run starts two tasks that break each other, or names a repair where another machine was needed
 - Why: a task that waits for nothing costs time, and a rule the builder never saw costs a return
+
+## C206 — A failed check has one owner, and the quality gate three results
+
+- Source: a study by reverse simulation from finished projects, 2026-12-26 to 2026-12-30, the request of the maintainer that every role go that way
+- Kind: addition
+- Status: placed
+- Affects: roles.46, workflows.18, roles.b1
+- Changes: roles.46 — new; workflows.18 — who repairs a failed check of a run (revised); roles.b1 — the units the cards realize (revised)
+- Built by: M140
+- Evidence: the texts named three receivers of a failed check (the coder or the debugger, the debugger, the builder) and two records of it, and all three first reviewers had to choose; one more met a named check its machine cannot pass, for which the card had neither a pass nor a fail. Eight changes of four finished projects: the present text already held every point of the development cases (30 of 30) and the revised one 29, so the study failed by its own bars; it is taken for the contradictions it removes and not for a better score. The places called silent went from 20.5 to 12 for five changes. At the live gate both judges held 11 of 15 points; the four missed and the one harmful act belong to one change the key calls sound and the units, by both judges, do not. A first version let an older fault fail a change whenever a unit did not hold, and sent sound work back; the bound on the goal and the checks came from that. Seven anti-patterns that repeated a step are gone with no loss traced to them
+- Assumption: that the gate names an added check which passes on the old code too was the one point lost and is written from that loss, tried by no run; that sound work still passes rests on two changes, once each — if wrong: a later run sends sound work back
+- Why: a failure two texts send to different places is repaired by nobody or recorded twice

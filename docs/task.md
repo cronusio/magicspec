@@ -107,4 +107,4 @@ After every task session, the engine verifies:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-29 (v4.1.285).
+Synchronized with engine workflows on 2026-12-30 (v4.1.286).

@@ -142,7 +142,7 @@ graph TD
    - **Regression Risk**: could break a done task?
    - **Checks that can fail**: each check the task added works through a public surface, expects a value taken from a unit or a known case and not computed as the code computes it, and was seen to fail; a skipped one is not a pass (the card's *What a Check Must Be*).
    - **Scenario and interface evidence**: a task that changed user-facing behaviour shows its scenarios updated (3.2); an interface task shows how it was looked at (3.1).
-   Any check fails → record the failure, then activate `@role:debugger`, which finds the cause by its *Diagnosis* before it changes anything. Do NOT record the task as done.
+   Any check fails → record the dead end; the task's builder adds `roles/debugger.md`, finds the cause by its *Diagnosis* before it changes anything, and repairs it. Do NOT record the task as done.
    Public API / docs-visible behavior changed → activate `@role:docs-specialist` (Post-Done Docs Sync) before the task is recorded done.
    A community health file (the security policy, the contribution guide or an issue form) must change → activate `@role:docs-specialist`; `@role:prompt-engineer` reviews the changed text before the Done record.
    **Evidence Format**: tool output cited as verification must follow the Evidence Capsule shape (`context.md §Read Hygiene`) — `command`, `exit_code`, `key_findings` (≤3 lines), `errors`. Full stdout in a record of `memory/` is forbidden.
@@ -175,7 +175,7 @@ The lines of a task are read at Task Start and again at every return to Step 3, 
 - A dead end that would bite **unrelated** future work — an anti-pattern rather than an episode — is a note of `/magicspec rule note`, or a rule when it earns one.
 - The lines of a task leave with its `Done` line.
 
-**Three returns.** A task goes back to its builder at most three times, whether a review (3.4, 3.4b) or a check that the debugger repaired (3.5) sent it. A fourth return is not made: the task is recorded `- Open: {task} — returned three times: {the finding that kept coming back}; /magicspec plan {workspace}` and its lines stay for the next session. Three attempts that fail on the same ground mean that the task, its units or the plan is wrong, not the builder. In goal mode the line is an open finding like any other and the three iterations without progress still bound the pursuit.
+**Three returns.** A task goes back to its builder at most three times, whether a review (3.4, 3.4b) or a failed check (3.5) sent it. A fourth return is not made: the task is recorded `- Open: {task} — returned three times: {the finding that kept coming back}; /magicspec plan {workspace}` and its lines stay for the next session. Three attempts that fail on the same ground mean that the task, its units or the plan is wrong, not the builder. In goal mode the line is an open finding like any other and the three iterations without progress still bound the pursuit.
 
 ### The Builder's Report
 

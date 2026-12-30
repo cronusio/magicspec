@@ -130,10 +130,11 @@ A statement of a unit or a binding, an interface a task calls and a cause that p
 
 ### workflows.18 — A repair rests on a diagnosis
 
-`fix` confirms a cause by the debugger's diagnosis, with the reproduction as the check that goes red, and records no repair for a cause it could not confirm, except for a defect seen only on a device, which stays open until the person's check confirms it. `run` sends a failed check to the same diagnosis before anything is changed.
+`fix` confirms a cause by the debugger's diagnosis, with the reproduction as the check that goes red, and records no repair for a cause it could not confirm, except for a defect seen only on a device, which stays open until the person's check confirms it. `run` sends a failed check back to the builder of the task, which finds the cause by the same diagnosis before it changes anything, and repairs it.
 
-- Accept: the fix body states the hypotheses that predict, the cause that explains everything seen and the unconfirmed cause that gets no repair; the run body names the diagnosis where a check fails
-- Rev: 1 — C40
+- Accept: the fix body states the hypotheses that predict, the cause that explains everything seen and the unconfirmed cause that gets no repair; the run body names the builder and the diagnosis where a check fails
+- Was (rev 1): `run` sends a failed check to the same diagnosis before anything is changed. … the run body names the diagnosis where a check fails
+- Rev: 2 — C206
 
 ### workflows.19 — Work is cut by its shape
 
