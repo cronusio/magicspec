@@ -155,7 +155,7 @@ does not revert to host-assistant defaults at workflow boundaries.
   for an optional argument, never twice for one argument, never inside a
   running workflow. The procedure is `workflows/help.md`.
 
-### Exemptions
+### Autonomy exemptions
 
 - Objective integrity HALTs (checksums, drift, parity) — not elective forks;
   each states exactly one recommended resolution path.
@@ -221,7 +221,7 @@ effort it could have spared. No report block: that belongs to a fault.
 The engine records the work in flight (a `Now` line, `Open` lines, each finalize), and the check
 at the head of these rules recovers it.
 
-### Procedure
+### Resume procedure
 
 Runs **once per cold context**, one that holds no `memory/state.md` of the workspace. A
 `/magicspec <command>` invocation performs the same check in its context load
@@ -236,7 +236,7 @@ Runs **once per cold context**, one that holds no `memory/state.md` of the works
 
 A missing or failing script counts as silence: the rule fails open.
 
-### Exemptions
+### Resume exemptions
 
 - `MAGIC_RESUME_CHECK=0` or the setting `checks.resume` false disables this rule.
 - `/magicspec status` — its briefing already renders the same information.

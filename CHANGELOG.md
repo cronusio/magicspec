@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The rule file no longer draws linter warnings.** Several sections of the always-on rule had headings of the same name, so a Markdown linter at its default settings reported `MD024` on the copy the engine writes into your project. Each heading now has a name of its own.
 - **A builder reads the rule behind a rule of its stack.** The pack of a task held a stack rule but not the text of the project rule it realizes, so a builder could break a rule it never saw. The pack now adds it.
 - **A component name that cannot be read is reported.** A name with a hyphen or a capital in the component table of `product.md` was passed over in silence, and every statement of that component then counted as undefined. The check now names the row and says which characters a name may hold.
 - **An open item names a step that can help.** When a fault of your project keeps a task's check from passing, the item now names `/magicspec fix` and not another run.

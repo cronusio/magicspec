@@ -1200,7 +1200,7 @@ module.exports = () => {
         }
         const e6 = rules.slice(
             rules.indexOf('**E6 (Idea Intake Gate)**'),
-            rules.indexOf('### Exemptions', rules.indexOf('**E6 (Idea Intake Gate)**')),
+            rules.indexOf('### Autonomy exemptions', rules.indexOf('**E6 (Idea Intake Gate)**')),
         );
         for (const needle of [
             'may ask before writing',

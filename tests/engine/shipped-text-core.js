@@ -1959,7 +1959,7 @@ module.exports = () => {
             .slice(
                 constitution.indexOf('- **E7 (Command Intake)**'),
                 constitution.indexOf(
-                    '### Exemptions',
+                    '### Autonomy exemptions',
                     constitution.indexOf('- **E7 (Command Intake)**'),
                 ),
             )
