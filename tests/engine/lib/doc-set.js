@@ -109,7 +109,25 @@ const linesOf = (text) => text.split('\n').filter(Boolean);
 /** Where `pack` writes the packs of the workspace `docs`, relative to the project. */
 const PACK_FILE = path.join('.magicspec', '.cache', 'packs', 'docs');
 
+/**
+ * @param {...string} rows - Rows of `memory/map.md`.
+ * @returns {string} The map that holds them.
+ */
+const mapOf = (...rows) =>
+    [
+        '# Map',
+        '',
+        '| Address | Where (path) | API (interface files and manifest) | Provides (addresses) |',
+        '| --- | --- | --- | --- |',
+        ...rows,
+        '',
+    ].join('\n');
+
+/** The findings the lab checker reports for each fixture set. */
+const GOLDEN = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'golden.json'), 'utf8'));
 module.exports = {
+    GOLDEN,
+    mapOf,
     PACK_FILE,
     linesOf,
     FIXTURES,
