@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The tool role is called for what you publish.** A task that changes the public names of an internal module no longer calls for the role that guards published libraries and packages.
 
 - **A failed check goes back to the one who built the task.** The text named three different receivers. The builder now takes the debugger role, finds the cause and repairs it, and gets all findings of a review at once. A check that cannot pass on your machine for an outside cause no longer counts as a failure: the task waits and says where the check can hold.
+- **A diagnosis says more, and who acts on it is clear.** `/magicspec fix` now reports what refuted the other explanations and which other parts the faulty code misled. In a run the one who built the task repairs what the diagnosis finds, and a fault of your machine no longer ends up in the record of finished work.
 - **Tasks that share nothing are built side by side.** When subagents build, the run now starts such tasks together and names what ties two of them before one waits, in languages that compile nothing too. When a task stays open, the tests of everything built still run once together.
 
 ### Fixed

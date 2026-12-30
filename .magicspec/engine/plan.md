@@ -1203,7 +1203,7 @@
 
 - Priority: should
 - Works after it: a person whose run is built by subagents has free tasks built side by side, a builder that has read the rules behind its stack's rules, an open item whose command can help, and a failed check that goes to the one who built the work
-- Observed by: the case of doc_set.6 passes, having failed on the code as it was, its mutation caught (doc_set); the cases of roles.41, roles.42, roles.46, workflows.5 and workflows.18 pass, having failed on the text as it was (roles, workflows); the guides of `run` and `task` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
+- Observed by: the case of doc_set.6 passes, having failed on the code as it was, its mutation caught (doc_set); the cases of roles.12, roles.41, roles.42, roles.46, workflows.5, workflows.6 and workflows.18 pass, having failed on the text as it was (roles, workflows); the guides of `run` and `task` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
 - Needs: M139
 - Extends: roles — the results of the quality gate and who gets each (C206)
-- Revises: doc_set — what a pack holds (C205); roles — what starts together and what an open item names (C205); workflows — the milestone with an open item (C205), who repairs a failed check (C206); community — the guides of `run` and `task` and the changelog (C205, C206)
+- Revises: doc_set — what a pack holds (C205); roles — what starts together and what an open item names (C205), who works by the debugger's card (C207); workflows — the milestone with an open item (C205), who repairs a failed check (C206), a contrary test in a repair (C207); community — the guides of `run` and `task` and the changelog (C205, C206, C207)

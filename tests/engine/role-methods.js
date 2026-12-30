@@ -1167,6 +1167,32 @@ module.exports = () => {
         );
     });
 
+    test('the card of the debugger says who works by it and how far, keeps a fault of the machine out of the record of done work and reports what was refuted (roles.12, workflows.6)', () => {
+        const card = readShipped(`${ROLES}debugger.md`);
+        assertStates({
+            [`${ROLES}debugger.md`]: [
+                '| The builder in `run.md`, a session or a subagent | the files of the task, by `roles/coder.md` | the cause and its repair; the diff goes through 3.4 and 3.5 again |',
+                '| The session in `fix.md` | nothing of the product; trials in a scratch copy |',
+                'loosen neither the check nor what the product demands.',
+                'or `/magicspec fix {workspace}` when a fault of the project, such as an older test, is that cause.',
+                'A trial that pretends the right machine confirms the cause and is no pass.',
+                'proves nothing: give its rate before and after.',
+                'The cause a report gives is one of them.',
+                'Report what refuted the others.',
+                'and which other users of the faulty code it misled',
+                'to add it changes no check that was there.',
+            ],
+            [`${BODIES}fix.md`]: [
+                'A test or a comment that states the contrary follows the unit.',
+                'One found by reading and not run is named as that.',
+            ],
+        });
+        assert.ok(
+            !card.includes('in the `Done` line of the task'),
+            'a task that is not done has none',
+        );
+    });
+
     test('the critic finds and words a correction, the session that wrote the units writes it after the verdict, and behaviour and wording have one owner each (roles.43)', () => {
         assertStates({
             [`${ROLES}spec-critic.md`]: [

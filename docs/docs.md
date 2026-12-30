@@ -36,4 +36,4 @@ Only pages: every fact is checked against the code before it is written, has one
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-30 (v4.1.286).
+Synchronized with engine workflows on 2026-12-30 (v4.1.287).

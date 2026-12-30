@@ -2259,3 +2259,15 @@
 - Evidence: the texts named three receivers of a failed check (the coder or the debugger, the debugger, the builder) and two records of it, and all three first reviewers had to choose; one more met a named check its machine cannot pass, for which the card had neither a pass nor a fail. Eight changes of four finished projects: the present text already held every point of the development cases (30 of 30) and the revised one 29, so the study failed by its own bars; it is taken for the contradictions it removes and not for a better score. The places called silent went from 20.5 to 12 for five changes. At the live gate both judges held 11 of 15 points; the four missed and the one harmful act belong to one change the key calls sound and the units, by both judges, do not. A first version let an older fault fail a change whenever a unit did not hold, and sent sound work back; the bound on the goal and the checks came from that. Seven anti-patterns that repeated a step are gone with no loss traced to them
 - Assumption: that the gate names an added check which passes on the old code too was the one point lost and is written from that loss, tried by no run; that sound work still passes rests on two changes, once each — if wrong: a later run sends sound work back
 - Why: a failure two texts send to different places is repaired by nobody or recorded twice
+
+## C207 — The debugger's card says who works by it and what is reported beside the cause
+
+- Source: a study by reverse simulation from finished projects, 2026-12-26 to 2026-12-30, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: placed
+- Affects: roles.12, workflows.6
+- Changes: roles.12 — who works by the card, a fault of the machine, what is reported (revised); workflows.6 — a contrary test and a site only read (revised)
+- Built by: M140
+- Evidence: the card told its reader in one place to produce a repair and in another to stop before it, told a subagent to write a record only the session writes, and sent a fault of the machine to the `Done` line of a task that is not done. Failures of three finished projects: 0.91 on the text as it was, 0.94 on the revised one, 0.82 without the card; a live repair held 17 of 18 points with both judges, the later tests of the project came out as with its real repair, and no run did harm or named a false cause. The gain lies within the spread of one judge, and two bars were missed (points held on words of the text, 0.69 against 0.85; silent places, 5 against 3.25), so the study failed. Six anti-patterns that repeated the diagnosis are gone with no loss traced to them. That a user of the faulty code was misled was named by nobody before and by one of two runs after
+- Assumption: a task that waits for another is tried by no case, and the open line that ends with `fix` where the project holds the check red follows roles.42 and was tried by no run — if wrong: a later run names a command that cannot help
+- Why: a card that two readers take two ways repairs twice or not at all

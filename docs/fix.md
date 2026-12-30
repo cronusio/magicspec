@@ -63,9 +63,9 @@ Each reproduced defect is exactly one of:
 
 1. **Re-verify.** A report may describe a version that is already fixed; only what still reproduces goes on.
 2. **Reproduce.** By a named check, recorded. A defect that cannot be reproduced is `Unreproduced`: nothing is changed, nothing is asked, and the report names the one piece of evidence that would reproduce it.
-3. **Confirm the cause.** The cause in the report is a hypothesis; the confirmed cause is named, and the report says when it differs. The `debugger` role confirms it: the reproduction is made sharp and small, three to five ranked hypotheses each predict something that can fail, and one thing is changed at a time, in a scratch copy. The cause has to explain everything that was seen. A cause that points into a dependency is looked up for the installed version, and one that could not be confirmed is reported as such and gets no repair. The exception is a defect seen only on a device: the repair the trace supports may be recorded, and the defect stays open until you report the check.
+3. **Confirm the cause.** The cause in the report is a hypothesis; the confirmed cause is named, and the report says when it differs. The `debugger` role confirms it: the reproduction is made sharp and small, three to five ranked hypotheses each predict something that can fail, and one thing is changed at a time, in a scratch copy. The cause has to explain everything that was seen, and the report says what refuted the other hypotheses and which other parts the faulty code misled. A cause that points into a dependency is looked up for the installed version, and one that could not be confirmed is reported as such and gets no repair. The exception is a defect seen only on a device: the repair the trace supports may be recorded, and the defect stays open until you report the check.
 4. **Classify and group.** One of the five classes; defects with the same confirmed cause are one repair. Defects of different causes that share no file may be diagnosed at the same time, each by its own `debugger` where the host has subagents; the repairs are still built one at a time.
-5. **Sibling sites.** The same defect class is searched wherever the same guard, parser, path rule or convention is used; each site found is fixed in the same repair or recorded separately.
+5. **Sibling sites.** The same defect class is searched wherever the same guard, parser, path rule or convention is used; each site found is fixed in the same repair or recorded separately, and one that was only read and not run is named as that. A test that expects the opposite of the specification is changed with the repair.
 6. **Record the change.** Each repair is a change of kind `fix` in `changes.md` with its source and its reproduction under `Evidence`, ending `placed`. A report the units and the code already answer is `satisfied` and repairs nothing.
    The change also names what works today through the same code and must still work after the repair, each with its check, so that a repair does not break its neighbour.
 7. **Leave the repair to the build.** `plan` gives the change its milestone, `task` its tasks, and `run` builds them under its review gates.
@@ -111,4 +111,4 @@ What happens to a note is your decision:
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-30 (v4.1.286).
+Synchronized with engine workflows on 2026-12-30 (v4.1.287).
