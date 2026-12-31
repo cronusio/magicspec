@@ -17,7 +17,7 @@ Tests check the code against what the developer understood when the code was wri
 Key Goals:
 
 - **Written from the specifications**: a scenario's expected outcomes come from what a specification says, so it tests intent; the code is never the oracle.
-- **Planned and kept with the work**: the tasks of a milestone that change user-facing behaviour write its scenarios, and every later task that changes that behaviour updates them.
+- **Planned and kept with the work**: the tasks of a milestone that change user-facing behaviour write its scenarios, and every later task that changes that behaviour updates them. Such a task is done after its scenario was walked, every step and variant, on the product started the way your users start it; where it cannot be started the walk is traced through the code, and the record says so.
 - **Honest about evidence**: every result says `live` or `traced`, and a traced pass is reported as the weaker evidence it is.
 - **Findings, not patches**: a run changes no product code; each failed step is a finding for `/magicspec fix`.
 
@@ -44,9 +44,10 @@ Scenarios live beside the other working files, in `.magicspec/{workspace}/simula
 
 - Step 1: pass · live
 - Step 2: fail · live — observed: the confirmation page shows no order number
+- Step 2: pass · live — variant: the card is declined; observed: the page says so and the cart is kept
 ```
 
-The template is `skills/magicspec/templates/simulation.md`. Only the `Last run` lines are written by a run. A step whose expected outcome no specification states is not invented: it is reported as a specification gap.
+The template is `skills/magicspec/templates/simulation.md`. Only the `Last run` lines are written by a run. A step whose expected outcome no specification states is not invented: it is reported as a specification gap. A step that contradicts the statement it cites is judged by the statement: `inconclusive`, with the words `scenario out of date`, where the product does what the statement says, and `fail` where it does not.
 
 ## 3. Argument Routing
 
@@ -74,7 +75,7 @@ The scope is optional. Left out, every scenario of the workspace runs, and the f
 1. **Select** the scenarios the scope names. None exist → nothing runs and nothing is written: the report lists the user-facing statements no scenario verifies and names the next step: while a milestone is not done, the command its state calls for, because the tasks write the scenarios of their work; once every milestone is done, `/magicspec simulate explore`, which derives them.
 2. **Decide the mode** of each step. A step is *live* when the product can be started and driven in the session and the instance is local or disposable; otherwise it is *traced* through the code and the specifications (or *skipped*, under `--live-only`). A live step is done the way its actor would do it: setting a state or calling something internal may prepare a step, never stand for it.
 3. **Run** each scenario as its actor, step by step. A step is `pass`, `fail` (the outcome differs from the expectation), `inconclusive` (it could not be observed or traced to an outcome, or no specification states what to expect) or `skipped`. A product that moves on while the agent thinks — a game in real time, a countdown — is held between the agent's looks, or gets the inputs and waits of a step together; an outcome the driving decided is `inconclusive`, not `fail`. An action that gave no answer is not repeated before the state is read. After each live step the role also reads what the product reported while it ran — its log, the console, the requests that failed — and a step whose outcome appeared while the product reported an error it did not show is `inconclusive`. Users who act at the same moment each have a session of their own.
-4. **Record** the run in each scenario's `Last run`: the date, the product's version and one line per step.
+4. **Record** the run in each scenario's `Last run`: the date, the product's version and one line per step and per variant.
 5. **Report** the findings and the coverage: the user-facing statements that no scenario verifies.
 
 The command ends with one report and one next step:
@@ -137,4 +138,4 @@ Scenarios are written from the scope items of `product.md` and the `Accept` line
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-30 (v4.1.289).
+Synchronized with engine workflows on 2026-12-31 (v4.1.294).

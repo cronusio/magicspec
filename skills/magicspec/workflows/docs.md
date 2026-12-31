@@ -63,7 +63,7 @@ Examples: `/magicspec docs`, `/magicspec docs sync docs/export.md`, `/magicspec 
 > **Disambiguation**: a single unquoted word that matches both a workspace and a kind → workspace takes priority; force the kind by writing `docs {kind}` after the workspace. A word that is neither a kind, a workspace nor a target of a kind is reported in one line and nothing is written.
 > **A directive about order or membership** ("postpone", "plan the docs") is not this workflow's: name `/magicspec plan` with it as the one next step and write nothing.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. Quoted guidance runs the pass; a kind, a path, a feature name, a reference, a version, a workspace and the flags are names and run none.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass (`roles/prompt-engineer/input-pass.md`, without the card of the role) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. Quoted guidance runs the pass; a kind, a path, a feature name, a reference, a version, a workspace and the flags are names and run none.
 
 ## Core Invariants (Mandatory)
 
@@ -171,7 +171,7 @@ After the report and **before** the Completion Checklist:
 ```
 Docs Workflow Checklist — {kind}
   ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
-  ☐ Input Pass: quoted guidance passed through `@role:prompt-engineer`; kinds, paths, feature names, references, versions and flags ran none
+  ☐ Input Pass: quoted guidance passed through it; kinds, paths, feature names, references, versions and flags ran none
   ☐ An absent kind took its default (`sync`), and the one `[DR]` line said so; nothing was asked
   ☐ The rules and the live lines of `memory/state.md` read; the project's documentation, its format, language and places found before any page was written
   ☐ Every fact on a written or corrected page checked against the code or a safe run; each diagram's nodes and edges against the code; what could not be checked is listed `unchecked` and was not written; a feature stated and not built is listed `not built` and was not documented as working

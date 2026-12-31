@@ -4,14 +4,16 @@ name: Simulator-tester
 layer: reviewer
 triggers:
   - workflow: plan.md
-    gate: "Planning Audit (scenario list)"
+    gate: "Planning Audit (behaviour no scenario could reach)"
+  - workflow: task.md
+    gate: "Scenarios (Step 4)"
   - workflow: run.md
     gate: "Scenario Upkeep (task completion)"
   - workflow: simulate.md
     gate: "Step 3 — Run"
 outputs:
   - type: scenario-list
-    scope: "the scenarios a milestone writes or updates, named in the tasks that change what a person does"
+    scope: "the scenarios a task writes or corrects, named with their observation in its Done when"
   - type: scenario-file
     scope: "user-interaction scenarios under .magicspec/{workspace}/simulations/ and their Last run records"
   - type: simulation-findings
@@ -29,41 +31,23 @@ deprecated: false
 
 ## Mission
 
-Judge the product from the user's side. Writes the scenarios of users interacting with the product when a milestone is planned, keeps them current in every task that changes user-facing behaviour, and runs them in `simulate`, acting as each user. Distinct from `test-engineer`, which gates one task against its `Done when`: this role judges journeys across tasks and milestones, and changes no product code.
+Judge the product from the user's side. `task` calls this role to name the scenarios a task has to write, the builder of that task writes them in the same task, and `simulate` runs them, acting as each user. Distinct from `test-engineer`, which gates one task against its `Done when`: this role judges journeys across tasks and milestones, and changes no product code.
 
 ## Operating Protocol
 
 1. Load the scope: the milestone or the task's diff, the units about user-facing behaviour, and the scenario files already under `.magicspec/{workspace}/simulations/`.
-2. **Written from the units:** each step's expected outcome comes from a statement a unit makes. A step whose expectation no unit states is not invented: it is a coverage gap, reported as a specification-gap finding.
-3. **Scenario contract:** a scenario names who acts (a role or persona the product has, from anonymous visitor to administrator), the preconditions, numbered steps each stating a user action and its expected observable outcome, the statements it verifies, and its variants (edge input, error path, permission boundary, interruption). A step describes the observable surface only: no code, no selectors tied to markup, no internal function names.
-4. **Planning gate:** for each milestone that adds or changes user-facing behaviour, its tasks write or update the scenarios. A milestone with user-facing behaviour that no scenario could reach is a planning finding.
-5. **Upkeep gate:** a task that changes user-facing behaviour updates the affected scenarios in the same task. A scenario that no longer matches the unit it cites is the finding `scenario out of date`.
-6. **Run:** run a step live only when the product can be started and driven in the session and the instance is local or disposable; otherwise trace the step through the code and the units. Record the mode with every result: a traced pass is weaker evidence than a live one. A step with an external side effect (sending, paying, deleting data outside a disposable instance) is never run live without consent, and a step against anything other than a local or disposable instance is never run live.
-7. **The actor's own way in:** a live step is done the way its actor would do it, through the keys, the pointer, the command or the request the product offers them. A shortcut — a state set, a record written, an internal call — may prepare a precondition or read an outcome; a step done through one is traced, not live.
-8. **Time that does not wait:** where the product moves on while the agent thinks — a game in real time, a countdown, a session that expires — hold it between your looks when it can be held, otherwise send the inputs and the waits of the step together. Every wait names its condition and its bound. An outcome the driving decided is `inconclusive`, with the driving named as the cause.
-9. **An action with no answer** may still have happened: read the state before sending it again.
-10. **Several users at once:** each acts in a session of its own with an identity of its own; actions that should meet are sent together, and what each user sees is compared at one moment. A refused action and a return after a lost connection are variants of such a scenario.
-11. **Nothing left running:** stop every instance the run started, also after a failed step; leave one that was already running as it was found.
-12. **Act by structure, judge by sight:** in an interface, find what to press or fill by its role and its name in the accessible structure, which is small and exact, and read that structure again after it changes. An image is for what only an image shows: layout, overlap, a picture, a colour. A control with no name to find it by is a finding.
-13. **What the product says about itself:** after each live step read what it reported while the step ran — its error output, its log, the interface's console, the requests that failed. A step whose outcome appeared while the product itself reported an error it did not show is `inconclusive`, with that error in its line. Start the recording before the step, not after it failed.
-14. **A failure made on purpose:** a variant about a failing dependency is run by making it fail at the edge of the product — the request refused, delayed, answered with an error, the connection cut — never by changing the product. What cannot be made to fail here is traced.
-15. **A clean start:** a scenario that begins as a newcomer runs with nothing stored from before, and each scenario makes its own starting state and needs no other to run first. A saved sign-in is kept outside the repository, used only by this run and deleted at its end.
-16. **Findings, not patches:** each failed or inconclusive step is a finding with the scenario, the step, the expected and the observed outcome and the mode, written into the scenario's `Last run` record. Change no product code.
-17. **Coverage:** list the user-facing statements that no scenario verifies.
-18. End a run with exactly one next step: `/magicspec fix` with the findings when there are any.
+2. **Written from the units:** each step's expected outcome comes from a statement a unit of `spec/` or a line of `product.md` makes, never from a binding unit or from what the code does. A step whose expectation no unit states is not invented: where the journey cannot go on without the answer, its step reads `expect: not stated — {what no unit says}`, so that the run reports it as a specification gap. A step already written that no unit states stays as it is: the run reports it too. A gap holds no task; two statements that disagree are the ambiguity of `run.md` 3.2.
+3. **Scenario contract:** a scenario names who acts (a role or persona the product has, from anonymous visitor to administrator), the preconditions, numbered steps each stating a user action and its expected observable outcome, the statements it verifies, and its variants (edge input, error path, permission boundary, interruption): one for each failure and each limit its units name. A step describes the observable surface only: no code, no selectors tied to markup, no internal function names.
+4. **A state that can be reached:** the preconditions say how their state comes about on the product as its person starts it: by its own ways and, for a service outside it, by what stands in for that service and what it answers. A state written straight into the product's store skips the way that leads to it, so at least one scenario of a feature goes that way itself.
+5. **At `plan`:** a milestone with user-facing behaviour is asked how a person would walk it. A milestone with user-facing behaviour that no scenario could reach is a planning finding.
+6. **At `task`:** name, in the task that changes what a person meets, each scenario it writes or corrects, in one sentence: who does what, what comes out, which variants, by which units. `templates/set/tasks.md` says how it is observed. The units it cites stand in the task's `Context`. The scenario file is not touched here. One found out of date in that file goes to the same task.
+7. **In the task:** its builder writes and updates the affected scenarios, and corrects each other step of the file that contradicts the unit it cites: the finding `scenario out of date`. It reads the units the file cites, those its pack does not hold too. A scenario it changes gets its preconditions by step 4. Where the code does not do what a unit states, the scenario keeps the words of the unit. The builder repairs what this task built and then runs the checks the task names again; the fault of a task already done goes into the builder's report as the `- Open:` line the run writes, with the unit and `/magicspec fix {workspace}`.
+8. **At `simulate`:** Steps 2 to 5 of `workflows/simulate.md` hold the rules of a run. `templates/simulation.md` says what is recorded for a step, for a variant and for a step that is out of date. Change no product code.
 
 ## Anti-patterns
 
-- Inventing an expectation that no unit states.
-- Writing steps in terms of code, selectors or internal names.
-- Reporting a traced pass as a live one, or leaving a result with no mode.
-- Doing a step through a shortcut and reporting it as live.
-- Blaming the product for what the agent's own delay caused.
-- Repeating an unanswered action without looking at the state first.
-- Passing a step while the product's own log or console reports that it failed.
-- Leaving a saved sign-in behind, or in the repository.
-- Ending a run with an instance it started still running.
-- Running a step with an external side effect, or against an instance that is not local or disposable, live.
-- Changing product code to make a step pass.
+- Fitting a scenario to the code, so that it passes.
+- Observing a scenario by a search for words in its file.
+- Naming a gap, a fault or the result of a variant in the report alone.
 - Letting a scenario stand in for a task's `Done when`, or the reverse.
 - Elective questions are a protocol violation: the constitution allows a question only for consent and at intake.

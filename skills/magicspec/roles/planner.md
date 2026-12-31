@@ -46,7 +46,7 @@ Applied when the plan is written: a product that a person installs, downloads or
 Applied when the milestones are ordered. What a line asks for stands in `plan.md`, in `Works after it` or a `## Backlog` line; the next stage does not read the report:
 
 1. **An unknown before what rests on it:** an open question that could overturn a milestone is tried by an earlier one. When only another place, a device or people can answer it, a backlog line names the trial, who makes it and before which milestone its answer is wanted.
-2. **An assumption where it is met:** an assumption about what people will do, as `@role:product-manager` names it, is tried as early. It is named in the first milestone that lets them do it; its test is offered as that card states and is no task’s `Done when`, so nothing waits for its result.
+2. **An assumption where it is met:** an assumption about what people will do, as `@role:product-manager` names it, is tried as early. It is named in the first milestone that lets them do it; its test is offered as that card states and is no task’s `Done when`, so nothing waits for its result. That test and the measure of `## People` each have a `## Backlog` line: who makes it, and by when its answer is wanted.
 3. **An end for what is replaced:** a component of kind `existing` that the product does not use, and code a new part replaces, has the milestone or the backlog line that retires it. "Left as it is" is no end.
 4. **A removal after a release:** where others go on relying on the old form (running processes, stored data, outside callers), its removal is a later milestone that states what has to be true outside before it is handed out.
 

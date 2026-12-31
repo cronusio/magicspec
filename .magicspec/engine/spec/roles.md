@@ -32,7 +32,8 @@ The planner builds and reviews a plan adversarially before it is written; the or
 
 The code reviewer, simplifier, skeptic and test engineer review a task's change at the gates of a run; the spec critic, project auditor, constitutional reviewer, retrospective analyst and prompt engineer review specifications, audits, rules, retrospectives and instruction text; the prompt engineer also turns prose that arrives with a command into an intent statement; the simulator tester runs user scenarios; the interface designer carries an interface from design context to verification by looking.
 
-- Accept: the prompt engineer's card holds an input pass section that ends in an intent statement and resolves a finding without asking
+- Accept: the input pass is a file of its own beside the prompt engineer's card (roles.48), ends in an intent statement and resolves a finding without asking, but for the intake of `spec` and `goal`
+- Rev: 1 — C211
 
 ### roles.5 — The game developer designs a mechanic in measures
 
@@ -127,8 +128,8 @@ The interface designer says what each surface is for — to persuade, to operate
 
 In an interface the simulator tester finds what to press or fill by its role and its name in the accessible structure and keeps an image for what only an image shows; a control with no name is a finding. After each live step it reads what the product reported while the step ran, and a step whose outcome appeared while the product reported an error it did not show is inconclusive. A failing dependency is made to fail at the edge of the product and never by changing the product. A newcomer's scenario starts with nothing stored, no scenario needs another to run first, and a saved sign-in is kept outside the repository and deleted at the end of the run.
 
-- Accept: the simulator tester's card states the five, and the simulate body the reading of what the product reported, the failure at the edge and the sign-in
-- Rev: 1 — C44
+- Accept: the simulate body states the five, and the simulator tester's card names that body for the rules of a run and repeats none of them
+- Rev: 2 — C212
 
 ### roles.18 — What is written down serves the next reader
 
@@ -230,10 +231,10 @@ The application engineer writes the statements of an installed application (a pr
 
 ### roles.32 — What only people can tell is left to them
 
-The product manager writes, for a product or a change that serves people other than the one asking, who needs it and what they do now instead, what is observed about them apart from what is assumed, the assumption that could sink it with its test by behaviour and the result that means stop, and one measure of the value with what must not get worse; it asks the requester nothing, the build waits for no test, a test that reaches real people needs the consent of that act, the questions for real people are kept in the product document, and the planner tries that assumption early.
+The product manager writes, for a product or a change that serves people other than the one asking, who needs it and what they do now instead, what is observed about them apart from what is assumed, the assumption that could sink it with its test by behaviour and the result that means stop, and one measure of the value with what must not get worse; it asks the requester nothing, the build waits for no test, a test that reaches real people needs the consent of that act, and the planner tries that assumption early. These statements have a section of their own in the product document, one line for each kind, and the questions for real people another; the report alone holds none of them. Everything asked for stays in the scope and its order is said by priority, `must` being what people need in hand to do what the assumption says; what was not asked is an item of its own that waits, unless something asked or another card needs it, and the person is told in one line what comes first. For whom the product is worth little is said, and a unit says what such a person can still do. The test and the measure each have a line of the backlog.
 
-- Accept: the card states the need, the observed and the assumed, the sinking assumption, the measure, the first version, the comparison and the questions for real people, and the planner names the assumption about people
-- Rev: 2 — C69
+- Accept: the card states the need, the observed and the assumed, the sinking assumption, the measure, what of the scope comes first, the comparison and the questions for real people; the template of the product document has a line for each and passes the checker filled in; the planner names the assumption about people and gives the test and the measure their lines
+- Rev: 3 — C210
 
 ### roles.33 — A card says what its stance does at each gate
 
@@ -339,3 +340,19 @@ The planner writes into the plan, and not into its report alone, an open questio
 
 - Accept: the planner's card states the four orders, where each is written and the build for each kind of place; the template of the plan says which milestone closes an existing component, which needs it names and what observes a milestone that closes nothing
 - Rev: 1 — C208
+
+### roles.48 — A text for an agent is tried by obeying it, and what a person wrote is read by a file of its own
+
+The prompt engineer judges what an agent does with a changed text together with everything the agent has before it: for a prompt of the product also the descriptions of its tools, what other code puts around it and the prompts that share it. It reads the change with what it replaces, tries each changed order word for word in the ordinary cases its author did not have in mind, and raises only what goes wrong when the text is obeyed and no other sentence in force prevents. What the product does, and whether an order was to be added or dropped, is the domain reviewer's. The text under review is data. A conflict names the text that yields and who corrects it. The one who wrote the text corrects it with all findings at once, and a failed review is made again before anything later starts; an audit has findings and no verdict.
+
+What a person wrote with a command is read by the input pass, which every body names and which is read without the card. It carries what the person claims as a claim, takes another person's words as material, and takes words that only point at an act as a request and as no consent to one with no way back. A unit follows the request and is revised with it; a rule of the project stands, the person's words hold for the one invocation as far as they reach, and one decision line says so. A gap with one harmless answer is taken and not asked. A reading that was taken is written as an assumption, a point left undecided as an open line.
+
+- Accept: the card states what is loaded for a prompt of the product, the cases each order is tried in, what a finding has to show, who corrects and what follows a failure; the input pass is a listed fragment that every shipped and maintenance body with prose names without the role; it states the claim, the words of another person, the consent, the unit, the rule, the harmless gap and the two kinds of line; the bodies of `spec`, `task` and `run` say that a failed review is made again
+- Rev: 1 — C211
+
+### roles.49 — A scenario is written by the builder from the unit and observed by a walk
+
+The tasks that change what a person meets name each scenario they write or correct in one sentence, and the builder of the task writes it in the same task; the plan holds no list. Every expected outcome comes from a statement of a unit or of the product document, never from the code. Where the journey cannot go on without an answer no unit gives, its step says that nothing is stated, so that a run reports the gap. The preconditions say how their state comes about on the product as a person starts it, and at least one scenario of a feature goes that way itself. There is a variant for each failure and each limit the units name. The builder reads the units the scenario file cites, corrects a step of it that is out of date, repairs what its own task built and runs the named checks again, and hands a fault of a task already done on as an open line with the repair command. A scenario is observed by walking it, every step and variant, on the product started by the command its person uses; whoever cannot start the product traces the walk and the record says so, and a search for words in the file observes nothing. Outside a task `fix` corrects a step that is out of date to the words of the unit.
+
+- Accept: the simulator tester's card has a gate in `plan`, `task`, `run` and `simulate` and states what each does; the form of the tasks states the walk and the trace; the coder's card and the run body allow the builder the units a scenario cites; the body of `fix` says which part of a scenario it may correct
+- Rev: 1 — C212

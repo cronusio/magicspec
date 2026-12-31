@@ -529,6 +529,25 @@ function plainList(text, dashes) {
 }
 
 /**
+ * The key of a row of a component table. A key no address could name is a finding: passed over in
+ * silence it leaves every unit of the component undefined, with nothing that points to the row.
+ *
+ * @param {DocSet} set
+ * @param {string} rel - The document that holds the table.
+ * @param {string} cell - The cell under `Key`.
+ * @returns {string | null} The key, or null for a row that declares no component.
+ */
+function componentKey(set, rel, cell) {
+    const key = cell.replace(/`/g, '').trim();
+    if (/^[a-z][a-z0-9_]*$/.test(key)) return key;
+    if (/^[\w.-]*\w/.test(key))
+        set.findings.push(
+            `${rel}: component key "${key}" cannot be part of an address — small letters, digits and _, a letter first`,
+        );
+    return null;
+}
+
+/**
  * The code components listed in the Components table of product.md.
  * @param {DocSet} set
  * @param {string} rel
@@ -538,8 +557,8 @@ function parseProductComponents(set, rel, text) {
     const components = sections(text, 2).find((s) => /^## Components/.test(s.heading));
     if (!components) return;
     for (const { line, col } of tableRows(components.text)) {
-        const key = col('Key').replace(/`/g, '');
-        if (!/^[a-z][a-z0-9_]*$/.test(key)) continue;
+        const key = componentKey(set, rel, col('Key'));
+        if (!key) continue;
         set.define(key, rel, line, 'neutral');
         const deps = col('Depends on');
         set.componentDeps.set(
@@ -646,8 +665,8 @@ function addVocabulary(set, profile) {
 function addStackComponents(set, stack, rel, profile) {
     const comps = sections(profile, 2).find((s) => /^## Components/.test(s.heading));
     for (const { line, col } of tableRows(comps ? comps.text : '')) {
-        const key = col('Key').replace(/`/g, '');
-        if (!/^[a-z][a-z0-9_]*$/.test(key)) continue;
+        const key = componentKey(set, rel, col('Key'));
+        if (!key) continue;
         set.define(key, rel, line, 'stack');
         const deps = col('Depends on');
         const requiredBy = col('Required by');

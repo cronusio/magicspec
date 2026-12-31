@@ -620,7 +620,7 @@ module.exports = () => {
         return mission;
     };
 
-    test('the simulator-tester card is distinct from the test-engineer, states the scenario contract, the two execution modes, the safety rule and findings-not-patches', () => {
+    test('the simulator-tester card is distinct from the test-engineer, states the scenario contract and names the simulate body for the rules of a run', () => {
         const card = readShipped('skills/magicspec/roles/simulator-tester.md');
         const mission = assertCardShape(
             card,
@@ -628,13 +628,14 @@ module.exports = () => {
                 'id: simulator-tester',
                 'layer: reviewer',
                 '  - workflow: plan.md',
+                '  - workflow: task.md',
                 '  - workflow: run.md',
                 '  - workflow: simulate.md',
                 '  - to: debugger',
                 '  - to: test-engineer',
             ],
             'Judge the product from the user',
-            15,
+            13,
         );
         assert.ok(
             mission.includes(
@@ -648,11 +649,8 @@ module.exports = () => {
             'edge input, error path, permission boundary, interruption',
             'no code, no selectors tied to markup, no internal function names',
             'A step whose expectation no unit states is not invented',
-            'run a step live only when the product can be started and driven in the session and the instance is local or disposable; otherwise trace the step',
-            'a traced pass is weaker evidence than a live one',
-            'never run live without consent',
+            'Steps 2 to 5 of `workflows/simulate.md` hold the rules of a run.',
             'Change no product code.',
-            'exactly one next step: `/magicspec fix` with the findings',
             'A milestone with user-facing behaviour that no scenario could reach is a planning finding.',
             '`scenario out of date`',
         ]) {
@@ -1192,14 +1190,6 @@ module.exports = () => {
                 'none stands for another',
                 'is never put back to an earlier number',
                 'It is done when the running game shows it',
-            ],
-            'skills/magicspec/roles/simulator-tester.md': [
-                'a step done through one is traced, not live',
-                'hold it between your looks when it can be held, otherwise send the inputs and the waits of the step together',
-                'Every wait names its condition and its bound.',
-                'read the state before sending it again',
-                'each acts in a session of its own with an identity of its own',
-                'stop every instance the run started, also after a failed step',
             ],
             'skills/magicspec/roles/end-user/player.md': [
                 'belong to the driving and not to the game: they are named and decide no verdict',

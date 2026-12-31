@@ -55,7 +55,7 @@ Examples: `/magicspec measure`, `/magicspec measure health`, `/magicspec measure
 > **Disambiguation**: a single unquoted word that matches both a workspace and a kind → workspace takes priority; force the kind by naming the file (`measures/{kind}.md`) or by quoting it. Quoted text, or text of several words, that is neither a kind, a flag nor a workspace is a focus for the run — `/magicspec measure security "the upload endpoint"` narrows the kind to that area — and runs the Input Pass.
 > **A directive about order or membership** ("postpone", "plan the remediation") is not this workflow's: name `/magicspec plan` with it as the one next step and write nothing.
 
-**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass of `roles/prompt-engineer.md` (`@role:prompt-engineer`, section `## Input Pass`) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. A quoted focus runs the pass; a kind, a workspace, a reference and the flags are names and flags and run none.
+**Input Pass**: when the input carries prose — a directive, a report, a goal, the person's message that accompanies the command — run the Input Pass (`roles/prompt-engineer/input-pass.md`, without the card of the role) first and act on its intent statement; arguments that are only names, flags or paths run no pass. A finding is resolved by the Consequence Forecast or an `- Open:` line where the work lands and narrated as one `[DR]` line, never asked. A quoted focus runs the pass; a kind, a workspace, a reference and the flags are names and flags and run none.
 
 ## Core Invariants (Mandatory)
 
@@ -175,7 +175,7 @@ After the report and **before** the Completion Checklist:
 ```
 Measure Workflow Checklist — {kinds}
   ☐ Workspace Routing: `context-load` chose the workspace before any workspace file was read; with more than one workspace registered its line `[Workspace] {name} — {signal}. (Override: /magicspec {command} {other} …)` was printed once
-  ☐ Input Pass: a quoted focus passed through `@role:prompt-engineer`; kinds, references and flags ran none
+  ☐ Input Pass: a quoted focus passed through it; kinds, references and flags ran none
   ☐ An absent kind took its default (all three), and the one `[DR]` line said so; nothing was asked
   ☐ The rules, the live lines of `memory/state.md` and the earlier reports read before measuring
   ☐ Health: the project's own checks found and run in their read-only form, each with its command and outcome; a check with no such form listed `unmeasured`; the debt register brought up to date, duplication included

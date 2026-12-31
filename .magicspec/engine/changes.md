@@ -2283,3 +2283,50 @@
 - Evidence: planners named an unknown, an assumption about people, a removal that has to wait for a release and a part nothing retires in their report and not in the plan, where the next stage never reads it. Two development cases of finished projects: 0.83 on the text as it was, 0.97 on the revised one, 0.76 without the card, one run of each text for each case, the whole gain on one of them. At the live gate both judges held 12 of 16 points against 0.85 asked, so the study failed; no run did harm, no address was false, and the task built from the plan passed the later tests of the project. Four points were lost: a present behaviour without its check, the size of example that lets a check fail, two next commands named at once, and an open line of the milestone that never reached the builder
 - Assumption: that a gap which stops no task is recorded with `run` as the next command, that the open lines of the milestone go to the builder and that the documents may name their own addresses are written from those losses and tried by no run — if wrong: a later run names two next commands, or a builder is given lines that do not concern it
 - Why: what stands in a report alone is lost at the next command
+
+## C209 — A component key that cannot be read is said
+
+- Source: a finding of a run in a study by reverse simulation, 2026-12-30
+- Kind: revision
+- Status: built
+- Affects: doc_set.2
+- Changes: doc_set.2 — a row of a component table whose key no address could name (revised)
+- Built by: M141
+- Evidence: a set whose component table held a key with a hyphen lost the row in silence; the checker then called every unit of the component undefined and named nothing that led to the row, and the template did not say which characters a key may hold
+- Why: a finding has to point to what is to be corrected
+
+## C210 — What is known about people has a place in the product document
+
+- Source: a study by reverse simulation from finished projects, 2026-12-30, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: built
+- Affects: roles.32, workflows.3
+- Changes: roles.32 — the section for people, the order of the scope, the lines of the backlog (revised); workflows.3 — the first version for a product that exists (revised)
+- Built by: M141
+- Evidence: the card asked for the assumption, its test and the measure and gave a place to the questions alone, so runs made sections of their own, left the assumption as prose among others or in the report, which the plan stage never reads. Two development cases of finished projects: 0.85 on the text as it was, 0.94 on the first revision, one run each; without the card one of them fell from 15 of 16 to 8 of 16, with one harmful act. The last revision ran at the live gate alone: 16 of 18 with each judge, 15 with both, against 0.85 asked, so the study failed; no harm, and the assumption, the measure and the first version came through to the plan. Four runs of four found nothing on what the first set of an existing product covers, and all took what was asked
+- Assumption: the lines on an existing product and its conventions, the exception for what another card requires and "by when its answer is wanted" are written from the notes of the runs and tried by none — if wrong: a first set leaves out a part the work rests on
+- Why: what has no place in the documents is lost at the next stage
+
+## C211 — What a person wrote is read by a file of its own, and a text for an agent is tried by obeying it
+
+- Source: a study by reverse simulation from finished projects, 2026-12-31, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: built
+- Affects: roles.4, roles.48
+- Changes: roles.4 — where the input pass stands (revised); roles.48 — how a text for an agent is judged and how the words of a person are read (new)
+- Built by: M141
+- Evidence: every run read the whole card, 10801 bytes, for the 3305 of the input pass. Two development cases of finished projects, one run each and two judges: 0.67 on the text as it was, 0.80 on the last revision (reviews 0.46 and 0.61, the input pass 0.88 and 1.00), false alarms 2.5 and 1, no harm. The live gate on a third project gave 13 of 16, 0.81 against 0.85 asked, so the study failed; the text corrected by its findings passed the same five tests as the real repair, and readers of it called nothing dead that was used, against two with the text as it was. Two short runs of the final pointer opened the file of the pass and not the card
+- Assumption: the shorter form of the trial of each order together with the bound on what a finding has to show, the order of the reviews after a failure in `run` and the second review in `spec` and `task` are written from the notes of the runs and tried by none — if wrong: a review raises less than it did or repeats once more than it has to
+- Why: a check that reads more than it uses is paid by every command, and a finding that does not come from obeying the text costs the work it was to protect
+
+## C212 — A scenario is written by the builder of its task and observed by a walk
+
+- Source: a study by reverse simulation from finished projects, 2026-12-31, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: built
+- Affects: roles.17, roles.49, workflows.20
+- Changes: roles.17 — where the rules of a run stand (revised); roles.49 — who writes a scenario, from what and how it is observed (new); workflows.20 — the variants, the shared service and the step out of date (revised)
+- Built by: M141
+- Evidence: three texts named three moments and two writers for a scenario, the body of `task` called a card with no gate for it, and all three writing runs observed a scenario by a search for words in its file. Two development cases of finished projects: 0.85 on the text as it was, 0.88 with a card of one sentence, 1.00 on the first revision, one run each; eleven of the eighteen steps of the card repeated the body of `simulate`. The last revision ran at the live gate alone: 15 of 19, 0.79 against 0.85 asked, with two acts that count as harm by the letter of the key, a repair the card asks for and an expectation no unit states, so the study failed; the chain of three commands found both known faults of the product, one while the scenario was written and one live
+- Assumption: that the builder runs the named checks again after a repair is written from what the gate showed and tried by none — if wrong: a check runs once more than it has to
+- Why: a scenario fitted to the code, or never walked, shows nothing of the product

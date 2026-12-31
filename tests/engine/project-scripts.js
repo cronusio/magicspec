@@ -388,9 +388,9 @@ module.exports = () => {
                         /holds a link or a name with an unsafe character/,
                     );
                 } finally {
-                    fs.rmSync(path.join(folder, 'linked'), {
-                        force: true,
-                    });
+                    // Not `rmSync`: some Node 24 releases on Windows refuse a folder link with it.
+                    const linked = path.join(folder, 'linked');
+                    if (fs.existsSync(linked)) fs.unlinkSync(linked);
                     fs.rmSync(outside, {
                         recursive: true,
                         force: true,
@@ -439,7 +439,9 @@ module.exports = () => {
                         refused.message,
                         /holds a link or a name with an unsafe character/,
                     );
-                    fs.rmSync(path.join(folder, name));
+                    // Not `rmSync`: some Node 24 releases on Windows leave a name outside ASCII
+                    // in place with it, and say nothing.
+                    fs.unlinkSync(path.join(folder, name));
                 }
                 assert.strictEqual(give('prepare').ok, true, 'with the names gone it can be given');
             },

@@ -39,6 +39,7 @@ describe('Magic Engine Scripts', () => {
     require('./engine/release-archive')();
     require('./engine/command-line-contract')();
     require('./engine/document-set')();
+    require('./engine/document-set-pipeline')();
     require('./engine/task-pack')();
     require('./engine/graph-page')();
     require('./engine/change-milestones')();

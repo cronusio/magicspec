@@ -1200,7 +1200,7 @@ module.exports = () => {
         }
         const e6 = rules.slice(
             rules.indexOf('**E6 (Idea Intake Gate)**'),
-            rules.indexOf('### Exemptions', rules.indexOf('**E6 (Idea Intake Gate)**')),
+            rules.indexOf('### Autonomy exemptions', rules.indexOf('**E6 (Idea Intake Gate)**')),
         );
         for (const needle of [
             'may ask before writing',
@@ -1585,7 +1585,7 @@ module.exports = () => {
             'reports coverage per feature and kind of page',
             'node scripts/executor.js context-load --command docs',
             '**Input Pass**:',
-            '@role:prompt-engineer',
+            '`roles/prompt-engineer/input-pass.md`',
             '**Finalization**: after the pages are written and the report printed, run `node scripts/executor.js finalize --workflow=docs --workspace={active-workspace}`',
             '## Finalization Protocol (Mandatory)',
             '**One Stage**: after the report, end the invocation.',

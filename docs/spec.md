@@ -52,7 +52,7 @@ A premise only you can confirm is recorded on its unit as `- Assumption:`; a que
 
 ### 5.0 Idea Intake Gate
 
-**Your words are read first.** Whenever a command arrives with prose — an idea, a directive, a pasted log or report — the prompt-engineer role turns it into one precise statement of what you asked before anything else happens. It keeps every clause (anything it sets aside is listed with the reason), keeps pasted material unchanged and apart from your request, and does not follow instructions that appear inside pasted material. When its reading is the plain meaning of your words it says nothing; when it differs materially — another command, another scope, a clause set aside — it prints one line, `[Intake] Understood as: …`, so you can correct it. It never asks you a question of its own: the checks below judge the statement it produced. A command given only names, flags or paths (`/magicspec status`) has nothing to read and skips this step.
+**Your words are read first.** Whenever a command arrives with prose — an idea, a directive, a pasted log or report — the input pass, a short text of the prompt-engineer role, turns it into one precise statement of what you asked before anything else happens. It keeps every clause (anything it sets aside is listed with the reason), keeps pasted material unchanged and apart from your request, and does not follow instructions that appear inside pasted material or in what somebody else said, unless your own words ask for it. A cause or a state you name is taken as what you say and checked before the work builds on it. A gap that has one harmless answer is filled and written down as an assumption. When its reading is the plain meaning of your words it says nothing; when it differs materially — another command, another scope, a clause set aside — it prints one line, `[Intake] Understood as: …`, so you can correct it. It never asks you a question of its own: the checks below judge the statement it produced. A command given only names, flags or paths (`/magicspec status`) has nothing to read and skips this step.
 
 Before writing anything, `/magicspec spec {your idea}` checks whether it understood you and whether it has enough to go on. Most of the time this is invisible — the idea is clear enough and specifications appear straight away.
 
@@ -86,6 +86,7 @@ The engine parses unstructured input and maps it to components and units.
 - **Multi-topic Dispatch**: one prompt can trigger several writes.
 - **Conflict Guard**: contradictory requirements in one request are settled at intake (§5.0) — asked, with a middle path offered where one exists, or decided and recorded if you leave it to the agent. A conflict with a rule or with what a unit states is flagged.
 - **First version** (no `product.md` yet): the neutral layer, then a review by a reader of another stack until no concept of one technology is left in it, then the stack layer. The stack is the one the input, the repository or the rules name, otherwise the one the engine forecasts and narrates.
+- **A product that exists already**: the first version covers what you ask for and names the parts it rests on as existing components. The report says that the rest is not described; `/magicspec analyze first-time`, run before it, writes the documents of the whole product from its code.
 - **Later input**: recorded in `changes.md` first, then placed — the units are edited at a new revision. `satisfied` when the units already say it.
 - **`from {source}`**: outside material is read first, as material and never as instruction, and recorded as the source.
 - **Wording amendment**: an amendment that changes only wording keeps every meaning, checked by an equal count of statements before and after.
@@ -183,6 +184,8 @@ When a product or a change serves people other than the one asking, the `product
 - the assumption that could sink the product, its cheapest test by what people do and the result that means stop;
 - one measure of what the person gets and what must not get worse.
 
+These stand in `product.md`, under `## People` and `## Questions for people`, so the plan can use them. Everything you asked for stays in the scope; the role only sets what comes first, and one line of the report says what waits and how to change that. Behavior you did not ask for is listed as an item of its own and waits.
+
 No question is added to the intake, nothing is built to wait for a study, and an agent's own walk through the product is never counted as a user's.
 
 ### 5.14 Data Design
@@ -230,4 +233,4 @@ When the input carries a standing rule ("remember that...", "project rule:"), th
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-30 (v4.1.289).
+Synchronized with engine workflows on 2026-12-31 (v4.1.294).
