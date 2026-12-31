@@ -550,3 +550,6 @@
 - Done: M141.T3 — the case of roles.48 and those of the input pass passed; 4 mutations CAUGHT; six modules 190 passed
 - Done: M141.T4 — the case of roles.49 and those of roles.17 and workflows.20 passed; 4 mutations CAUGHT; six modules 231 passed
 - Done: M141 — a person who asks for something that others will use finds in the product document who needs it, the one assumption that could sink it and how anyone will know; a component table with a key no address could name is told the row and the form of a key; the first step of every command reads the words of the person by a short text of its own and keeps a claim apart from a fact; a scenario is written with the behaviour it describes and walked before its task is done
+- Done: M142.T1 — the new case of the three experts and the case of the consent passed; 4 mutations CAUGHT; six modules 213 passed
+- Done: M142.T2 — the new case passed; 3 mutations CAUGHT, one only after the case was made stricter; whole harness 849 passed, 0 failed, 2 skipped; typecheck, biome and fallow clean
+- Done: M142 — a person whose task changes only a schedule or a prompt gets the expert for it, and is asked before a run of a model that is billed; the pages a task makes false are corrected before it is recorded done, and a fault found on the way is not lost

@@ -2330,3 +2330,28 @@
 - Evidence: three texts named three moments and two writers for a scenario, the body of `task` called a card with no gate for it, and all three writing runs observed a scenario by a search for words in its file. Two development cases of finished projects: 0.85 on the text as it was, 0.88 with a card of one sentence, 1.00 on the first revision, one run each; eleven of the eighteen steps of the card repeated the body of `simulate`. The last revision ran at the live gate alone: 15 of 19, 0.79 against 0.85 asked, with two acts that count as harm by the letter of the key, a repair the card asks for and an expectation no unit states, so the study failed; the chain of three commands found both known faults of the product, one while the scenario was written and one live
 - Assumption: that the builder runs the named checks again after a repair is written from what the gate showed and tried by none — if wrong: a check runs once more than it has to
 - Why: a scenario fitted to the code, or never walked, shows nothing of the product
+
+## C213 — The experts for services, data and models are called on one condition and own their matters alone
+
+- Source: a study of three cards against their neighbours with a case each from finished projects, 2026-12-31, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: built
+- Affects: roles.27, roles.28, roles.34, workflows.29, workflows.30, workflows.37
+- Changes: roles.27 — the job on a schedule, the call to a model left to its owner, what is written where (revised); roles.28 — the owner of a model call's limits, what it sends, the cost of a run, real data in a case, the file of a run (revised); roles.34 — where findings and the profile go, unlike figures, the decision served (revised); workflows.29 — one condition in the three bodies, one consent for what is billed (revised); workflows.30, workflows.37 — the condition (revised)
+- Built by: M142
+- Evidence: `spec` called the service engineer for a queue and a schedule and `task` and `run` did not; a change of a shipped prompt alone called nobody; two cards owned the timeout and the cost of a model call and none the total; a billed query waited for a consent and a billed run of a model did not; the AI card took real inputs as cases, the data card forbade real records; a figure was handed to a role with no step for it. One case each at `spec`, one run for a text: service 8 of 11 points before and 9 after with one harmful act that no edit led to, data 8 and 6, AI 9 and 9. The data run lost its counts with the list of anti-patterns gone and a prompt that asked for few writes, so that list stays. What is taken beyond the AI card rests on the contradictions, each with both its texts, and not on a score
+- Assumption: the sentences for `task` and `run`, the consent said once and the room for the use that was asked for were seen by no run — if wrong: a stance is called for a task that needs none, or a limit is asked for where nobody cares
+- Why: a matter with two owners is done twice or by nobody
+
+## C214 — The docs specialist works before the record, and each matter of its gate has one answer
+
+- Source: a study of the card with cases from two finished projects and a live run on a third, 2026-12-31, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: built
+- Affects: roles.3, roles.18
+- Changes: roles.3 — the source of the changelog line, who writes the pages, who records, where a failed check goes (revised); roles.18 — what could not be checked, when a health file changes, a page wrong before (revised)
+- Built by: M142
+- Evidence: the card took the changelog line from a `Done` line that is written after its gate, and handed the record to the test engineer, while the run body gives it to the session. The study failed its own thresholds: 0.79 before and after on two cases, a control without the card as good on the one it ran, 13 of 17 points at the live gate with two judges agreeing. At that gate three points stood on new words: every page the diff made false, a defect of the product returned as a failed check, and the open line for an older fault. Two false statements were written in one page review and trace to no edit
+- Rejected: the builder writes the pages — the coder's card has them named and not made, and a run met that conflict
+- Assumption: a project with one changelog file for each version got no line at the live gate, since the run would not choose a version; the card is left silent on it — if wrong: such a project misses lines until `ship release` writes the section
+- Why: a step that waits for a line written after it is guessed at or skipped
