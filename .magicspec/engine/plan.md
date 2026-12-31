@@ -1223,3 +1223,11 @@
 - Observed by: the cases of roles.3, roles.18, roles.27, roles.28, roles.34, workflows.29, workflows.30 and workflows.37 pass, having failed on the text as it was (roles, workflows); the guide of `spec` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
 - Needs: M141
 - Revises: roles — the cards for services, data and models (C213), the docs specialist (C214); workflows — the conditions of the stances and the consent for what is billed (C213); community — the guide of `spec` and the changelog (C213)
+
+## M143 — What leaves a product is named
+
+- Priority: should
+- Works after it: a person whose product sends data to another service reads in its specification what goes, to whom and what is left out, and an attempt shows it absent; nothing their product hands on tells about their own computer what its reader does not need
+- Observed by: the cases of roles.26 and workflows.29 pass, having failed on the text as it was (roles, workflows); the guide of `spec` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
+- Needs: M142
+- Revises: roles — the security engineer (C215); workflows — the condition of its stance (C215); community — the guide of `spec` and the changelog (C215)

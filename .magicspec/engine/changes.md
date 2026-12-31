@@ -2355,3 +2355,15 @@
 - Rejected: the builder writes the pages — the coder's card has them named and not made, and a run met that conflict
 - Assumption: a project with one changelog file for each version got no line at the live gate, since the run would not choose a version; the card is left silent on it — if wrong: such a project misses lines until `ship release` writes the section
 - Why: a step that waits for a line written after it is guessed at or skipped
+
+## C215 — The security engineer owns what leaves the product, and its findings have a home
+
+- Source: a study of the card with cases from three finished projects, the last one a live run, 2026-12-31, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: placed
+- Affects: roles.26, workflows.29
+- Changes: roles.26 — data that goes to another service, what a thing handed on carries of its machine, a verified download, the forms of an attempt, whose files are a boundary, the home of a finding (revised); workflows.29 — data sent out calls the stance (revised)
+- Built by: M143
+- Evidence: the AI engineer handed the data sent to a model to a card with no step for it; the card exempted the owner's files and with them a cloned repository; a finding had a content and no place, and two runs left an older fault in the report or nowhere; one run of the campaign printed a token by a filter over the environment. The study failed two of its thresholds: 0.91 before and 0.94 after on two cases, 0.80 for a card of one sentence on one of them, 13 of 15 at the live gate, where the code still let a planted sentence into the context of a model by two of seven ways
+- Assumption: the sentence on a plain sentence where a name stands, the milestone and not the task that an older fault holds back, and the wider condition in the three bodies were seen by no run — if wrong: an attempt more is made, or a milestone waits for a repair the person would have put off
+- Why: what leaves a product cannot be called back

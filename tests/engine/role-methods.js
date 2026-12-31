@@ -923,6 +923,43 @@ module.exports = () => {
         });
     });
 
+    test('the security engineer owns what leaves the product, and its findings have a home (roles.26, workflows.29)', () => {
+        assertStates({
+            [`${ROLES}security-engineer.md`]: [
+                'a cloned repository, a downloaded file and the settings a project brings with it are written by another hand and do activate the card',
+                'says what goes, to whom and what is left out or replaced, with an `Accept` that shows it absent.',
+                'holds no home path, user name, environment value or token that its reader does not need.',
+                'The environment is never listed, not through a filter either',
+                'and a missing or wrong one stops it.',
+                'a plain sentence where a name stands',
+                'None is left in the report alone.',
+                'which holds back the milestone and not the task.',
+                'to `@role:debugger`.',
+                '- Repairing bad input instead of rejecting it, or validating on the client alone.',
+            ],
+        });
+        for (const [body, gate, words] of [
+            [
+                'spec.md',
+                '- **Trust Design**',
+                'data sent to another service',
+            ],
+            [
+                'task.md',
+                '- **Trust Tasks**',
+                'data sent out',
+            ],
+            [
+                'run.md',
+                '- **Trust Implementation**',
+                'data sent out',
+            ],
+        ])
+            assertLine(body, gate, [
+                words,
+            ]);
+    });
+
     test('the docs specialist works before the record and has one answer for each matter of its gate (roles.3, roles.18)', () => {
         const card = `${ROLES}docs-specialist.md`;
         assertStates({

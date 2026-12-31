@@ -129,11 +129,15 @@ A game that runs in real time would be judged by the agent's delay if it ran on 
 
 ### 5.8 Trust Design
 
-When a specification has accounts or sign-in, the data of persons, money, input from outside the product, a network service, a secret or data of more than one owner, the `security-engineer` role writes what the product trusts as statements that can be checked:
+When a specification has accounts or sign-in, the data of persons, money, input from outside the product, a network service, data sent to another service, a secret or data of more than one owner, the `security-engineer` role writes what the product trusts as statements that can be checked:
 
 - **Who may do what**: each entry across a boundary states who is acting and what that one may do to which resource, decided on the server at each use.
 - **An attempt that is refused**: each control is written as the attempt it refuses, and the unit says what shows it refused; a check that only a successful run passes shows nothing.
 - **A secret has one home**: it is read from the environment or a secret store and appears in no source file, log, error or example.
+- **What leaves is named**: for data that goes to another service, the unit says what goes, to whom and what is left out. A log, a report or a package holds nothing of the machine it was made on that its reader does not need.
+- **A download is checked**: against its publisher's checksum or signature, before it is run or put in place.
+
+Files you wrote are no input from outside; a cloned repository, a downloaded file and the settings a project brings with it are.
 
 When the control is built, the attempt is made and seen refused, against the product run in the work's own place and never against a shared or production system.
 
@@ -234,4 +238,4 @@ When the input carries a standing rule ("remember that...", "project rule:"), th
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-31 (v4.1.296).
+Synchronized with engine workflows on 2026-12-31 (v4.1.297).

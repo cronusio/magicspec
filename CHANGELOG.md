@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A paid run of a model waits for your yes.** Until now this held for paid queries and deliveries, and not for the test runs of an AI feature. The specification also says the most such a run, a batch or a schedule may cost.
 - **Cases for an AI feature hold no real persons or secrets.** Where they are taken from your data, these are replaced.
 - **Pages are corrected before a task is recorded done.** The documentation role now looks at every page the change makes false or incomplete, not only the README, names what it could not check, and records a fault that was there before instead of only remarking on it. If it finds that the product does not do what the task states, the task goes back to be repaired.
+- **What your product sends out is specified.** When data goes to another service, such as a model provider, a public tracker or analytics, the security role now writes what goes, to whom and what is left out, with a check that shows it absent. A log, a report or a package your product hands on carries no paths, user names, environment values or tokens of the computer it was made on that its reader does not need.
+- **A repository somebody else wrote is input from outside.** A tool that reads a cloned repository, a downloaded file or the settings a project brings with it now gets the security role. Only files you wrote yourself are exempt.
 - **Tasks that share nothing are built side by side.** When subagents build, the run now starts such tasks together and names what ties two of them before one waits, in languages that compile nothing too. When a task stays open, the tests of everything built still run once together.
 
 ### Fixed

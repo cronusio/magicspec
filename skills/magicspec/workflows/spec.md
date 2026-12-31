@@ -222,7 +222,7 @@ Written when the workspace holds no `product.md`.
 
 - **Stances (conditional)**: each role below whose condition the product or a unit meets writes those statements by its card; a change of such a unit holds to the same.
   - **Product Design** — the product or a change serves people other than the one asking and its worth rests on what they will do: `@role:product-manager`.
-  - **Trust Design** — accounts or sign-in, the data of persons, money, input from outside the product, a network service, a secret or data of more than one owner: `@role:security-engineer`.
+  - **Trust Design** — accounts or sign-in, the data of persons, money, input from outside the product, a network service, data sent to another service, a secret or data of more than one owner: `@role:security-engineer`.
   - **Service Design** — a call that others make, stored data that outlives a run, a call to another service, a queue or a schedule: `@role:service-engineer`.
   - **Data Design** — data is read, transformed or aggregated into a result someone decides from or a load another system takes: `@role:data-engineer`.
   - **AI Feature Design** — a call to a language or image model, an embedding or a retrieval of text for a model, an agent that acts through tools, or a prompt that ships in the product: `@role:ai-engineer`.

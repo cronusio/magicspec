@@ -206,10 +206,11 @@ A rule of the set may carry one line holding the case that breaks it and the cas
 
 ### workflows.29 — Two domain stances are activated at their gates
 
-`spec`, `task` and `run` activate the security engineer for a unit or a task that touches who may do what, input from outside, a secret or the data of persons, and the service engineer for one that has a call others make, stored data, a queue, a schedule or a call to another service, each once at its gate with a checklist line. The three bodies give one condition for each stance. A billed query, job or run of a model waits for the consent of that act, said once for every stance.
+`spec`, `task` and `run` activate the security engineer for a unit or a task that touches who may do what, input from outside, data sent to another service, a secret or the data of persons, and the service engineer for one that has a call others make, stored data, a queue, a schedule or a call to another service, each once at its gate with a checklist line. The three bodies give one condition for each stance. A billed query, job or run of a model waits for the consent of that act, said once for every stance.
 
 - Accept: each of the three bodies names each role once at its gate and in its checklist
-- Rev: 2 — C213
+- Was (rev 2): `spec`, `task` and `run` activate the security engineer for a unit or a task that touches who may do what, input from outside, a secret or the data of persons, and the service engineer for one that has a call others make, stored data, a queue, a schedule or a call to another service, each once at its gate with a checklist line.
+- Rev: 3 — C215
 
 ### workflows.30 — The AI stance is activated at its gates
 
