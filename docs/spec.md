@@ -169,7 +169,7 @@ When a specification has a build, a pipeline, a container image, an environment,
 - **A way back**: how a release goes out, the command that returns the version before it and what that leaves behind, run in a disposable place before it is needed.
 - **Proof on the running place**: the changed behaviour asked for after a deploy, with errors and response time compared with before.
 
-Nothing is deployed, applied or published to a real place without your consent for that act.
+Nothing is deployed, applied or published to a real place without your consent for that act. A change after which a push or a tag publishes by itself waits for the same consent.
 
 ### 5.12 Application Design
 
@@ -177,6 +177,7 @@ When the product is installed on a person's device — a command-line program, a
 
 - **Old copies**: for one that calls a server of the product, the oldest version still served and, in the first release, a way to require an update.
 - **Data and interruption**: stored data carried across skipped versions, a draft that survives the system ending the application, what works with no network.
+- **Every way in and out**: installing, updating and removing by an installer, a script or a package manager, with what stays, what else stands at the same place and a verified download.
 - **For good**: the identifier and the signing key, kept with a backup and never made anew by a build.
 
 ### 5.13 Product Design
@@ -205,9 +206,9 @@ A query or a job that is billed is sized and runs only after your consent.
 
 ### 5.15 Tool Design
 
-When a specification is for a command-line program, or a library or a package that other projects call, the `tool-engineer` role writes what callers can rely on:
+When a specification is for a command-line program, its commands, options, settings or output, or for the public names of a published library or package, the `tool-engineer` role writes what callers can rely on:
 
-- **The surface**: commands, flags, outputs, exit codes and exported names, and which change of them is breaking.
+- **The surface**: commands, flags, settings, outputs, exit codes and exported names, which change of them is breaking, and how to move after one.
 - **Unattended runs**: data on standard output, messages on standard error, a flag for every question.
 - **As installed**: the package is built and used from an empty place before it is called working.
 
@@ -238,4 +239,4 @@ When the input carries a standing rule ("remember that...", "project rule:"), th
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-31 (v4.1.297).
+Synchronized with engine workflows on 2026-12-31 (v4.1.298).
