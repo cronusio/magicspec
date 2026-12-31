@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The experts are called whenever their matter changes.** A task that changes only a schedule or a queue now gets the service role, and one that changes only a shipped prompt gets the AI role. Before, only `/magicspec spec` called them for these.
 - **A paid run of a model waits for your yes.** Until now this held for paid queries and deliveries, and not for the test runs of an AI feature. The specification also says the most such a run, a batch or a schedule may cost.
 - **Cases for an AI feature hold no real persons or secrets.** Where they are taken from your data, these are replaced.
+- **Pages are corrected before a task is recorded done.** The documentation role now looks at every page the change makes false or incomplete, not only the README, names what it could not check, and records a fault that was there before instead of only remarking on it. If it finds that the product does not do what the task states, the task goes back to be repaired.
 - **Tasks that share nothing are built side by side.** When subagents build, the run now starts such tasks together and names what ties two of them before one waits, in languages that compile nothing too. When a task stays open, the tests of everything built still run once together.
 
 ### Fixed

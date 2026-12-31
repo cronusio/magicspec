@@ -923,6 +923,34 @@ module.exports = () => {
         });
     });
 
+    test('the docs specialist works before the record and has one answer for each matter of its gate (roles.3, roles.18)', () => {
+        const card = `${ROLES}docs-specialist.md`;
+        assertStates({
+            [card]: [
+                'the session that manages it writes the pages: a builder names them and makes none.',
+                'and every page the diff makes false or incomplete.',
+                'from the diff and the units, where the project keeps such lines and in their form',
+                'What cannot be run or checked is named in the result with its reason, never stated as run.',
+                'makes a sentence false or a list incomplete',
+                'Hand the result back to the session that runs the task, which records `Done` (`run.md` step 4).',
+                'A product that does not do what the task states is a failed check (`run.md` 3.5): say so.',
+                '- Open: M{n} — {page, fault}; /magicspec docs sync {workspace}',
+            ],
+            [`${ROLES}coder.md`]: [
+                'documentation, a release',
+            ],
+        });
+        const text = readShipped(card);
+        assert.ok(
+            !text.includes('from its `Done` line'),
+            'no line is taken from a record not yet written',
+        );
+        assert.ok(
+            !text.includes('to: test-engineer'),
+            'the record is not handed to the test engineer',
+        );
+    });
+
     test('the experts for services, data and models are called on one condition in task and run, and each matter has one owner and a place (roles.27, roles.28, roles.34, workflows.29, workflows.30, workflows.37)', () => {
         for (const [body, moment] of [
             [

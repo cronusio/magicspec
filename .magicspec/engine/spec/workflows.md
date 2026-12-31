@@ -209,7 +209,6 @@ A rule of the set may carry one line holding the case that breaks it and the cas
 `spec`, `task` and `run` activate the security engineer for a unit or a task that touches who may do what, input from outside, a secret or the data of persons, and the service engineer for one that has a call others make, stored data, a queue, a schedule or a call to another service, each once at its gate with a checklist line. The three bodies give one condition for each stance. A billed query, job or run of a model waits for the consent of that act, said once for every stance.
 
 - Accept: each of the three bodies names each role once at its gate and in its checklist
-- Was (rev 1): `spec`, `task` and `run` activate the security engineer for a unit or a task that touches who may do what, input from outside, a secret or the data of persons, and the service engineer for one that has a call others make, stored data or a call to another service, each once at its gate with a checklist line.
 - Rev: 2 — C213
 
 ### workflows.30 — The AI stance is activated at its gates
@@ -217,7 +216,6 @@ A rule of the set may carry one line holding the case that breaks it and the cas
 `spec`, `task` and `run` activate the AI engineer for a unit or a task that calls a model, changes a prompt that ships or retrieves text for a model, once at its gate with a checklist line; the evaluation set is a task before the prompt it judges.
 
 - Accept: each of the three bodies names the role once at its gate and in its checklist, and the AI engineer's card puts the set before the prompt
-- Was (rev 2): `spec`, `task` and `run` activate the AI engineer for a unit or a task that calls a model or retrieves text for one, once at its gate with a checklist line;
 - Rev: 3 — C213
 
 ### workflows.31 — What reaches the person names the thing
@@ -267,7 +265,6 @@ A body names each conditional stance as a condition and a role in one list, and 
 The spec, task and run bodies activate the data engineer, each once, where data is turned into a result someone decides from or a load another system takes.
 
 - Accept: each of the three bodies names the role once at its gate and in its checklist, and the coder card adopts it for such a task
-- Was (rev 1): The spec, task and run bodies activate the data engineer, each once, where data is read, transformed or aggregated into a result someone decides from or a load another system takes.
 - Rev: 2 — C213
 
 ### workflows.38 — A command or a library is given its stance

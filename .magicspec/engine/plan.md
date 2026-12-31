@@ -1216,10 +1216,10 @@
 - Needs: M140
 - Revises: doc_set — the rows of a component table (C209); roles — what is known about people (C210), the review of a text for an agent and the input pass (C211), the scenarios (C212); workflows — the first version for a product that exists (C210), a run of the scenarios (C212); community — the guides of `spec` and `simulate` and the changelog (C209, C210, C211, C212)
 
-## M142 — The experts are called on one condition, each for its own matter
+## M142 — The experts are called on one condition, and the pages are brought in step before the record
 
 - Priority: should
-- Works after it: a person whose task changes only a schedule or a prompt gets the expert for it, and is asked before a run of a model that is billed
-- Observed by: the cases of roles.27, roles.28, roles.34, workflows.29, workflows.30 and workflows.37 pass, having failed on the text as it was (roles, workflows); the guide of `spec` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
+- Works after it: a person whose task changes only a schedule or a prompt gets the expert for it, and is asked before a run of a model that is billed; the pages a task makes false are corrected before it is recorded done, and a fault found on the way is not lost
+- Observed by: the cases of roles.3, roles.18, roles.27, roles.28, roles.34, workflows.29, workflows.30 and workflows.37 pass, having failed on the text as it was (roles, workflows); the guide of `spec` and the changelog say the same (community); the whole regression run and the integrity check of the engine folder are clean after the version event
 - Needs: M141
-- Revises: roles — the cards for services, data and models (C213); workflows — the conditions of the stances and the consent for what is billed (C213); community — the guide of `spec` and the changelog (C213)
+- Revises: roles — the cards for services, data and models (C213), the docs specialist (C214); workflows — the conditions of the stances and the consent for what is billed (C213); community — the guide of `spec` and the changelog (C213)

@@ -23,10 +23,10 @@ Each card is activated by at least one workflow body, every gate a card names ex
 
 ### roles.3 — Execution roles
 
-The planner builds and reviews a plan adversarially before it is written; the orchestrator, active where subagents build, decides what starts and what waits, briefs each builder, has its work reviewed and checked and records it (roles.19, roles.41, roles.42); the coder builds a task within its declared files and the containment rules; the debugger finds a cause by reproduction before any repair; the docs specialist keeps documentation in step with what changed.
+The planner builds and reviews a plan adversarially before it is written; the orchestrator, active where subagents build, decides what starts and what waits, briefs each builder, has its work reviewed and checked and records it (roles.19, roles.41, roles.42); the coder builds a task within its declared files and the containment rules; the debugger finds a cause by reproduction before any repair; the docs specialist keeps documentation in step with what changed, before the task is recorded done: every page the change makes false or incomplete, and the changelog line from the diff and the units, where the project keeps such lines. It hands the result back to the session that runs the task, which records it; a product that does not do what the task states is a failed check and goes back to the coder. Where a subagent built the task, the session that manages it writes the pages the builder named.
 
 - Accept: each of those cards states its gate and its handoff on success and on failure; the orchestrator's says that it takes the reviews and runs the observations itself, and that it writes no product code
-- Rev: 1 — C200
+- Rev: 2 — C214
 
 ### roles.4 — Review and governance roles
 
@@ -133,10 +133,10 @@ In an interface the simulator tester finds what to press or fill by its role and
 
 ### roles.18 — What is written down serves the next reader
 
-The docs specialist keeps one home for each fact, explains before it uses, runs every example and checks coverage both ways. The spec critic holds the units to one word for one thing and to a source for a fact from outside. The prompt engineer proposes the removal of text that changes nothing, asks each step to show when it is done and reads a tool's description as its contract. The retrospective analyst looks for what in the surroundings would have prevented a trouble and turns a repeated correction into a check or a proposed rule. The orchestrator hands on files and not retellings, and counts an outcome by its evidence. The coder lets no failure pass in silence, and the simplifier prefers what is easier to read to what is shorter.
+The docs specialist keeps one home for each fact, explains before it uses, runs every example, names what could not be run or checked with its reason, and checks coverage both ways. A community health file changes where the task makes a sentence of it false or a list of it incomplete. A page that was wrong before is corrected where the task touches that sentence and is an open line otherwise. The spec critic holds the units to one word for one thing and to a source for a fact from outside. The prompt engineer proposes the removal of text that changes nothing, asks each step to show when it is done and reads a tool's description as its contract. The retrospective analyst looks for what in the surroundings would have prevented a trouble and turns a repeated correction into a check or a proposed rule. The orchestrator hands on files and not retellings, and counts an outcome by its evidence. The coder lets no failure pass in silence, and the simplifier prefers what is easier to read to what is shorter.
 
 - Accept: each of those cards states its part
-- Rev: 1 — C45
+- Rev: 2 — C214
 
 ### roles.19 — A builder's work is bounded, reported and never graded by the builder
 
@@ -199,7 +199,6 @@ The security engineer writes the trust statements of a unit — what is protecte
 The service engineer writes the service statements of a unit — the contract of each call with its errors, the rules of stored data as the store enforces them, a migration with its way back, an effect that can be received twice, the end of each call out but for a call to a model, which is the AI engineer's, a job on a schedule that never does the same work twice at once, says what becomes of a missed cycle and goes on after one item that fails, and a load as measures — and checks them by making them happen: the same request twice, a dependency cut, a migration run on data of the real shape; the coder adopts its stance for a task that builds or changes a call others make, stored data or a call out.
 
 - Accept: the card states the contract, the stored data, the migration, the effect received twice, the end of each call out, the job on a schedule, the load with its number in the record, and the checks that make them happen, and says what a neutral unit, a binding unit and an open line each hold, and the run body names the stance for service work
-- Was (rev 2): The service engineer writes the service statements of a unit — the contract of each call with its errors, the rules of stored data as the store enforces them, a migration with its way back, an effect that can be received twice, the end of each call out and a load as measures — and checks them by making them happen: the same request twice, a dependency cut, a migration run on data of the real shape; … the card states the contract, the stored data, the migration, the effect received twice, the end of each call out, the load and the checks that make them happen, and the run body names the stance for service work
 - Rev: 3 — C213
 
 ### roles.28 — A feature a model performs is judged by a set of cases that can fail
@@ -207,7 +206,6 @@ The service engineer writes the service statements of a unit — the contract of
 The AI engineer states the task given to a model and what is never left to it, writes the evaluation set before the prompt and runs the whole of it at a bar fixed before a score is read, reads a failing case and places its failure before repairing it, changes one thing between two runs and compares them case by case, treats a model's output and the text that enters a prompt as untrusted, keeps the model's version, parameters and prompt in the project, judges retrieval apart from the answer, states the time, the cost, the retry and the fallback of each call and what a call sends out, bounds what a run of the set, a batch and a schedule may cost with room for the use that was asked for, replaces persons and secrets in a case taken from real data, keeps each run in a file, and checks a model that grades against a sample the person graded; the coder adopts its stance for a task that calls a model.
 
 - Accept: the card states the set before the prompt, the bar fixed beforehand, the failing case read, the one change between runs, the output as untrusted input, the configuration kept in the project, the retrieval judged apart, the limits, what a call sends out, the replaced persons, the file of a run and the checked judge, and the run body names the stance for AI feature work
-- Was (rev 2): The AI engineer states the task given to a model and what is never left to it, writes the evaluation set before the prompt and runs the whole of it at a bar fixed before a score is read, reads a failing case and places its failure before repairing it, changes one thing between two runs and compares them case by case, treats a model's output and the text that enters a prompt as untrusted, keeps the model's version, parameters and prompt in the project, judges retrieval apart from the answer, states the limits and the fallback of each call, and checks a model that grades against a sample the person graded; … the card states the set before the prompt, the bar fixed beforehand, the failing case read, the one change between runs, the output as untrusted input, the configuration kept in the project, the retrieval judged apart, the limits and the checked judge, and the run body names the stance for AI feature work
 - Rev: 3 — C213
 
 ### roles.29 — What is built is reached
@@ -250,7 +248,6 @@ The cards of the security, service, AI, DevOps and application engineers state w
 The data engineer profiles each input before a step is written, accounts for every row a step drops, adds or merges, never changes a source, checks a figure a second way, gives each result its source, period and count, writes what is compared before looking, keeps real records out of tests and reports, and sizes a billed query before it runs. What the data shows that nobody expected goes into a unit or an open line, and the profile into a file a later task can read. Figures are compared only where the question, the source and the settings that made them match, and a difference in these is said. The unit names the decision a figure serves; one nobody can name is an open line.
 
 - Accept: the card states each of those and what a task's `Done when` and `Done` line name
-- Was (rev 1): The data engineer profiles each input before a step is written, accounts for every row a step drops, adds or merges, never changes a source, checks a figure a second way, gives each result its source, period and count, writes what is compared before looking, keeps real records out of tests and reports, and sizes a billed query before it runs.
 - Rev: 2 — C213
 
 ### roles.35 — A service tells only what needs someone

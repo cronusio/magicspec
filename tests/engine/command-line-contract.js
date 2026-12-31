@@ -1321,7 +1321,7 @@ module.exports = () => {
             '    condition: "a community health file changed; its text is reviewed before the Done transition"',
             'Also triggered when a community health file — the security policy, the contribution guide or an issue form — must change.',
             '5. When the trigger is a community health file, change only the file the work concerns:',
-            '6. Hand back to Test-engineer to finalize `Done` transition.',
+            '6. Hand the result back to the session that runs the task, which records `Done` (`run.md` step 4).',
         ];
         for (const line of lines) {
             assert.ok(card.includes(line), `the card carries: ${line}`);
