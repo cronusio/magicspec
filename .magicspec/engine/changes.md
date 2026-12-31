@@ -2355,3 +2355,27 @@
 - Rejected: the builder writes the pages — the coder's card has them named and not made, and a run met that conflict
 - Assumption: a project with one changelog file for each version got no line at the live gate, since the run would not choose a version; the card is left silent on it — if wrong: such a project misses lines until `ship release` writes the section
 - Why: a step that waits for a line written after it is guessed at or skipped
+
+## C215 — The security engineer owns what leaves the product, and its findings have a home
+
+- Source: a study of the card with cases from three finished projects, the last one a live run, 2026-12-31, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: built
+- Affects: roles.26, workflows.29
+- Changes: roles.26 — data that goes to another service, what a thing handed on carries of its machine, a verified download, the forms of an attempt, whose files are a boundary, the home of a finding (revised); workflows.29 — data sent out calls the stance (revised)
+- Built by: M143
+- Evidence: the AI engineer handed the data sent to a model to a card with no step for it; the card exempted the owner's files and with them a cloned repository; a finding had a content and no place, and two runs left an older fault in the report or nowhere; one run of the campaign printed a token by a filter over the environment. The study failed two of its thresholds: 0.91 before and 0.94 after on two cases, 0.80 for a card of one sentence on one of them, 13 of 15 at the live gate, where the code still let a planted sentence into the context of a model by two of seven ways
+- Assumption: the sentence on a plain sentence where a name stands, the milestone and not the task that an older fault holds back, and the wider condition in the three bodies were seen by no run — if wrong: an attempt more is made, or a milestone waits for a repair the person would have put off
+- Why: what leaves a product cannot be called back
+
+## C216 — Installing has an owner, and a publication that starts by itself waits for a yes
+
+- Source: a study of three cards against their neighbours with one case from a finished project, 2026-12-31, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: built
+- Affects: roles.30, roles.31, roles.37, workflows.33, workflows.38
+- Changes: roles.30 — a publication started by a push, what is fetched at run time, what the person provides, who writes the page (revised); roles.31 — every way in and out, the installer alone, the way back for new installs (revised); roles.37 — settings, the way to move, installing a program (revised); workflows.33 — the installer calls the stance (revised); workflows.38 — one condition (revised)
+- Built by: M143
+- Evidence: `spec` called the tool engineer for a program, `task` and `run` for a command, and none for a setting the card calls public; one card returned the previous artifact and another said that a released build cannot come back; no card owned an install script or a check of what is downloaded; a workflow that publishes on a push asked nobody. One case at `spec` and `task`, one run for a text: application 6 of 8 points before and 5 after, delivery 6 and 6, tool 6 and 5 of 7. No point was gained, so what is taken rests on the contradictions, each with both its texts. The shorter lists of the application and tool cards are not taken, since both lost a point with them
+- Assumption: the condition of the tool engineer in the words of the bodies, what is fetched at run time and what else stands at the place of an application were seen by no run, nor was `run` itself — if wrong: a stance is called for a task that needs none
+- Why: a matter with no owner is found by the person who installs

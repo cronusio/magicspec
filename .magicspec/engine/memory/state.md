@@ -553,3 +553,6 @@
 - Done: M142.T1 — the new case of the three experts and the case of the consent passed; 4 mutations CAUGHT; six modules 213 passed
 - Done: M142.T2 — the new case passed; 3 mutations CAUGHT, one only after the case was made stricter; whole harness 849 passed, 0 failed, 2 skipped; typecheck, biome and fallow clean
 - Done: M142 — a person whose task changes only a schedule or a prompt gets the expert for it, and is asked before a run of a model that is billed; the pages a task makes false are corrected before it is recorded done, and a fault found on the way is not lost
+- Done: M143.T1 — the new case passed; 4 mutations CAUGHT; six modules 215 passed, 0 failed
+- Done: M143.T2 — the new case passed; 4 mutations CAUGHT; whole harness 851 passed, 0 failed, 2 skipped; typecheck, biome and fallow clean
+- Done: M143 — a person whose product sends data to another service reads in its specification what goes, to whom and what is left out, and an attempt shows it absent; nothing their product hands on tells about their own computer what its reader does not need; an installer is specified with what it leaves and what it checks, and a push that would publish by itself is asked about first

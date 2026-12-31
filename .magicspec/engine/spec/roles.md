@@ -189,10 +189,10 @@ The docs specialist keeps a page to one kind — teaching by doing, the steps to
 
 ### roles.26 — What a product trusts is stated and checked by the attempt it refuses
 
-The security engineer writes the trust statements of a unit — what is protected, who acts on it, where input enters and where trust changes — as controls each stated as the attempt it refuses with what shows it refused, decides who may do what to which resource on the server at each use, checks input where it enters and rejects it, gives a secret one home and rotates one that leaked, checks each control by making the attempt and seeing it refused, and makes no attempt against a shared or production system; the coder adopts its stance for a task that touches a boundary.
+The security engineer writes the trust statements of a unit — what is protected, who acts on it, where input enters and where trust changes — as controls each stated as the attempt it refuses with what shows it refused, decides who may do what to which resource on the server at each use, checks input where it enters and rejects it, names for data that goes to another service what goes, to whom and what is left out, lets nothing handed on carry what its reader does not need of the machine it was made on, never lists the environment, has a download verified before it is run or put in place, gives a secret one home and rotates one that leaked, checks each control by making the attempt, in the forms that would slip past too, and seeing it refused, writes a finding where the next stage reads it and never into the report alone, and makes no attempt against a shared or production system; the coder adopts its stance for a task that touches a boundary. Files the owner wrote are no boundary; a cloned repository, a downloaded file and the settings a project brings with it are.
 
-- Accept: the card states the scope, the authorization at each use, the abuse case with its check, the input at the boundary, the one home of a secret and the check that is the attempt, and the run body names the stance for trust work
-- Rev: 2 — C204
+- Accept: the card states the scope, the authorization at each use, the abuse case with its check, the input at the boundary, the one home of a secret, what leaves and what is handed on, the home of a finding at each gate and the check that is the attempt, and the run body names the stance for trust work
+- Rev: 3 — C215
 
 ### roles.27 — A service's calls, data and failures are stated and made to happen
 
@@ -217,17 +217,17 @@ The coder joins new code, in the same diff, to where the product reaches it, or 
 
 ### roles.30 — A delivery goes out, comes back and is shown to work
 
-The DevOps engineer writes the delivery statements of a unit — one artifact built from pinned inputs, the places and what differs between them, how a release goes out and comes back, what shows on the running place that it works, the limits and the cost — and checks them by doing them in a disposable place; no act on a real place is made, and nothing billed is created, without the consent of that act; the coder adopts its stance for a task that builds or changes how the product is delivered.
+The DevOps engineer writes the delivery statements of a unit — one artifact built from pinned inputs, the places and what differs between them, how a release goes out and comes back, what shows on the running place that it works, the limits and the cost — and checks them by doing them in a disposable place; no act on a real place is made, and nothing billed is created, without the consent of that act, a change after which a push or a tag publishes by itself included; what the running thing fetches is pinned like what it is built from; what the person must provide is an open line, and the pipeline stops without it; the task that builds the delivery writes the page that says how to deploy, roll back and look; the coder adopts its stance for a task that builds or changes how the product is delivered.
 
 - Accept: the card states the one artifact, the pinned inputs, the keys of a pipeline, the preview of an environment change, the way back that was run, the proof on the running place, the consent for a real place and for what is billed and the checks, and the run body names the stance for delivery work
-- Rev: 3 — C204
+- Rev: 4 — C216
 
 ### roles.31 — An installed copy keeps working
 
-The application engineer writes the statements of an installed application (a program a person opens on a device; a command-line program, a library or a package is the tool engineer's, roles.37) — for one that calls a server of the product the oldest version served and how an older one is told to update, stored data across skipped versions, what survives an interruption, what works with no network, what is asked of the device and when, the identity that cannot change, registered or given to others only with the consent of that act — and checks them on the release build, a task being checked by what the session can run while what only a real device shows waits for such a run; the coder adopts its stance for a task that builds or changes such an application.
+The application engineer writes the statements of an installed application (a program a person opens on a device; a command-line program, a library or a package is the tool engineer's, roles.37) — for one that calls a server of the product the oldest version served and how an older one is told to update, stored data across skipped versions, what survives an interruption, what works with no network, what is asked of the device and when, every way of installing, updating and removing it with a verified download and what else stands at its place, the identity that cannot change, registered or given to others only with the consent of that act — and checks them on the release build, a task being checked by what the session can run while what only a real device shows waits for such a run; the coder adopts its stance for a task that builds or changes such an application or only its installer, uninstaller or update. The artifact before a release comes back for new installs alone.
 
 - Accept: the card states the copies already out, the stored data, the interruption, the network state, the permissions, the secrets, the identity and the signing key, the store's rules and the build that is looked at, and the run body names the stance for application work; the card says that a command-line program is the tool engineer's
-- Rev: 6 — C204
+- Rev: 7 — C216
 
 ### roles.32 — What only people can tell is left to them
 
@@ -266,10 +266,10 @@ The debugger treats what a log, an error tracker or a production record holds as
 
 ### roles.37 — A program others call keeps its promises
 
-The tool engineer lists the public surface of a command-line program or a library, classes a change of it before making it, keeps data apart from messages, ends with a code that says how it went, never waits where nobody can answer, keeps a library from acting on its own, and tries the package — a clean checkout where the product ships none — from an empty place before a consented publish.
+The tool engineer lists the public surface of a command-line program or a library, its settings included, classes a change of it before making it, states in the unit how to move after a breaking one, specifies how the program is installed, upgraded and removed with a verified download, keeps data apart from messages, ends with a code that says how it went, never waits where nobody can answer, keeps a library from acting on its own, and tries the package — a clean checkout where the product ships none — from an empty place before a consented publish.
 
 - Accept: the card states each of those and what a task's `Done when` and `Done` line name
-- Rev: 2 — C69
+- Rev: 3 — C216
 
 ### roles.38 — A screen keeps what was typed and knows its place
 

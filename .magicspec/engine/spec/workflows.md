@@ -206,10 +206,10 @@ A rule of the set may carry one line holding the case that breaks it and the cas
 
 ### workflows.29 — Two domain stances are activated at their gates
 
-`spec`, `task` and `run` activate the security engineer for a unit or a task that touches who may do what, input from outside, a secret or the data of persons, and the service engineer for one that has a call others make, stored data, a queue, a schedule or a call to another service, each once at its gate with a checklist line. The three bodies give one condition for each stance. A billed query, job or run of a model waits for the consent of that act, said once for every stance.
+`spec`, `task` and `run` activate the security engineer for a unit or a task that touches who may do what, input from outside, data sent to another service, a secret or the data of persons, and the service engineer for one that has a call others make, stored data, a queue, a schedule or a call to another service, each once at its gate with a checklist line. The three bodies give one condition for each stance. A billed query, job or run of a model waits for the consent of that act, said once for every stance.
 
 - Accept: each of the three bodies names each role once at its gate and in its checklist
-- Rev: 2 — C213
+- Rev: 3 — C215
 
 ### workflows.30 — The AI stance is activated at its gates
 
@@ -234,10 +234,10 @@ The questions of one round of the idea intake do not depend on one another; wher
 
 ### workflows.33 — The delivery stances are activated at their gates
 
-`spec`, `task` and `run` activate the DevOps engineer for a unit or a task that builds or changes how the product is delivered, and the application engineer for one of an installed application, which a command-line program is not (workflows.38), each once at its gate with a checklist line.
+`spec`, `task` and `run` activate the DevOps engineer for a unit or a task that builds or changes how the product is delivered, and the application engineer for one of an installed application or its installer, uninstaller or update, which a command-line program is not (workflows.38), each once at its gate with a checklist line.
 
 - Accept: each of the three bodies names each role once at its gate and in its checklist, and the application gate says that a command-line program is the tool engineer's
-- Rev: 2 — C86
+- Rev: 3 — C216
 
 ### workflows.34 — Every ask of an input is accounted for
 
@@ -269,10 +269,10 @@ The spec, task and run bodies activate the data engineer, each once, where data 
 
 ### workflows.38 — A command or a library is given its stance
 
-The spec, task and run bodies activate the tool engineer, each once, where a command-line program or a published library that others call is built or changed, and the run body publishes no version without consent.
+The spec, task and run bodies activate the tool engineer, each once, on one condition: a command-line program, its commands, options, settings or output, or the public names of a published library or package, are built or changed, and the run body publishes no version without consent.
 
 - Accept: each of the three bodies names the role once at its gate and in its checklist, and the coder card adopts it for such a task; the task and run bodies name a published library or package, so that an internal module does not call for the role
-- Rev: 2 — C200
+- Rev: 3 — C216
 
 ### workflows.39 — An unknown word is not read as text
 

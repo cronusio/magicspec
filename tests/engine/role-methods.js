@@ -923,6 +923,99 @@ module.exports = () => {
         });
     });
 
+    test('installing has an owner, and a publication that starts by itself waits for a yes (roles.30, roles.31, roles.37, workflows.33, workflows.38)', () => {
+        const verified = 'verified before it is run or put in place, ';
+        assertStates({
+            [`${ROLES}app-engineer.md`]: [
+                'or only its installer, uninstaller or update.',
+                'the previous artifact comes back for new installs only',
+                '**Every way in and out:**',
+                verified,
+                'is told apart and touched only as the unit states.',
+                'is run only in a disposable place',
+            ],
+            [`${ROLES}devops-engineer.md`]: [
+                "(for an application on people's devices, new installs only)",
+                'a change after which a push or a tag publishes by itself waits for that consent before it is delivered.',
+                'without it the pipeline stops and says what is missing.',
+                'names its file in `Creates`',
+                'never read from a moving branch.',
+            ],
+            [`${ROLES}tool-engineer.md`]: [
+                'an environment variable or configuration key it answers to',
+                'the unit states how to move and the change-log line carries it.',
+                verified,
+            ],
+        });
+        for (const [body, moment] of [
+            [
+                'spec.md',
+                'Design',
+            ],
+            [
+                'task.md',
+                'Tasks',
+            ],
+            [
+                'run.md',
+                'Implementation',
+            ],
+        ])
+            assertLine(body, `- **Tool ${moment}**`, [
+                'a command-line program, its commands, options, settings or output, or the public names of a published library or package:',
+            ]);
+        for (const [body, moment] of [
+            [
+                'task.md',
+                'Tasks',
+            ],
+            [
+                'run.md',
+                'Implementation',
+            ],
+        ])
+            assertLine(body, `- **Application ${moment}**`, [
+                'or its installer, uninstaller or update',
+            ]);
+    });
+
+    test('the security engineer owns what leaves the product, and its findings have a home (roles.26, workflows.29)', () => {
+        assertStates({
+            [`${ROLES}security-engineer.md`]: [
+                'a cloned repository, a downloaded file and the settings a project brings with it are written by another hand and do activate the card',
+                'says what goes, to whom and what is left out or replaced, with an `Accept` that shows it absent.',
+                'holds no home path, user name, environment value or token that its reader does not need.',
+                'The environment is never listed, not through a filter either',
+                'and a missing or wrong one stops it.',
+                'a plain sentence where a name stands',
+                'None is left in the report alone.',
+                'which holds back the milestone and not the task.',
+                'to `@role:debugger`.',
+                '- Repairing bad input instead of rejecting it, or validating on the client alone.',
+            ],
+        });
+        for (const [body, gate, words] of [
+            [
+                'spec.md',
+                '- **Trust Design**',
+                'data sent to another service',
+            ],
+            [
+                'task.md',
+                '- **Trust Tasks**',
+                'data sent out',
+            ],
+            [
+                'run.md',
+                '- **Trust Implementation**',
+                'data sent out',
+            ],
+        ])
+            assertLine(body, gate, [
+                words,
+            ]);
+    });
+
     test('the docs specialist works before the record and has one answer for each matter of its gate (roles.3, roles.18)', () => {
         const card = `${ROLES}docs-specialist.md`;
         assertStates({
