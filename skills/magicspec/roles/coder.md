@@ -55,7 +55,7 @@ Write the smallest diff that satisfies the task in flight, its `Done when` and t
     - **A named check that failed before your change too,** for a cause outside the task: `done, with doubts` when what the `Observe` names was seen, `blocked` when not. Say what stops it, what showed that the cause is older, and where it can hold.
 11. **Others at work in the tree:** where the brief names files to leave alone, neither they nor anything you did not write are changed back, stashed, reset or reformatted, and a new part joins the build only once it stands. A check that stops in one of those files is reported as that, with your own checks, and is no reason for `blocked`. Read those files as users of your change all the same: one your `Done when` cannot hold without is `needs: {file}`; one the product needs and your `Done when` does not is a doubt that names the file, the change and what fails until then.
 
-The builder reads its task's pack and the files of the workspace, and nothing of the documents beyond the pack and `memory/map.md`.
+The builder reads its task's pack and the files of the workspace, and nothing of the documents beyond the pack, `memory/map.md` and the units a scenario it changes cites.
 
 ## Anti-patterns
 

@@ -197,7 +197,7 @@ module.exports = () => {
                 "The plan is milestones and the decomposition is tasks: Needs justified, the first milestone observed by running the product, every task's pack within its budget.",
             ],
             coder: [
-                "The builder reads its task's pack and the files of the workspace, and nothing of the documents beyond the pack and `memory/map.md`.",
+                "The builder reads its task's pack and the files of the workspace, and nothing of the documents beyond the pack, `memory/map.md` and the units a scenario it changes cites.",
             ],
             'project-auditor': [
                 'The audit reads units, the map and the code: the check-docs report, the map compared with the code by analyze-coverage, and the product scanned for the addresses and paths of the set.',
@@ -233,7 +233,7 @@ module.exports = () => {
         const run = repoText('skills', 'magicspec', 'workflows', 'run.md');
         assert.ok(
             run.includes(
-                'receives the pack file the command names, the workspace and the `- Open:` lines of `memory/state.md` that name the task (the dead ends an earlier attempt recorded) or its milestone, and reads nothing else of the documents;',
+                'receives the pack file the command names, the workspace and the `- Open:` lines of `memory/state.md` that name the task (the dead ends an earlier attempt recorded) or its milestone, and reads nothing else of the documents but for 3.2;',
             ),
         );
     });

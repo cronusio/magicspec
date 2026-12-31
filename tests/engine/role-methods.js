@@ -681,22 +681,18 @@ module.exports = () => {
         });
     });
 
-    test('a live step is judged also by what the product reported while it ran: the simulator tester and simulate (roles.17, workflows.20)', () => {
+    test('a live step is judged also by what the product reported while it ran, and the variants run like the steps (roles.17, workflows.20)', () => {
         assertStates({
-            [`${ROLES}simulator-tester.md`]: [
-                'by its role and its name in the accessible structure',
-                'A control with no name to find it by is a finding.',
-                'is `inconclusive`, with that error in its line',
-                'by making it fail at the edge of the product',
-                'needs no other to run first',
-                'is kept outside the repository, used only by this run and deleted at its end',
-            ],
             [`${BODIES}simulate.md`]: [
                 '  ☐ What the product reported during each live step was read',
             ],
         });
         assertLine('simulate.md', '3. **Run** each', [
-            'After each live step read what the product reported while it ran',
+            'by its role and its name in the accessible structure, read again after it changes; a control with no name is a finding',
+            'each scenario starts with nothing stored from another',
+            'The variants are run like the steps',
+            'A service others use too is not switched over',
+            'After each live step read what the product reported while it ran, recorded from before the step',
             'an error it did not show is `inconclusive`',
             'makes it fail at the edge of the product, never by changing the product',
             'A saved sign-in is kept outside the repository and deleted when the run ends.',
@@ -899,6 +895,32 @@ module.exports = () => {
             'read with what is loaded with it',
             'then Step 3, 3.4 and this again;',
         ]);
+    });
+
+    test('a scenario is written by the builder from the unit and observed by a walk, and a step out of date is corrected (roles.49, workflows.20)', () => {
+        assertStates({
+            [`${ROLES}simulator-tester.md`]: [
+                'the builder of that task writes them in the same task',
+                'never from a binding unit or from what the code does.',
+                '`expect: not stated — {what no unit says}`',
+                'the preconditions say how their state comes about on the product as its person starts it',
+                'the scenario keeps the words of the unit.',
+                'and then runs the checks the task names again;',
+                '- Observing a scenario by a search for words in its file.',
+            ],
+            'skills/magicspec/templates/set/tasks.md': [
+                'A scenario the task writes or corrects is observed by a walk:',
+                'the Done line says `traced`; the task is not held for that.',
+            ],
+            'skills/magicspec/templates/simulation.md': [
+                '- Step {n}: {result} · {mode} — variant: {variant}; observed: {outcome}',
+                'it is `inconclusive` with the words `scenario out of date`',
+            ],
+            [`${BODIES}fix.md`]: [
+                'of a scenario only a step that is out of date (Step 4)',
+                'A scenario out of date is corrected here to the words of the unit.',
+            ],
+        });
     });
 
     test('what reaches the person is plain Markdown without HTML tags (workflows.31)', () => {

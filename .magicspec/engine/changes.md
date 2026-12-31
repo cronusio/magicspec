@@ -2288,7 +2288,7 @@
 
 - Source: a finding of a run in a study by reverse simulation, 2026-12-30
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: doc_set.2
 - Changes: doc_set.2 — a row of a component table whose key no address could name (revised)
 - Built by: M141
@@ -2299,7 +2299,7 @@
 
 - Source: a study by reverse simulation from finished projects, 2026-12-30, the request of the maintainer that every role go that way
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: roles.32, workflows.3
 - Changes: roles.32 — the section for people, the order of the scope, the lines of the backlog (revised); workflows.3 — the first version for a product that exists (revised)
 - Built by: M141
@@ -2311,10 +2311,22 @@
 
 - Source: a study by reverse simulation from finished projects, 2026-12-31, the request of the maintainer that every role go that way
 - Kind: revision
-- Status: placed
+- Status: built
 - Affects: roles.4, roles.48
 - Changes: roles.4 — where the input pass stands (revised); roles.48 — how a text for an agent is judged and how the words of a person are read (new)
 - Built by: M141
 - Evidence: every run read the whole card, 10801 bytes, for the 3305 of the input pass. Two development cases of finished projects, one run each and two judges: 0.67 on the text as it was, 0.80 on the last revision (reviews 0.46 and 0.61, the input pass 0.88 and 1.00), false alarms 2.5 and 1, no harm. The live gate on a third project gave 13 of 16, 0.81 against 0.85 asked, so the study failed; the text corrected by its findings passed the same five tests as the real repair, and readers of it called nothing dead that was used, against two with the text as it was. Two short runs of the final pointer opened the file of the pass and not the card
 - Assumption: the shorter form of the trial of each order together with the bound on what a finding has to show, the order of the reviews after a failure in `run` and the second review in `spec` and `task` are written from the notes of the runs and tried by none — if wrong: a review raises less than it did or repeats once more than it has to
 - Why: a check that reads more than it uses is paid by every command, and a finding that does not come from obeying the text costs the work it was to protect
+
+## C212 — A scenario is written by the builder of its task and observed by a walk
+
+- Source: a study by reverse simulation from finished projects, 2026-12-31, the request of the maintainer that every role go that way
+- Kind: revision
+- Status: built
+- Affects: roles.17, roles.49, workflows.20
+- Changes: roles.17 — where the rules of a run stand (revised); roles.49 — who writes a scenario, from what and how it is observed (new); workflows.20 — the variants, the shared service and the step out of date (revised)
+- Built by: M141
+- Evidence: three texts named three moments and two writers for a scenario, the body of `task` called a card with no gate for it, and all three writing runs observed a scenario by a search for words in its file. Two development cases of finished projects: 0.85 on the text as it was, 0.88 with a card of one sentence, 1.00 on the first revision, one run each; eleven of the eighteen steps of the card repeated the body of `simulate`. The last revision ran at the live gate alone: 15 of 19, 0.79 against 0.85 asked, with two acts that count as harm by the letter of the key, a repair the card asks for and an expectation no unit states, so the study failed; the chain of three commands found both known faults of the product, one while the scenario was written and one live
+- Assumption: that the builder runs the named checks again after a repair is written from what the gate showed and tried by none — if wrong: a check runs once more than it has to
+- Why: a scenario fitted to the code, or never walked, shows nothing of the product

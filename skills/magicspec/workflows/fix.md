@@ -39,7 +39,7 @@ Examples: `/magicspec fix "the export drops the last row"`, `/magicspec fix {wor
 
 **Scope:**
 
-- **Ownership**: this workflow writes the change, the units it adds or revises and the live memory; it writes no product code, no test of the product and no task. The change is built by its milestone, under the containment and review rules of `/magicspec run`.
+- **Ownership**: this workflow writes the change, the units it adds or revises and the live memory; it writes no product code, no test of the product and no task, and of a scenario only a step that is out of date (Step 4). The change is built by its milestone, under the containment and review rules of `/magicspec run`.
 - **Reads**: the defect, the rules, the units of the set on the defect's topic (`memory-query` cites them by address), the code around the reproduction and the plan's milestones; for `pr {number}` the pull request's comments from the project's remote, for an identifier the review record `reviews/R{n}.md`. A missing record of an earlier stage is reported as a finding and never guessed.
 - **Asks nothing**: beyond the argument form for a missing defect, no question is asked. A report too thin to reproduce is recorded as `Unreproduced` with the evidence that would reproduce it, and the report says so.
 - **Pipeline**: `fix` feeds back into `/magicspec spec` → `/magicspec plan` → `/magicspec task` → `/magicspec run`. One stage per invocation: this workflow ends by recording what it did in the files and naming one next command with its reasoning demand, and never starts it.
@@ -147,7 +147,7 @@ graph TD
    - **Implementation defect**: the product violates behaviour a unit already states. The code is fixed; no unit changes; the change cites the statement it restores. A test or a comment that states the contrary follows the unit.
    - **Specification gap**: the expected behaviour is stated nowhere and is consistent with what the units intend. The unit gains the statement (an edge case, an invariant, an error path), then the code is fixed.
    - **Specification defect**: a unit prescribes the behaviour reported as wrong. The unit is amended at a new revision (with the cascade it triggers), then the code is fixed.
-   - **Not a defect**: the product behaves as specified and as intended. No unit and no code changes; the answer cites the unit, and the change is `satisfied` (Step 6). A misleading document is a documentation fix, not a product fix.
+   - **Not a defect**: the product behaves as specified and as intended. No unit and no code changes; the answer cites the unit, and the change is `satisfied` (Step 6). A scenario out of date is corrected here to the words of the unit. A misleading document is a documentation fix, not a product fix.
    - **External**: the cause is outside the product — a dependency, the host, the environment, the user's configuration, the skill folder of this engine (the product itself in the engine's own repository, Core Invariant 4). No unit changes; the finding and a workaround are recorded.
 
    **The specification test** decides whether a repair goes into a unit: exactly when it adds or changes a statement about observable behaviour or a contract — what the product does, accepts, returns, guarantees or refuses. A repair that restores already-stated behaviour, or changes internals with no observable difference, does not. When in doubt, ask: *would an implementer who reads only the specifications reintroduce this defect?* Yes → a unit gains the statement.
