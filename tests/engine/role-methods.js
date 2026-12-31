@@ -923,6 +923,56 @@ module.exports = () => {
         });
     });
 
+    test('the experts for services, data and models are called on one condition in task and run, and each matter has one owner and a place (roles.27, roles.28, roles.34, workflows.29, workflows.30, workflows.37)', () => {
+        for (const [body, moment] of [
+            [
+                'task.md',
+                'Tasks',
+            ],
+            [
+                'run.md',
+                'Implementation',
+            ],
+        ]) {
+            assertLine(body, `- **Service ${moment}**`, [
+                'stored data, a queue, a schedule or a call out',
+            ]);
+            assertLine(body, `- **Data ${moment}**`, [
+                'it turns data into a result someone decides from or a load another system takes',
+            ]);
+            assertLine(body, `- **AI Feature ${moment}**`, [
+                'changes a shipped prompt',
+            ]);
+        }
+        const place = 'what must hold, seen from outside, is a neutral unit with its `Accept`;';
+        assertStates({
+            [`${ROLES}service-engineer.md`]: [
+                place,
+                "(a call to a model is `ai-engineer`'s)",
+                'A job on a schedule never does the same work twice at once',
+                'and each number measured.',
+            ],
+            [`${ROLES}data-engineer.md`]: [
+                place,
+                'goes into a unit or an `Open` line.',
+                'in a file its `Creates` names',
+                'Figures are compared only where the question, the source and the settings that produced them match;',
+                'The unit names the decision a figure serves;',
+            ],
+            [`${ROLES}ai-engineer.md`]: [
+                place,
+                'with persons and secrets replaced',
+                'what a call sends out and what is left out or replaced',
+                'state the most they may cost, with room for the use that was asked for;',
+                'each run is kept in a file of the project',
+            ],
+        });
+        assert.ok(
+            !readShipped(`${ROLES}data-engineer.md`).includes('product-manager'),
+            'a figure is not handed to a role that has no step for it',
+        );
+    });
+
     test('what reaches the person is plain Markdown without HTML tags (workflows.31)', () => {
         assertStates({
             'skills/magicspec/references/context.md': [
@@ -1551,11 +1601,13 @@ module.exports = () => {
             'Delivery Implementation',
             'Tool Implementation',
             'Application Implementation',
-            'Data Implementation',
         ])
             assertLine('run.md', `- **${stance}**`, [
                 'the task waits as in 3.1d',
             ]);
+        assertLine('run.md', '3.1e. **Stances (conditional)**', [
+            'A billed query, job or model run waits for the consent of that act, as in 3.1d.',
+        ]);
         assertLine('run.md', '- `blocked: {why}`', [
             "an act that waits for a consent not yet given is the task's wait of 3.1d",
         ]);

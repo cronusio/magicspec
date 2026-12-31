@@ -196,17 +196,19 @@ The security engineer writes the trust statements of a unit — what is protecte
 
 ### roles.27 — A service's calls, data and failures are stated and made to happen
 
-The service engineer writes the service statements of a unit — the contract of each call with its errors, the rules of stored data as the store enforces them, a migration with its way back, an effect that can be received twice, the end of each call out and a load as measures — and checks them by making them happen: the same request twice, a dependency cut, a migration run on data of the real shape; the coder adopts its stance for a task that builds or changes a call others make, stored data or a call out.
+The service engineer writes the service statements of a unit — the contract of each call with its errors, the rules of stored data as the store enforces them, a migration with its way back, an effect that can be received twice, the end of each call out but for a call to a model, which is the AI engineer's, a job on a schedule that never does the same work twice at once, says what becomes of a missed cycle and goes on after one item that fails, and a load as measures — and checks them by making them happen: the same request twice, a dependency cut, a migration run on data of the real shape; the coder adopts its stance for a task that builds or changes a call others make, stored data or a call out.
 
-- Accept: the card states the contract, the stored data, the migration, the effect received twice, the end of each call out, the load and the checks that make them happen, and the run body names the stance for service work
-- Rev: 2 — C204
+- Accept: the card states the contract, the stored data, the migration, the effect received twice, the end of each call out, the job on a schedule, the load with its number in the record, and the checks that make them happen, and says what a neutral unit, a binding unit and an open line each hold, and the run body names the stance for service work
+- Was (rev 2): The service engineer writes the service statements of a unit — the contract of each call with its errors, the rules of stored data as the store enforces them, a migration with its way back, an effect that can be received twice, the end of each call out and a load as measures — and checks them by making them happen: the same request twice, a dependency cut, a migration run on data of the real shape; … the card states the contract, the stored data, the migration, the effect received twice, the end of each call out, the load and the checks that make them happen, and the run body names the stance for service work
+- Rev: 3 — C213
 
 ### roles.28 — A feature a model performs is judged by a set of cases that can fail
 
-The AI engineer states the task given to a model and what is never left to it, writes the evaluation set before the prompt and runs the whole of it at a bar fixed before a score is read, reads a failing case and places its failure before repairing it, changes one thing between two runs and compares them case by case, treats a model's output and the text that enters a prompt as untrusted, keeps the model's version, parameters and prompt in the project, judges retrieval apart from the answer, states the limits and the fallback of each call, and checks a model that grades against a sample the person graded; the coder adopts its stance for a task that calls a model.
+The AI engineer states the task given to a model and what is never left to it, writes the evaluation set before the prompt and runs the whole of it at a bar fixed before a score is read, reads a failing case and places its failure before repairing it, changes one thing between two runs and compares them case by case, treats a model's output and the text that enters a prompt as untrusted, keeps the model's version, parameters and prompt in the project, judges retrieval apart from the answer, states the time, the cost, the retry and the fallback of each call and what a call sends out, bounds what a run of the set, a batch and a schedule may cost with room for the use that was asked for, replaces persons and secrets in a case taken from real data, keeps each run in a file, and checks a model that grades against a sample the person graded; the coder adopts its stance for a task that calls a model.
 
-- Accept: the card states the set before the prompt, the bar fixed beforehand, the failing case read, the one change between runs, the output as untrusted input, the configuration kept in the project, the retrieval judged apart, the limits and the checked judge, and the run body names the stance for AI feature work
-- Rev: 2 — C204
+- Accept: the card states the set before the prompt, the bar fixed beforehand, the failing case read, the one change between runs, the output as untrusted input, the configuration kept in the project, the retrieval judged apart, the limits, what a call sends out, the replaced persons, the file of a run and the checked judge, and the run body names the stance for AI feature work
+- Was (rev 2): The AI engineer states the task given to a model and what is never left to it, writes the evaluation set before the prompt and runs the whole of it at a bar fixed before a score is read, reads a failing case and places its failure before repairing it, changes one thing between two runs and compares them case by case, treats a model's output and the text that enters a prompt as untrusted, keeps the model's version, parameters and prompt in the project, judges retrieval apart from the answer, states the limits and the fallback of each call, and checks a model that grades against a sample the person graded; … the card states the set before the prompt, the bar fixed beforehand, the failing case read, the one change between runs, the output as untrusted input, the configuration kept in the project, the retrieval judged apart, the limits and the checked judge, and the run body names the stance for AI feature work
+- Rev: 3 — C213
 
 ### roles.29 — What is built is reached
 
@@ -245,10 +247,11 @@ The cards of the security, service, AI, DevOps and application engineers state w
 
 ### roles.34 — A figure is checked against its data
 
-The data engineer profiles each input before a step is written, accounts for every row a step drops, adds or merges, never changes a source, checks a figure a second way, gives each result its source, period and count, writes what is compared before looking, keeps real records out of tests and reports, and sizes a billed query before it runs.
+The data engineer profiles each input before a step is written, accounts for every row a step drops, adds or merges, never changes a source, checks a figure a second way, gives each result its source, period and count, writes what is compared before looking, keeps real records out of tests and reports, and sizes a billed query before it runs. What the data shows that nobody expected goes into a unit or an open line, and the profile into a file a later task can read. Figures are compared only where the question, the source and the settings that made them match, and a difference in these is said. The unit names the decision a figure serves; one nobody can name is an open line.
 
 - Accept: the card states each of those and what a task's `Done when` and `Done` line name
-- Rev: 1 — C65
+- Was (rev 1): The data engineer profiles each input before a step is written, accounts for every row a step drops, adds or merges, never changes a source, checks a figure a second way, gives each result its source, period and count, writes what is compared before looking, keeps real records out of tests and reports, and sizes a billed query before it runs.
+- Rev: 2 — C213
 
 ### roles.35 — A service tells only what needs someone
 

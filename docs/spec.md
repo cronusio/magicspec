@@ -143,7 +143,7 @@ When a specification has a call that others make, stored data that outlives a ru
 
 - **The contract**: what a call takes, returns and refuses, each error with a code the caller can act on; removing or reinterpreting a field is a new version.
 - **Stored data**: the key, the uniqueness and the references are enforced by the store; a change of the shape is a migration added beside the old one, with its way back.
-- **Failure**: an effect can be received twice, each call out has a timeout and a bound, and a load is stated as measures and measured before a cost is reduced.
+- **Failure**: an effect can be received twice, each call out has a timeout and a bound, a scheduled job never does the same work twice at once, and a load is stated as measures and measured before a cost is reduced.
 
 The checks make these happen: the same request twice, a dependency cut, a migration run on data.
 
@@ -152,10 +152,10 @@ The checks make these happen: the same request twice, a dependency cut, a migrat
 When a specification has a call to a model, a retrieval of text for a model, an agent that acts through tools or a prompt that ships in the product, the `ai-engineer` role writes what the model is asked and the evidence that it answers well:
 
 - **The task and what is never left to the model**: an input, an output, what a good answer is; a decision with a consequence, who may do what and an exact amount stay in code.
-- **An evaluation set before the prompt**: real cases, among them the hard, the empty and the hostile, each with the expected answer or a rubric of yes-or-no questions, a command that runs the whole set and a bar fixed before a score is read.
+- **An evaluation set before the prompt**: real cases with persons and secrets replaced, among them the hard, the empty and the hostile, each with the expected answer or a rubric of yes-or-no questions, a command that runs the whole set and a bar fixed before a score is read.
 - **One change, the whole set**: a change of the prompt, the model or a retrieval setting is run against the whole set and compared case by case with the run before; a bar is not lowered and a case is not dropped to pass.
 - **Output and input are untrusted**: the output is parsed against a schema and never run; text from outside that enters a prompt is data and an instruction found in it is not followed.
-- **Limits and a fallback**: the time and cost of a request, and what the product does when the model is slow, unavailable or returns what does not parse.
+- **Limits and a fallback**: the time and cost of a request, what it sends out, the most a test run, a batch or a schedule may cost, and what the product does when the model is slow, unavailable or returns what does not parse. A billed run of the set waits for your consent.
 
 ### 5.11 Delivery Design
 
@@ -195,6 +195,7 @@ When data is read, transformed or aggregated into a result someone decides from,
 - **The input as it is**: looked at by a run before a step is written, with what identifies a row and what is empty or doubled.
 - **Every row accounted for**: what each step drops, adds or merges, and why; a source is never changed.
 - **A figure checked a second way**: against the source or a second count, with its period and count beside it.
+- **Unlike figures kept apart**: two figures are compared only when the question, the source and the settings behind them match; otherwise the difference is said.
 
 A query or a job that is billed is sized and runs only after your consent.
 
@@ -233,4 +234,4 @@ When the input carries a standing rule ("remember that...", "project rule:"), th
 
 ## Sync Note
 
-Synchronized with engine workflows on 2026-12-31 (v4.1.294).
+Synchronized with engine workflows on 2026-12-31 (v4.1.295).
